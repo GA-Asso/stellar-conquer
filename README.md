@@ -4,13 +4,15 @@
 
 **Explora el ecosistema Stellar, comercia en su DEX y conquista la Frontera.**
 
-Un universo 3D donde cada estrella es un proyecto real de Stellar, con una economía en Soroban y
+Un universo 3D donde cada planeta es un proyecto real de Stellar, con una economía en Soroban y
 partidas de estrategia en tiempo real.
 
 [**Jugar ahora**](https://stellar-conquer.vercel.app) ·
-[Contratos en testnet](#contratos-desplegados-en-testnet) ·
-[Funciones y comprobantes](#funciones-y-comprobantes) ·
-[Assets](#assets)
+[El universo](#el-universo) ·
+[La Frontera](#la-frontera-estrategia-en-tiempo-real) ·
+[Edificios](#edificios-de-la-estación) ·
+[Para la comunidad](#qué-aporta-a-la-comunidad-de-stellar) ·
+[Contratos](#contratos-desplegados-en-testnet)
 
 ![Menú de entrada](docs/img/menu.jpg)
 
@@ -23,7 +25,7 @@ Stellar Conquer tiene dos capas que comparten una misma economía:
 | | Universo Stellar | La Frontera |
 |---|---|---|
 | **Género** | Mundo abierto y exploración | Estrategia en tiempo real (RTS) |
-| **Qué haces** | Pilotas una nave entre 11 galaxias, descubres proyectos reales del ecosistema, cambias en el DEX y compras en el mercado | Recolectas, acoplas módulos a tu estación, armas tu flota y derribas el Núcleo rival |
+| **Qué haces** | Pilotas una nave entre 11 galaxias, descubres proyectos reales del ecosistema, cambias en el DEX y compras en el mercado | Recolectas, acoplas módulos a tu estación, armas tu flota, comercias en el Mercado Central y derribas el Núcleo rival |
 | **On-chain** | Ítems y mercado (**Armory**), recursos que se negocian en el DEX nativo | Resultados verificables y recompensas en STAR (**Conquest**), liquidación de recursos (**Vault**) |
 
 Lo que lo hace distinto:
@@ -34,6 +36,8 @@ Lo que lo hace distinto:
   DEX y los pools AMM nativos y se ven en cualquier wallet. Solo hay tres contratos Soroban.
 - **Resultados verificables.** La partida es determinista. Un verificador la vuelve a simular y firma el
   resultado con ed25519, y cualquiera puede impugnarlo durante la ventana de disputa.
+- **Se aprende jugando.** Ledgers, quórum, anclas, Soroban u Horizon no son palabras sueltas: son
+  mecánicas del juego, y cada una se comporta como su versión real.
 
 ## El universo
 
@@ -44,42 +48,158 @@ galaxia. Por las rutas circulan cargueros, y entre los nodos de cada galaxia via
 
 **Cómo leer el mapa:**
 
-- **Estrellas.** Cada una es un proyecto. El color indica su estado (azul, en producción; naranja,
-  prelanzamiento; verde, en desarrollo), el tamaño crece con su financiación del SCF y su TVL, y un anillo
-  blanco marca que tiene auditoría.
+- **Planetas.** Cada uno es un proyecto. Cada galaxia tiene su propio tipo de mundo (gigantes gaseosos en
+  el Núcleo, mundos helados en Wallets, gigantes violeta en DeFi, mundos volcánicos en Soroban…), así que
+  sabes dónde estás sin leer nada. El tamaño crece con su financiación del SCF y su TVL.
+- **Halo.** La atmósfera dice el estado del proyecto: azul, en producción; naranja, prelanzamiento; verde,
+  en desarrollo; gris, web caída. Un anillo blanco marca que tiene auditoría.
+- **Constelaciones.** Las líneas unen cada planeta con sus vecinos más cercanos de la misma galaxia, sin
+  cruzarse con otras: cada galaxia dibuja una figura propia y no se mezcla con las de al lado.
+- **Territorio.** El anillo de color marca el borde de cada galaxia, y el de la galaxia en la que estás se
+  ilumina.
 - **Diamantes.** Son los socios del ecosistema: anclas, rampas, infraestructura y auditores.
-- **Construcciones.** Cada nodo es una estructura que dice qué hace:
-  - el DEX es una estación de anillo giratorio;
-  - el mercado, un bazar orbital con contenedores;
-  - el comercio, un puerto de carga;
-  - el Observatorio, un radiotelescopio;
-  - cada sector de la Frontera, una ciudadela con escudo.
+- **Construcciones.** Cada nodo es una estructura que dice qué hace: el DEX es una estación de anillo
+  giratorio; el mercado, un bazar orbital con contenedores; el comercio, un puerto de carga; el Observatorio,
+  un radiotelescopio; cada sector de la Frontera, una ciudadela con escudo.
 
 ### Las 11 galaxias
 
-Cifras de la instantánea del 25 de noviembre de 2026.
+Cifras de la instantánea del 27 de noviembre de 2026.
 
 | | Galaxia | Qué hay | Datos |
 |---|---|---|---|
-| <img src="docs/img/galaxia-nucleo.jpg" width="360"> | **Núcleo de Consenso** | Validadores, ledgers, RPC, exploradores y el Observatorio Raven | 102 proyectos · SCF $6,1M · TVL $99,1M |
-| <img src="docs/img/galaxia-wallets.jpg" width="360"> | **Nebulosa de Wallets** | Freighter, LOBSTR, xBull, Beans y cuentas con passkeys | 62 proyectos · SCF $5M · TVL $710K |
-| <img src="docs/img/galaxia-defi.jpg" width="360"> | **Galaxia DeFi** | El DEX nativo, Soroswap, Aquarius, Phoenix, Blend, DeFindex y Reflector | 104 proyectos · SCF $8,4M · TVL $170,9M · 15 auditados |
-| <img src="docs/img/galaxia-pagos.jpg" width="360"> | **Cúmulo de Pagos** | USDC, MoneyGram, anclas y el Puerto Comercial | 239 proyectos · SCF $18,5M |
-| <img src="docs/img/galaxia-soroban.jpg" width="360"> | **Forja Soroban** | SDKs, seguridad, la SDF, Stellar Quest y el Mercado de la Armería | 167 proyectos · SCF $11M · 8 auditados |
-| <img src="docs/img/galaxia-rwa.jpg" width="360"> | **Bóveda de Activos** | Activos del mundo real tokenizados y stablecoins | 116 proyectos · SCF $6,9M · TVL $81,7M |
-| <img src="docs/img/galaxia-ia.jpg" width="360"> | **Nebulosa IA** | Agentes, pagos entre máquinas y herramientas de IA | 29 proyectos · SCF $1,8M |
-| <img src="docs/img/galaxia-juegos.jpg" width="360"> | **Arcade Estelar** | Juegos y coleccionables | 33 proyectos · SCF $2,2M |
-| <img src="docs/img/galaxia-comunidad.jpg" width="360"> | **Cúmulo Comunidad** | Educación e impacto social | 45 proyectos · SCF $2,6M |
+| <img src="docs/img/galaxia-nucleo.jpg" width="360"> | **Núcleo de Consenso**<br>_gigantes gaseosos_ | Validadores, ledgers, RPC, exploradores y el Observatorio Raven | 102 proyectos · SCF $6,1M · TVL $99,1M |
+| <img src="docs/img/galaxia-wallets.jpg" width="360"> | **Nebulosa de Wallets**<br>_mundos helados_ | Freighter, xBull, LOBSTR y cuentas con passkeys | 62 proyectos · SCF $5M · TVL $710K |
+| <img src="docs/img/galaxia-defi.jpg" width="360"> | **Galaxia DeFi**<br>_gigantes violeta_ | El DEX nativo, Aquarius, DeFindex, Soroswap, Blend y Reflector | 104 proyectos · SCF $8,4M · TVL $170,9M · 15 auditados |
+| <img src="docs/img/galaxia-pagos.jpg" width="360"> | **Cúmulo de Pagos**<br>_mundos oceánicos_ | USDC, MoneyGram, anclas y el Puerto Comercial | 239 proyectos · SCF $18,5M · 5 auditados |
+| <img src="docs/img/galaxia-soroban.jpg" width="360"> | **Forja Soroban**<br>_mundos volcánicos_ | SDKs, seguridad, OpenZeppelin, el Stellar Community Fund y el Mercado de la Armería | 167 proyectos · SCF $11M · 8 auditados |
+| <img src="docs/img/galaxia-rwa.jpg" width="360"> | **Bóveda de Activos**<br>_desiertos rojos_ | Activos del mundo real tokenizados y stablecoins | 116 proyectos · SCF $6,9M · TVL $81,7M · 8 auditados |
+| <img src="docs/img/galaxia-ia.jpg" width="360"> | **Nebulosa IA**<br>_tormentas magenta_ | Agentes, pagos entre máquinas y herramientas de IA | 29 proyectos · SCF $1,8M |
+| <img src="docs/img/galaxia-juegos.jpg" width="360"> | **Arcade Estelar**<br>_selvas_ | Juegos, coleccionables y herramientas para crear juegos | 33 proyectos · SCF $2,2M |
+| <img src="docs/img/galaxia-comunidad.jpg" width="360"> | **Cúmulo Comunidad**<br>_lunas perladas_ | Educación, impacto social y comunidades | 45 proyectos · SCF $2,6M · 1 auditado |
 | <img src="docs/img/galaxia-socios.jpg" width="360"> | **Puerto de Socios** | Proveedores que un equipo contrata o integra | 43 socios |
 | <img src="docs/img/galaxia-frontera.jpg" width="360"> | **La Frontera** | Cinco sectores en disputa; cada uno es una partida RTS | 5 sectores |
 
-### Dentro del juego
+### Dentro del universo
 
 | | |
 |---|---|
 | ![Estación del DEX](docs/img/estacion-dex.jpg) **Estación del DEX nativo.** Anillo habitable que gira, con tráfico de cargueros. | ![Panel del DEX](docs/img/panel-dex.jpg) **Cambiar en el DEX.** Pools AMM con comisión del 0,30 % y path payments de hasta 3 saltos. |
 | ![Mercado de la Armería](docs/img/panel-mercado.jpg) **Mercado de la Armería.** La tienda quema la mitad de cada pago; el mercado P2P cobra un 5 % de regalía. | ![Ficha de proyecto](docs/img/ficha-proyecto.jpg) **Ficha de proyecto.** Estado, tipos, SCF, TVL, auditorías y proyectos parecidos. Visitarlo da 0,2 XLM. |
-| ![Observatorio Raven](docs/img/observatorio.jpg) **Observatorio Raven (tecla O).** Indicadores y gráficos del ecosistema: SCF, TVL, stablecoins, RWA, auditorías, actividad y hackathons. | ![Partida RTS](docs/img/partida-rts.jpg) **Partida en la Frontera.** Estación modular, recolección, eras y una guía de objetivos. |
+| ![Observatorio Raven](docs/img/observatorio.jpg) **Observatorio Raven (tecla O).** Indicadores y gráficos del ecosistema: SCF, TVL, stablecoins, RWA, auditorías, actividad y hackathons. | **Preguntas de descubrimiento.** Cada nodo tiene una pregunta sobre el proyecto real (por ejemplo, qué comisión cobran los pools del DEX). Acertar da STAR. |
+
+## La Frontera: estrategia en tiempo real
+
+![Partida en la Frontera](docs/img/partida-rts.jpg)
+
+Empiezas con un Núcleo Estelar y cuatro drones. Recolectas, acoplas módulos alrededor del Núcleo, avanzas
+de era, armas tu flota y ganas de una de dos formas: **derribando el Núcleo rival** o **levantando el Faro
+de la Victoria y defendiéndolo 30 ledgers**.
+
+- **El tiempo son ledgers.** Como en la red, un ledger se cierra cada 5 segundos. Los planetas pagan, los
+  precios del mercado se recuperan y los cometas llegan al ritmo de los ledgers.
+- **Tres recursos.** Lumens (cristales dorados), metal (rocas cobrizas) y energía (cristales violeta). Se
+  empieza con 250 Lumens, 200 de metal y 50 de energía.
+- **Estación modular.** Los módulos se acoplan en los puertos hexagonales alrededor del Núcleo, unidos por
+  conectores. El Núcleo es una ciudadela grande y dorada que siempre se distingue, y cada módulo lleva una
+  base del color de su función, así que la estación se lee por zonas aunque crezca mucho.
+- **Mapa en espejo.** Cada elemento del mapa tiene su gemelo al otro lado, así que ningún bando sale con
+  ventaja. La simulación es determinista a 20 pasos por segundo.
+- **Colas de hasta 15 unidades** por edificio. Los drones que terminan una obra siguen con la siguiente
+  pendiente cercana antes de volver a minar.
+- **Rival con IA** en tres niveles (fácil, normal y difícil) y una guía de 10 objetivos para la primera
+  partida.
+
+### Las cuatro eras
+
+Cada era se investiga en el Núcleo (hace falta un Laboratorio de Eras) y desbloquea edificios y unidades.
+Sus nombres siguen la historia de la red.
+
+| Era | Lema | Coste para llegar | Qué desbloquea |
+|---|---|---|---|
+| **Génesis** | El primer ledger | — | Lo básico: vivienda, energía, hangar, forja, laboratorio, antena |
+| **Consenso** | El protocolo SCP une a la flota | 300 Lumens + 200 metal · 30 s | Torreta Láser, Fábrica de Drones, Proyector de Escudo, Fragata |
+| **Soroban** | Contratos inteligentes en órbita | 600 Lumens + 450 metal + 120 energía · 45 s | Planta Dyson, Titán |
+| **Galáctica** | Pagos sin fronteras entre estrellas | 1.000 Lumens + 800 metal + 300 energía · 60 s | Centro de Cómputo, Faro de la Victoria, Acorazado |
+
+### Tarjeta de construcción
+
+![Tarjeta de construcción](docs/img/tarjeta-construccion.jpg)
+
+Cada botón muestra la imagen 3D del edificio, tal como se verá en tu base, con una franja del color de su
+función. Al pasar el cursor aparece su tarjeta: vista previa grande, función, beneficios, explicación,
+coste y qué te falta si todavía no puedes construirlo.
+
+### Edificios de la estación
+
+Todos los modelos se generan en código ([`game/src/render/models.ts`](game/src/render/models.ts)) y cada
+uno tiene una silueta propia para que no se confundan entre sí. El color indica su función:
+🟡 Mando · 🟢 Población · 🟠 Economía · 🔴 Militar · 🔵 Defensa · 🟣 Tecnología.
+
+| | Edificio | Qué hace | Coste · era | Guiño a Stellar |
+|---|---|---|---|---|
+| <img src="docs/img/edificios/core.jpg" width="150"> | 🟡 **Núcleo Estelar** | Corazón de la estación: fabrica drones, recibe los recursos y da +6 de población. Si cae, pierdes. | Inicial | Ciudadela con el logo de Stellar en la cima y un haz de luz que la ubica desde cualquier punto del mapa. |
+| <img src="docs/img/edificios/habitat.jpg" width="150"> | 🟢 **Hábitat** | +8 de población. | 50 metal · Génesis | Torre de viviendas: la comunidad que sostiene la red. |
+| <img src="docs/img/edificios/solar.jpg" width="150"> | 🟠 **Panel Solar** | +0,9 de energía por segundo, sin drones. | 45 metal · Génesis | La energía que mueve las operaciones de la estación. |
+| <img src="docs/img/edificios/anchor.jpg" width="150"> | 🟠 **Puesto de Descarga** | Se coloca donde quieras, junto a los recursos: los drones viajan menos y ganas un nuevo punto de acople. | 100 metal · Génesis | Funciona como un **ancla** de Stellar: el punto de entrada y salida de valor, cerca de donde está la actividad. |
+| <img src="docs/img/edificios/hangar.jpg" width="150"> | 🔴 **Hangar de Naves** | Fabrica Interceptores, Fragatas y el Acorazado. | 40 Lumens + 120 metal · Génesis | Hangar con torre de control y pista. |
+| <img src="docs/img/edificios/factory.jpg" width="150"> | 🔴 **Forja de Robots** | Fabrica Mechas y Titanes: conquistan planetas y hacen doble daño a edificios. | 40 Lumens + 130 metal · Génesis | Forja con brazos de ensamblaje y chimeneas. |
+| <img src="docs/img/edificios/lab.jpg" width="150"> | 🟣 **Laboratorio de Eras** | Permite investigar eras en el Núcleo y da +20 % de minería. | 80 Lumens + 100 metal · Génesis | Matraz burbujeante junto a un **soroban**, el ábaco japonés que da nombre a la plataforma de contratos de Stellar. |
+| <img src="docs/img/edificios/seti.jpg" width="150"> | 🟠 **Antena de Señales** | Cada ledger capta una señal: +10 Lumens y +6 de energía. | 60 Lumens + 80 metal · Génesis | Radiotelescopio que escucha la red cada ledger, como un nodo RPC o Horizon. |
+| <img src="docs/img/edificios/turret.jpg" width="150"> | 🔵 **Torreta Láser** | Defensa automática con alcance 40. | 30 Lumens + 70 metal + 20 energía · Consenso | Cúpula giratoria con doble cañón. |
+| <img src="docs/img/edificios/replicator.jpg" width="150"> | 🟣 **Fábrica de Drones** | Fabrica un dron gratis cada 30 segundos. | 150 Lumens + 150 metal + 40 energía · Consenso | Máquina de Von Neumann que se copia a sí misma. |
+| <img src="docs/img/edificios/shield.jpg" width="150"> | 🔵 **Proyector de Escudo** | Tus módulos y unidades en un radio de 42 reciben un 35 % menos de daño. | 60 Lumens + 120 metal + 60 energía · Consenso | Cúpula de fuerza: la seguridad que dan las auditorías. |
+| <img src="docs/img/edificios/dyson.jpg" width="150"> | 🟠 **Planta Dyson** | +3 de energía por segundo. | 200 Lumens + 260 metal · Soroban | Colectores en órbita de una estrella artificial. |
+| <img src="docs/img/edificios/matrioshka.jpg" width="150"> | 🟣 **Centro de Cómputo** | +30 % de minería y fabricación un 30 % más rápida. | 400 Lumens + 400 metal + 200 energía · Galáctica | Torre escalonada de servidores con franjas de datos (un cerebro Matrioshka). |
+| <img src="docs/img/edificios/beacon.jpg" width="150"> | 🟣 **Faro de la Victoria** | Maravilla: si resiste 30 ledgers, ganas la partida. | 1.200 Lumens + 1.000 metal + 400 energía · Galáctica | Alcanzar el **quórum**: como en el protocolo de consenso de Stellar, la victoria llega cuando el acuerdo se sostiene ledger tras ledger. |
+
+### Unidades
+
+| | Unidad | Papel | Coste · era | Vida · daño · alcance · velocidad |
+|---|---|---|---|---|
+| <img src="docs/img/unidades/drone.jpg" width="130"> | **Dron Ancla** | Recolecta Lumens, metal y energía, y ensambla y repara módulos | 50 Lumens · Génesis | 45 · 2 · 5 · 16 |
+| <img src="docs/img/unidades/interceptor.jpg" width="130"> | **Interceptor Lumen** | Caza rápido y barato; bueno contra drones y robots | 60 Lumens + 30 metal · Génesis | 90 · 7 · 22 · 24 |
+| <img src="docs/img/unidades/mecha.jpg" width="130"> | **Mecha Centinela** | Robot de abordaje: derriba módulos y conquista planetas | 40 Lumens + 70 metal · Génesis | 170 · 14 · 5 · 11 |
+| <img src="docs/img/unidades/frigate.jpg" width="130"> | **Fragata Horizon** | Artillería de plasma de largo alcance; castiga naves | 120 Lumens + 80 metal + 20 energía · Consenso | 280 · 20 · 36 · 13 |
+| <img src="docs/img/unidades/titan.jpg" width="130"> | **Titán Soroban** | Robot pesado "ejecutor de contratos"; demuele estaciones | 200 Lumens + 220 metal + 60 energía · Soroban | 760 · 42 · 7 · 7,5 |
+| <img src="docs/img/unidades/dreadnought.jpg" width="130"> | **Acorazado Consenso** | Nave insignia; su batería de plasma lo arrasa todo | 450 Lumens + 380 metal + 160 energía · Galáctica | 1.800 · 55 · 42 · 6 |
+
+### El mapa
+
+El mapa mide 800 × 800 y todo está en espejo. Además de los campos de recursos, hay elementos que cambian
+cómo se juega:
+
+| | Elemento | Qué hace |
+|---|---|---|
+| <img src="docs/img/mapa/mercado.jpg" width="320"> | **Mercado Central** | Estación comercial neutral en el centro. Con una nave o un robot dentro de su zona dorada, cambias lotes de 100 de un recurso por otro, con una comisión del 12 %. Cada venta abarata lo vendido y encarece lo comprado; con cada ledger los precios vuelven poco a poco a su base. Es un pequeño libro de órdenes, como el DEX nativo de Stellar. |
+| <img src="docs/img/mapa/planeta.jpg" width="320"> | **Planetas** | Un Mecha que se queda junto a un planeta lo conquista, y el planeta paga 15 Lumens por ledger. Los planetas ajenos también se pueden bombardear: se agrietan con magma a medida que pierden vida. |
+| <img src="docs/img/mapa/planeta-destruido.jpg" width="320"> | **Planeta destruido** | Al estallar, el planeta reparte botín a quien lo destruyó, daña lo que hay cerca y deja un campo de escombros ricos en recursos. |
+| <img src="docs/img/mapa/agujero-negro.jpg" width="320"> | **Agujeros negros** | Frenan a las unidades que entran en su disco, hasta un 30 % de su velocidad. No se puede construir cerca. |
+| <img src="docs/img/mapa/agujero-gusano.jpg" width="320"> | **Agujeros de gusano** | Dos pares de bocas enlazadas entre los extremos del mapa. Manda una unidad a una boca y sale por la otra; hay una recarga de 3 segundos por unidad. |
+| <img src="docs/img/mapa/nebulosa.jpg" width="320"> | **Nebulosas iónicas** | Nubes de gas con rayos. Lo que está dentro no se ve ni se puede apuntar desde más de 20 de distancia: sirven para emboscadas. |
+| <img src="docs/img/mapa/cometa.jpg" width="320"> | **Cometas** | Cada 20 ledgers uno cruza el mapa. Una franja avisa su trayectoria antes de que llegue; daña lo que toca y deja cristales de energía helada a los dos lados del mapa. |
+
+El minimapa marca todos estos elementos, y la ayuda de **Controles** los explica dentro de la partida.
+
+## Qué aporta a la comunidad de Stellar
+
+- **Un mapa vivo del ecosistema.** Los 897 proyectos y 43 socios aparecen con sus datos reales (SCF, TVL,
+  auditorías, estado), agrupados por galaxia. Es una forma de descubrir proyectos que no conocías,
+  y cada visita y pregunta acertada da una pequeña recompensa.
+- **Visibilidad para los equipos.** El tamaño de cada planeta crece con su financiación y su TVL, el halo
+  muestra si está en producción y el anillo blanco premia las auditorías. Un proyecto auditado y en
+  producción se ve a simple vista.
+- **Se aprende jugando.** El juego usa el vocabulario de la red y lo convierte en mecánicas: el tiempo pasa
+  en ledgers de 5 segundos, el Faro gana al sostener el quórum, el Puesto de Descarga funciona como un
+  ancla, el Mercado Central es un libro de órdenes y las eras siguen la historia de Stellar.
+- **Las primitivas nativas, a la vista.** STAR y los recursos son activos clásicos con su SAC, se negocian
+  en el DEX y los pools AMM nativos y circulan con path payments. El juego enseña que mucho se resuelve
+  sin escribir un contrato.
+- **Una referencia para quien construye juegos en Soroban.** El código es abierto y muestra cómo hacer
+  resultados verificables (simulación determinista, firma ed25519 y ventana de disputa), una tienda que
+  quema tokens y una bóveda que liquida recursos con topes.
+- **Datos abiertos.** La instantánea viene de la API pública de Stellar Scout (licencia MIT) y se refresca
+  con un comando.
 
 ## Contratos desplegados en testnet
 
@@ -241,37 +361,39 @@ plano), con las mismas reglas.
 
 ### Assets visuales
 
-No hay modelos ni texturas externos: todo se genera en código con primitivas de Three.js, así que el juego
-pesa unos 215 KB comprimido y los datos del ecosistema se cargan aparte (67 KB).
+No hay modelos ni texturas externos: todo se genera en código con Three.js (geometrías, shaders y
+texturas de ruido pintadas en canvas). El juego pesa unos 245 KB comprimido y los datos del ecosistema se
+cargan aparte (93 KB).
 
-**Universo** ([`game/src/world/spacecraft.ts`](game/src/world/spacecraft.ts))
+**Universo** ([`game/src/world/`](game/src/world))
 
 | Asset | Dónde aparece | Cómo es |
 |---|---|---|
+| Planetas de proyecto | 897 proyectos | Texturas de ruido procedural con un tipo de mundo por galaxia (gaseoso, helado, oceánico, volcánico, desértico, selva…), atmósfera del color del estado y rotación propia ([`planets.ts`](game/src/world/planets.ts)) |
+| Constelaciones | Cada galaxia | Árbol de expansión mínima entre los planetas de la galaxia, para que las figuras no se crucen ([`atlas.ts`](game/src/world/atlas.ts)) |
+| Territorio | Borde de cada galaxia | Anillo y banda del color de la galaxia, más brillante en la que estás |
 | Estación de anillo | DEX nativo | Anillo habitable giratorio con radios, hub con franja de ventanas, alas solares y baliza |
-| Bazar orbital | Mercado de la Armería | Espina con cuatro módulos y anillos de contenedores de colores |
-| Puerto de carga | Puerto Comercial | Plataforma hexagonal, cuatro brazos de atraque con luces de pista y fragatas amarradas |
-| Radiotelescopio | Observatorio Raven | Antena principal que barre el cielo y tres antenas menores |
+| Bazar orbital | Mercado de la Armería | Espina con módulos y anillos de contenedores de colores |
+| Puerto de carga | Puerto Comercial | Plataforma hexagonal, brazos de atraque con luces de pista y fragatas amarradas |
+| Radiotelescopio | Observatorio Raven | Antena principal que barre el cielo y antenas menores |
 | Ciudadela | Sectores de la Frontera | Muralla hexagonal, torres con luces y escudo del color del dueño |
-| Satélites | Nodos de información | Validador (Núcleo), bóveda (Wallets), reactor (DeFi), forja (Soroban) y repetidor (resto) |
-| Puerta de salto | Entrada de cada galaxia | Anillo segmentado con portal pulsante |
-| Tráfico | Rutas y galaxias | Cargueros y lanzaderas instanciados con toberas encendidas |
-| Astros del atlas | 897 proyectos y 43 socios | Esferas iluminadas con halo titilante, anillo de auditoría y diamantes para los socios |
-| Ambiente | Todo el mapa | Nebulosa procedural con shader, planetas con shader, cinturones de asteroides y bloom |
+| Satélites | Nodos de información | Validador, bóveda, reactor, forja y repetidor según la galaxia ([`spacecraft.ts`](game/src/world/spacecraft.ts)) |
+| Puerta de salto y tráfico | Rutas entre galaxias | Anillo segmentado con portal; cargueros y lanzaderas instanciados con toberas |
+| Diamantes | 43 socios | Diamantes metálicos instanciados |
 
-**Partida RTS** ([`game/src/render/models.ts`](game/src/render/models.ts))
+**Partida RTS** ([`game/src/render/`](game/src/render))
 
-| Módulos de la estación | Unidades |
-|---|---|
-| **Núcleo Estelar**: corazón de la estación; si cae, pierdes | **Dron Ancla**: recolecta y ensambla módulos |
-| **Hábitat**: +8 de población | **Interceptor Lumen**: caza rápido y barato |
-| **Panel Solar**: energía continua | **Mecha Centinela**: derriba módulos y conquista planetas |
-| **Ancla**: puesto remoto y nuevo punto de acople | **Fragata Horizon**: artillería de plasma de largo alcance |
-| **Hangar**: construye naves de combate | **Titán Soroban**: robot pesado que demuele estaciones |
-| **Forja de Robots**: ensambla robots | **Acorazado Consenso**: nave insignia |
-| **Laboratorio Soroban**: avanza de era, +20 % de recolección | |
-| **Torreta Láser**: defensa automática | |
-| **Faro de Consenso**: maravilla; si resiste 30 ledgers, ganas | |
+| Asset | Archivo | Cómo es |
+|---|---|---|
+| 14 edificios y 6 unidades | [`models.ts`](game/src/render/models.ts) | Ver las tablas de [edificios](#edificios-de-la-estación) y [unidades](#unidades) |
+| Miniaturas | [`thumbs.ts`](game/src/render/thumbs.ts) | El mismo modelo 3D renderizado una vez en un lienzo aparte para los botones y tarjetas |
+| Íconos | [`icons.ts`](game/src/render/icons.ts) | Íconos vectoriales propios (rejilla 24 × 24) que se ven igual en el HUD y sobre los módulos en 3D |
+| Mercado Central | [`market.ts`](game/src/render/market.ts) | Plataforma octogonal dorada, lonja con cúpula, anillo de muelles que gira y tres monedas de los recursos |
+| Agujeros negros | [`blackhole.ts`](game/src/render/blackhole.ts) | Horizonte negro, anillo de fotones, disco de acreción con shader y un remolino que marca hasta dónde frena |
+| Agujeros de gusano | [`wormhole.ts`](game/src/render/wormhole.ts) | Portales en espiral con pilares, uno turquesa y otro rosa por par |
+| Nebulosas | [`nebula.ts`](game/src/render/nebula.ts) | Nubes de sprites aditivos con relámpagos de luz |
+| Cometas | [`comet.ts`](game/src/render/comet.ts) | Franja de aviso, núcleo helado con coma y cola de partículas |
+| Planetas | [`models.ts`](game/src/render/models.ts) | Shader con grietas de magma que crecen con el daño; estallido con onda de choque, rocas y polvo ([`fx.ts`](game/src/render/fx.ts)) |
 
 **Datos** ([`game/src/world/data/raven.json`](game/src/world/data/raven.json)): instantánea de la API
 pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyectos, financiación del SCF, TVL
@@ -283,11 +405,29 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # pruebas de la simulación, la economía y el atlas
+pnpm test         # 50 pruebas: simulación, economía, atlas y constelaciones
+pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
 
-Controles del universo: **WASD** o clic para volar · **O** Observatorio · **I** Inventario · **H** Ayuda.
+Para ver una base completa al instante, abre `http://localhost:5174/?vitrina` y pulsa **Jugar**.
+
+**Controles del universo:** WASD o clic para volar · rueda para el zoom · **O** Observatorio ·
+**I** Inventario · **H** Ayuda · **/** buscar.
+
+**Controles de la partida:**
+
+| Acción | Cómo |
+|---|---|
+| Seleccionar | Clic, o arrastrar un recuadro |
+| Minar, mover, atacar, reparar | Clic derecho sobre el asteroide, el punto, el enemigo o el módulo |
+| Construir | Elige un dron y pulsa el botón (o su tecla) del edificio |
+| Atacar en movimiento o bombardear un planeta | **Ctrl** + clic derecho |
+| Cruzar un agujero de gusano | Clic derecho sobre una de sus bocas |
+| Comerciar | Lleva una nave o un robot al Mercado Central y usa el panel |
+| Cancelar lo último de la cola | **⌫** |
+| Grupos de unidades | **Ctrl** + número para guardar, número para recuperar |
+| Mover la cámara | Bordes de la pantalla, flechas o el minimapa; rueda para el zoom |
 
 ## Contratos
 
@@ -306,20 +446,21 @@ detalles en [docs/ECOSISTEMA.md](docs/ECOSISTEMA.md).
 
 ```
 game/
-  src/world/     Universo: economía, mapa, atlas de Raven, infraestructura espacial, HUD y Observatorio
-  src/sim/       simulación determinista de la partida (sin Three.js)
-  src/render/    render 3D procedural con Three.js
-  src/ui/        HUD, entrada y menús de la partida
+  src/world/     Universo: economía, mapa, atlas de Raven, planetas, constelaciones, HUD y Observatorio
+  src/sim/       simulación determinista de la partida (sin Three.js): mapa, combate, mercado, eventos
+  src/render/    render 3D procedural con Three.js: modelos, miniaturas, íconos y elementos del mapa
+  src/ui/        HUD, entrada, guía de objetivos y menús de la partida
   src/chain/     direcciones de los despliegues
   scripts/       instantánea del ecosistema (pnpm snapshot)
   test/          pruebas
 contracts/       contratos Soroban en Rust: conquest, armory, vault
 infra/           despliegue con la CLI de Stellar
-docs/            documentación del ecosistema y capturas
+docs/            documentación del ecosistema y capturas (docs/img)
 ```
 
 ## Próximos pasos
 
 - Conectar el juego a testnet con Freighter y passkeys: comprar, abrir partida y cobrar firmando en la wallet.
 - Servicio verificador que vuelva a simular las partidas y firme los resultados.
+- Enseñar a la IA rival a usar el Mercado Central, los agujeros de gusano y las nebulosas.
 - Auditoría de los contratos antes de mainnet.
