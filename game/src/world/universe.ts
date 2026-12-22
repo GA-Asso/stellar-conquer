@@ -479,6 +479,9 @@ export class Universe {
     if (this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -4), p)) { this.clearRoute(); this.chosen = null; this.autopilot = p; }
   }
 
+  /** la nave está quieta y no hay ninguna animación importante en marcha */
+  get resting() { return !this.autopilot && !this.party && this.shipVel.lengthSq() < 4; }
+
   update(dt: number) {
     this.t += dt;
     const rig = this.space.rig;

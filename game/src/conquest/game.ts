@@ -124,6 +124,8 @@ export class ConquestGame {
     }, o);
   }
 
+  /** en pausa o terminada: no hace falta dibujar a toda velocidad */
+  get resting() { return this.paused || (this.ended && this.endClock <= 0); }
   private togglePause() { if (this.ended) return; this.paused = !this.paused; this.$('#cq-pause').textContent = this.paused ? '▶' : '❚❚'; this.toast(this.paused ? 'En pausa' : 'Sigue la partida'); }
   private setPercent(p: 50 | 100) { this.percent = p; this.el.querySelectorAll<HTMLElement>('[data-p]').forEach(b => b.classList.toggle('on', b.dataset.p === String(p))); }
   private order(cmd: Command) { return !this.paused && !this.ended && apply(this.state, ME, cmd); }

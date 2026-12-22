@@ -72,7 +72,7 @@ export class ConquestView {
     for (const o of scene.children) if (o instanceof THREE.DirectionalLight) o.intensity = 0;
     const key = new THREE.DirectionalLight(0xfff0dc, 3.4);
     key.position.copy(this.sun).multiplyScalar(180);
-    key.castShadow = true; key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.05;
+    key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.05;
     Object.assign(key.shadow.camera, { left: -105, right: 105, top: 80, bottom: -80, near: 20, far: 360 });
     const fill = new THREE.DirectionalLight(0x7a8cff, 0.9); fill.position.set(80, 40, -90);
     this.root.add(key, fill, this.fx.group);

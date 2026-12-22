@@ -153,6 +153,9 @@ const FinishShader = {
     }`,
 };
 
+/** en pantallas Retina, dibujar a 2× cuesta más del doble que a 1.25× y con el suavizado de bordes casi no se nota */
+const MAX_PIXEL_RATIO = 1.25;
+
 export interface SpaceScene {
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
@@ -160,7 +163,6 @@ export interface SpaceScene {
   rig: OrbitRig;
   composer: EffectComposer;
   bloom: UnrealBloomPass;
-  nebula: THREE.ShaderMaterial;
   /** 0..1: intensidad del efecto de velocidad (viñeta y aberración) */
   setWarp(k: number): void;
   resize(): void;
@@ -171,7 +173,7 @@ export interface SpaceScene {
 
 export function createSpaceScene(host: HTMLElement): SpaceScene {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   host.appendChild(renderer.domElement);
@@ -188,13 +190,13 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
   const camera = new THREE.PerspectiveCamera(50, 1, 1, 6000);
   const rig = new OrbitRig(camera);
 
-  const nebula = new THREE.ShaderMaterial({
-    vertexShader: nebulaVert, fragmentShader: nebulaFrag, side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { uTime: { value: 0 } },
-  });
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(2800, 48, 32), nebula);
-  sky.renderOrder = -10;
-  scene.add(sky);
+  // el cielo se pinta una sola vez en un cubo: calcular su ruido en cada píxel y cada cuadro calentaba el equipo
+  const nebula = new THREE.ShaderMaterial({ vertexShader: nebulaVert, fragmentShader: nebulaFrag, side: THREE.BackSide, uniforms: { uTime: { value: 0 } } });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), nebula);
+  const cube = new THREE.WebGLCubeRenderTarget(1024, { type: THREE.HalfFloatType });
+  new THREE.CubeCamera(0.1, 100, cube).update(renderer, new THREE.Scene().add(sky));
+  scene.background = cube.texture;
+  sky.geometry.dispose(); nebula.dispose();
 
   // sol lejano: luz principal y un halo que el bloom hace brillar
   const sun = new THREE.DirectionalLight(0xfff1d0, 1.8);
@@ -230,15 +232,13 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
 
   let t = 0;
   return {
-    renderer, scene, camera, rig, composer, bloom, nebula, resize,
+    renderer, scene, camera, rig, composer, bloom, resize,
     setLightBloom(on) { bloomScale = on ? 0.5 : 1; resize(); },
     setWarp(k: number) { finish.uniforms.uWarp.value = k; },
     render(dt: number) {
       t += dt;
       finish.uniforms.uTime.value = t;
-      nebula.uniforms.uTime.value = t;
       rig.update(dt);
-      sky.position.copy(camera.position);
       composer.render(dt);
     },
   };

@@ -326,7 +326,21 @@ function showcase(sim: SimState) {
 
 let last = performance.now();
 let acc = 0;
+// Ritmo de dibujo: 60 cuadros por segundo jugando (aunque la pantalla dé 120), 30 cuando no pasa nada y 15 si
+// la ventana no tiene el foco. Cada cuadro de más es batería y calor.
+let touched = 0;
+for (const type of ['pointermove', 'pointerdown', 'wheel', 'keydown'] as const) addEventListener(type, () => { touched = performance.now(); }, { passive: true, capture: true });
+function targetFps(now: number): number {
+  if (!document.hasFocus()) return 15;
+  if (now - touched < 2500) return 60;
+  const resting = conquest ? conquest.resting : cosmos ? cosmos.universe.resting : !game || paused || game.ended;
+  return resting ? 30 : 60;
+}
+
 function frame(now: number) {
+  requestAnimationFrame(frame);
+  // margen de 2 ms: la pantalla no avisa siempre en el instante exacto
+  if (now - last < 1000 / targetFps(now) - 2) return;
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (game) {
@@ -370,7 +384,6 @@ function frame(now: number) {
     space.rig.rotate(dt * 0.05, 0);
   }
   space.render(dt);
-  requestAnimationFrame(frame);
 }
 
 /** lee y borra una nota que la página anterior dejó para esta */
