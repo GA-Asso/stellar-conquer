@@ -6,3 +6,4 @@ dist/
 *.log
 .vercel
 contracts/duel/test_snapshots/
+contracts/mine/test_snapshots/
