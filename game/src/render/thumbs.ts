@@ -1,10 +1,12 @@
 // Miniaturas de los módulos para las tarjetas del HUD: se renderiza el mismo modelo 3D del juego en un lienzo
 // aparte, en vista de tres cuartos, y se guarda como imagen. Se hace una vez por módulo y bando.
 import * as THREE from 'three';
-import type { ModuleType, Side, UnitType } from '../sim/types';
+import type { AsteroidKind, ModuleType, Side, UnitType } from '../sim/types';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { sideKey } from './forge';
 import { buildModule, buildUnit } from './models';
+import { buildAsteroid } from './rocks';
+import { portrait } from './worlds';
 
 const SIZE = 256;
 const cache = new Map<string, string>();
@@ -43,6 +45,9 @@ export function moduleThumb(type: ModuleType, side: Side): string {
 export function unitThumb(type: UnitType, side: Side): string {
   return thumb(`u:${type}:${sideKey(side)}`, () => buildUnit(type, side).group);
 }
+
+export const rockThumb = (kind: AsteroidKind) => thumb(`r:${kind}`, () => buildAsteroid(kind, 6, 5));
+export const planetThumb = (slot: number) => thumb(`p:${slot}`, () => portrait(slot));
 
 function thumb(id: string, make: () => THREE.Group): string {
   const hit = cache.get(id);

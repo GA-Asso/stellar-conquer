@@ -326,7 +326,7 @@ function start(diff: Difficulty, ctx: MatchContext | null = null) {
     return hud.hotkey(k === 'BACKSPACE' ? 'Backspace' : k);
   });
   window.addEventListener('keydown', e => { if (e.key === 'Backspace' && game) { hud.hotkey('Backspace'); e.preventDefault(); } });
-  hud = new Hud(app, space, view, input, LOCAL, send);
+  hud = new Hud(app, space, view, input, LOCAL, send, { leave: () => location.reload(), pause: () => { paused = !paused; }, paused: () => paused });
   const vitrina = new URLSearchParams(location.search).has('vitrina');
   const guide = vitrina || guideDone('war') ? null : new Guide(app, 'war', savedWorld()?.faction, hud.tutorial.guideSteps());
   hud.tutorial.collapsed = !!guide;

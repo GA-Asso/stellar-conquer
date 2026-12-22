@@ -121,9 +121,24 @@ class Craft {
   dress(side: Owner) { const p = paints(side); for (const [slot, m] of this.meshes) m.material = p[slot]; }
 }
 
+/** superficie de un planeta. `photo`: para la miniatura, que se pinta sin el posproceso de la escena */
+function surface(k: (typeof KINDS)[number], common: Record<string, THREE.IUniform>, photo = false): THREE.ShaderMaterial {
+  const p = PALETTE[k.world], c = (hex: string) => ({ value: new THREE.Color(hex) });
+  return new THREE.ShaderMaterial({ defines: photo ? { DETAIL: 1, PHOTO: 1 } : { DETAIL: 1 }, vertexShader: VERT, fragmentShader: SURFACE, uniforms: {
+    ...common, uDeep: c(p.deep), uLow: c(p.low), uHigh: c(p.high), uPeak: c(p.peak), uGlow: c('#ffb765'), uSea: { value: k.sea ?? p.sea }, uClouds: { value: Math.max(0.3, p.clouds) },
+    uBands: { value: 0 }, uLava: { value: 0 }, uSeed: { value: k.seed }, uCity: { value: 1 }, uDamage: { value: 0 }, uMetro: { value: k.metro },
+  } });
+}
+const sunlit = () => ({ uSun: { value: SUN }, uOwner: { value: new THREE.Color('#ffd9a0') }, uOwned: { value: 0 }, uTime: { value: 0 }, uScale: { value: 1 } });
+
+/** el planeta solo, para su ficha */
+export function portrait(slot: number): THREE.Group {
+  return new THREE.Group().add(new THREE.Mesh(new THREE.SphereGeometry(10, 64, 48), surface(KINDS[slot % KINDS.length], sunlit(), true)));
+}
+
 export class WarPlanet {
   readonly group = new THREE.Group();
-  private common = { uSun: { value: SUN }, uOwner: { value: new THREE.Color('#ffd9a0') }, uOwned: { value: 0 }, uTime: { value: 0 }, uScale: { value: 1 } };
+  private common = sunlit();
   private surface: THREE.ShaderMaterial;
   private lane: ReturnType<typeof lane>;
   private traffic: ReturnType<typeof traffic>;
@@ -133,11 +148,8 @@ export class WarPlanet {
   private body = new THREE.Group();
 
   constructor(index: number, private radius: number) {
-    const k = KINDS[index % KINDS.length], p = PALETTE[k.world], c = (hex: string) => ({ value: new THREE.Color(hex) });
-    this.surface = new THREE.ShaderMaterial({ defines: { DETAIL: 1 }, vertexShader: VERT, fragmentShader: SURFACE, uniforms: {
-      ...this.common, uDeep: c(p.deep), uLow: c(p.low), uHigh: c(p.high), uPeak: c(p.peak), uGlow: c('#ffb765'), uSea: { value: k.sea ?? p.sea }, uClouds: { value: Math.max(0.3, p.clouds) },
-      uBands: { value: 0 }, uLava: { value: 0 }, uSeed: { value: k.seed }, uCity: { value: 1 }, uDamage: { value: 0 }, uMetro: { value: k.metro },
-    } });
+    const k = KINDS[index % KINDS.length];
+    this.surface = surface(k, this.common);
     const sphere = new THREE.SphereGeometry(1, 96, 64);
     const ground = new THREE.Mesh(sphere, this.surface), air = new THREE.Mesh(sphere, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: AIR, uniforms: this.common, side: THREE.BackSide, ...add }));
     ground.scale.setScalar(radius); air.scale.setScalar(radius * 1.13);

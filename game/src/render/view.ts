@@ -73,7 +73,6 @@ export class GameView {
   /** los edificios son grandes: el mismo aro se vería como un disco */
   private wideRingGeo = new THREE.RingGeometry(1, 1.025, 96);
   private env: number;
-  private worlds = 0;
   private ghost: { type: ModuleType; obj: THREE.Group } | null = null;
   private ghostOk = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 2, 0.8), transparent: true, opacity: 0.35, depthWrite: false });
   private ghostBad = new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 0.3, 0.4), transparent: true, opacity: 0.35, depthWrite: false });
@@ -209,7 +208,7 @@ export class GameView {
       v = { root, model: g, spins: [], startAmount: e.amount, phase: (e.id * 0.37) % 6.28 };
     } else {
       // cada planeta tiene su mundo según su puesto en el mapa, no según su nombre (que cambia con el idioma)
-      const planet = new WarPlanet(this.worlds++, e.radius);
+      const planet = new WarPlanet(e.slot, e.radius);
       const root = new THREE.Group();
       root.add(planet.group);
       v = { root, model: planet.group, spins: [], planet, phase: 0 };

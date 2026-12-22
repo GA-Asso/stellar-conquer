@@ -92,7 +92,7 @@ function addModule(s: SimState, type: ModuleType, side: Side, hex: Hex, built: n
 }
 
 // el centro del mapa es del Mercado Central
-const PLANET_NAMES = [tr('Horizonte'), tr('Lumenia'), tr('Soroban Prime'), tr('Ancla-7')];
+export const PLANET_NAMES = [tr('Horizonte'), tr('Lumenia'), tr('Soroban Prime'), tr('Ancla-7')];
 
 /** dónde nace cada base; la de un lado es el espejo de la otra */
 export const coreHome = (side: Side): Vec => side === 0 ? { x: -255, z: 205 } : { x: 255, z: -205 };
@@ -165,7 +165,7 @@ export function createSim(seed = 1): SimState {
   ];
   planetPos.forEach(([pos, radius], i) => {
     const hp = Math.round(radius * PLANET.hpPerRadius);
-    const p: Planet = { id: s.nextId++, kind: 'planet', name: PLANET_NAMES[i], pos, radius, owner: -1, capture: 0, hp, maxHp: hp, lastAttacker: -1 };
+    const p: Planet = { id: s.nextId++, kind: 'planet', slot: i, name: PLANET_NAMES[i], pos, radius, owner: -1, capture: 0, hp, maxHp: hp, lastAttacker: -1 };
     s.entities.set(p.id, p);
   });
 

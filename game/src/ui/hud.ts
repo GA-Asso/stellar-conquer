@@ -5,13 +5,14 @@ import { DEPOSITS, ERA_UP, ERAS, LEDGER_TICKS, MAP_HALF, MARKET, MODULES, QUEUE_
 import { canAfford, cometHead, coreOf, hasBuilt, hiddenFrom, marketAccess, marketQuote, popCap, popUsed } from '../sim/sim';
 import type { Command, Entity, Module, ModuleType, Owner, Res, ResKey, Side, SimState, Unit, UnitType } from '../sim/types';
 import { notice } from './notice';
+import './war.css';
 import { SIDE_COLORS } from '../render/forge';
 import type { GameView } from '../render/view';
 import type { SpaceScene } from '../render/scene';
 import type { Input } from './input';
 import { MODULE_GLYPH, MODULE_ROLE, ROLE_INFO, svgIcon, UNIT_GLYPH } from '../render/icons';
 import { WORMHOLE_COLORS } from '../render/wormhole';
-import { moduleThumb, unitThumb } from '../render/thumbs';
+import { moduleThumb, planetThumb, rockThumb, unitThumb } from '../render/thumbs';
 import { Tutorial } from './tutorial';
 
 // explicación larga de cada botón: para qué sirve y cuándo conviene
@@ -42,15 +43,27 @@ const UNIT_HELP: Record<UnitType, string> = {
 
 interface Button { key: string; label: string; sub: string; cost?: Res; enabled: boolean; why?: string; run: () => void; glyph?: string; tint?: string; help?: string; module?: ModuleType; img?: string }
 
-/** nombre de la función a partir de su color, para el título del ícono del botón */
-const ROLE_LABEL: Record<string, string> = Object.fromEntries(Object.values(ROLE_INFO).map(r => [r.color, r.label]));
+/** mandos de la partida que viven fuera del tablero */
+export interface HudActions { leave: () => void; pause: () => void; paused: () => boolean }
+
+// cada recurso con su forma: cristal, lingote, rayo y casco; se distinguen aunque no se vea el color
+const RES_ICON = {
+  l: '<path fill="#ffe96b" d="M12 1.500 18 8l-6 14.500z"/><path fill="#f0b400" d="M12 1.500 6 8l6 14.500z"/><path fill="#fff6c4" d="M12 1.500 15 8l-3 3-3-3z"/>',
+  m: '<path fill="#f0b48c" d="M7.500 6h9l4 5h-17z"/><path fill="#b56f45" d="M3.500 11h17l-2.500 7.500H6z"/><path fill="#8a4f2e" d="M14 11h6.500L18 18.500h-3z"/>',
+  e: '<path fill="#8fdcff" d="M13.500 1.500 5 13.500h5.500L9 22.500 19 9.500h-6z"/><path fill="#3a9fe0" d="M10.500 13.500 9 22.500 19 9.500h-6l-1 4z"/>',
+  p: '<path fill="#dfe6f8" d="M12 3a7.500 7.500 0 0 0-7.500 7.500V15l3 5h9l3-5v-4.500A7.500 7.500 0 0 0 12 3z"/><path fill="#1a2338" d="M7 10.500h10v3.500l-2 1.500H9L7 14z"/>',
+};
+const resIcon = (k: keyof typeof RES_ICON) => `<svg viewBox="0 0 24 24" aria-hidden="true">${RES_ICON[k]}</svg>`;
+const line = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const ICON = {
+  pause: line('M8 5v14M16 5v14'), play: line('M7 4.500 19 12 7 19.500z'), help: line('M9 9a3 3 0 1 1 4 2.800c-.7.300-1 .8-1 1.700M12 17v.1'), leave: line('M10 4H5v16h5M14 8l4 4-4 4M18 12H9'),
+  peace: line('M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-5'), war: line('M4 4l12 12M20 4 8 16M13.500 18.500l5-5M5.500 13.500l5 5M4 20l3-3M20 20l-3-3'),
+};
 
 const fmt = (n: number) => Math.floor(n).toLocaleString(LOCALE);
-const costText = (c: Res) => [
-  c.lumens ? `<span class="c-l">${c.lumens}</span>` : '',
-  c.metal ? `<span class="c-m">${c.metal}</span>` : '',
-  c.energy ? `<span class="c-e">${c.energy}</span>` : '',
-].join(' ');
+/** costo con su ícono; lo que no te alcanza sale en rojo */
+const costText = (c: Res, have?: Res) => (['lumens', 'metal', 'energy'] as const).filter(k => c[k])
+  .map(k => `<span class="c-${k[0]}${have && have[k] < c[k] ? ' lack' : ''}">${c[k]}</span>`).join(' ');
 
 const BUILD_ORDER: ModuleType[] = ['habitat', 'solar', 'anchor', 'hangar', 'factory', 'lab', 'seti', 'turret', 'replicator', 'shield', 'dyson', 'matrioshka', 'beacon'];
 
@@ -77,6 +90,7 @@ export class Hud {
     private input: Input,
     private side: Side,
     private send: (c: Command) => void,
+    private actions: HudActions,
   ) {
     this.overlay = document.createElement('canvas');
     this.overlay.className = 'overlay';
@@ -84,52 +98,63 @@ export class Hud {
     this.octx = this.overlay.getContext('2d')!;
 
     this.root = document.createElement('div');
-    this.root.className = 'hud';
+    this.root.className = 'hud war-hud';
     this.root.innerHTML = `
-      <div class="topbar">
-        <div class="brand"><span class="logo"></span>STELLAR<b>CONQUER</b></div>
-        <div class="res" data-tip="${tr('Lumens (XLM): se minan en asteroides con cristales dorados')}"><i class="ico l"></i><span id="r-l"></span></div>
-        <div class="res" data-tip="${tr('Metal: se mina en asteroides cobrizos')}"><i class="ico m"></i><span id="r-m"></span></div>
-        <div class="res" data-tip="${tr('Energía: la generan los paneles solares y se mina en cristales violetas')}"><i class="ico e"></i><span id="r-e"></span></div>
-        <div class="res" data-tip="${tr('Población')}"><i class="ico p"></i><span id="r-p"></span></div>
-        <div class="era" id="era"></div>
-        <div class="stance" id="stance"></div>
-        <div class="ledger"><span class="dot" id="ledger-dot"></span>${tr('Ledger')} <b id="ledger"></b><i id="ledger-bar"></i></div>
-        <div class="clock" id="clock"></div>
+      <div class="wb-top">
+        <div class="slab wb-res"><span class="logo"></span>
+          <div class="rs" data-tip="${tr('Lumens (XLM): se minan en asteroides con cristales dorados')}">${resIcon('l')}<b id="r-l"></b><small id="i-l"></small></div>
+          <div class="rs" data-tip="${tr('Metal: se mina en asteroides cobrizos')}">${resIcon('m')}<b id="r-m"></b><small id="i-m"></small></div>
+          <div class="rs" data-tip="${tr('Energía: la generan los paneles solares y se mina en cristales violetas')}">${resIcon('e')}<b id="r-e"></b><small id="i-e"></small></div>
+          <div class="rs" data-tip="${tr('Población: tus unidades y el máximo que caben. Construye Hábitats para subirlo')}">${resIcon('p')}<b id="r-p"></b><small>${tr('Población')}</small></div>
+        </div>
+        <div class="slab wb-state">
+          <div class="wb-era"><b id="era"></b><span id="pips"></span></div>
+          <div class="wb-stance" id="stance"></div>
+          <div class="wb-time" data-tip="${tr('Cada ledger cierran tus ingresos de planetas y cambian los precios del mercado')}"><i class="wb-ring" id="ring"></i><div><b id="clock"></b><small id="ledger"></small></div></div>
+          <div class="wb-btns">
+            <button id="b-pause" aria-label="${tr('Pausar')}"></button>
+            <details class="wb-help"><summary aria-label="${tr('Controles')}" title="${tr('Controles')}">${ICON.help}</summary><dl class="slab">
+              <dt>${tr('Clic izquierdo')}</dt><dd>${tr('Seleccionar (arrastra para un recuadro, doble clic: todos los del mismo tipo)')}</dd>
+              <dt>${tr('Clic derecho')}</dt><dd>${tr('Orden: mover, minar un asteroide, atacar al enemigo, reparar un módulo')}</dd>
+              <dt>${tr('Ctrl + clic derecho')}</dt><dd>${tr('Avanzar atacando lo que haya en el camino')}</dd>
+              <dt>${tr('Rueda / pellizco')}</dt><dd>${tr('Acercar y alejar')}</dd>
+              <dt>${tr('Clic central o Alt + arrastrar')}</dt><dd>${tr('Girar e inclinar la galaxia en 3D (también Z / X / C / V)')}</dd>
+              <dt>${tr('Flechas o bordes')}</dt><dd>${tr('Desplazar la cámara · clic en el minimapa para saltar')}</dd>
+              <dt>${tr('Espacio')}</dt><dd>${tr('Volver al Núcleo ·')} <b>.</b> ${tr('busca un dron ocioso ·')} <b>,</b> ${tr('todo el ejército')}</dd>
+              <dt>${tr('Ctrl + 1…9')}</dt><dd>${tr('Guardar grupo · Shift + número lo amplía · 1…9 lo recupera (dos veces: centra la cámara)')}</dd>
+              <dt>P · + / −</dt><dd>${tr('Pausa · velocidad del juego (×0,5 a ×2)')}</dd>
+              <dt>${tr('El mapa')}</dt><dd><b>${tr('Agujero negro')}</b>${tr(': frena a quien lo cruza ·')} <b>${tr('Agujero de gusano')}</b>${tr(': manda tropas a una boca y salen por la del mismo color ·')} <b>${tr('Nebulosa')}</b>${tr(': dentro no te ven desde lejos ·')} <b>${tr('Cometa')}</b>${tr(': aparta tus tropas de la franja; deja cristales ·')} <b>${tr('Planeta')}</b>${tr(': conquístalo o bombardéalo para romperlo')}</dd>
+            </dl></details>
+            <button id="b-leave" aria-label="${tr('Guardar o salir')}" title="${tr('Guardar o salir')}">${ICON.leave}</button>
+          </div>
+        </div>
       </div>
-      <div class="bottom">
-        <div class="dock minimap"><header>${tr('Mapa')}<span id="mini-coords"></span></header><canvas width="400" height="400" title="${tr('Clic: mover la cámara · clic derecho: enviar la selección')}"></canvas></div>
-        <div class="dock selection"><header id="sel-head">${tr('Selección')}</header><div class="sel-body" id="sel"></div></div>
-        <div class="dock orders"><header>${tr('Órdenes')}<span>${tr('atajo de teclado en la esquina')}</span></header><div class="commands" id="cmds"></div></div>
+      <button class="slab wb-paused" id="paused" hidden>${tr('En pausa')}<span>${tr('Reanudar')}</span></button>
+      <div class="wb-low">
+        <div class="slab wb-map"><canvas width="400" height="400" title="${tr('Clic: mover la cámara · clic derecho: enviar la selección')}"></canvas></div>
+        <div class="slab wb-sel" id="sel"></div>
+        <div class="wb-right"><div class="slab market-panel" id="market" hidden></div><div class="slab commands" id="cmds"></div></div>
       </div>
-      <details class="help"><summary>${tr('Controles')}</summary>
-        <dl>
-          <dt>${tr('Clic izquierdo')}</dt><dd>${tr('Seleccionar (arrastra para un recuadro, doble clic: todos los del mismo tipo)')}</dd>
-          <dt>${tr('Clic derecho')}</dt><dd>${tr('Orden: mover, minar un asteroide, atacar al enemigo, reparar un módulo')}</dd>
-          <dt>${tr('Ctrl + clic derecho')}</dt><dd>${tr('Avanzar atacando lo que haya en el camino')}</dd>
-          <dt>${tr('Rueda / pellizco')}</dt><dd>${tr('Acercar y alejar')}</dd>
-          <dt>${tr('Clic central o Alt + arrastrar')}</dt><dd>${tr('Girar e inclinar la galaxia en 3D (también Z / X / C / V)')}</dd>
-          <dt>${tr('Flechas o bordes')}</dt><dd>${tr('Desplazar la cámara · clic en el minimapa para saltar')}</dd>
-          <dt>${tr('Espacio')}</dt><dd>${tr('Volver al Núcleo ·')} <b>.</b> ${tr('busca un dron ocioso ·')} <b>,</b> ${tr('todo el ejército')}</dd>
-          <dt>${tr('Ctrl + 1…9')}</dt><dd>${tr('Guardar grupo · Shift + número lo amplía · 1…9 lo recupera (dos veces: centra la cámara)')}</dd>
-          <dt>P · + / −</dt><dd>${tr('Pausa · velocidad del juego (×0,5 a ×2)')}</dd>
-          <dt>${tr('El mapa')}</dt><dd><b>${tr('Agujero negro')}</b>${tr(': frena a quien lo cruza ·')} <b>${tr('Agujero de gusano')}</b>${tr(': manda tropas a una boca y salen por la del mismo color ·')} <b>${tr('Nebulosa')}</b>${tr(': dentro no te ven desde lejos ·')} <b>${tr('Cometa')}</b>${tr(': aparta tus tropas de la franja; deja cristales ·')} <b>${tr('Planeta')}</b>${tr(': conquístalo o bombardéalo para romperlo')}</dd>
-        </dl>
-      </details>
-      <div class="market-panel" id="market"></div>
       <div class="tip" id="tip"></div>
       <div class="hover-label" id="hover"></div>
       <div class="toasts"></div>
-      <div class="placing" id="placing"></div>
+      <div class="slab placing" id="placing"></div>
     `;
     host.appendChild(this.root);
-    for (const id of ['r-l', 'r-m', 'r-e', 'r-p', 'era', 'ledger', 'ledger-dot', 'ledger-bar', 'stance', 'clock', 'sel', 'cmds', 'placing']) {
+    for (const id of ['r-l', 'r-m', 'r-e', 'r-p', 'i-l', 'i-m', 'i-e', 'era', 'pips', 'ledger', 'ring', 'stance', 'clock', 'sel', 'cmds', 'placing', 'paused', 'b-pause', 'b-leave']) {
       this.el[id] = this.root.querySelector('#' + id)!;
     }
     this.toasts = this.root.querySelector('.toasts')!;
     this.tip = this.root.querySelector('#tip')!;
     this.hoverLabel = this.root.querySelector('#hover')!;
     this.tutorial = new Tutorial(this.root);
+    for (const id of ['b-pause', 'paused']) this.el[id].addEventListener('click', () => { this.actions.pause(); (document.activeElement as HTMLElement | null)?.blur(); });
+    this.el['b-leave'].addEventListener('click', () => this.actions.leave());
+    // con pointerdown: la ficha se redibuja con cada golpe y un clic podría perderse a la mitad
+    this.el.sel.addEventListener('pointerdown', e => {
+      const type = (e.target as HTMLElement).closest<HTMLElement>('[data-pick]')?.dataset.pick;
+      if (type) this.picked = type as UnitType;
+    });
     this.el.cmds.addEventListener('mouseover', e => {
       const b = (e.target as HTMLElement).closest('button');
       const btn = b ? this.buttons[Number(b.dataset.i)] : null;
@@ -148,7 +173,7 @@ export class Hud {
       this.tip.classList.add('show');
     });
     this.el.cmds.addEventListener('mouseleave', () => this.tip.classList.remove('show'));
-    this.mini = this.root.querySelector('.minimap canvas')!;
+    this.mini = this.root.querySelector('.wb-map canvas')!;
     this.mctx = this.mini.getContext('2d')!;
     this.mini.addEventListener('pointerdown', e => this.onMinimap(e));
     this.mini.addEventListener('pointermove', e => { if (e.buttons & 1) this.onMinimap(e); });
@@ -172,6 +197,32 @@ export class Hud {
     if (!b) return false;
     if (b.enabled) b.run();
     return true;
+  }
+
+  private savedAt = -1e9;
+  private paused: boolean | null = null;
+  private picked: UnitType | null = null;
+  /** la partida se acaba de guardar: se dice un momento junto al reloj */
+  saved() { this.savedAt = performance.now(); }
+
+  // ingresos: lo que entró en los últimos 30 segundos de juego, llevado a un minuto
+  private had: Res | null = null;
+  private gained: Res = { lumens: 0, metal: 0, energy: 0 };
+  private marks: { tick: number; sum: Res }[] = [];
+  private updateIncome(s: SimState, res: Res) {
+    const keys = ['lumens', 'metal', 'energy'] as const;
+    if (this.had) for (const k of keys) this.gained[k] += Math.max(0, res[k] - this.had[k]);
+    this.had = { ...res };
+    const lastMark = this.marks.at(-1);
+    if (lastMark && s.tick - lastMark.tick < TICK_HZ) return;
+    this.marks.push({ tick: s.tick, sum: { ...this.gained } });
+    if (this.marks.length > 31) this.marks.shift();
+    const from = this.marks[0], mins = (s.tick - from.tick) / TICK_HZ / 60;
+    for (const k of keys) {
+      const rate = mins > 0.05 ? Math.round((this.gained[k] - from.sum[k]) / mins) : 0, el = this.el['i-' + k[0]];
+      el.textContent = tr('+{0}/min', fmt(rate));
+      el.classList.toggle('up', rate > 0);
+    }
   }
 
   toast(text: string, kind: 'info' | 'good' | 'bad' = 'info') { notice(this.toasts, text, kind); }
@@ -217,22 +268,34 @@ export class Hud {
     const used = popUsed(s, this.side), cap = popCap(s, this.side);
     this.el['r-p'].textContent = `${used}/${cap}`;
     this.el['r-p'].parentElement!.classList.toggle('full', used >= cap);
+    this.updateIncome(s, pl.res);
     this.el.era.textContent = `${tr('Era {0}', ERAS[pl.era].name)}`;
+    if (this.el.pips.dataset.era !== String(pl.era)) {
+      this.el.pips.dataset.era = String(pl.era);
+      this.el.pips.innerHTML = [1, 2, 3, 4].map(n => `<i${n <= pl.era ? ' class="on"' : ''}></i>`).join('');
+    }
     // postura del rival: en paz hasta que le disparas
     const war = s.tick > 10 && !s.players[this.side === 0 ? 1 : 0].holdFire;  // el rival fija su postura en sus primeros ticks
     if (this.el.stance.dataset.war !== String(war)) {
-      if (this.el.stance.dataset.war === 'false' && war) this.toast(tr('Atacaste al rival: ahora responderá con oleadas'), 'bad');
+      if (this.el.stance.dataset.war === 'false' && war && this.had && s.tick > 30) this.toast(tr('Atacaste al rival: ahora responderá con oleadas'), 'bad');
       this.el.stance.dataset.war = String(war);
-      this.el.stance.className = 'stance' + (war ? ' war' : '');
-      this.el.stance.textContent = war ? tr('⚔ Rival en guerra') : tr('☮ Rival en paz');
+      this.el.stance.className = 'wb-stance' + (war ? ' war' : '');
+      this.el.stance.innerHTML = `${war ? ICON.war : ICON.peace}<span>${war ? tr('Rival en guerra') : tr('Rival en paz')}</span>`;
       this.el.stance.title = war ? tr('El rival fue atacado y contraataca con oleadas.') : tr('El rival no atacará hasta que le dispares. Crece a tu ritmo.');
     }
-    this.el.ledger.textContent = '#' + s.ledger.toLocaleString(LOCALE);
-    const lp = (s.tick % LEDGER_TICKS) / LEDGER_TICKS;
-    this.el['ledger-bar'].style.width = `${lp * 100}%`;
-    this.el['ledger-dot'].classList.toggle('on', lp < 0.08);
+    const fresh = performance.now() - this.savedAt < 1800;
+    this.el.ledger.textContent = fresh ? tr('Guardada') : `${tr('Ledger')} ${s.ledger.toLocaleString(LOCALE)}`;
+    this.el.ledger.classList.toggle('ok', fresh);
+    this.el.ring.style.setProperty('--k', String((s.tick % LEDGER_TICKS) / LEDGER_TICKS));
     const secs = Math.floor(s.tick / TICK_HZ);
     this.el.clock.textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+    const paused = this.actions.paused();
+    if (paused !== this.paused) {
+      this.paused = paused;
+      this.el.paused.hidden = !paused;
+      this.el['b-pause'].innerHTML = paused ? ICON.play : ICON.pause;
+      this.el['b-pause'].title = paused ? tr('Reanudar') : tr('Pausar');
+    }
     this.el.placing.textContent = this.input.ui.buildMode
       ? `${tr('{0}: {1} · Shift: colocar varios · Esc / clic derecho: cancelar', MODULES[this.input.ui.buildMode].name, this.input.placeReason() || tr('clic para acoplar'))}`
       : '';
@@ -251,23 +314,28 @@ export class Hud {
     return out;
   }
 
+  private selHtml = '';
   private updateSelection(s: SimState) {
+    if (this.picked) {
+      for (const e of this.selection(s)) if (e.kind !== 'unit' || e.type !== this.picked) this.input.ui.selected.delete(e.id);
+      this.picked = null;
+    }
     const sel = this.selection(s);
     let html = '';
     if (sel.length === 0) {
-      html = `<div class="empty"><b>${tr('Nada seleccionado')}</b>${tr('Arrastra un recuadro sobre tus drones (cian) o haz clic en un módulo de tu estación para ver qué puede hacer.')}</div>`;
+      html = `<div class="wb-empty"><b>${tr('Nada seleccionado')}</b>${tr('Arrastra un recuadro sobre tus drones (cian) o haz clic en un módulo de tu estación para ver qué puede hacer.')}</div>`;
     } else if (sel.length === 1) {
       const e = sel[0];
       if (e.kind === 'unit') {
         const d = UNITS[e.type];
         const task = e.order.kind === 'gather' ? (e.carry ? `${tr('Minando {0} ({1})', DEPOSITS[e.carry.res].short, Math.floor(e.carry.amount))}` : tr('Minando'))
-          : e.order.kind === 'build' ? tr('Ensamblando') : e.order.kind === 'attack' ? tr('Atacando') : e.order.kind === 'move' ? tr('En ruta') : tr('En espera');
+          : e.order.kind === 'build' ? tr('Ensamblando') : e.order.kind === 'attack' ? tr('Atacando') : e.order.kind === 'move' ? tr('En ruta') : e.order.kind === 'orbit' ? tr('En órbita') : tr('En espera');
         const hint = e.side !== this.side ? tr('Unidad enemiga: selecciona tus tropas y haz clic derecho sobre ella para atacarla.')
           : e.type === 'drone' ? tr('Clic derecho en un asteroide para minar · elige un módulo a la derecha para construir · clic derecho en un módulo dañado para repararlo.')
           : UNITS[e.type].cls === 'robot' ? tr('Clic derecho sobre un planeta para conquistarlo (Ctrl para bombardearlo), o sobre un enemigo para atacarlo.')
           : tr('Clic derecho sobre un enemigo o un planeta ajeno para atacarlo · Ctrl+clic derecho para avanzar atacando.');
         html = this.card(d.name, d.desc, e.hp, e.maxHp, e.side, `
-          <div class="stats"><span>${tr('ATQ')}<b>${d.damage}</b></span><span>${tr('ALC')}<b>${d.range}</b></span><span>${tr('VEL')}<b>${d.speed}</b></span><span class="task">${task}</span></div>`, hint, UNIT_GLYPH[e.type]);
+          <div class="stats"><span>${tr('Ataque')}<b>${d.damage}</b></span><span>${tr('Alcance')}<b>${d.range}</b></span><span>${tr('Velocidad')}<b>${d.speed}</b></span><span class="task">${task}</span></div>`, hint, unitThumb(e.type, e.side));
       } else if (e.kind === 'module') {
         const d = MODULES[e.type];
         let extra = '';
@@ -275,13 +343,14 @@ export class Hud {
         else if (e.queue.length) {
           const q = e.queue[0];
           // cola en casillas: la primera se rellena con el progreso, el resto espera (hasta QUEUE_MAX)
-          const slots = e.queue.map((it, i) => {
-            const g = it.item === 'era' ? svgIcon('era') : UNIT_GLYPH[it.item];
+          const slots = Array.from({ length: QUEUE_MAX }, (_, i) => {
+            const it = e.queue[i];
+            if (!it) return '<span class="slot void"></span>';
             const name = it.item === 'era' ? tr('Avance de era') : UNITS[it.item].name;
-            return `<span class="slot full${i === 0 ? ' now' : ''}" title="${name}">${i === 0 ? `<i style="height:${(it.progress / it.total) * 100}%"></i>` : ''}<b>${g}</b></span>`;
+            return `<span class="slot${i === 0 ? ' now' : ''}" title="${name}">${i === 0 ? `<i style="height:${Math.round((it.progress / it.total) * 38)}px"></i>` : ''}${it.item === 'era' ? svgIcon('era') : `<img src="${unitThumb(it.item, e.side)}" alt="${name}">`}</span>`;
           }).join('');
           const nowName = q.item === 'era' ? tr('Avance de era') : UNITS[q.item].name;
-          extra = `<div class="queue">${slots}<span class="q-now">${nowName} · <b>${q.progress >= q.total ? tr('falta población') : `${Math.ceil(q.total - q.progress)} s`}</b></span><span class="q-all">${tr('{0}/{1} en cola', e.queue.length, QUEUE_MAX)}</span></div>`;
+          extra = `<div class="queue">${slots}<span class="q-now"><b>${nowName}</b>${q.progress >= q.total ? tr('falta población') : `${Math.ceil(q.total - q.progress)} s`}</span></div>`;
         }
         if (e.type === 'beacon' && e.built >= 1) extra += `<div class="stats"><span>${tr('Quórum: {0}/30 ledgers', s.players[e.side].beaconLedgers)}</span></div>`;
         const hint = e.queue.length && e.side === this.side ? '' // la cola ocupa su lugar: el panel no debe tener scroll
@@ -289,28 +358,28 @@ export class Hud {
           : e.built < 1 ? tr('En ensamblaje: selecciona drones y haz clic derecho aquí para acelerarlo.')
           : MODULES[e.type].trains.length ? tr('Pulsa un botón de la derecha para fabricar. Clic derecho en el mapa fija el punto de reunión de lo que salga.')
           : e.type === 'lab' ? tr('Ya puedes avanzar de era: selecciona el Núcleo y pulsa «Avanzar».') : MODULE_HELP[e.type];
-        extra = `<div class="card-benefits" style="--role:${ROLE_INFO[MODULE_ROLE[e.type]].color}"><b>${ROLE_INFO[MODULE_ROLE[e.type]].label}</b>${d.benefits.map(b => `<span>${b}</span>`).join('')}</div>` + extra;
-        html = this.card(d.name, d.desc, e.hp, e.maxHp, e.side, extra, hint, MODULE_GLYPH[e.type], moduleThumb(e.type, e.side));
+        extra = `<div class="gains" style="--role:${ROLE_INFO[MODULE_ROLE[e.type]].color}">${d.benefits.map(b => `<span>${b}</span>`).join('')}</div>` + extra;
+        html = this.card(d.name, d.desc, e.hp, e.maxHp, e.side, extra, hint, moduleThumb(e.type, e.side));
       } else if (e.kind === 'asteroid') {
         html = this.card(DEPOSITS[e.res].name, `${tr('Quedan {0} unidades.', Math.floor(e.amount))}`, 0, 0, -1, '',
-          tr('Selecciona drones y haz clic derecho sobre él para minarlo.'));
+          tr('Selecciona drones y haz clic derecho sobre él para minarlo.'), rockThumb(e.res));
       } else {
-        const owner = e.owner === -1 ? tr('Neutral') : e.owner === this.side ? tr('Tuyo') : tr('Del rival');
-        html = this.card(`${tr('Planeta {0}', e.name)}`, `${tr('{0}. Conquístalo con robots en su órbita (paga Lumens cada ledger) o bombardéalo: al romperse da botín y deja escombros ricos.', owner)}`, e.hp, e.maxHp, e.owner, `
-          <div class="progress cap"><i style="width:${Math.abs(e.capture) * 100}%; background:${e.capture >= 0 ? 'var(--ally)' : 'var(--enemy)'}"></i><span>${tr('Control {0} %', Math.round(Math.abs(e.capture) * 100))}</span></div>`);
+        html = this.card(`${tr('Planeta {0}', e.name)}`, tr('Conquístalo con robots en su órbita (paga Lumens cada ledger) o bombardéalo: al romperse da botín y deja escombros ricos.'), e.hp, e.maxHp, e.owner, `
+          <div class="progress cap"><i style="width:${Math.abs(e.capture) * 100}%; background:${e.capture >= 0 ? 'var(--ally)' : 'var(--enemy)'}"></i><span>${tr('Control {0} %', Math.round(Math.abs(e.capture) * 100))}</span></div>`, '', planetThumb(e.slot));
       }
     } else {
-      const counts = new Map<string, number>();
-      for (const e of sel) if (e.kind === 'unit') counts.set(UNITS[e.type].name, (counts.get(UNITS[e.type].name) ?? 0) + 1);
-      html = `<div class="multi">${[...counts].map(([n, c]) => `<span><b>${c}</b> ${n}</span>`).join('')}</div>
-        <div class="hint"><i>i</i>${sel.every(e => e.kind === 'unit' && e.type === 'drone')
+      const groups = new Map<UnitType, { n: number; hp: number; max: number }>();
+      for (const e of sel) if (e.kind === 'unit') {
+        const g = groups.get(e.type) ?? { n: 0, hp: 0, max: 0 };
+        g.n++; g.hp += e.hp; g.max += e.maxHp;
+        groups.set(e.type, g);
+      }
+      html = `<div class="multi"><div>${[...groups].map(([t, g]) => `<button data-pick="${t}" title="${tr('Quedarte solo con este tipo')}"><img src="${unitThumb(t, this.side)}" alt=""><b>${g.n}</b><span>${UNITS[t].name}</span><i style="width:${Math.round((g.hp / g.max) * 100)}%"></i></button>`).join('')}</div>
+        <div class="hint">${sel.every(e => e.kind === 'unit' && e.type === 'drone')
           ? tr('Clic derecho en un asteroide para minar · elige un módulo a la derecha y colócalo en un hexágono verde para construir.')
-          : tr('Clic derecho: mover o atacar · Ctrl+clic derecho: avanzar atacando · Ctrl+1…9: guardar este grupo.')}</div>`;
+          : tr('Clic derecho: mover o atacar · Ctrl+clic derecho: avanzar atacando · Ctrl+1…9: guardar este grupo.')}</div></div>`;
     }
-    if (this.el.sel.innerHTML !== html) this.el.sel.innerHTML = html;
-    const head = sel.length > 1 ? `${tr('Selección')}<span>${tr('{0} unidades', sel.length)}</span>` : tr('Selección');
-    const h = this.root.querySelector<HTMLElement>('#sel-head')!;
-    if (h.innerHTML !== head) h.innerHTML = head;
+    if (this.selHtml !== html) { this.selHtml = html; this.el.sel.innerHTML = html; }
   }
 
   // ---------- Mercado Central ----------
@@ -338,9 +407,12 @@ export class Hud {
     const CLS: Record<ResKey, string> = { lumens: 'c-l', metal: 'c-m', energy: 'c-e' };
     const pairs = keys.flatMap(g => keys.filter(x => x !== g).map(x => [g, x] as const));
     const quotes = pairs.map(([g, x]) => marketQuote(s, g, x));
-    const key = `${access}|${quotes.join(',')}|${keys.map(k => pl.res[k] >= MARKET.lot ? 1 : 0).join('')}`;
+    // sin acceso, la pista solo aparece cuando tienes seleccionado a alguien que puede ir
+    const hint = !access && this.input.selectedUnits().some(u => u.type !== 'drone');
+    const key = `${access}|${hint}|${quotes.join(',')}|${keys.map(k => pl.res[k] >= MARKET.lot ? 1 : 0).join('')}`;
     if (key === this.marketKey) return;
     this.marketKey = key;
+    el.hidden = !access && !hint;
     el.classList.toggle('open', access);
     if (!access) {
       el.innerHTML = `<b>${tr('Mercado Central')}</b><span>${tr('Lleva una nave o un robot al centro del mapa para cambiar recursos')}</span>`;
@@ -352,13 +424,12 @@ export class Hud {
       <footer>${tr('Vender abarata lo que vendes y encarece lo que compras; los precios se recuperan con cada ledger.')}</footer>`;
   }
 
-  private card(name: string, desc: string, hp: number, max: number, side: number, extra: string, hint = '', glyph = '', img = '') {
+  private card(name: string, desc: string, hp: number, max: number, side: number, extra: string, hint: string, img: string) {
     const k = max > 0 ? hp / max : 1;
-    const hpBar = max > 0 ? `<div class="hp-row" title="${tr('Integridad')}"><div class="hp ${k > 0.6 ? '' : k > 0.3 ? 'mid' : 'low'}"><i style="width:${k * 100}%"></i></div><b>${Math.ceil(hp)} / ${max}</b></div>` : '';
+    const hpBar = max > 0 ? `<div class="hp-row" title="${tr('Integridad')}"><div class="hp ${k > 0.6 ? '' : k > 0.3 ? 'mid' : 'low'}"><i style="width:${(k * 100).toFixed(1)}%"></i></div><b>${fmt(Math.ceil(hp))} <span>/ ${fmt(max)}</span></b></div>` : '';
     const tag = side === this.side ? tr('Tuyo') : side === -1 ? tr('Neutral') : tr('Rival');
-    return `<div class="card side-${side === this.side ? 0 : side === -1 ? -1 : 1}">
-      <div class="card-id">${img ? `<img class="card-img" src="${img}" alt="">` : glyph ? `<i class="card-g">${glyph}</i>` : ''}<div><h3>${name}</h3><p title="${desc}">${desc}</p>${hpBar}</div><span class="card-tag">${tag}</span></div>
-      ${extra}${hint ? `<div class="hint"><i>i</i>${hint}</div>` : ''}</div>`;
+    return `<div class="card side-${side === this.side ? 0 : side === -1 ? -1 : 1}"><div class="card-art"><img src="${img}" alt=""></div>
+      <div class="card-body"><div class="card-head"><h3>${name}</h3><span class="card-tag">${tag}</span></div><p>${desc}</p>${hpBar}${extra}${hint ? `<div class="hint">${hint}</div>` : ''}</div></div>`;
   }
 
   private updateButtons(s: SimState) {
@@ -374,7 +445,7 @@ export class Hud {
         const eraOk = pl.era >= d.era;
         const afford = canAfford(pl.res, d.cost);
         buttons.push({
-          key: d.hotkey, label: d.name, sub: costText(d.cost), cost: d.cost, enabled: eraOk && afford, glyph: MODULE_GLYPH[t], tint: ROLE_INFO[MODULE_ROLE[t]].color, help: MODULE_HELP[t], module: t, img: moduleThumb(t, this.side),
+          key: d.hotkey, label: d.name, sub: costText(d.cost, pl.res), cost: d.cost, enabled: eraOk && afford, glyph: MODULE_GLYPH[t], tint: ROLE_INFO[MODULE_ROLE[t]].color, help: MODULE_HELP[t], module: t, img: moduleThumb(t, this.side),
           why: !eraOk ? `${tr('Era {0}', ERAS[d.era].name)}` : !afford ? tr('Faltan recursos') : '',
           run: () => this.input.startBuild(t),
         });
@@ -386,7 +457,7 @@ export class Hud {
         const eraOk = pl.era >= d.era;
         const afford = canAfford(pl.res, d.cost);
         buttons.push({
-          key: d.hotkey, label: d.name, sub: costText(d.cost), enabled: eraOk && afford && mod.queue.length < QUEUE_MAX,
+          key: d.hotkey, label: d.name, sub: costText(d.cost, pl.res), enabled: eraOk && afford && mod.queue.length < QUEUE_MAX,
           glyph: UNIT_GLYPH[t as UnitType], help: UNIT_HELP[t as UnitType], img: unitThumb(t as UnitType, this.side),
           why: !eraOk ? `${tr('Era {0}', ERAS[d.era].name)}` : mod.queue.length >= QUEUE_MAX ? `${tr('Cola llena ({0})', QUEUE_MAX)}` : !afford ? tr('Faltan recursos') : '',
           run: () => this.send({ kind: 'train', module: mod.id, unit: t }),
@@ -398,7 +469,7 @@ export class Hud {
         const lab = hasBuilt(s, this.side, 'lab');
         const busy = mod.queue.some(q => q.item === 'era');
         buttons.push({
-          key: 'U', label: `${tr('Avanzar a {0}', ERAS[next].name)}`, sub: costText(up.cost), glyph: svgIcon('era'),
+          key: 'U', label: `${tr('Avanzar a {0}', ERAS[next].name)}`, sub: costText(up.cost, pl.res), glyph: svgIcon('era'),
           help: `${tr('Investiga la era {0} ({1} s): «{2}». Desbloquea módulos y unidades nuevas.', ERAS[next].name, up.time, ERAS[next].lema)}`,
           enabled: lab && !busy && canAfford(pl.res, up.cost),
           why: !lab ? tr('Requiere Laboratorio de Eras') : busy ? tr('Investigando') : !canAfford(pl.res, up.cost) ? tr('Faltan recursos') : '',
@@ -410,13 +481,15 @@ export class Hud {
     if (mod && mod.built < 1) buttons.push({ key: 'Backspace', label: tr('Cancelar ensamblaje'), sub: tr('devuelve 75 %'), enabled: true, run: () => this.send({ kind: 'cancel', module: mod.id }) });
 
     this.buttons = buttons;
-    const key = buttons.map(b => `${b.key}${b.label}${b.enabled}${b.why}`).join('|') + (this.highlight ?? '');
+    const key = buttons.map(b => `${b.key}${b.label}${b.enabled}${b.why}${b.sub}`).join('|') + (this.highlight ?? '');
     if (key === this.buttonsKey) return;
     this.buttonsKey = key;
-    this.el.cmds.innerHTML = buttons.map((b, i) => `
-      <button data-i="${i}" class="${b.enabled ? '' : 'off'} ${b.key === this.highlight ? 'hl' : ''} ${b.img ? 'has-img' : ''}">
-        <kbd>${b.key === 'Backspace' ? '⌫' : b.key}</kbd>${b.img ? `<img class="c-img" src="${b.img}" alt=""${b.tint ? ` style="--role:${b.tint}"` : ''}>` : ''}<span class="c-top">${!b.img && b.glyph ? `<i class="g"${b.tint ? ` style="color:${b.tint}" title="${ROLE_LABEL[b.tint] ?? ''}"` : ''}>${b.glyph}</i>` : ''}<b>${b.label}</b></span><small>${b.sub}</small>${b.why ? `<em>${b.why}</em>` : ''}
-      </button>`).join('');
+    this.el.cmds.style.setProperty('--cols', String(buttons.length > 7 ? Math.ceil(buttons.length / 2) : buttons.length));
+    // lo que impide pulsarlo va en lugar del costo, salvo la falta de recursos: ahí basta el costo en rojo
+    this.el.cmds.innerHTML = buttons.map((b, i) => {
+      const block = b.why && b.why !== tr('Faltan recursos') ? `<em>${b.why}</em>` : `<small>${b.sub}</small>`;
+      return `<button data-i="${i}" class="${b.enabled ? '' : 'off'} ${b.key === this.highlight ? 'hl' : ''}"><kbd>${b.key === 'Backspace' ? '⌫' : b.key}</kbd>${b.img ? `<img class="c-img" src="${b.img}" alt=""${b.tint ? ` style="--role:${b.tint}"` : ''}>` : b.glyph ? `<i class="g">${b.glyph}</i>` : ''}<b>${b.label}</b>${block}</button>`;
+    }).join('');
   }
 
   // etiqueta junto al cursor: qué es lo que hay debajo y qué hacer con ello
@@ -603,9 +676,6 @@ export class Hud {
     c.moveTo(-r * 0.6, -r * 0.5); c.lineTo(r * 0.6, -r * 0.5); c.lineTo(r, r * 0.5); c.lineTo(-r, r * 0.5); c.closePath();
     c.fill(); c.stroke();
     c.restore();
-    const coords = `${Math.round(rig.target.x)}, ${Math.round(rig.target.z)}`;
-    const ce = this.root.querySelector<HTMLElement>('#mini-coords');
-    if (ce && ce.textContent !== coords) ce.textContent = coords;
   }
 
   // ---------- capa 2D sobre el 3D: barras de vida, recuadro y marcador de orden ----------

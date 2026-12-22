@@ -176,6 +176,9 @@ void main() {
   }
 #endif
   gl_FragColor = vec4(lit * (1.0 - DIM * 0.45), 1.0);
+#ifdef PHOTO
+  gl_FragColor.rgb = pow(gl_FragColor.rgb / (1.0 + gl_FragColor.rgb * 0.35), vec3(0.4545));
+#endif
 }`;
 
 export const AIR = /* glsl */ `

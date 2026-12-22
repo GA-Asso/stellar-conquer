@@ -76,6 +76,8 @@ export interface Asteroid {
 export interface Planet {
   id: number;
   kind: 'planet';
+  /** puesto en el mapa: decide su nombre y su aspecto */
+  slot: number;
   name: string;
   pos: Vec;
   radius: number;

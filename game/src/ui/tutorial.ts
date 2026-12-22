@@ -87,7 +87,7 @@ export class Tutorial {
 
   constructor(host: HTMLElement) {
     this.el = document.createElement('div');
-    this.el.className = 'tutorial';
+    this.el.className = 'tutorial slab';
     host.appendChild(this.el);
     this.el.addEventListener('click', e => {
       if ((e.target as HTMLElement).closest('.tut-toggle')) { this.collapsed = !this.collapsed; this.lastHtml = ''; }
@@ -107,7 +107,7 @@ export class Tutorial {
         return `<li class="${cls}"><span>${st.title}</span>${i === this.current ? `<p>${st.how}</p>` : ''}</li>`;
       }).join('') + '</ol>';
     } else if (step) {
-      html += `<div class="tut-mini">▸ ${step.title}</div>`;
+      html += `<div class="tut-mini">${step.title}</div>`;
     }
     if (html !== this.lastHtml) { this.el.innerHTML = html; this.lastHtml = html; }
     return typeof step?.highlight === 'function' ? step.highlight(s, side) : step?.highlight;
