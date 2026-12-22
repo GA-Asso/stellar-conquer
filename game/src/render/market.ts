@@ -2,7 +2,10 @@
 // giratorio de muelles, tres "monedas" de los recursos orbitando y la zona de acceso marcada en el suelo, que
 // se ilumina cuando tienes flota dentro y puedes comerciar.
 import * as THREE from 'three';
+import { box, cyl, Kit, ring } from '../conquest/models';
+import { tr } from '../i18n';
 import { MARKET } from '../sim/defs';
+import { assemble, type Paint } from './forge';
 
 const GOLD = new THREE.Color('#fdda24');
 const RES_COLORS = ['#fdda24', '#d0946a', '#5cc8ff'];
@@ -19,26 +22,35 @@ export class MarketView {
     const { x, z } = MARKET.pos;
     const R = MARKET.radius;
     this.group.position.set(x, 0, z);
-    const hull = new THREE.MeshStandardMaterial({ color: 0xe4e7ef, metalness: 0.35, roughness: 0.45 });
+    const hull = new THREE.MeshStandardMaterial({ color: 0x8d94a6, metalness: 0.6, roughness: 0.42 });
     const dark = new THREE.MeshStandardMaterial({ color: 0x1b1f2e, metalness: 0.7, roughness: 0.4 });
     const gold = new THREE.MeshStandardMaterial({ color: GOLD, metalness: 0.8, roughness: 0.25, emissive: GOLD, emissiveIntensity: 0.25 });
     const glow = new THREE.MeshBasicMaterial({ color: GOLD.clone().multiplyScalar(2) });
 
-    // plataforma octogonal con borde dorado
-    this.group.add(at(new THREE.Mesh(new THREE.CylinderGeometry(R, R * 1.05, 1.6, 8), dark), 0, 0.8, 0));
-    this.group.add(at(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.9, R * 0.9, 0.3, 8), hull), 0, 1.7, 0));
-    const edge = new THREE.Mesh(new THREE.TorusGeometry(R * 1.02, 0.35, 6, 8), gold);
-    edge.rotation.x = Math.PI / 2;
-    edge.rotation.z = Math.PI / 8;
-    edge.position.y = 1.7;
-    this.group.add(edge);
-    // torre central: lonja con ventanas y cúpula dorada
-    this.group.add(at(new THREE.Mesh(new THREE.CylinderGeometry(6, 7.5, 6, 16), hull), 0, 4.8, 0));
-    this.group.add(at(new THREE.Mesh(new THREE.CylinderGeometry(6.2, 6.2, 1.2, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.9, 0.6) })), 0, 8.2, 0));
-    this.group.add(at(new THREE.Mesh(new THREE.CylinderGeometry(4.5, 6, 5, 16), hull), 0, 11.2, 0));
-    this.group.add(at(new THREE.Mesh(new THREE.SphereGeometry(4.6, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), gold), 0, 13.7, 0));
-    this.group.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 8, 6), dark), 0, 21, 0));
-    this.group.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.9, 12, 10), glow), 0, 25.2, 0));
+    // plataforma en terrazas, lonja con ventanas y cúpula: mismas placas y desgaste que las estaciones
+    const k = new Kit<Paint>(0.12);
+    k.add('dark', cyl(R, R * 1.06, 1.8, 48), [0, 0.6, 0]).add('dark', cyl(R * 0.7, R * 0.35, 5, 32), [0, -2.7, 0]).add('hull', cyl(R * 0.95, R * 0.98, 0.5, 48), [0, 1.7, 0]);
+    k.add('dark', cyl(R * 0.6, R * 0.64, 1.1, 40), [0, 2.3, 0]).add('gold', ring(R * 1.0, 0.16), [0, 1.62, 0]).add('gold', ring(R * 0.62, 0.12), [0, 2.9, 0]);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2, x = Math.cos(a), z = Math.sin(a);
+      // pistas de aterrizaje con su cruz de luz y pasarelas hacia la torre
+      k.add('dark', cyl(2.7, 2.9, 0.5, 24), [x * R * 0.79, 2.1, z * R * 0.79]).add('gold', ring(2.5, 0.07), [x * R * 0.79, 2.4, z * R * 0.79]);
+      k.add('warm', box(2.2, 0.05, 0.2), [x * R * 0.79, 2.4, z * R * 0.79], [0, -a, 0]).add('warm', box(0.2, 0.05, 2.2), [x * R * 0.79, 2.4, z * R * 0.79], [0, -a, 0]);
+      const b = a + Math.PI / 8;
+      k.add('hull', box(R * 0.36, 0.9, 1.1), [Math.cos(b) * R * 0.78, 2.3, Math.sin(b) * R * 0.78], [0, -b, 0]).add('dark', box(1.6, 3.6, 1.6), [Math.cos(b) * R * 0.95, 2.2, Math.sin(b) * R * 0.95], [0, -b, 0]);
+      k.add('glow', box(0.3, 0.3, 0.3), [Math.cos(b) * R * 0.95, 4.2, Math.sin(b) * R * 0.95]);
+    }
+    k.add('hull', cyl(6, 7.6, 5.4, 24), [0, 5.2, 0]).add('dark', cyl(6.4, 6.4, 0.5, 24), [0, 8, 0]).add('hull', cyl(4.6, 5.9, 5, 24), [0, 10.6, 0]).add('dark', cyl(5, 5, 0.6, 24), [0, 13.2, 0]);
+    for (const [r, y, n] of [[7.1, 4.6, 30], [6.6, 6.1, 30], [5.55, 9.6, 24], [5.15, 11.2, 24]] as const) for (let i = 0; i < n; i++) {
+      if ((i * 7 + n) % 5 === 0) continue;  // alguna ventana apagada
+      const a = (i / n) * Math.PI * 2;
+      k.add('warm', box(0.12, 0.5, 0.42), [Math.cos(a) * r, y, Math.sin(a) * r], [0, -a, 0]);
+    }
+    k.add('gold', new THREE.SphereGeometry(4.3, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2), [0, 13.4, 0]);
+    for (let i = 0; i < 6; i++) k.add('dark', new THREE.TorusGeometry(4.34, 0.09, 6, 24, Math.PI), [0, 13.4, 0], [0, i * Math.PI / 6, 0]);
+    k.add('dark', cyl(0.14, 0.34, 8, 8), [0, 21, 0]).add('dark', cyl(0.8, 0.8, 0.2, 12), [0, 20, 0]);
+    assemble([{ model: k.build() }], -1, [], this.group);
+    this.group.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 10), glow), 0, 25.2, 0));
 
     // anillo de muelles que gira: brazos con naves de carga atracadas
     this.ring = new THREE.Group();
@@ -109,7 +121,7 @@ function signTexture(): THREE.Texture {
   g.fillStyle = '#fdda24';
   g.font = '700 44px system-ui, sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('MERCADO CENTRAL', 256, 68);
+  g.fillText(tr('Mercado Central').toUpperCase(), 256, 68);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;

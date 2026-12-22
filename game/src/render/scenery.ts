@@ -3,6 +3,9 @@
 // (La ruta de pagos punteada y el logo bajo el centro se quitaron: parecían elementos de juego y confundían.)
 // - Satélites relé que orbitan el mapa y parpadean al cerrar cada ledger.
 import * as THREE from 'three';
+import { NOISE } from '../conquest/planet';
+import { coreHome } from '../sim/sim';
+import { SIDE_COLORS } from './forge';
 
 const VIOLET = new THREE.Color('#8b5cff');
 const CYAN = new THREE.Color('#2ee6ff');
@@ -12,6 +15,53 @@ const glowMat = (c: THREE.Color, k = 1.4, opacity = 1) => new THREE.MeshBasicMat
   color: c.clone().multiplyScalar(k), transparent: opacity < 1, opacity, blending: opacity < 1 ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: opacity >= 1,
 });
 
+/**
+ * Fondo de la galaxia muy por debajo del plano de juego: brazos de polvo, regiones de gas y un tinte del bando
+ * alrededor de cada base. Se pinta una sola vez en una textura; después cuesta lo mismo que una imagen.
+ */
+function dustFloor(renderer: THREE.WebGLRenderer): THREE.Mesh {
+  const target = new THREE.WebGLRenderTarget(2048, 2048, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  const span = 2600, uv = (side: 0 | 1) => { const p = coreHome(side); return new THREE.Vector2(p.x / span + 0.5, 0.5 - p.z / span); };
+  const paint = new THREE.ShaderMaterial({
+    uniforms: { uA: { value: SIDE_COLORS[0] }, uB: { value: SIDE_COLORS[1] }, uPa: { value: uv(0) }, uPb: { value: uv(1) } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: /* glsl */ `varying vec2 vUv; uniform vec3 uA, uB; uniform vec2 uPa, uPb;
+      ${NOISE}
+      void main() {
+        vec2 c = vUv - 0.5; float r = length(c), a = atan(c.y, c.x);
+        // el espacio se retuerce hacia el centro: de ahí salen los brazos
+        float tw = a + 2.6 * exp(-r * 3.4); vec3 p = vec3(cos(tw), sin(tw), 0.4) * r * 9.0;
+        vec3 w = vec3(fbm(p + 1.0, 5), fbm(p + 5.2, 5), fbm(p + 9.7, 5));
+        float gas = fbm(p * 1.1 + w * 2.6, 7), lanes = fbm(p * 2.3 + w * 3.2 + 20.0, 7), fine = fbm(p * 7.0 + w * 4.0, 5);
+        float arm = 0.5 + 0.5 * cos(tw * 2.0 - 1.1);
+        float k = smoothstep(0.36, 0.78, gas + arm * 0.2 - 0.06);
+        vec3 col = mix(vec3(0.03, 0.09, 0.24), vec3(0.28, 0.12, 0.42), smoothstep(0.35, 0.7, w.x));
+        col = mix(col, vec3(0.05, 0.3, 0.38), smoothstep(0.52, 0.75, w.y) * 0.75);
+        col = mix(col, vec3(0.75, 0.42, 0.2), smoothstep(0.17, 0.0, r) * 0.75);
+        col = mix(col, uA * 0.55, exp(-pow(length(vUv - uPa) * 8.0, 2.0)) * 0.75);
+        col = mix(col, uB * 0.55, exp(-pow(length(vUv - uPb) * 8.0, 2.0)) * 0.75);
+        // vetas de polvo oscuro que recortan el gas y filamentos claros en sus bordes
+        float cut = smoothstep(0.46, 0.6, lanes);
+        float rim = smoothstep(0.42, 0.5, lanes) * smoothstep(0.58, 0.5, lanes);
+        col *= k * (0.35 + 1.1 * fine) * (1.0 - cut * 0.85);
+        col += vec3(0.5, 0.45, 0.7) * rim * k * fine * 0.28;
+        gl_FragColor = vec4(col * smoothstep(0.5, 0.26, r), 1.0);
+      }`,
+  });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), paint), stage = new THREE.Scene().add(quad);
+  quad.frustumCulled = false;
+  const before = renderer.getRenderTarget();
+  renderer.setRenderTarget(target);
+  renderer.render(stage, new THREE.Camera());
+  renderer.setRenderTarget(before);
+  quad.geometry.dispose(); paint.dispose();
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(span, span), new THREE.MeshBasicMaterial({ map: target.texture, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0.46 }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = -170;
+  m.renderOrder = -1;
+  return m;
+}
+
 export class Scenery {
   readonly group = new THREE.Group();
   private quorumLinks: THREE.LineBasicMaterial[] = [];
@@ -19,7 +69,8 @@ export class Scenery {
   private sats: { obj: THREE.Group; light: THREE.MeshBasicMaterial; r: number; speed: number; phase: number; y: number }[] = [];
   private flash = 0;
 
-  constructor(scene: THREE.Scene) {
+  constructor(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
+    this.group.add(dustFloor(renderer));
     const hull = new THREE.MeshStandardMaterial({ color: 0xc9cfdc, metalness: 0.5, roughness: 0.4 });
     const dark = new THREE.MeshStandardMaterial({ color: 0x2c3244, metalness: 0.6, roughness: 0.4 });
 

@@ -7,7 +7,9 @@ import type { Asteroid, AsteroidKind, Entity, Hex, ModuleType, Side, SimState, U
 import { Fx } from './fx';
 import { iconSprite, MODULE_ROLE, ROLE_INFO } from './icons';
 import { pose } from './army';
-import { buildAsteroid, buildConnector, buildModule, buildPlanet, buildUnit, mats, SIDE_COLORS, unitShadow, type Spin } from './models';
+import { buildAsteroid } from './rocks';
+import { WarPlanet } from './worlds';
+import { buildConnector, buildModule, buildUnit, mats, SIDE_COLORS, unitShadow, type Spin } from './models';
 import type { SpaceScene } from './scene';
 import { Scenery } from './scenery';
 import { BlackHoles } from './blackhole';
@@ -29,7 +31,7 @@ interface View {
   tick?: (t: number) => void;
   engines?: THREE.Object3D[];
   cage?: THREE.Mesh;
-  planet?: { material: THREE.ShaderMaterial; ring: THREE.Mesh };
+  planet?: WarPlanet;
   startAmount?: number;
   phase: number;
   smooth?: { x: number; z: number };
@@ -71,6 +73,7 @@ export class GameView {
   /** los edificios son grandes: el mismo aro se vería como un disco */
   private wideRingGeo = new THREE.RingGeometry(1, 1.025, 96);
   private env: number;
+  private worlds = 0;
   private ghost: { type: ModuleType; obj: THREE.Group } | null = null;
   private ghostOk = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 2, 0.8), transparent: true, opacity: 0.35, depthWrite: false });
   private ghostBad = new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 0.3, 0.4), transparent: true, opacity: 0.35, depthWrite: false });
@@ -85,7 +88,7 @@ export class GameView {
     this.env = space.scene.environmentIntensity;
     space.scene.environmentIntensity = 0.6;
     this.fx = new Fx(space.scene);
-    this.scenery = new Scenery(space.scene);
+    this.scenery = new Scenery(space.scene, space.renderer);
     const hexRing = new THREE.RingGeometry(10.2, 11.6, 6).rotateX(-Math.PI / 2).rotateY(Math.PI / 6);
     this.ports = new THREE.InstancedMesh(hexRing, new THREE.MeshBasicMaterial({
       color: new THREE.Color(0.5, 2.2, 1.2), transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide,
@@ -205,11 +208,11 @@ export class GameView {
       root.add(g);
       v = { root, model: g, spins: [], startAmount: e.amount, phase: (e.id * 0.37) % 6.28 };
     } else {
-      const idx = [...'QHLSA'].indexOf(e.name[0]);
-      const b = buildPlanet(idx < 0 ? e.id : idx, e.radius);
+      // cada planeta tiene su mundo según su puesto en el mapa, no según su nombre (que cambia con el idioma)
+      const planet = new WarPlanet(this.worlds++, e.radius);
       const root = new THREE.Group();
-      root.add(b.group);
-      v = { root, model: b.group, spins: [], planet: { material: b.material, ring: b.ring }, phase: 0 };
+      root.add(planet.group);
+      v = { root, model: planet.group, spins: [], planet, phase: 0 };
     }
     v.root.userData.entityId = e.id;
     this.space.scene.add(v.root);
@@ -290,20 +293,7 @@ export class GameView {
         const k = Math.max(0.35, Math.sqrt(e.amount / (v.startAmount ?? e.amount)));
         v.model.scale.setScalar(k);
       } else if (e.kind === 'planet' && v.planet) {
-        v.model.children[0].rotation.y += dt * 0.05;
-        v.planet.material.uniforms.uTime.value = t;
-        const dmg = 1 - e.hp / e.maxHp;
-        v.planet.material.uniforms.uDamage.value = dmg;
-        // al borde de romperse, el planeta tiembla
-        const quake = dmg > 0.7 ? (dmg - 0.7) * 1.6 : 0;
-        v.model.position.set(Math.sin(t * 37) * quake, Math.sin(t * 23) * quake * 0.6, Math.cos(t * 31) * quake);
-        const ownerCol = e.owner === -1 ? new THREE.Color(0x222233) : SIDE_COLORS[e.owner];
-        (v.planet.material.uniforms.uOwner.value as THREE.Color).copy(ownerCol);
-        const capSide = e.capture > 0 ? 0 : 1;
-        const ringMat = v.planet.ring.material as THREE.MeshBasicMaterial;
-        ringMat.color.copy(Math.abs(e.capture) < 0.01 ? SIDE_COLORS[-1] : SIDE_COLORS[capSide]).multiplyScalar(1.6);
-        ringMat.opacity = 0.25 + Math.abs(e.capture) * 0.6;
-        v.planet.ring.rotation.z += dt * 0.2;
+        v.planet.update(t, dt, e);
       }
 
       // anillo de selección

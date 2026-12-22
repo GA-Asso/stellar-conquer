@@ -94,6 +94,9 @@ function addModule(s: SimState, type: ModuleType, side: Side, hex: Hex, built: n
 // el centro del mapa es del Mercado Central
 const PLANET_NAMES = [tr('Horizonte'), tr('Lumenia'), tr('Soroban Prime'), tr('Ancla-7')];
 
+/** dónde nace cada base; la de un lado es el espejo de la otra */
+export const coreHome = (side: Side): Vec => side === 0 ? { x: -255, z: 205 } : { x: 255, z: -205 };
+
 export function createSim(seed = 1): SimState {
   const rng = new Rng(seed >>> 0 || 1);
   const s: SimState = {
@@ -105,7 +108,7 @@ export function createSim(seed = 1): SimState {
   };
 
   // bases en esquinas opuestas; el lado 1 es el espejo del lado 0
-  const coreHex0 = worldToHex({ x: -255, z: 205 });
+  const coreHex0 = worldToHex(coreHome(0));
   const coreHex1 = { q: -coreHex0.q, r: -coreHex0.r };
   const core0 = addModule(s, 'core', 0, coreHex0, 1, null);
   const core1 = addModule(s, 'core', 1, coreHex1, 1, null);

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 export type World = 'terra' | 'ice' | 'lava' | 'gas' | 'desert' | 'violet' | 'metal';
-const PALETTE: Record<World, { deep: string; low: string; high: string; peak: string; sea: number; clouds: number; glow: string; bands: number }> = {
+export const PALETTE: Record<World, { deep: string; low: string; high: string; peak: string; sea: number; clouds: number; glow: string; bands: number }> = {
   terra: { deep: '#07264f', low: '#2f7a3d', high: '#8a7a45', peak: '#f3f6f7', sea: 0.5, clouds: 0.8, glow: '#ffc873', bands: 0 },
   ice: { deep: '#1d6d9a', low: '#4f9fc4', high: '#a9d4e8', peak: '#e4f3fa', sea: 0.45, clouds: 0.35, glow: '#9fe8ff', bands: 0 },
   lava: { deep: '#ff5a12', low: '#241a1d', high: '#4a3431', peak: '#8d6c5e', sea: 0.41, clouds: 0.18, glow: '#ff7a2a', bands: 0 },
@@ -57,11 +57,19 @@ uniform vec3 uOwner; uniform float uOwned, uSeed, uCity;
 `;
 
 export const SURFACE = /* glsl */ `
+#ifdef DETAIL
+uniform float uDamage, uMetro;
+// distancia a la calle más cercana y brillo de la manzana, en una retícula de n celdas
+vec2 grid(vec3 p, float n) { vec3 q = p * n, e = 0.5 - abs(fract(q) - 0.5); return vec2(min(min(e.x, e.y), e.z), fract(sin(dot(floor(q), vec3(12.9, 78.2, 37.7))) * 43758.5)); }
+#endif
 uniform vec3 uDeep, uLow, uHigh, uPeak, uGlow, uSun; uniform float uSea, uClouds, uBands, uLava, uTime;
 ${OWN}
 varying vec3 vP; varying vec3 vN; varying vec3 vW;
 ${NOISE}
 vec3 spin(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
+#ifdef DETAIL
+vec3 w1(vec3 p) { return 0.03 * vec3(vn(p * 7.0), vn(p * 7.0 + 4.0), vn(p * 7.0 + 8.0)); }
+#endif
 float fine; int OCT;
 float land(vec3 p) {
   vec3 q = p * 2.1 + uSeed;
@@ -89,6 +97,9 @@ void main() {
     float sea = smoothstep(uSea - 0.006, uSea + 0.006, h);
     vec2 slope = vec2(land(normalize(p + t1 * e)) - h, land(normalize(p + t2 * e)) - h) / e;
     vec3 g = spin(t1 * slope.x + t2 * slope.y, -turn);
+#ifdef DETAIL
+    g *= 0.5;
+#endif
     N = normalize(N - g * 0.55 * mix(uLava > 0.5 ? 0.4 : 0.0, 1.0, sea));
     float k = (h - uSea) / max(0.001, 1.0 - uSea);
     vec3 ground = mix(uLow, uHigh, smoothstep(0.08, 0.36, k + (vn(p * 22.0) - 0.5) * 0.1));
@@ -99,15 +110,34 @@ void main() {
     gloss = (1.0 - sea) * (1.0 - uLava);
     fire = uLava * (1.0 - sea) * (0.55 + 0.75 * vn(p * 9.0 + uTime * 0.12));
     // ciudades: racimos de luces en tierra firme cuando el planeta tiene dueño
+#ifdef DETAIL
+    // de cerca se ven los barrios: manzanas grises de día, calles y ventanas encendidas de noche
+    float city = smoothstep(0.52, 0.68, fbm(p * 4.6 + uSeed * 2.0, 5) + uMetro * 0.2) * sea * smoothstep(0.62, 0.3, k * (1.0 - uMetro));
+    float core = smoothstep(0.35, 0.95, city);
+    vec2 a1 = grid(p + w1(p), 13.0), a2 = grid(p, 38.0), a3 = grid(p, 90.0);
+    float ave = smoothstep(0.045, 0.012, a1.x), street = smoothstep(0.13, 0.04, a2.x);
+    vec3 roof = mix(vec3(0.11, 0.13, 0.17), vec3(0.5, 0.53, 0.56), a2.y * 0.6 + a3.y * 0.4 * fine);
+    col = mix(col, mix(roof, vec3(0.05, 0.06, 0.08), max(street, ave) * 0.8), city * (0.55 + 0.35 * core));
+    float windows = step(0.42, a3.y) * smoothstep(0.02, 0.2, a3.x) * fine + (1.0 - fine) * 0.35;
+    // autopistas que unen las ciudades cruzando el continente
+    float way = smoothstep(0.985, 0.998, 1.0 - abs(2.0 * vn(p * 5.0 + uSeed) - 1.0)) * sea * smoothstep(0.5, 0.2, k);
+    night = (city * (windows * a2.y * a2.y * 0.3 + street * 0.07 + ave * 0.26) * (0.3 + core) + way * 0.05) * uCity;
+#else
     float urban = smoothstep(0.5, 0.72, fbm(p * 5.0 + uSeed * 2.0, 3)) * sea;
     vec3 c = fract(p * 46.0) - 0.5; float lit = step(0.45, h31(floor(p * 46.0)));
     night = urban * lit * smoothstep(0.42, 0.08, length(c)) * uCity;
+#endif
   }
-  float cl = 0.0;
+  float cl = 0.0, shade = 0.0;
   if (uClouds > 0.0) {
     vec3 q = spin(vP, uTime * 0.052 + uSeed * TURN);
     vec3 w = vec3(fbm(q * 2.4 + uSeed, 3), fbm(q * 2.4 + 3.3, 3), fbm(q * 2.4 + 8.1, 3));
     cl = smoothstep(0.5, 0.74, fbm(q * 3.0 + w * 1.8 + uSeed * 1.7, 5)) * uClouds;
+#ifdef DETAIL
+    // la nube proyecta su sombra sobre el suelo, desplazada en contra del sol
+    vec3 q2 = spin(normalize(vP + uSun * 0.035), uTime * 0.052 + uSeed * TURN);
+    shade = smoothstep(0.5, 0.74, fbm(q2 * 3.0 + w * 1.8 + uSeed * 1.7, 4)) * uClouds;
+#endif
   }
 #ifdef FIELD
   // tono propio de cada planeta: los de una galaxia se parecen, pero no son copias
@@ -118,6 +148,9 @@ void main() {
   float ndl = dot(N, uSun), geo = dot(normalize(vN), uSun);
   float day = smoothstep(-0.12, 0.35, geo);
   vec3 lit = col * (max(ndl, 0.0) * 1.55 * day * vec3(1.0, 0.95, 0.86) + vec3(0.05, 0.07, 0.13));
+#ifdef DETAIL
+  lit *= 1.0 - shade * (1.0 - cl) * 0.5;
+#endif
   vec3 H = normalize(uSun + V);
   lit += gloss * day * (pow(max(dot(normalize(vN), H), 0.0), 70.0) * 1.5 + pow(max(dot(normalize(vN), H), 0.0), 9.0) * 0.14) * vec3(1.0, 0.9, 0.75);
   lit = mix(lit, vec3(1.0, 0.98, 0.96) * (max(geo, 0.0) * 1.05 + 0.05), cl * 0.92);
@@ -125,6 +158,23 @@ void main() {
   lit += mix(uGlow, uOwner, 0.35) * night * (1.0 - day * 0.8) * (1.0 - cl) * 5.0;
   float rim = pow(clamp(1.0 - dot(normalize(vN), V), 0.0, 1.0), 3.2);
   lit += mix(vec3(0.3, 0.5, 0.9), uOwner, uOwned) * rim * (0.3 + day * 0.75) * HALO;
+#ifdef DETAIL
+  float dusk = smoothstep(-0.12, 0.02, geo) * smoothstep(0.16, 0.04, geo);
+  // atardecer en la línea de sombra, tormentas en el lado oscuro y auroras cerca de los polos
+  lit += vec3(1.0, 0.36, 0.12) * dusk * (0.025 + rim * 0.75 + cl * 0.09);
+  float bolt = step(0.994, h31(floor(p * 5.0) + floor(uTime * 6.0)));
+  lit += vec3(0.6, 0.75, 1.0) * bolt * cl * (1.0 - day) * 0.9;
+  float ring = smoothstep(0.075, 0.0, abs(abs(p.y) - 0.86 - 0.05 * sin(atan(p.z, p.x) * 3.0 + uTime * 0.3)));
+  float veil = vn(vec3(atan(p.z, p.x) * 9.0, uTime * 0.35, p.y * 4.0));
+  lit += mix(vec3(0.15, 1.0, 0.55), uOwner, uOwned * 0.7) * ring * veil * veil * (1.0 - day) * 1.1;
+  // daño: la corteza se oscurece y se abren grietas de magma que laten
+  if (uDamage > 0.02) {
+    float vein = 1.0 - abs(fbm(p * 4.5 + 11.0, 5) - 0.5) * 2.0;
+    float crack = smoothstep(0.97 - uDamage * 0.14, 0.995, vein);
+    lit *= 1.0 - uDamage * 0.45;
+    lit += vec3(2.6, 0.9, 0.25) * crack * (0.75 + 0.25 * sin(uTime * (3.0 + uDamage * 6.0))) * smoothstep(0.0, 0.25, uDamage);
+  }
+#endif
   gl_FragColor = vec4(lit * (1.0 - DIM * 0.45), 1.0);
 }`;
 
