@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   bestRoute, buyFromShop, buyListing, consumeLoadout, createWorld, discover, fulfillOrder, hopOut, listItem,
-  removeFromLoadout,
+  removeFromLoadout, repair,
   poolOf, quoteReceive, settleMatch, swap, tickLedger, addToLoadout, MAX_LOADOUT, POOL_FEE,
 } from '../src/world/economy';
+import { NODES } from '../src/world/ecosystem';
 
 describe('DEX', () => {
   it('un salto respeta x·y=k con la comisión de 0,30 %', () => {
@@ -104,8 +105,8 @@ describe('comercio, descubrimiento y Frontera', () => {
 
   it('ganar un sector paga STAR y acuña el sobrante con tope', () => {
     const w = createWorld(1);
-    settleMatch(w, { sector: 'vorágine', won: true, res: { lumens: 99_999, metal: 1000, energy: 0 } });
-    expect(w.sectors.find(s => s.id === 'vorágine')!.owner).toBe('player');
+    settleMatch(w, { sector: 'voragine', won: true, res: { lumens: 99_999, metal: 1000, energy: 0 } });
+    expect(w.sectors.find(s => s.id === 'voragine')!.owner).toBe('player');
     expect(w.wallet.STAR).toBe(20);
     expect(w.wallet.LMN).toBe(200 + 500);
     expect(w.wallet.MTL).toBe(200 + 100);
@@ -115,5 +116,22 @@ describe('comercio, descubrimiento y Frontera', () => {
     const a = createWorld(9), b = createWorld(9);
     for (let i = 0; i < 50; i++) { tickLedger(a); tickLedger(b); }
     expect(a).toEqual(b);
+  });
+});
+
+describe('partidas guardadas', () => {
+  it('todo sector del mapa existe en la partida y su id no depende del idioma', () => {
+    const ids = createWorld(1).sectors.map(s => s.id);
+    expect(ids.every(id => /^[a-z]+$/.test(id))).toBe(true);
+    expect(NODES.filter(n => n.kind === 'frontier').map(n => n.sector).sort()).toEqual([...ids].sort());
+  });
+  it('abre una partida guardada en el otro idioma y conserva los sectores ganados', () => {
+    for (const viejo of ['vorágine', 'maelstrom']) {
+      const w = createWorld(1);
+      const s = w.sectors.find(x => x.id === 'voragine')!;
+      s.id = viejo; s.owner = 'player';
+      expect(repair(w).sectors.find(x => x.id === 'voragine')?.owner).toBe('player');
+      expect(w.sectors).toHaveLength(5);
+    }
   });
 });

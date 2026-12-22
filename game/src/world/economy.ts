@@ -73,6 +73,15 @@ export interface WorldState {
 const NPCS = [tr('Vega-7'), tr('Orión'), tr('Lyra'), tr('Kepler'), tr('Altair'), tr('Nova-3'), tr('Sirio')];
 const STATIONS = [tr('Estación Vega'), tr('Puerto Andrómeda'), tr('Astillero Kepler'), tr('Colonia Lyra'), tr('Refinería Altair')];
 
+/** sectores de la Frontera. El `id` se guarda en la partida: nunca se traduce */
+const newSectors = (): Sector[] => [
+  { id: 'umbral', name: tr('Sector Umbral'), difficulty: 'facil', owner: 'rival' },
+  { id: 'cinturon', name: tr('Cinturón de Cristal'), difficulty: 'facil', owner: 'rival' },
+  { id: 'voragine', name: tr('Vorágine Roja'), difficulty: 'normal', owner: 'rival' },
+  { id: 'bastion', name: tr('Bastión Quórum'), difficulty: 'normal', owner: 'rival' },
+  { id: 'abismo', name: tr('Abismo Galáctico'), difficulty: 'dificil', owner: 'rival' },
+];
+
 export function createWorld(seed = 2026): WorldState {
   const w: WorldState = {
     version: 1,
@@ -92,13 +101,7 @@ export function createWorld(seed = 2026): WorldState {
     loadout: [],
     listings: [],
     orders: [],
-    sectors: [
-      { id: 'umbral', name: tr('Sector Umbral'), difficulty: 'facil', owner: 'rival' },
-      { id: 'cinturon', name: tr('Cinturón de Cristal'), difficulty: 'facil', owner: 'rival' },
-      { id: tr('vorágine'), name: tr('Vorágine Roja'), difficulty: 'normal', owner: 'rival' },
-      { id: 'bastion', name: tr('Bastión Quórum'), difficulty: 'normal', owner: 'rival' },
-      { id: 'abismo', name: tr('Abismo Galáctico'), difficulty: 'dificil', owner: 'rival' },
-    ],
+    sectors: newSectors(),
     discovered: [],
     stats: { burned: 0, treasury: 0, swaps: 0, orders: 0, wins: 0, losses: 0 },
     nextId: 1,
@@ -418,12 +421,22 @@ export function settleMatch(w: WorldState, o: MatchOutcome): string {
 
 const KEY = 'stellar-conquer.world.v1';
 
+/**
+ * Rehace los sectores de una partida guardada y conserva los que ya ganaste. El 22 de diciembre «vorágine» se guardó
+ * con su id traducido, así que cambiar de idioma dejaba el juego sin ese sector y no abría.
+ */
+export function repair(w: WorldState): WorldState {
+  const old = new Map((w.sectors ?? []).map(s => [['vorágine', 'maelstrom'].includes(s.id) ? 'voragine' : s.id, s.owner]));
+  w.sectors = newSectors().map(s => ({ ...s, owner: old.get(s.id) ?? s.owner }));
+  return w;
+}
+
 export function loadWorld(): WorldState {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const w = JSON.parse(raw) as WorldState;
-      if (w.version === 1) return w;
+      if (w.version === 1) return repair(w);
     }
   } catch { /* almacenamiento bloqueado: se empieza de cero */ }
   return createWorld((Math.random() * 2 ** 31) >>> 0);
@@ -434,7 +447,7 @@ export function savedWorld(): WorldState | null {
   try {
     const raw = localStorage.getItem(KEY);
     const w = raw ? (JSON.parse(raw) as WorldState) : null;
-    return w?.version === 1 ? w : null;
+    return w?.version === 1 ? repair(w) : null;
   } catch { return null; }
 }
 
