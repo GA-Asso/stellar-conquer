@@ -49,8 +49,8 @@ export class ConquestGame {
   private abort = new AbortController();
   private canvas: HTMLCanvasElement;
 
-  constructor(private host: HTMLElement, space: SpaceScene, private level: Level, projects: Project[], seed: number, private onExit: (again: boolean, won: boolean) => void, private siege: Siege | null = null, side?: FactionId) {
-    this.state = createState(seed);
+  constructor(private host: HTMLElement, space: SpaceScene, private level: Level, projects: Project[], seed: number, private onExit: (again: boolean, won: boolean) => void, private siege: Siege | null = null, side?: FactionId, resume: State | null = null) {
+    this.state = resume ?? createState(seed);
     if (siege) setTeamColors(siege.me.color, siege.foe.color);
     this.places = assignProjects(this.state, projects, siege ?? undefined);
     this.view = new ConquestView(space, this.state, this.places.map(p => p.world));
@@ -150,8 +150,12 @@ export class ConquestGame {
   }
 
   private guide: Guide | null = null;
+  /** detenida mientras el jugador decide si sale */
+  waiting = false;
+  /** ya hay resultado: no queda nada que guardar */
+  get over() { return this.ended; }
   /** la partida está detenida: por el jugador o porque el comandante está explicando */
-  private get halted() { return this.paused || !!this.guide?.holding; }
+  private get halted() { return this.paused || this.waiting || !!this.guide?.holding; }
   private startGuide(side: FactionId | undefined) {
     const s = this.state, core = (side: number) => s.planets.find(p => p.owner === side) ?? s.planets[0];
     const at = (p: Planet) => this.view.screen(p.x, 0, p.z), around = (p: Planet) => { const c = at(p), l = this.view.labelAt(p); return { x: c.x, y: c.y, r: Math.hypot(l.x - c.x, l.y - c.y) * 1.5 }; };
@@ -188,7 +192,7 @@ export class ConquestGame {
     }
     if (this.endClock > 0 && (this.endClock -= dt) <= 0) this.finish();
     this.aim();
-    this.view.update(s, this.ended ? 0 : this.acc * TICK_HZ, this.paused ? 0 : dt, this.drag?.from.id ?? this.selected);
+    this.view.update(s, this.ended ? 0 : this.acc * TICK_HZ, this.paused || this.waiting ? 0 : dt, this.drag?.from.id ?? this.selected);
     this.hud();
   }
 

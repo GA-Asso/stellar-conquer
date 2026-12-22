@@ -1,0 +1,13 @@
+/* ---------- pregunta de salida y partidas guardadas (menú, batalla y Guerra total) ---------- */
+.ask { width: min(440px, calc(100vw - 32px)); padding: 24px; border: 1px solid rgba(158,182,232,0.22); border-radius: 16px; background: linear-gradient(180deg, #161d31, #0b0f1c); color: #fff; box-shadow: 0 30px 80px rgba(0,0,0,0.6); }
+.ask::backdrop { background: rgba(3,5,12,0.62); }
+.ask[open] { animation: ask-in 0.18s cubic-bezier(.2,.8,.2,1); } @keyframes ask-in { from { opacity: 0; transform: translateY(10px); } }
+.ask h2 { margin: 0 0 8px; font-size: 22px; line-height: 1.15; font-weight: 750; text-wrap: balance; } .ask p { margin: 0 0 20px; font-size: 15px; line-height: 1.5; color: #bcc6dd; } .ask > div { display: grid; gap: 8px; }
+.ask button { min-height: 48px; padding: 10px 16px; font: inherit; font-size: 15px; color: #fff; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 0; border-radius: 10px; background: rgba(158,182,232,0.12); cursor: pointer; }
+.ask button b { font-weight: 650; } .ask button span { font-size: 13px; color: #9ba6c2; } .ask button:hover { background: rgba(158,182,232,0.22); } .ask button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.ask button.main { background: var(--stellar); color: #14120a; } .ask button.main:hover { background: #ffe65c; } .ask button.danger { background: none; color: #ff93a1; } .ask button.danger:hover { background: rgba(255,84,104,0.14); }
+.mn-saved { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto 34px; align-items: center; gap: 12px; padding: 10px 8px 10px 12px; border-radius: 12px; background: rgba(12,17,34,0.86); border: 1px solid rgba(253,218,36,0.34); }
+.mn-saved img { width: 52px; height: 52px; object-fit: contain; } .mn-saved strong { display: block; font-size: 16px; color: #fff; } .mn-saved span { font-size: 13.5px; color: #aab5cf; }
+.mn-saved button { font: inherit; font-size: 14.5px; font-weight: 700; height: 40px; padding: 0 16px; border: 0; border-radius: 9px; background: var(--stellar); color: #14120a; cursor: pointer; } .mn-saved button:hover { background: #ffe65c; }
+.mn-saved .mn-drop { padding: 0; background: none; color: #9ba6c2; } .mn-saved .mn-drop:hover { background: rgba(255,84,104,0.16); color: #ff93a1; }
+@media (prefers-reduced-motion: reduce) { .ask[open] { animation: none; } }

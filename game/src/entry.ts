@@ -1,8 +1,9 @@
 // Puerta de entrada: decide entre la portada y el juego. El juego (Three.js, contratos) solo se descarga cuando
 // hace falta; quien recarga a media partida o llega con un enlace directo no vuelve a pasar por la portada.
+import { guarded, PLAY } from './ui/exit';
+
 const note = (key: string) => { try { return sessionStorage.getItem(key) !== null; } catch { return false; } };
 const query = new URLSearchParams(location.search);
-const PLAY = '#jugar';
 
 if (location.hash === PLAY || query.has('conquista') || query.has('vitrina') || note('stellar-conquer.return') || note('stellar-conquer.conquest')) {
   if (location.hash !== PLAY) history.replaceState(null, '', PLAY);
@@ -14,4 +15,4 @@ if (location.hash === PLAY || query.has('conquista') || query.has('vitrina') || 
   }));
 }
 // «Atrás» desde el juego regresa a la portada
-addEventListener('popstate', () => { if (location.hash !== PLAY) location.reload(); });
+addEventListener('popstate', () => { if (location.hash !== PLAY && !guarded()) location.reload(); });

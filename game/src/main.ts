@@ -1,7 +1,7 @@
 import { langButton, LOCALE, tr, wireLang } from './i18n';
 import './style.css';
 import { aiThink, createAi, type AiMemory, type Difficulty } from './sim/ai';
-import { DT } from './sim/defs';
+import { DT, ERAS, LEDGER_TICKS, TICK_HZ } from './sim/defs';
 import { addUnit, applyCommand, coreOf, createSim, freePorts, modules, step, units, type SideCommand } from './sim/sim';
 import type { Command, Side, SimState } from './sim/types';
 import { createSpaceScene } from './render/scene';
@@ -13,6 +13,9 @@ import { unitThumb } from './render/thumbs';
 import { GameView } from './render/view';
 import { Hud } from './ui/hud';
 import { Guide, guideDone } from './ui/guide';
+import { ask, type Choice } from './ui/dialog';
+import { guardExit, PLAY, releaseExit } from './ui/exit';
+import { loadBattle, loadWar, packWar, storeBattle, storeWar, unpackWar, type BattleSave, type WarSave } from './sim/save';
 import { Input } from './ui/input';
 import { kindOf, RESOURCES } from './world/resources';
 import { consumeLoadout, loadWorld, resetWorld, savedWorld, saveWorld, settleMatch, tickLedger, type MatchLoadout, type Sector, type WorldState } from './world/economy';
@@ -22,7 +25,7 @@ import { LobbyScene } from './world/lobbyScene';
 import TESTNET from './chain/deployment.testnet.json';
 import { Universe } from './world/universe';
 import type { ConquestGame, Siege } from './conquest/game';
-import { encodeOrders } from './conquest/sim';
+import { encodeOrders, TICK_HZ as BATTLE_HZ, type State as BattleState } from './conquest/sim';
 import { CATALOG_SLUGS, catalogEntry, claimPlanet, factionIndex, factionOf, FACTIONS, ownerOf, SIEGE_STAR, siegeLevel, syncOwners, tally, type FactionId, type SiegeLevel } from './world/factions';
 import { worldOfGalaxy } from './world/planets';
 import type { Project } from './conquest/projects';
@@ -31,7 +34,7 @@ const LOCAL: Side = 0;
 const app = document.getElementById('app')!;
 const space = createSpaceScene(app);
 
-interface Game { sim: SimState; ai: AiMemory; view: GameView; input: Input; hud: Hud; guide: Guide | null; pending: Command[]; ended: boolean }
+interface Game { sim: SimState; ai: AiMemory; view: GameView; input: Input; hud: Hud; guide: Guide | null; pending: Command[]; ended: boolean; /** escaparate de diseños: no se guarda */ demo: boolean }
 let game: Game | null = null;
 let paused = false;
 let speed = 1;
@@ -43,6 +46,14 @@ let lobbyScene: LobbyScene | null = null;
 const LEDGER_SECONDS = 5;
 const PLANET_COUNT = CATALOG_SLUGS.length;
 const RETURN_KEY = 'stellar-conquer.return';
+/** partida en curso en esta pestaña: si la página se recarga, se retoma sin pasar por el menú */
+const LIVE_KEY = 'stellar-conquer.live';
+function setLive(what: 'war' | 'battle' | null) { try { if (what) sessionStorage.setItem(LIVE_KEY, JSON.stringify(what)); else sessionStorage.removeItem(LIVE_KEY); } catch { /* sin almacenamiento */ } }
+/** recarga por decisión del juego: ni aviso del navegador ni retomar */
+function reload() { releaseExit(); setLive(null); location.reload(); }
+/** igual, pero sin ?conquista en la dirección: si no, abriría otra batalla */
+function home() { history.replaceState(null, '', `${location.pathname}${PLAY}`); reload(); }
+const clock = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
 
 /** colores de los dos lados: el tuyo es el de tu bando en todos los modos */
 function sideColors(): [string, string] {
@@ -53,7 +64,11 @@ function sideColors(): [string, string] {
 // Menú de entrada: un solo camino (el Universo) y, plegado, el entrenamiento suelto de cada tipo de batalla.
 // Detrás, la flota del bando del jugador; el marcador de la guerra se lee del contrato.
 function showLobby() {
-  const saved = savedWorld(), me = factionOf(saved?.faction);
+  const saved = savedWorld(), me = factionOf(saved?.faction), war0 = loadWar(), battle0 = loadBattle<BattleState, SiegeTarget>();
+  const left = [
+    war0 && { id: 'war', img: unitThumbOf('titan'), name: war0.sector ? tr('Guerra total en la Frontera') : tr('Guerra total'), note: `${clock(war0.sim.tick / TICK_HZ)} · ${tr('Era {0}', ERAS[war0.sim.players[LOCAL].era].name)}` },
+    battle0 && { id: 'battle', img: unitThumbOf('frigate'), name: battle0.target ? tr('Batalla por un planeta') : tr('Batalla rápida'), note: tr('{0} jugados', clock(battle0.state.tick / BATTLE_HZ)) },
+  ].filter(x => !!x);
   setSideColors(...sideColors());
   lobbyScene ??= new LobbyScene(space);
   const d = document.createElement('div');
@@ -64,6 +79,7 @@ function showLobby() {
       <p class="mn-lead">${tr('Elige un bando y conquista el ecosistema Stellar. Cada planeta es un proyecto real y cada victoria queda en la red.')}</p>
       <button class="mn-play" id="go-universe"><span><strong>${me ? tr('Continuar la guerra') : tr('Jugar')}</strong><span>${me ? `${tr('Con {0}, {1} {2}', me.name, saved!.stats.wins, saved!.stats.wins === 1 ? tr('victoria') : tr('victorias'))}` : tr('Elige tu bando y entra al universo')}</span></span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 5.5l6.5 6.5-6.5 6.5"/></svg></button>
+      ${left.map(x => `<div class="mn-saved"><img src="${x.img()}" alt=""><div><strong>${x.name}</strong><span>${tr('Guardada')} · ${x.note}</span></div><button data-resume="${x.id}">${tr('Continuar')}</button><button class="mn-drop" data-drop="${x.id}" aria-label="${tr('Borrar partida guardada')}">✕</button></div>`).join('')}
       <section class="mn-war" id="mn-war" aria-label="${tr('Estado de la guerra')}"></section>
       <ol class="mn-steps">
         <li><img src="${unitThumb('interceptor', 0)}" alt=""><div><strong>${tr('Explora')}</strong><span>${tr('Vuela entre {0} proyectos de Stellar repartidos en galaxias.', PLANET_COUNT)}</span></div></li>
@@ -89,8 +105,14 @@ function showLobby() {
     b.classList.add('on');
     level = b.dataset.d as Difficulty;
   }));
+  d.querySelectorAll<HTMLButtonElement>('[data-resume]').forEach(b => b.addEventListener('click', () => { d.remove(); if (b.dataset.resume === 'war') resumeWar(war0!); else void resumeBattle(battle0!); }));
+  d.querySelectorAll<HTMLButtonElement>('[data-drop]').forEach(b => b.addEventListener('click', async () => {
+    if (await ask(app, tr('¿Borrar esta partida?'), tr('No se puede recuperar.'), [{ id: 'no', label: tr('Conservar'), kind: 'main' }, { id: 'yes', label: tr('Borrar'), kind: 'danger' }]) !== 'yes') return;
+    if (b.dataset.drop === 'war') storeWar(null); else storeBattle(null);
+    b.closest('.mn-saved')!.remove();
+  }));
   $('#go-conquest')!.addEventListener('click', () => { d.remove(); void startConquest(level); });
-  $('#go-match')!.addEventListener('click', () => { d.remove(); start(level); });
+  $('#go-match')!.addEventListener('click', async () => { const go = await overWar(); if (!go) return; d.remove(); if (go === 'resume') resumeWar(loadWar()!); else start(level); });
   $('#go-universe')!.addEventListener('click', () => { d.remove(); void enterUniverse(); });
   $('#mn-reset')?.addEventListener('click', () => { $('#mn-reset')!.hidden = true; $('#mn-sure')!.hidden = false; });
   $('#mn-no')?.addEventListener('click', () => { $('#mn-sure')!.hidden = true; $('#mn-reset')!.hidden = false; });
@@ -110,6 +132,56 @@ function showLobby() {
     m => war(m, `${tr('La guerra ahora:')} <b>${m.size} ${m.size === 1 ? tr('conquista confirmada') : tr('conquistas confirmadas')}</b> ${tr('en Stellar')}`),
     () => war(null, tr('Sin conexión con Stellar. Este es el último mapa que conoces.')));
   void loadAtlas().then(a => { const el = $('#mn-data'); if (a && el) el.textContent = `${tr('Datos: Stellar Scout vía Raven, {0}', new Date(a.generatedAt).toLocaleDateString(LOCALE))}`; });
+}
+
+/** miniatura con los colores del bando, que se fijan justo antes de pintar el menú */
+const unitThumbOf = (type: 'titan' | 'frigate') => () => unitThumb(type, LOCAL);
+
+/** si hay una Guerra total a medias, empezar otra la borra: que lo decida el jugador */
+async function overWar(): Promise<'new' | 'resume' | null> {
+  const w = loadWar();
+  if (!w) return 'new';
+  const pick = await ask(app, tr('Tienes una Guerra total a medias'), tr('Llevas {0} de partida. Si empiezas otra, esa se borra.', clock(w.sim.tick / TICK_HZ)), [
+    { id: 'resume', label: tr('Continuar la guardada'), kind: 'main' }, { id: 'new', label: tr('Empezar una nueva'), kind: 'danger' },
+  ]);
+  return pick as 'new' | 'resume' | null;
+}
+
+let asking = false;
+/** pregunta de salida: la partida se detiene mientras está abierta. Devuelve null si el jugador se queda */
+async function askLeave(title: string, text: string, choices: Choice[]): Promise<string | null> {
+  if (asking) return null;
+  asking = true;
+  if (conquest) conquest.waiting = true;
+  const pick = await ask(app, title, text, [{ id: 'stay', label: tr('Seguir jugando'), kind: 'main' }, ...choices]);
+  asking = false;
+  if (conquest) conquest.waiting = false;
+  return pick === 'stay' ? null : pick;
+}
+
+/** guarda la Guerra total en este navegador */
+function saveWar(): boolean {
+  if (!game || game.ended || game.demo) return false;
+  return storeWar(packWar(game.sim, game.ai, { sector: matchCtx?.sector?.id ?? null, speed, camera: space.rig.aim, groups: [...game.input.ui.groups] }));
+}
+async function leaveWar() {
+  if (!game || game.ended) { reload(); return; }
+  const ok = saveWar(), fromUniverse = !!matchCtx;
+  const pick = await askLeave(tr('¿Salir de la Guerra total?'), ok ? tr('Tu partida ya está guardada en este navegador. Puedes continuarla cuando quieras desde el menú.') : tr('Este navegador no deja guardar partidas: si sales, la pierdes.'), [
+    ...(ok ? [{ id: 'save', label: tr('Guardar y salir') }] : []), { id: 'drop', label: tr('Abandonar la partida'), note: tr('Se borra lo que llevas'), kind: 'danger' },
+  ]);
+  if (!pick) return;
+  if (pick === 'drop') storeWar(null); else saveWar();
+  game.ended = true;
+  if (fromUniverse) try { sessionStorage.setItem(RETURN_KEY, '1'); } catch { /* sin almacenamiento: vuelve al menú */ }
+  reload();
+}
+async function leaveUniverseTo() {
+  if (!cosmos) return;
+  saveWorld(cosmos.world);
+  const pick = await askLeave(tr('¿Salir del juego?'), tr('Tu avance ya está guardado en este navegador.'), [{ id: 'menu', label: tr('Ir al menú') }, { id: 'out', label: tr('Salir a la portada') }]);
+  if (pick === 'menu') reload();
+  if (pick === 'out') { releaseExit(); location.assign(location.pathname); }
 }
 
 // Conquista: el juego corto. Se carga aparte para no pesar en el menú
@@ -175,22 +247,45 @@ async function giveUp() {
   wait.remove();
 }
 
-async function startConquest(level: Difficulty, seed = (Math.random() * 2 ** 31) >>> 0, target: SiegeTarget | null = null) {
+async function startConquest(level: Difficulty, seed = (Math.random() * 2 ** 31) >>> 0, target: SiegeTarget | null = null, saved: BattleSave<BattleState, SiegeTarget> | null = null) {
   leaveLobby();
-  const [{ ConquestGame }, atlas, net] = await Promise.all([import('./conquest/game'), loadAtlas(), target?.duel ? target.duel.seed : target ? openBattle(target) : null]);
-  const battle = target && buildSiege(atlas, target, net !== null);
-  seed = net ?? seed;
-  conquest = new ConquestGame(app, space, battle?.level ?? level, (atlas?.projects ?? []) as unknown as Project[], seed, async (again, won) => {
+  const [{ ConquestGame }, atlas, net] = await Promise.all([import('./conquest/game'), loadAtlas(), saved ? null : target?.duel ? target.duel.seed : target ? openBattle(target) : null]);
+  const onChain = saved ? saved.onChain : net !== null, battle = target && buildSiege(atlas, target, onChain);
+  const real = battle?.level ?? level;
+  const quit = async (again: boolean, won: boolean) => {
+    saveBattle = () => false;  // que el guardado de última hora no la reviva
+    storeBattle(null);
     if (target?.duel && !won) await giveUp();
     try {
       // la revancha es una batalla normal: volver a apostar se decide otra vez en el universo
       if (again) sessionStorage.setItem(AGAIN_KEY, JSON.stringify({ level, target: target && { ...target, duel: undefined } }));
       else if (target) sessionStorage.setItem(RETURN_KEY, JSON.stringify({ slug: target.slug, won }));
     } catch { /* sin almacenamiento: vuelve al menú */ }
-    history.replaceState(null, '', `${location.pathname}#jugar`);  // sin ?conquista y directo al juego, no a la portada
-    location.reload();
-  }, battle?.siege ?? null, savedWorld()?.faction);
+    home();
+  };
+  const store = () => !!conquest && !conquest.over && storeBattle({ v: 1, at: saved?.at ?? opened, state: conquest.state, level: real, target, onChain });
+  const opened = Date.now();
+  saveBattle = store;
+  const leave = async () => {
+    if (!conquest || conquest.over) { void quit(false, false); return; }
+    const ok = store();
+    const pick = await askLeave(tr('¿Salir de la batalla?'), onChain ? tr('Está guardada. Tienes una hora desde que empezó para terminarla y que cuente en Stellar.') : tr('Está guardada en este navegador. Puedes continuarla desde el menú.'), [
+      ...(ok ? [{ id: 'save', label: tr('Guardar y salir') }] : []), { id: 'drop', label: tr('Abandonar la batalla'), note: target?.duel ? tr('Pierdes lo que apostaste') : undefined, kind: 'danger' },
+    ]);
+    if (pick === 'drop') void quit(false, false);
+    else if (pick === 'save') { store(); if (target) try { sessionStorage.setItem(RETURN_KEY, '1'); } catch { /* vuelve al menú */ } home(); }
+  };
+  conquest = new ConquestGame(app, space, real, (atlas?.projects ?? []) as unknown as Project[], net ?? seed, (again, won) => { if (conquest && !conquest.over) void leave(); else void quit(again, won); }, battle?.siege ?? null, savedWorld()?.faction, saved?.state ?? null);
+  setLive('battle');
+  guardExit(() => void leave(), () => !!conquest && !conquest.over);
   if (import.meta.env.DEV) (window as unknown as { __conquest: ConquestGame }).__conquest = conquest;
+}
+let saveBattle: () => boolean = () => false;
+const BATTLE_HOUR = 55 * 60_000;
+/** retoma una batalla; pasada la hora del contrato ya no puede contar en la red y sigue como práctica */
+function resumeBattle(b: BattleSave<BattleState, SiegeTarget>) {
+  const live = b.onChain && Date.now() - b.at < BATTLE_HOUR;
+  return startConquest(b.level as Difficulty, b.state.seed, b.target && { ...b.target, duel: live ? b.target.duel : undefined }, { ...b, onChain: live });
 }
 
 function leaveLobby() {
@@ -219,7 +314,7 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null)
   wait.remove();
   hud = new WorldHud(app, world, {
     onChange: () => { save(); universe.refresh(); },
-    onLaunch: sector => launch(sector),
+    onLaunch: sector => void launch(sector),
     onWar: () => universe.flyToWar(),
     onNextTarget: async () => {
       // con el mapa compartido ya leído: si no, puede mandar a un planeta que tu bando acaba de ganar
@@ -233,6 +328,12 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null)
     onConquer: async (s, practice, stake, coin = 'XLM') => {
       const k = universe.siege(s);
       if (!k) return;
+      const half = loadBattle<BattleState, SiegeTarget>();
+      if (half?.target?.slug === k.slug) {
+        const pick = await ask(app, tr('Esta batalla está a medias'), tr('Llevas {0}. ¿La continúas?', clock(half.state.tick / BATTLE_HZ)), [{ id: 'yes', label: tr('Continuar la guardada'), kind: 'main' }, { id: 'new', label: tr('Empezar de nuevo') }]);
+        if (!pick) return;
+        if (pick === 'yes') { leaveUniverse(); void resumeBattle(half); return; }
+      }
       let duel;
       if (stake) {
         try { duel = await openStake(k.slug, stake, coin); } catch (e) { hud?.warn(e instanceof Error ? e.message : tr('No se pudo completar')); return; }
@@ -248,6 +349,7 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null)
   cosmos = { world, universe, hud, ledgerAcc: 0 };
   // solo en desarrollo: acceso desde la consola para probar (p. ej. __cosmos.universe.flyTo(...))
   if (import.meta.env.DEV) (window as unknown as { __cosmos: Cosmos }).__cosmos = cosmos;
+  guardExit(() => void leaveUniverseTo());
   if (back) universe.arrive(back.slug, back.won);
   save();
   mapRead = syncMap(cosmos);
@@ -264,7 +366,7 @@ async function joinSide(world: WorldState) {
   if (world.faction === FACTIONS[n].id) return;
   world.faction = FACTIONS[n].id;
   saveWorld(world);
-  location.reload();
+  reload();
 }
 /** primera lectura del mapa compartido */
 let mapRead: Promise<void> = Promise.resolve();
@@ -291,24 +393,32 @@ function leaveUniverse() {
 }
 
 /** sale del universo hacia una partida clásica por un sector de la Frontera */
-function launch(sector: Sector) {
-  if (!cosmos) return;
+async function launch(sector: Sector) {
+  const go = await overWar();
+  if (!go || !cosmos) return;
+  if (go === 'resume') { leaveUniverse(); resumeWar(loadWar()!); return; }
   const { world } = cosmos;
   const loadout = consumeLoadout(world);
   leaveUniverse();
   start(sector.difficulty, { sector, loadout, world });
 }
 
-interface MatchContext { sector: Sector | null; loadout: MatchLoadout; world: WorldState }
+interface MatchContext { sector: Sector | null; loadout: MatchLoadout | null; world: WorldState }
 let matchCtx: MatchContext | null = null;
 
-function start(diff: Difficulty, ctx: MatchContext | null = null) {
+function resumeWar(w: WarSave) {
+  const world = loadWorld(), sector = w.sector ? world.sectors.find(x => x.id === w.sector) ?? null : null;
+  start(w.ai.difficulty, w.sector ? { sector, loadout: null, world } : null, w);
+}
+
+function start(diff: Difficulty, ctx: MatchContext | null = null, saved: WarSave | null = null) {
   leaveLobby();
   setSideColors(...sideColors());
   matchCtx = ctx;
-  const seed = (Math.random() * 2 ** 31) >>> 0;
-  const sim = createSim(seed);
-  if (ctx) applyLoadout(sim, ctx.loadout);
+  const old = saved && unpackWar(saved);
+  const sim = old?.sim ?? createSim((Math.random() * 2 ** 31) >>> 0);
+  if (ctx?.loadout) applyLoadout(sim, ctx.loadout);
+  speed = saved?.speed ?? 1;
   const view = new GameView(space, LOCAL);
   const pending: Command[] = [];
   const send = (c: Command) => pending.push(c);
@@ -326,14 +436,23 @@ function start(diff: Difficulty, ctx: MatchContext | null = null) {
     return hud.hotkey(k === 'BACKSPACE' ? 'Backspace' : k);
   });
   window.addEventListener('keydown', e => { if (e.key === 'Backspace' && game) { hud.hotkey('Backspace'); e.preventDefault(); } });
-  hud = new Hud(app, space, view, input, LOCAL, send, { leave: () => location.reload(), pause: () => { paused = !paused; }, paused: () => paused });
+  hud = new Hud(app, space, view, input, LOCAL, send, { leave: () => void leaveWar(), pause: () => { paused = !paused; }, paused: () => paused });
   const vitrina = new URLSearchParams(location.search).has('vitrina');
   const guide = vitrina || guideDone('war') ? null : new Guide(app, 'war', savedWorld()?.faction, hud.tutorial.guideSteps());
-  hud.tutorial.collapsed = !!guide;
-  game = { sim, ai: createAi(1, diff), view, input, hud, guide, pending, ended: false };
+  hud.tutorial.collapsed = !!guide || innerWidth <= 900;  // en pantalla chica taparía el mapa
+  game = { sim, ai: old?.ai ?? createAi(1, diff), view, input, hud, guide, pending, ended: false, demo: vitrina };
   if (import.meta.env.DEV) (window as unknown as { __game: Game }).__game = game;
   if (vitrina) showcase(sim);
+  if (!vitrina) { setLive('war'); saveWar(); guardExit(() => void leaveWar(), () => !!game && !game.ended); }
   const core = coreOf(sim, LOCAL)!;
+  if (saved) {
+    const c = saved.camera;
+    space.rig.lookAt(c.x, c.z);
+    space.rig.frame(c.yaw, c.pitch, c.distance, true);
+    for (const [n, ids] of saved.groups) input.ui.groups.set(n, ids);
+    hud.toast(tr('Partida recuperada: sigues donde la dejaste'), 'good');
+    return;
+  }
   // con el comandante a la izquierda, la base queda en el centro para que no la tape
   const aside = guide ? 0 : 20;
   space.rig.lookAt(core.pos.x + aside, core.pos.z - aside);
@@ -354,6 +473,9 @@ function applyLoadout(sim: SimState, l: MatchLoadout) {
 }
 
 function endMatch(g: Game) {
+  storeWar(null);
+  setLive(null);
+  releaseExit();
   g.guide?.destroy();
   const ctx = matchCtx;
   if (!ctx) { g.hud.showEnd(g.sim, () => location.reload()); return; }
@@ -393,6 +515,12 @@ function showcase(sim: SimState) {
   }
 }
 
+// lo último antes de cerrar o cambiar de pestaña: se guarda lo que esté en juego
+const flush = () => { saveWar(); saveBattle(); if (cosmos) saveWorld(cosmos.world); };
+addEventListener('pagehide', flush);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+let battleSave = 0;
+
 let last = performance.now();
 let acc = 0;
 // Ritmo de dibujo: 60 cuadros por segundo jugando (aunque la pantalla dé 120), 30 cuando no pasa nada y 15 si
@@ -414,7 +542,7 @@ function frame(now: number) {
   last = now;
   if (game) {
     const g = game;
-    const still = paused || !!g.guide?.holding;
+    const still = paused || asking || !!g.guide?.holding;
     if (!still && !g.ended) {
       acc += dt * speed;
       while (acc >= DT) {
@@ -424,6 +552,7 @@ function frame(now: number) {
         step(g.sim, cmds);
         g.view.handleEvents(g.sim);
         g.hud.onEvents(g.sim);
+        if (g.sim.tick % (LEDGER_TICKS * 2) === 0 && saveWar()) g.hud.saved();
         acc -= DT;
         if (g.sim.winner !== null) {
           g.ended = true;
@@ -438,6 +567,8 @@ function frame(now: number) {
     g.hud.update(g.sim);
   } else if (conquest) {
     conquest.update(dt);
+    battleSave += dt;
+    if (battleSave > 5) { battleSave = 0; if (conquest.over) storeBattle(null); else saveBattle(); }
   } else if (cosmos) {
     cosmos.universe.update(dt);
     cosmos.ledgerAcc += dt;
@@ -463,10 +594,14 @@ function takeNote<T>(key: string): T | null {
 // 1 = viene de una partida clásica; con datos, de la batalla por ese planeta
 const back = takeNote<1 | { slug: string; won: boolean }>(RETURN_KEY);
 const again = takeNote<{ level: Difficulty; target: SiegeTarget | null }>(AGAIN_KEY);
+const live = takeNote<'war' | 'battle'>(LIVE_KEY);
 const query = new URLSearchParams(location.search);
 // enlace directo: ?conquista (y opcionalmente &nivel=normal&semilla=42)
 const direct = query.has('conquista') ? query.get('nivel') ?? 'facil' : null;
 if (direct) void startConquest((['facil', 'normal', 'dificil'].includes(direct) ? direct : 'facil') as Difficulty, Number(query.get('semilla')) || undefined);
 else if (again) void startConquest(again.level, undefined, again.target);
-else if (back) void enterUniverse(typeof back === 'object' ? back : null); else showLobby();
+else if (back) void enterUniverse(typeof back === 'object' ? back : null);
+else if (live === 'war' && loadWar()) resumeWar(loadWar()!);
+else if (live === 'battle' && loadBattle()) void resumeBattle(loadBattle<BattleState, SiegeTarget>()!);
+else showLobby();
 requestAnimationFrame(frame);

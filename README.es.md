@@ -150,6 +150,9 @@ prueba; el límite de la red es de 400 millones.
 
 ![Partida en la Frontera](docs/img/partida-rts.jpg)
 
+La partida se guarda sola en el navegador cada pocos segundos. Si vuelves atrás sin querer, el juego se detiene y pregunta
+antes de salir; al regresar, el menú ofrece **Continuar**. La batalla rápida también se guarda.
+
 Empiezas con un Núcleo Estelar y cuatro drones. Recolectas, acoplas módulos alrededor del Núcleo, avanzas
 de era, armas tu flota y ganas de una de dos formas: **derribando el Núcleo rival** o **levantando el Faro
 de la Victoria y defendiéndolo 30 ledgers**.
@@ -657,7 +660,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 82 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 86 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
