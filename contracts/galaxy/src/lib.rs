@@ -38,7 +38,15 @@ pub struct Battle { pub planet: String, pub level: u32, pub seed: u32, pub start
 
 #[contracttype]
 #[derive(Clone)]
-pub enum Key { Admin, Catalog, Planet(String), Pilot(Address), Battle(Address) }
+pub enum Key { Admin, Catalog, Planet(String), Pilot(Address), Battle(Address),
+    /// victoria confirmada: piloto y semilla
+    Won(Address, u32) }
+
+/// cómo va una batalla abierta con `start`, para que otros contratos se fíen del resultado sin un oráculo
+#[contracttype]
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+#[repr(u32)]
+pub enum Outcome { Open = 0, Won = 1, Lost = 2 }
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -58,6 +66,17 @@ pub enum Error {
     TooFast = 7,
     /// el piloto ya juega con otro bando
     OtherFaction = 8,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, PartialEq)]
+pub struct Started {
+    #[topic]
+    pub planet: String,
+    #[topic]
+    pub player: Address,
+    pub seed: u32,
+    pub level: u32,
 }
 
 #[contractevent]
@@ -128,9 +147,10 @@ impl Galaxy {
 
         let seed: u64 = env.prng().gen();
         let seed = seed as u32;
-        let bk = Key::Battle(player);
-        env.storage().temporary().set(&bk, &Battle { planet, level, seed, started: env.ledger().timestamp() });
+        let bk = Key::Battle(player.clone());
+        env.storage().temporary().set(&bk, &Battle { planet: planet.clone(), level, seed, started: env.ledger().timestamp() });
         env.storage().temporary().extend_ttl(&bk, BATTLE_TTL, BATTLE_TTL);
+        Started { planet, player, seed, level }.publish(&env);
         Ok(seed)
     }
 
@@ -152,6 +172,9 @@ impl Galaxy {
         let ticks = end.tick as u32;
         if now + CLOCK_SLACK < b.started + u64::from(ticks / 10) { return Err(Error::TooFast); }
         env.storage().temporary().remove(&bk);
+        let won = Key::Won(player.clone(), b.seed);
+        env.storage().persistent().set(&won, &true);
+        env.storage().persistent().extend_ttl(&won, PLANET_TTL / 2, PLANET_TTL);
 
         let pk = Key::Pilot(player.clone());
         let mut pilot: Pilot = env.storage().persistent().get(&pk).unwrap_or_else(|| panic_with_error!(&env, Error::NoBattle));
@@ -165,6 +188,21 @@ impl Galaxy {
         env.storage().persistent().extend_ttl(&key, PLANET_TTL / 2, PLANET_TTL);
         Conquered { planet: b.planet, player, faction: pilot.faction, ticks, fingerprint: end.fingerprint() }.publish(&env);
         Ok(planet)
+    }
+
+    /// abandona la batalla abierta: cuenta como perdida sin esperar a que caduque
+    pub fn resign(env: Env, player: Address) {
+        player.require_auth();
+        env.storage().temporary().remove(&Key::Battle(player));
+    }
+
+    /// resultado de una batalla que empezó con `start`. Perdida es: abandonada, caducada o sustituida por otra.
+    pub fn outcome(env: Env, player: Address, seed: u32) -> Outcome {
+        if env.storage().persistent().has(&Key::Won(player.clone(), seed)) { return Outcome::Won; }
+        match env.storage().temporary().get::<_, Battle>(&Key::Battle(player)) {
+            Some(b) if b.seed == seed && env.ledger().timestamp() <= b.started + BATTLE_SECONDS => Outcome::Open,
+            _ => Outcome::Lost,
+        }
     }
 
     /// quién controla un planeta; `None` si nadie lo ha conquistado y sigue como en el catálogo

@@ -2,6 +2,7 @@
 // comercial y Frontera), inventario con la carga de partida y registro de operaciones.
 import { langButton, LOCALE, tr, wireLang } from '../i18n';
 import { canPlayOnChain, loadWallet, short } from '../chain/session';
+import { duelPanel } from './duelPanel';
 import { walletPanel } from './walletPanel';
 import { notice } from '../ui/notice';
 import { biomeOf } from './planets';
@@ -73,7 +74,7 @@ export interface WorldHudEvents {
   onWar(): void;
   siege(s: Star): { slug: string; owner: FactionId | null; level: SiegeLevel } | null;
   control(galaxy?: string): Control;
-  onConquer(s: Star, practice: boolean): void;
+  onConquer(s: Star, practice: boolean, stake?: number): void;
   /** la wallet cambió: puede venir con bando propio */
   onWallet(): void;
   setFrozen(f: boolean): void;
@@ -114,7 +115,7 @@ export class WorldHud {
       <div class="u-route" id="u-route"></div>
       <div class="u-galaxy" id="u-galaxy"></div>
       <div class="u-panel" id="u-panel"></div>
-      <div class="u-goals"><button class="u-cta" id="u-next">${tr('Siguiente objetivo')}</button><button class="u-btn" id="u-war" title="${tr('Partida larga: levanta una base y destruye el Núcleo rival')}">${tr('Guerra total')}</button></div>
+      <div class="u-goals"><button class="u-cta" id="u-next">${tr('Siguiente objetivo')}</button><button class="u-btn" id="u-war" title="${tr('Partida larga: levanta una base y destruye el Núcleo rival')}">${tr('Guerra total')}</button><button class="u-btn" id="u-duels">${tr('Duelos en vivo')}</button></div>
       <div class="u-legend" id="u-legend"></div>
       <div class="toasts"></div>
       <div class="u-modal" id="u-modal"></div>`;
@@ -128,6 +129,7 @@ export class WorldHud {
     } else this.$('#u-obs').style.display = 'none';
     this.$('#u-help').addEventListener('click', () => this.toggleHelp());
     this.$('#u-wal').addEventListener('click', () => this.openWallet());
+    this.$('#u-duels').addEventListener('click', () => this.openDuels());
     this.showWallet();
     this.$('#u-war').addEventListener('click', () => this.ev.onWar());
     this.$('#u-next').addEventListener('click', () => this.ev.onNextTarget());
@@ -201,7 +203,11 @@ export class WorldHud {
     if (box && this.star) { box.outerHTML = this.siegeBox(this.star); this.wireSiege(this.star); }
   }
   private wireSiege(s: Star) {
-    this.panel.querySelector('#u-siege')?.addEventListener('click', () => { if (!this.w.faction) this.chooseSide(); else if (canPlayOnChain(loadWallet())) this.ev.onConquer(s, false); else this.openWallet(s); });
+    this.panel.querySelector('#u-siege')?.addEventListener('click', () => { if (!this.w.faction) this.chooseSide(); else if (canPlayOnChain(loadWallet())) this.ev.onConquer(s, false, this.stake); else this.openWallet(s); });
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-stake]').forEach(b => b.addEventListener('click', () => {
+      this.stake = Number(b.dataset.stake);
+      this.panel.querySelectorAll<HTMLButtonElement>('[data-stake]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+    }));
   }
 
   /** quién manda en la galaxia: una barra con la parte de cada bando y la que sigue libre */
@@ -470,8 +476,23 @@ export class WorldHud {
     const who = `<div class="u-owner" style="--f:${own?.color ?? '#8b93ab'}"><i></i><span>${mine ? tr('Es de tu bando') : own ? tr('Lo controla') : tr('Planeta')} <b>${mine ? own!.name : own?.name ?? tr('libre')}</b></span>${mine ? '' : `<em>${tr('Defensa {0}', { facil: tr('baja'), normal: tr('media'), dificil: tr('alta') }[k.level])}</em>`}</div>`;
     const last = this.map?.get(k.slug);
     const story = last ? `<p class="u-last">${tr('Lo conquistó')} <a href="https://stellar.expert/explorer/testnet/${last.player.startsWith('C') ? 'contract' : 'account'}/${esc(last.player)}" target="_blank" rel="noopener">${esc(last.player.slice(0, 4))}…${esc(last.player.slice(-4))}</a> ${tr('el {0}', new Date(last.since * 1000).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }))}${last.conquests > 1 ? ` ${tr('· ha cambiado de manos {0} veces', last.conquests)}` : ''}</p>` : '';
-    return `<div class="u-siege">${who}${story}${mine ? '' : `<button class="u-cta big" id="u-siege"><span>${tr('Conquistar este planeta')}</span><small>${tr('+{0} STAR', SIEGE_STAR[k.level])}</small></button>`}</div>`;
+    return `<div class="u-siege">${who}${story}${mine ? '' : `<button class="u-cta big" id="u-siege"><span>${tr('Conquistar este planeta')}</span><small>${tr('+{0} STAR', SIEGE_STAR[k.level])}</small></button>${this.stakeRow()}`}</div>`;
   }
+
+  /** XLM de prueba que el piloto se juega por sí mismo; 0 = batalla normal */
+  private stake = 0;
+  private stakeRow(): string {
+    return `<div class="u-stake" role="group" aria-label="${tr('Apostar por ti')}"><span>${tr('Apostar por ti')} (XLM)</span>${[0, 5, 25, 100].map(n => `<button data-stake="${n}" class="${n === this.stake ? 'on' : ''}" aria-pressed="${n === this.stake}">${n || tr('Nada')}</button>`).join('')}</div>`;
+  }
+  private openDuels() {
+    const card = this.openModal('<div class="d-panel"></div>');
+    this.stopPanel = duelPanel(card.querySelector<HTMLElement>('.d-panel')!, {
+      planet: slug => esc(this.atlas?.projects.find(p => p.s === slug)?.n ?? slug),
+      onWallet: () => { this.closeModal(); this.openWallet(); },
+    });
+  }
+  private stopPanel: (() => void) | null = null;
+  warn(text: string) { this.toast(text, 'bad'); }
 
   /** elegir bando: lo primero que se hace en el Universo */
   /** botón de la barra: la wallet del jugador o la invitación a crearla */
@@ -488,7 +509,7 @@ export class WorldHud {
       pilot: `${tr('Piloto de {0}', factionOf(this.w.faction)?.name ?? 'Stellar')}`,
       battle: target ? this.atlas?.projects[target.index]?.n ?? null : null,
       onChange: () => { this.showWallet(); this.ev.onWallet(); },
-      onPlay: () => { this.closeModal(); if (target) this.ev.onConquer(target, false); },
+      onPlay: () => { this.closeModal(); if (target) this.ev.onConquer(target, false, this.stake); },
       onPractice: () => { this.closeModal(); if (target) this.ev.onConquer(target, true); },
     });
   }
@@ -590,6 +611,7 @@ export class WorldHud {
   // ---------- modales ----------
 
   private closeModal() {
+    this.stopPanel?.(); this.stopPanel = null;
     const m = this.$('#u-modal');
     m.classList.remove('on');
     m.innerHTML = '';

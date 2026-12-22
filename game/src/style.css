@@ -660,7 +660,7 @@ a.u-srcl:hover { background: rgba(255,255,255,0.09); border-color: rgba(255,255,
 @media (prefers-reduced-motion: reduce) { .mn { animation: none; } .mn-play, .mn-play svg, .mn-bar i { transition: none; } }
 
 .u-goals { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; white-space: nowrap; }
-#u-war { font: inherit; font-size: 15px; font-weight: 650; padding: 11px 20px; border-radius: 99px; color: #eef2ff; background: rgba(14, 18, 36, 0.88); border: 1px solid rgba(255, 255, 255, 0.25); cursor: pointer; } #u-war:hover { border-color: #fff; }
+:is(#u-war, #u-duels) { font: inherit; font-size: 15px; font-weight: 650; padding: 11px 20px; border-radius: 99px; color: #eef2ff; background: rgba(14, 18, 36, 0.88); border: 1px solid rgba(255, 255, 255, 0.25); cursor: pointer; } :is(#u-war, #u-duels):hover { border-color: #fff; }
 
 /* avisos del universo: abajo a la izquierda, lejos del planeta y de la ficha */
 .u-hud .toasts { top: auto; right: auto; left: 0; bottom: 62px; align-items: flex-start; }
@@ -712,3 +712,20 @@ a.u-srcl:hover { background: rgba(255,255,255,0.09); border-color: rgba(255,255,
 /* ---------- idioma ---------- */
 .mn-lang { position: fixed; top: 20px; right: 22px; z-index: 5; min-height: 40px; padding: 0 16px; font: 650 14.5px/1 inherit; font-family: inherit; color: #fff; background: rgba(8,11,22,0.72); border: 1px solid rgba(255,255,255,0.28); border-radius: 12px; cursor: pointer; }
 .mn-lang:hover, .mn-lang:focus-visible { border-color: var(--stellar); }
+
+/* ---------- duelos ---------- */
+.u-stake, .d-amt { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 14px; color: #c9cede; } .u-stake span, .d-amt span { margin-right: auto; }
+.u-stake span { white-space: nowrap; } .u-stake button, .d-amt button { white-space: nowrap; min-height: 34px; padding: 0 11px; font: inherit; font-weight: 650; color: #dfe5f5; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16); border-radius: 9px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.u-stake button.on, .d-amt button.on { color: #141006; background: var(--stellar); border-color: var(--stellar); } .d-amt { justify-content: flex-start; margin: 0 0 12px; } .d-amt span { margin-right: 6px; }
+.d-panel .u-lead { margin-bottom: 16px; } .d-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgba(255,255,255,0.12); }
+.d-list li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 232px; gap: 18px; align-items: center; padding: 13px 0; border-bottom: 1px solid rgba(255,255,255,0.12); } .d-list li:not(.open) { color: #a3adc6; }
+.d-who strong { display: block; font-size: 17px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .d-who span { font-size: 13.5px; color: var(--f); } .d-who a { color: #9fe4ff; } .d-mine { display: block; margin-top: 3px; font-size: 13px; color: #dfe5f5; }
+.d-pot em { font-style: normal; font-weight: 650; font-size: 14px; font-variant-numeric: tabular-nums; } .d-pot em.open { color: var(--stellar); } .d-pot em.won { color: #6ee7a0; } .d-pot em.lost { color: #ff9aa8; }
+.d-pot i { display: block; height: 7px; margin: 6px 0 5px; border-radius: 4px; background: linear-gradient(90deg, #35c27a var(--y), #e2506a var(--y)); } .d-pot span { display: flex; justify-content: space-between; font-size: 13px; font-variant-numeric: tabular-nums; }
+.d-act .u-cta { width: 100%; justify-content: center; } .d-bets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.d-bet { display: block; min-height: 46px; padding: 5px 6px; font: inherit; color: #fff; border: 1px solid; border-radius: 10px; cursor: pointer; } .d-bet b { display: block; font-size: 15px; } .d-bet small { font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; } .d-bet.yes { background: rgba(53,194,122,0.2); border-color: #35c27a; } .d-bet.no { background: rgba(226,80,106,0.2); border-color: #e2506a; } .d-bet:disabled { opacity: 0.45; cursor: default; }
+.d-empty { padding: 26px 0; color: #c9cede; border-block: 1px solid rgba(255,255,255,0.12); } .d-ok { color: #8ff0b6; }
+@media (max-width: 640px) { .d-list li { grid-template-columns: 1fr; gap: 10px; } .u-goals .u-btn, .u-goals .u-cta { padding-inline: 13px; font-size: 13.5px; } }
+.u-stake button { padding: 0 9px; }
+@media (max-width: 900px) { .u-hud .toasts { bottom: 116px; } }
+@media (max-width: 480px) { .u-goals { gap: 6px; } .u-goals #u-next, .u-goals :is(#u-war, #u-duels) { padding: 11px 11px; font-size: 13px; } }

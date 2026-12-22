@@ -35,14 +35,23 @@ const str = (s: string) => nativeToScVal(s, { type: 'string' });
 const u32 = (n: number) => nativeToScVal(n, { type: 'u32' });
 const toPlanet = (v: { faction: number; player: string; since: bigint; conquests: number }): ChainPlanet => ({ ...v, since: Number(v.since) });
 
-/** abre una batalla en el contrato y devuelve la semilla que sacó la red */
-export async function startBattle(slug: string, faction: number, onReady?: () => void): Promise<{ seed: number; hash: string }> {
+/** argumentos de `start` después del jugador: bando, planeta y su prueba en el catálogo */
+export async function battleArgs(slug: string, faction: number): Promise<xdr.ScVal[]> {
   const i = PLANETS.findIndex(p => p[0] === slug);
   if (i < 0) throw new ChainError(MESSAGES[2], 2);
   const [, level, initial] = PLANETS[i], { proof } = await merkle(PLANETS, i);
+  return [u32(faction), str(slug), u32(level), u32(initial), nativeToScVal(proof.map(p => xdr.ScVal.scvBytes(p as never)))];
+}
+
+/** abandona la batalla abierta, para que quien apostó pueda cobrar sin esperar la hora */
+export const resign = () => invoke('resign');
+
+/** abre una batalla en el contrato y devuelve la semilla que sacó la red */
+export async function startBattle(slug: string, faction: number, onReady?: () => void): Promise<{ seed: number; hash: string }> {
+  const args = await battleArgs(slug, faction);
   if (!guest) await import('./wallet');
   onReady?.();
-  const r = await invoke('start', u32(faction), str(slug), u32(level), u32(initial), nativeToScVal(proof.map(p => xdr.ScVal.scvBytes(p as never))));
+  const r = await invoke('start', ...args);
   const w = loadWallet();
   if (w) saveWallet({ ...w, faction });
   return { seed: Number(r.value), hash: r.hash };

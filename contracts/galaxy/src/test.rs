@@ -125,6 +125,31 @@ fn a_pilot_keeps_one_faction() {
     assert_eq!(t.c.try_start(&Address::generate(&t.env), &3, &t.slug(), &0, &1, &t.proof), Err(Ok(Error::BadFaction)));
 }
 
+#[test]
+fn others_can_trust_the_outcome() {
+    let s = won();
+    let t = setup(s.level);
+    let of = |seed: u32| t.c.outcome(&t.player, &seed);
+    assert_eq!(of(s.seed), Outcome::Lost); // nunca empezó
+    t.open(&s);
+    assert_eq!(of(s.seed), Outcome::Open);
+    t.c.resign(&t.player);
+    assert_eq!(of(s.seed), Outcome::Lost);
+    assert_eq!(t.send(&s.orders), Err(Error::NoBattle)); // rendirse no tiene vuelta atrás
+
+    t.open(&s);
+    t.wait(BATTLE_SECONDS + 1);
+    assert_eq!(of(s.seed), Outcome::Lost); // caducó
+    // abrir otra batalla da por perdida la anterior, y ganar la nueva no la arregla
+    let old = t.c.start(&t.player, &0, &t.slug(), &s.level, &1, &t.proof);
+    t.open(&s);
+    t.wait(s.ticks as u64 / 10);
+    t.send(&s.orders).unwrap();
+    assert_eq!((of(s.seed), of(old)), (Outcome::Won, Outcome::Lost));
+    t.wait(1_000_000);
+    assert_eq!(of(s.seed), Outcome::Won); // la victoria no caduca
+}
+
 /// Coste real del WASM en las partidas de muestra. Hay que compilar antes (`stellar contract build`), así que se
 /// pide aparte: cargo test -p galaxy -- --ignored --nocapture
 #[test]

@@ -66,7 +66,7 @@ async function birth(credential: string, contractId: string, ledger: number) {
 }
 
 /** traduce los fallos habituales de passkeys; el resto sale en la consola */
-function explain(e: unknown): Error {
+export function explain(e: unknown): Error {
   const raw = e instanceof Error ? `${e.name} ${e.message} ${(e as { cause?: Error }).cause?.name ?? ''}` : String(e);
   console.warn('Wallet:', e);
   if (/NotAllowed|cancel|timed out|abort/i.test(raw)) return new ChainError(tr('Se canceló la passkey. Puedes intentarlo otra vez'));
@@ -97,8 +97,7 @@ export const claimFunds = (): Promise<Wallet> => guard(async () => {
 });
 
 export const openSession = (): Promise<Wallet> => guard(async () => {
-  const w = mine(), k = kit();
-  if (k.contractId !== w.id) await k.connectWallet({ contractId: w.id, credentialId: w.credential });
+  const w = mine(), k = await connected(w);
   const { sequence } = await server.getLatestLedger(), until = sequence + DAY, ends = Date.now() + DAY * LEDGER_MS;
   // si la llave sigue aquí se alarga su regla en vez de acumular reglas viejas en la cuenta
   if (w.session) {
@@ -112,6 +111,19 @@ export const openSession = (): Promise<Wallet> => guard(async () => {
   if (!r.success) throw r.error;
   return saveWallet({ ...w, session: { rule, secret: key.secret(), until, ends } });
 });
+
+async function connected(w: Wallet): Promise<SmartAccountKit> {
+  const k = kit();
+  if (k.contractId !== w.id) await k.connectWallet({ contractId: w.id, credentialId: w.credential });
+  return k;
+}
+/** firma con la passkey, para lo que mueve fondos */
+export async function passkeySign(): Promise<(e: xdr.SorobanAuthorizationEntry) => Promise<xdr.SorobanAuthorizationEntry>> {
+  const k = await connected(mine());
+  // la regla 0 es la de la passkey dueña; se indica una vez por cada llamada que cubre la firma (batalla, pago…)
+  const count = (i: xdr.SorobanAuthorizedInvocation): number => 1 + i.subInvocations.reduce((n, x) => n + count(x), 0);
+  return e => k.signAuthEntry(e, { contextRuleIds: Array<number>(count(e.rootInvocation)).fill(0) });
+}
 
 function mine(): Wallet {
   const w = loadWallet();
