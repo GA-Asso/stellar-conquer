@@ -78,11 +78,12 @@ const player = (kp: Keypair) => new Address(kp.publicKey()).toScVal();
 const toPlanet = (v: { faction: number; player: string; since: bigint; conquests: number }): ChainPlanet => ({ ...v, since: Number(v.since) });
 
 /** abre una batalla en el contrato y devuelve la semilla que sacó la red */
-export async function startBattle(slug: string, faction: number): Promise<{ seed: number; hash: string }> {
+export async function startBattle(slug: string, faction: number, onAccount?: () => void): Promise<{ seed: number; hash: string }> {
   const i = PLANETS.findIndex(p => p[0] === slug);
   if (i < 0) throw new ChainError(MESSAGES[2], 2);
   const [, level, initial] = PLANETS[i], { proof } = await merkle(PLANETS, i);
   const kp = await account(faction);
+  onAccount?.();
   const r = await invoke(kp, 'start', player(kp), u32(faction), str(slug), u32(level), u32(initial), nativeToScVal(proof.map(p => xdr.ScVal.scvBytes(p as never))));
   return { seed: Number(r.value), hash: r.hash };
 }

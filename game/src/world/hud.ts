@@ -1,5 +1,6 @@
 // Interfaz del Universo Stellar: wallet, panel del nodo cercano (descubrimiento, DEX, mercado, puerto
 // comercial y Frontera), inventario con la carga de partida y registro de operaciones.
+import { notice } from '../ui/notice';
 import { biomeOf } from './planets';
 import deployment from '../chain/deployment.testnet.json';
 import type { ChainPlanet } from '../chain/galaxy';
@@ -77,6 +78,8 @@ export interface WorldHudEvents {
   onNavigate(t: SearchTarget): void;
 }
 
+const COIN = Object.fromEntries(ASSETS.map(a => [a, ASSET_INFO[a].color]));
+
 export class WorldHud {
   private root = document.createElement('div');
   private panel: HTMLDivElement;
@@ -85,7 +88,6 @@ export class WorldHud {
   private star: Star | null = null;
   private tab = '';
   private lastTop = '';
-  private lastLog = '';
 
   constructor(host: HTMLElement, private w: WorldState, private ev: WorldHudEvents, private atlas: RavenSnapshot | null = null) {
     this.root.className = 'u-hud';
@@ -107,7 +109,6 @@ export class WorldHud {
       <div class="u-galaxy" id="u-galaxy"></div>
       <div class="u-panel" id="u-panel"></div>
       <div class="u-goals"><button class="u-cta" id="u-next">Siguiente objetivo</button><button class="u-btn" id="u-war" title="Partida larga: levanta una base y destruye el Núcleo rival">Guerra total</button></div>
-      <div class="u-log" id="u-log"></div>
       <div class="u-legend" id="u-legend"></div>
       <div class="toasts"></div>
       <div class="u-modal" id="u-modal"></div>`;
@@ -141,14 +142,7 @@ export class WorldHud {
 
   private $(sel: string) { return this.root.querySelector(sel)! as HTMLElement; }
 
-  toast(msg: string, kind: 'good' | 'bad' | 'info' = 'info') {
-    const t = document.createElement('div');
-    t.className = 'toast ' + kind;
-    t.textContent = msg;
-    this.toasts.appendChild(t);
-    setTimeout(() => t.classList.add('out'), 3800);
-    setTimeout(() => t.remove(), 4400);
-  }
+  toast(msg: string, kind: 'good' | 'bad' | 'info' = 'info') { notice(this.toasts, msg, kind, COIN); }
 
   private act(r: Result) {
     this.toast(r.msg, r.ok ? 'good' : 'bad');
@@ -169,8 +163,6 @@ export class WorldHud {
       this.$('#u-progress').innerHTML = progress;
       this.lastTop = top + progress;
     }
-    const log = this.w.log.slice(0, 5).map(l => `<div>${esc(l)}</div>`).join('');
-    if (log !== this.lastLog) { this.$('#u-log').innerHTML = log; this.lastLog = log; }
   }
 
   private galaxy: Galaxy | null = null;

@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import { DEPOSITS, ERA_UP, ERAS, LEDGER_TICKS, MAP_HALF, MARKET, MODULES, QUEUE_MAX, TICK_HZ, UNITS } from '../sim/defs';
 import { canAfford, cometHead, coreOf, hasBuilt, hiddenFrom, marketAccess, marketQuote, popCap, popUsed } from '../sim/sim';
 import type { Command, Entity, Module, ModuleType, Owner, Res, ResKey, Side, SimState, Unit, UnitType } from '../sim/types';
+import { notice } from './notice';
 import { SIDE_COLORS } from '../render/forge';
 import type { GameView } from '../render/view';
 import type { SpaceScene } from '../render/scene';
@@ -172,14 +173,7 @@ export class Hud {
     return true;
   }
 
-  toast(text: string, kind: 'info' | 'good' | 'bad' = 'info') {
-    const d = document.createElement('div');
-    d.className = 'toast ' + kind;
-    d.textContent = text;
-    this.toasts.appendChild(d);
-    setTimeout(() => d.classList.add('out'), 3200);
-    setTimeout(() => d.remove(), 3800);
-  }
+  toast(text: string, kind: 'info' | 'good' | 'bad' = 'info') { notice(this.toasts, text, kind); }
 
   onEvents(s: SimState) {
     for (const ev of s.events) {
@@ -286,10 +280,11 @@ export class Hud {
             return `<span class="slot full${i === 0 ? ' now' : ''}" title="${name}">${i === 0 ? `<i style="height:${(it.progress / it.total) * 100}%"></i>` : ''}<b>${g}</b></span>`;
           }).join('');
           const nowName = q.item === 'era' ? 'Avance de era' : UNITS[q.item].name;
-          extra = `<div class="q-now"><span>${nowName} · <b>${q.progress >= q.total ? 'falta población' : `${Math.ceil(q.total - q.progress)} s`}</b></span><span>${e.queue.length}/${QUEUE_MAX} en cola</span></div><div class="queue">${slots}</div>`;
+          extra = `<div class="queue">${slots}<span class="q-now">${nowName} · <b>${q.progress >= q.total ? 'falta población' : `${Math.ceil(q.total - q.progress)} s`}</b></span><span class="q-all">${e.queue.length}/${QUEUE_MAX} en cola</span></div>`;
         }
         if (e.type === 'beacon' && e.built >= 1) extra += `<div class="stats"><span>Quórum: ${s.players[e.side].beaconLedgers}/30 ledgers</span></div>`;
-        const hint = e.side !== this.side ? 'Módulo enemigo: los robots le hacen el doble de daño.'
+        const hint = e.queue.length && e.side === this.side ? '' // la cola ocupa su lugar: el panel no debe tener scroll
+          : e.side !== this.side ? 'Módulo enemigo: los robots le hacen el doble de daño.'
           : e.built < 1 ? 'En ensamblaje: selecciona drones y haz clic derecho aquí para acelerarlo.'
           : MODULES[e.type].trains.length ? 'Pulsa un botón de la derecha para fabricar. Clic derecho en el mapa fija el punto de reunión de lo que salga.'
           : e.type === 'lab' ? 'Ya puedes avanzar de era: selecciona el Núcleo y pulsa «Avanzar».' : MODULE_HELP[e.type];
@@ -358,11 +353,11 @@ export class Hud {
 
   private card(name: string, desc: string, hp: number, max: number, side: number, extra: string, hint = '', glyph = '', img = '') {
     const k = max > 0 ? hp / max : 1;
-    const hpBar = max > 0 ? `<div class="hp ${k > 0.6 ? '' : k > 0.3 ? 'mid' : 'low'}"><i style="width:${k * 100}%"></i></div><div class="hp-num"><span>Integridad</span><b>${Math.ceil(hp)} / ${max}</b></div>` : '';
+    const hpBar = max > 0 ? `<div class="hp-row" title="Integridad"><div class="hp ${k > 0.6 ? '' : k > 0.3 ? 'mid' : 'low'}"><i style="width:${k * 100}%"></i></div><b>${Math.ceil(hp)} / ${max}</b></div>` : '';
     const tag = side === this.side ? 'Tuyo' : side === -1 ? 'Neutral' : 'Rival';
     return `<div class="card side-${side === this.side ? 0 : side === -1 ? -1 : 1}">
-      <div class="card-id">${img ? `<img class="card-img" src="${img}" alt="">` : glyph ? `<i class="card-g">${glyph}</i>` : ''}<div><h3>${name}</h3><p>${desc}</p></div><span class="card-tag">${tag}</span></div>
-      ${hpBar}${extra}${hint ? `<div class="hint"><i>i</i>${hint}</div>` : ''}</div>`;
+      <div class="card-id">${img ? `<img class="card-img" src="${img}" alt="">` : glyph ? `<i class="card-g">${glyph}</i>` : ''}<div><h3>${name}</h3><p title="${desc}">${desc}</p>${hpBar}</div><span class="card-tag">${tag}</span></div>
+      ${extra}${hint ? `<div class="hint"><i>i</i>${hint}</div>` : ''}</div>`;
   }
 
   private updateButtons(s: SimState) {

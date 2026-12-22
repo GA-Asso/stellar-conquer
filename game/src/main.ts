@@ -4,6 +4,7 @@ import { DT } from './sim/defs';
 import { addUnit, applyCommand, coreOf, createSim, freePorts, modules, step, units, type SideCommand } from './sim/sim';
 import type { Command, Side, SimState } from './sim/types';
 import { createSpaceScene } from './render/scene';
+import { showLoader } from './ui/loader';
 import { setSideColors } from './render/forge';
 import { unitThumb } from './render/thumbs';
 import { GameView } from './render/view';
@@ -135,14 +136,10 @@ function buildSiege(atlas: RavenSnapshot | null, t: SiegeTarget, onChain: boolea
 async function openBattle(slug: string): Promise<number | null> {
   const me = loadWorld().faction;
   if (!me) return null;
-  const wait = document.createElement('div');
-  wait.className = 'wait-net';
-  wait.setAttribute('role', 'status');
-  wait.innerHTML = '<strong>Abriendo la batalla en Stellar</strong><span>La red elige el mapa. Tarda unos segundos; la primera vez también crea tu cuenta de prueba.</span>';
-  app.appendChild(wait);
+  const wait = showLoader(app, 'Abriendo la batalla en Stellar', 'La red sortea el mapa para que nadie pueda elegirlo.', ['Preparar tu cuenta de prueba', 'Sortear el mapa en la red']);
   const late = new Promise<never>((_, no) => setTimeout(() => no(new Error('La red tardó demasiado')), 40_000));
   try {
-    return (await Promise.race([import('./chain/galaxy').then(c => c.startBattle(slug, factionIndex(me))), late])).seed;
+    return (await Promise.race([import('./chain/galaxy').then(c => c.startBattle(slug, factionIndex(me), () => wait.step(1))), late])).seed;
   } catch (e) {
     console.warn('Batalla sin red:', e);
     return null;
@@ -175,7 +172,8 @@ async function loadAtlas(): Promise<RavenSnapshot | null> {
 
 async function enterUniverse(back: { slug: string; won: boolean } | null = null) {
   leaveLobby();
-  const atlas = await loadAtlas();
+  const wait = showLoader(app, 'Entrando al universo');
+  const [atlas] = await Promise.all([loadAtlas(), new Promise(ok => setTimeout(ok, 60))]);  // deja pintar el logo antes de construir
   const world = loadWorld();
   const save = () => saveWorld(world);
   // el universo se crea primero: el HUD puede abrir la ayuda (y congelar la nave) al construirse
@@ -186,6 +184,7 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null)
     onStar: st => hud?.setStar(st),
     onRoute: r => hud?.setRoute(r),
   }, atlas);
+  wait.remove();
   hud = new WorldHud(app, world, {
     onChange: () => { save(); universe.refresh(); },
     onLaunch: sector => launch(sector),

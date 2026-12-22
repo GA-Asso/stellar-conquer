@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 200" role="img" aria-label="Stellar Conquer">
+  <defs>
+    <radialGradient id="lg-planet" cx=".26" cy=".22" r=".95"><stop offset="0" stop-color="#8fd8ff"/><stop offset=".3" stop-color="#3f6df0"/><stop offset=".65" stop-color="#3a1f9c"/><stop offset="1" stop-color="#0c0a30"/></radialGradient>
+    <linearGradient id="lg-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3a0"/><stop offset=".45" stop-color="#fdda24"/><stop offset="1" stop-color="#e08a10"/></linearGradient>
+    <linearGradient id="lg-light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#b4c4e4"/></linearGradient>
+    <linearGradient id="lg-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9c8e6"/><stop offset="1" stop-color="#5a6b98"/></linearGradient>
+    <clipPath id="lg-disc"><circle cx="100" cy="106" r="60"/></clipPath>
+    <path id="lg-horn" d="M70 82C40 74 28 42 45 6c1 28 13 46 38 54Z"/>
+    <path id="lg-head" d="M100 54 78 60 63 78 60 106 69 130 85 150 100 156 115 150 131 130 140 106 137 78 122 60Z"/>
+  </defs>
+  <circle cx="100" cy="106" r="61" fill="url(#lg-planet)"/>
+  <g clip-path="url(#lg-disc)" fill="none" stroke="#9fc4ff" stroke-linecap="round">
+    <path d="M36 74c40 10 88 4 128-18" stroke-opacity=".35" stroke-width="7"/><path d="M34 146c44 10 92 2 134-22" stroke-opacity=".22" stroke-width="9"/>
+  </g>
+  <circle cx="100" cy="106" r="70" fill="none" stroke="url(#lg-gold)" stroke-width="9"/>
+  <g transform="rotate(-20 100 106)">
+    <g fill="#060a1a"><path d="M0 79h200v23H0zM0 114h200v23H0z" clip-path="url(#lg-disc)" opacity=".55"/></g>
+    <g class="lg-bars" fill="url(#lg-gold)" stroke="#060a1a" stroke-width="4" paint-order="stroke"><path d="M6 96 16 85H200L190 96Z"/><path d="M0 131 10 120H194L184 131Z"/></g>
+  </g>
+  <g stroke="#060a1a" stroke-width="9" stroke-linejoin="round" fill="#060a1a"><use xlink:href="#lg-horn"/><use xlink:href="#lg-horn" transform="matrix(-1 0 0 1 200 0)"/><use xlink:href="#lg-head"/><path d="M100 24 108 58 100 72 92 58Z"/></g>
+  <g fill="url(#lg-gold)"><use xlink:href="#lg-horn"/><use xlink:href="#lg-horn" transform="matrix(-1 0 0 1 200 0)"/></g>
+  <path d="M100 54 78 60 63 78 60 106 69 130 85 150 100 156Z" fill="url(#lg-light)"/><path d="M100 54 122 60 137 78 140 106 131 130 115 150 100 156Z" fill="url(#lg-shade)"/>
+  <path d="M78 60 63 78 60 106 69 130 74 112 70 84Z" fill="#8fa3cc"/><path d="M122 60 137 78 140 106 131 130 126 112 130 84Z" fill="#46567f"/>
+  <path d="M100 98 68 84 67 104 79 115 94 113 100 120 106 113 121 115 133 104 132 84Z" fill="#060a1a"/>
+  <g class="lg-eyes" fill="#4fe3ff"><path d="M72 92 95 102 91 109 79 108 72 102Z"/><path d="M128 92 105 102 109 109 121 108 128 102Z"/></g>
+  <path d="M89 126H111L108 147 100 150 92 147Z" fill="#060a1a"/><path d="M95.500 128v18M100 128v20M104.500 128v18" stroke="#fdda24" stroke-width="2.200"/>
+  <path d="M100 24 108 58 100 72 92 58Z" fill="url(#lg-gold)"/><path d="M100 76 105 83 100 91 95 83Z" fill="#4fe3ff"/>
+</svg>
