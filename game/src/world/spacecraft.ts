@@ -4,7 +4,8 @@
 // asteroides. Todo procedural con primitivas de Three.js, sin archivos externos.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildPlanet, buildUnit } from '../render/models';
+import { buildUnit } from '../render/models';
+import { bomber, panels } from '../conquest/models';
 import { nodeWorldPos, type Galaxy, type WorldNode } from './ecosystem';
 
 export interface Structure { obj: THREE.Group; core: THREE.Mesh; ring: THREE.Mesh; tick(t: number): void }
@@ -13,9 +14,9 @@ export interface Structure { obj: THREE.Group; core: THREE.Mesh; ring: THREE.Mes
 let kit: ReturnType<typeof makeKit> | null = null;
 function makeKit() {
   return {
-    hull: new THREE.MeshStandardMaterial({ color: 0xd8dde8, metalness: 0.55, roughness: 0.38 }),
-    dark: new THREE.MeshStandardMaterial({ color: 0x1a1e2c, metalness: 0.75, roughness: 0.35 }),
-    steel: new THREE.MeshStandardMaterial({ color: 0x59617a, metalness: 0.7, roughness: 0.4 }),
+    hull: new THREE.MeshStandardMaterial({ ...panels(), color: 0xe2e6f0, metalness: 0.4, roughness: 0.8, bumpScale: 1.4 }),
+    dark: new THREE.MeshStandardMaterial({ ...panels(), color: 0x525b78, metalness: 0.55, roughness: 0.8, bumpScale: 1.6 }),
+    steel: new THREE.MeshStandardMaterial({ ...panels(), color: 0x8c96b2, metalness: 0.55, roughness: 0.7, bumpScale: 1 }),
     panel: new THREE.MeshStandardMaterial({ color: 0x14275e, metalness: 0.8, roughness: 0.22, emissive: 0x0a1d66, emissiveIntensity: 0.7 }),
     gold: new THREE.MeshStandardMaterial({ color: 0xfdda24, metalness: 0.9, roughness: 0.25, emissive: 0x6b5200, emissiveIntensity: 0.45 }),
     // colores > 1: el bloom los hace brillar
@@ -322,9 +323,9 @@ function satellite(galaxy: string, core: THREE.Mesh, ring: THREE.Mesh): Structur
 
 export function buildStructure(n: WorldNode, color: string): Structure {
   const col = new THREE.Color(color);
-  const core = sph(2.6, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.9, roughness: 0.3, metalness: 0.2 }));
+  const core = sph(2.6, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.45, roughness: 0.3, metalness: 0.2 }));
   const service = n.kind !== 'info';
-  const ring = tor(10, service ? 0.45 : 0.3, new THREE.MeshBasicMaterial({
+  const ring = tor(10, service ? 0.16 : 0.14, new THREE.MeshBasicMaterial({
     color: service ? new THREE.Color('#fdda24').multiplyScalar(1.25) : col.clone().multiplyScalar(1.3), transparent: true, opacity: 0.7,
   }));
   ring.rotation.x = Math.PI / 2;
@@ -460,10 +461,11 @@ export class Scenery {
       }
     }
 
-    const geo = trafficGeometry();
-    const n = this.ships.length;
-    this.hull = new THREE.InstancedMesh(geo.hull, new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.5, roughness: 0.45 }), n);
-    this.engines = new THREE.InstancedMesh(geo.engine, new THREE.MeshBasicMaterial({ color: 0xffffff }), n);
+    // cargueros: el casco pesado de Conquista sin colores de bando, en dos mallas (casco y toberas)
+    const model = bomber(), n = this.ships.length;
+    const merge = (list: (THREE.BufferGeometry | undefined)[]) => mergeGeometries(list.filter((g): g is THREE.BufferGeometry => !!g))!;
+    this.hull = new THREE.InstancedMesh(merge([model.hull, model.dark, model.team, model.gold, model.glass]), new THREE.MeshStandardMaterial({ ...panels(), color: 0xffffff, metalness: 0.4, roughness: 0.8, bumpScale: 1.2 }), n);
+    this.engines = new THREE.InstancedMesh(merge([model.engine, model.glow]), new THREE.MeshBasicMaterial({ color: 0xffffff }), n);
     const tints = ['#d8dde8', '#c9b48a', '#a9c6e8', '#e8c9c9', '#bfe8d0'];
     const col = new THREE.Color();
     for (let i = 0; i < n; i++) {
@@ -473,18 +475,7 @@ export class Scenery {
     this.hull.frustumCulled = this.engines.frustumCulled = false;
     this.group.add(this.hull, this.engines);
 
-    // planetas decorativos bajo el plano (dan profundidad) y cinturones de asteroides
-    galaxies.forEach((g, i) => {
-      const r = 16 + hash(g.id, 5) * 16;
-      const p = buildPlanet(i + 2, r);
-      p.ring.visible = false;
-      const a = hash(g.id, 6) * Math.PI * 2, d = g.radius * (0.7 + hash(g.id, 8) * 0.25);
-      p.group.position.set(g.center[0] + Math.cos(a) * d, -55 - hash(g.id, 9) * 30, g.center[1] + Math.sin(a) * d);
-      p.group.rotation.z = (hash(g.id, 10) - 0.5) * 0.6;
-      this.group.add(p.group);
-      const mat = p.material;
-      this.ticks.push(t => { if (mat.uniforms.uTime) mat.uniforms.uTime.value = t; p.group.rotation.y = t * 0.03; });
-    });
+    // cinturones de asteroides en el borde de algunas galaxias
     this.buildBelts(galaxies.filter(g => ['defi', 'soroban', 'frontera', 'juegos', 'rwa'].includes(g.id)));
   }
 
@@ -582,150 +573,4 @@ export class Trail {
     (this.points.material as THREE.ShaderMaterial).visible = speed > 6;
     this.points.geometry.attributes.position.needsUpdate = true;
   }
-}
-
-/** halo titilante de los proyectos del atlas: una nube de puntos con tamaño y color por astro */
-export function starGlow(stars: { x: number; z: number; size: number }[], colors: THREE.Color[]): { points: THREE.Points; tick(t: number): void } {
-  const n = stars.length;
-  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n), phase = new Float32Array(n);
-  stars.forEach((s, i) => {
-    pos.set([s.x, 0, s.z], i * 3);
-    col.set([colors[i].r, colors[i].g, colors[i].b], i * 3);
-    size[i] = s.size * 4.2;
-    phase[i] = (i * 2.399) % (Math.PI * 2);
-  });
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
-  geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
-  geo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
-  const mat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uTime: { value: 0 }, uScale: { value: 700 } },
-    vertexShader: `attribute vec3 aColor; attribute float aSize; attribute float aPhase; uniform float uTime; uniform float uScale;
-      varying vec3 vC; varying float vT;
-      void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vT = 0.7 + 0.3 * sin(uTime * 1.6 + aPhase);
-        gl_PointSize = aSize * uScale * (0.85 + 0.15 * vT) / -mv.z; vC = aColor; gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `varying vec3 vC; varying float vT;
-      void main(){ float r = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, r); a = a * a * 0.4 * vT; gl_FragColor = vec4(vC * a, a); }`,
-  });
-  const points = new THREE.Points(geo, mat);
-  return { points, tick: t => { mat.uniforms.uTime.value = t; } };
-}
-
-// ---------- nave del jugador ----------
-
-export interface Flagship {
-  group: THREE.Group;
-  /** posición local de las toberas, para que la estela nazca detrás y no tape el casco */
-  tail: THREE.Vector3;
-  /** tiñe las franjas de acento con el color de la skin equipada (null = dorado de serie) */
-  setAccent(color: string | null): void;
-  tick(t: number, speed01: number): void;
-}
-
-/**
- * Nave insignia del piloto: fuselaje torneado y achatado, cabina de cristal, alas en flecha con
- * winglets, dos góndolas de motor con toberas y luces de navegación. Metal con barniz (clearcoat) para
- * que refleje el entorno; lo único que emite luz son las toberas, a una intensidad contenida.
- * Mira hacia +z y mide unas 10 unidades de largo.
- */
-export function buildFlagship(): Flagship {
-  const g = new THREE.Group();
-  const hull = new THREE.MeshPhysicalMaterial({ color: 0xc9d0dc, metalness: 0.75, roughness: 0.3, clearcoat: 0.7, clearcoatRoughness: 0.18 });
-  const graphite = new THREE.MeshPhysicalMaterial({ color: 0x262b3a, metalness: 0.8, roughness: 0.42, clearcoat: 0.3 });
-  const accentBase = new THREE.Color(0xd4a92a);
-  const accent = new THREE.MeshPhysicalMaterial({ color: accentBase.clone(), metalness: 1, roughness: 0.28, clearcoat: 0.5 });
-  const canopy = new THREE.MeshPhysicalMaterial({ color: 0x0a0f1e, metalness: 0.1, roughness: 0.04, clearcoat: 1, emissive: 0x0b2440, emissiveIntensity: 0.5 });
-  const nozzleGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 1.15, 1.6) });
-  const plumeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 0.7, 1.1), transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false });
-
-  // fuselaje: perfil torneado (radio por posición a lo largo del eje), achatado para dar sección de ala
-  const profile = [[0, 5.4], [0.22, 5.0], [0.5, 4.2], [0.78, 3.0], [0.95, 1.4], [1.0, 0], [0.96, -1.6], [0.86, -3.0], [0.7, -4.0], [0.0, -4.0]]
-    .map(([r, z]) => new THREE.Vector2(r, z));
-  const fus = new THREE.Mesh(new THREE.LatheGeometry(profile, 28), hull);
-  fus.rotation.x = Math.PI / 2;
-  fus.scale.set(1.15, 1, 0.68); // tras rotar: x ancho, z (local y del torno) alto
-  g.add(fus);
-  // quilla oscura bajo el casco y líneas de panel
-  const keel = at(box(0.9, 0.18, 6.4, graphite), 0, -0.62, -0.2);
-  g.add(keel);
-  g.add(at(box(1.8, 0.03, 0.04, graphite), 0, 0.68, 0.4));
-  // franja de acento dorsal
-  g.add(at(box(0.16, 0.05, 3.0, accent), 0, 0.68, -0.1));
-
-  // cabina
-  const cab = at(sph(1, canopy, 24, 16), 0, 0.5, 2.3);
-  cab.scale.set(0.46, 0.34, 1.25);
-  g.add(cab);
-  const frame = at(tor(0.47, 0.035, graphite, 32), 0, 0.5, 2.3);
-  frame.scale.set(1, 0.74, 1);
-  g.add(frame);
-
-  // alas en flecha extruidas con bisel, winglets y franja de acento en el borde de ataque
-  const wingShape = new THREE.Shape();
-  wingShape.moveTo(0, 1.6); wingShape.lineTo(4.6, -1.4); wingShape.lineTo(4.6, -2.3); wingShape.lineTo(0, -2.0); wingShape.closePath();
-  const wingGeo = new THREE.ExtrudeGeometry(wingShape, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.05, bevelSegments: 2 });
-  wingGeo.rotateX(Math.PI / 2); // plano XZ, con +y del shape hacia +z (morro)
-  const lights: { o: THREE.Object3D; p: number }[] = [];
-  for (const s of [-1, 1]) {
-    const w = new THREE.Mesh(wingGeo, hull);
-    w.scale.x = s;
-    w.position.set(s * 0.7, -0.05, -0.6);
-    g.add(w);
-    // franja sobre el borde de ataque: de (0, 1.6) a (4.6, -1.4) en el plano del ala
-    const edge = at(box(0.1, 0.05, 5.3, accent), s * 3.0, 0.11, -0.5);
-    edge.rotation.y = Math.atan2(s * 4.6, -3.0);
-    g.add(edge);
-    const tip = at(box(0.1, 0.9, 1.0, graphite), s * 5.3, 0.38, -2.4);
-    tip.rotation.z = -s * 0.25;
-    g.add(tip);
-    // luz de navegación: roja a babor (izquierda, x>0 mirando a +z) y verde a estribor
-    const nav = sph(0.09, new THREE.MeshBasicMaterial({ color: s > 0 ? new THREE.Color(2.2, 0.3, 0.25) : new THREE.Color(0.3, 2.0, 0.6) }), 8, 6);
-    g.add(at(nav, s * 5.32, 0.05, -1.9));
-    lights.push({ o: nav, p: s > 0 ? 0 : 0.5 });
-
-    // góndola de motor con toma, anillo de tobera y núcleo
-    const nac = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.42, 3.4, 20), graphite);
-    nac.rotation.x = Math.PI / 2;
-    g.add(at(nac, s * 1.45, -0.05, -2.5));
-    const intake = at(tor(0.5, 0.06, hull, 24), s * 1.45, -0.05, -0.8);
-    g.add(intake);
-    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 0.5, 20, 1, true), hull);
-    nozzle.rotation.x = Math.PI / 2;
-    g.add(at(nozzle, s * 1.45, -0.05, -4.4));
-    const core = new THREE.Mesh(new THREE.CircleGeometry(0.36, 20), nozzleGlow);
-    core.rotation.y = Math.PI;
-    g.add(at(core, s * 1.45, -0.05, -4.3));
-    const plume = new THREE.Mesh(new THREE.ConeGeometry(0.34, 1, 16, 1, true), plumeMat);
-    plume.rotation.x = -Math.PI / 2;
-    plume.geometry.translate(0, 0.5, 0); // base en la tobera, punta hacia atrás
-    plume.position.set(s * 1.45, -0.05, -4.4);
-    g.add(plume);
-    lights.push({ o: plume, p: -1 });
-  }
-  // deriva dorsal
-  const finShape = new THREE.Shape();
-  finShape.moveTo(0, 0); finShape.lineTo(-1.9, 0); finShape.lineTo(-2.4, 1.15); finShape.lineTo(-1.7, 1.15); finShape.closePath();
-  const fin = new THREE.Mesh(new THREE.ExtrudeGeometry(finShape, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 1 }), hull);
-  fin.rotation.y = -Math.PI / 2;
-  fin.position.set(0.05, 0.55, -1.2);
-  g.add(fin);
-  const beacon = sph(0.08, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.2, 2.4) }), 8, 6);
-  g.add(at(beacon, 0, 1.72, -3.55));
-  lights.push({ o: beacon, p: 0.25 });
-
-  const plumes = lights.filter(l => l.p === -1).map(l => l.o);
-  const navs = lights.filter(l => l.p >= 0);
-  return {
-    group: g,
-    tail: new THREE.Vector3(0, -0.05, -4.8),
-    setAccent(color) { accent.color.copy(color ? new THREE.Color(color) : accentBase); },
-    tick(t, speed01) {
-      for (const l of navs) l.o.visible = ((t * 1.1 + l.p) % 1) < 0.18;
-      const len = 0.6 + speed01 * 3.2 + Math.sin(t * 40) * 0.08;
-      for (const p of plumes) p.scale.set(1, len, 1);
-      plumeMat.opacity = 0.18 + speed01 * 0.22;
-    },
-  };
 }

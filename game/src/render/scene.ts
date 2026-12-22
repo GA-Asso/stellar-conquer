@@ -59,6 +59,10 @@ export class OrbitRig {
     this.goal.yaw = yaw; this.goal.pitch = pitch; this.goal.distance = distance;
     if (instant) { this.yaw = yaw; this.pitch = pitch; this.distance = distance; this.target.copy(this.goal.target); }
   }
+  /** velocidad con la que la cámara llega a su encuadre; más bajo = movimiento más largo y suave */
+  glide = 10;
+  /** encuadre al que va la cámara (no el actual) */
+  get aim() { return { yaw: this.goal.yaw, pitch: this.goal.pitch, distance: this.goal.distance }; }
   lookAt(x: number, z: number) { this.goal.target.set(x, 0, z); this.clampTarget(); }
   private clampTarget() {
     const m = this.bound;
@@ -68,9 +72,10 @@ export class OrbitRig {
 
   update(dt: number) {
     const k = 1 - Math.exp(-dt * 10);
+    const g = 1 - Math.exp(-dt * this.glide);
     this.yaw += (this.goal.yaw - this.yaw) * k;
-    this.pitch += (this.goal.pitch - this.pitch) * k;
-    this.distance += (this.goal.distance - this.distance) * k;
+    this.pitch += (this.goal.pitch - this.pitch) * g;
+    this.distance += (this.goal.distance - this.distance) * g;
     this.target.lerp(this.goal.target, k);
     const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
     this.camera.position.set(
@@ -159,6 +164,8 @@ export interface SpaceScene {
   /** 0..1: intensidad del efecto de velocidad (viñeta y aberración) */
   setWarp(k: number): void;
   resize(): void;
+  /** el resplandor se calcula a media resolución: se ve casi igual y cuesta mucho menos */
+  setLightBloom(on: boolean): void;
   render(dt: number): void;
 }
 
@@ -208,11 +215,12 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
   const finish = new ShaderPass(FinishShader);
   composer.addPass(finish);
 
+  let bloomScale = 1;
   const resize = () => {
     const w = host.clientWidth, h = host.clientHeight;
     renderer.setSize(w, h);
     composer.setSize(w, h);
-    bloom.setSize(w, h);
+    bloom.setSize(w * bloomScale, h * bloomScale);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     finish.uniforms.uAspect.value = w / Math.max(1, h);
@@ -223,6 +231,7 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
   let t = 0;
   return {
     renderer, scene, camera, rig, composer, bloom, nebula, resize,
+    setLightBloom(on) { bloomScale = on ? 0.5 : 1; resize(); },
     setWarp(k: number) { finish.uniforms.uWarp.value = k; },
     render(dt: number) {
       t += dt;

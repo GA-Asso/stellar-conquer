@@ -14,7 +14,7 @@ const PALETTE: Record<World, { deep: string; low: string; high: string; peak: st
 };
 export const WORLDS = Object.keys(PALETTE) as World[];
 
-const NOISE = /* glsl */ `
+export const NOISE = /* glsl */ `
 float h31(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float vn(vec3 x) {
   vec3 i = floor(x), f = fract(x); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
@@ -23,25 +23,58 @@ float vn(vec3 x) {
 }
 float fbm(vec3 p, int n) { float v = 0.0, a = 0.5, s = 0.0; for (int i = 0; i < 7; i++) { if (i >= n) break; v += a * vn(p); s += a; p = p * 2.03 + 7.1; a *= 0.5; } return v / s; }
 `;
-const VERT = /* glsl */ `
-varying vec3 vP; varying vec3 vN; varying vec3 vW;
-void main() { vP = normalize(position); vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+// Con FIELD (define del material) cada instancia trae su dueño (aOwn: color y si lo tiene) y sus datos (aInfo: semilla, apagado).
+export const VERT = /* glsl */ `
+varying vec3 vP; varying vec3 vN; varying vec3 vW; uniform float uScale;
+#ifdef FIELD
+attribute vec4 aOwn; attribute vec2 aInfo; varying vec4 vOwn; varying vec2 vInfo;
+#endif
+void main() {
+  mat4 m = modelMatrix;
+#ifdef FIELD
+  m = m * instanceMatrix; vOwn = aOwn; vInfo = aInfo;
+#endif
+  vP = normalize(position); vN = normalize(mat3(m) * normal); vec4 w = m * vec4(position * uScale, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+/** dueño, semilla y detalle: de la instancia si la hay, o de uniformes si es un planeta suelto */
+const OWN = /* glsl */ `
+#ifdef FIELD
+varying vec4 vOwn; varying vec2 vInfo;
+#define uOwner vOwn.rgb
+#define uOwned vOwn.a
+#define uSeed vInfo.x
+#define DIM vInfo.y
+#define TURN 2.3
+// en el Universo los planetas libres casi no llevan halo: así destacan los que tienen dueño
+#define HALO mix(0.3, 1.25, vOwn.a)
+#define uCity step(0.01, vOwn.a)
+#else
+uniform vec3 uOwner; uniform float uOwned, uSeed, uCity;
+#define DIM 0.0
+#define TURN 0.0
+#define HALO 1.0
+#endif
+`;
 
-const SURFACE = /* glsl */ `
-uniform vec3 uDeep, uLow, uHigh, uPeak, uGlow, uSun, uOwner; uniform float uSea, uClouds, uBands, uLava, uSeed, uTime, uCity, uOwned;
+export const SURFACE = /* glsl */ `
+uniform vec3 uDeep, uLow, uHigh, uPeak, uGlow, uSun; uniform float uSea, uClouds, uBands, uLava, uTime;
+${OWN}
 varying vec3 vP; varying vec3 vN; varying vec3 vW;
 ${NOISE}
 vec3 spin(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
+float fine; int OCT;
 float land(vec3 p) {
   vec3 q = p * 2.1 + uSeed;
   vec3 w = vec3(vn(q * 1.3), vn(q * 1.3 + 9.2), vn(q * 1.3 + 4.7)) - 0.5;
-  float n = fbm(q + w * 1.3, 6);
+  float n = fbm(q + w * 1.3, OCT);
   float ridge = 1.0 - abs(2.0 * vn(q * 3.1 + w) - 1.0);
   return n * 0.82 + ridge * ridge * 0.18;
 }
 void main() {
   vec3 V = normalize(cameraPosition - vW), N = normalize(vN);
-  vec3 p = spin(vP, uTime * 0.035);
+  float turn = uTime * 0.035 + uSeed * TURN; vec3 p = spin(vP, turn);
+  // de lejos el detalle fino solo parpadea: se quita según lo que mide un píxel sobre el planeta
+  float px = length(fwidth(vP)); fine = smoothstep(0.045, 0.012, px); OCT = px > 0.05 ? 3 : px > 0.02 ? 4 : 6;
   vec3 col; float gloss = 0.0, night = 0.0, fire = 0.0;
   if (uBands > 0.5) {
     vec3 q = p + 0.12 * vec3(fbm(p * 3.0 + uSeed, 4), 0.0, fbm(p * 3.0 + uSeed + 5.0, 4));
@@ -55,12 +88,12 @@ void main() {
     vec3 t1 = normalize(cross(p, vec3(0.13, 1.0, 0.21))), t2 = cross(p, t1);
     float sea = smoothstep(uSea - 0.006, uSea + 0.006, h);
     vec2 slope = vec2(land(normalize(p + t1 * e)) - h, land(normalize(p + t2 * e)) - h) / e;
-    vec3 g = spin(t1 * slope.x + t2 * slope.y, -uTime * 0.035);
+    vec3 g = spin(t1 * slope.x + t2 * slope.y, -turn);
     N = normalize(N - g * 0.55 * mix(uLava > 0.5 ? 0.4 : 0.0, 1.0, sea));
     float k = (h - uSea) / max(0.001, 1.0 - uSea);
     vec3 ground = mix(uLow, uHigh, smoothstep(0.08, 0.36, k + (vn(p * 22.0) - 0.5) * 0.1));
     ground = mix(ground, uPeak, smoothstep(0.36, 0.52, k + abs(p.y) * 0.12));
-    ground *= 0.82 + 0.36 * vn(p * 34.0 + uSeed);
+    ground *= mix(1.0, 0.82 + 0.36 * vn(p * 34.0 + uSeed), fine);
     vec3 water = mix(uDeep, uDeep * 1.9 + uLow * 0.12, smoothstep(uSea - 0.13, uSea, h));
     col = mix(water, ground, sea);
     gloss = (1.0 - sea) * (1.0 - uLava);
@@ -72,10 +105,16 @@ void main() {
   }
   float cl = 0.0;
   if (uClouds > 0.0) {
-    vec3 q = spin(vP, uTime * 0.052);
+    vec3 q = spin(vP, uTime * 0.052 + uSeed * TURN);
     vec3 w = vec3(fbm(q * 2.4 + uSeed, 3), fbm(q * 2.4 + 3.3, 3), fbm(q * 2.4 + 8.1, 3));
     cl = smoothstep(0.5, 0.74, fbm(q * 3.0 + w * 1.8 + uSeed * 1.7, 5)) * uClouds;
   }
+#ifdef FIELD
+  // tono propio de cada planeta: los de una galaxia se parecen, pero no son copias
+  float tone = fract(uSeed * 0.731);
+  col = mix(col, col.gbr, tone * 0.3) * (0.82 + 0.4 * fract(uSeed * 1.37));
+  col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * 0.45, DIM);
+#endif
   float ndl = dot(N, uSun), geo = dot(normalize(vN), uSun);
   float day = smoothstep(-0.12, 0.35, geo);
   vec3 lit = col * (max(ndl, 0.0) * 1.55 * day * vec3(1.0, 0.95, 0.86) + vec3(0.05, 0.07, 0.13));
@@ -85,18 +124,20 @@ void main() {
   lit += uGlow * fire * 2.2;
   lit += mix(uGlow, uOwner, 0.35) * night * (1.0 - day * 0.8) * (1.0 - cl) * 5.0;
   float rim = pow(clamp(1.0 - dot(normalize(vN), V), 0.0, 1.0), 3.2);
-  lit += mix(vec3(0.3, 0.5, 0.9), uOwner, uOwned) * rim * (0.3 + day * 0.75);
-  gl_FragColor = vec4(lit, 1.0);
+  lit += mix(vec3(0.3, 0.5, 0.9), uOwner, uOwned) * rim * (0.3 + day * 0.75) * HALO;
+  gl_FragColor = vec4(lit * (1.0 - DIM * 0.45), 1.0);
 }`;
 
-const AIR = /* glsl */ `
-uniform vec3 uSun, uOwner; uniform float uOwned; varying vec3 vP; varying vec3 vN; varying vec3 vW;
+export const AIR = /* glsl */ `
+uniform vec3 uSun;
+${OWN}
+varying vec3 vP; varying vec3 vN; varying vec3 vW;
 void main() {
   vec3 V = normalize(cameraPosition - vW);
   float k = max(-dot(normalize(vN), V), 0.0);
   float a = smoothstep(0.0, 0.62, k); a *= a;
   float day = 0.35 + 0.65 * smoothstep(-0.5, 0.6, dot(normalize(vN), uSun));
-  gl_FragColor = vec4(mix(vec3(0.3, 0.5, 0.95), uOwner, uOwned) * a * day * 1.25, 1.0);
+  gl_FragColor = vec4(mix(vec3(0.3, 0.5, 0.95), uOwner, uOwned) * a * day * 1.25 * HALO * (1.0 - DIM * 0.6), 1.0);
 }`;
 
 const DOME = /* glsl */ `
@@ -123,7 +164,7 @@ export interface PlanetMesh {
 export function buildPlanet(world: World, radius: number, seed: number, sun: THREE.Vector3): PlanetMesh {
   const p = PALETTE[world], group = new THREE.Group();
   const c = (hex: string) => ({ value: new THREE.Color(hex) });
-  const common = { uSun: { value: sun }, uOwner: { value: new THREE.Color('#ffffff') }, uOwned: { value: 0 }, uTime: { value: 0 } };
+  const common = { uSun: { value: sun }, uOwner: { value: new THREE.Color('#ffffff') }, uOwned: { value: 0 }, uTime: { value: 0 }, uScale: { value: 1 } };
   const surface = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: SURFACE, uniforms: {
     ...common, uDeep: c(p.deep), uLow: c(p.low), uHigh: c(p.high), uPeak: c(p.peak), uGlow: c(p.glow), uSea: { value: p.sea }, uClouds: { value: p.clouds },
     uBands: { value: p.bands }, uLava: { value: world === 'lava' ? 1 : 0 }, uSeed: { value: (seed % 97) * 1.37 }, uCity: { value: 0 },

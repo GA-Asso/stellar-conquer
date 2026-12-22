@@ -68,6 +68,10 @@ function panelTextures() {
 }
 
 let shared: ReturnType<typeof panelTextures> | null = null;
+export const panels = () => (shared ??= panelTextures());
+/** cambia los colores de los dos lados; hay que llamarla antes de crear la vista */
+export function setTeamColors(me: string, foe: string) { TEAM[0].set(me); TEAM[1].set(foe); }
+
 export function materials(side: Side | -1): Record<Slot, THREE.Material> {
   shared ??= panelTextures();
   const c = side === -1 ? NEUTRAL_COLOR : TEAM[side];
