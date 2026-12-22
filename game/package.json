@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "Stellar Conquer: RTS espacial en 3D sobre el ecosistema Stellar",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
