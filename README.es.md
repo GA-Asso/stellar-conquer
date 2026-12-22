@@ -2,7 +2,7 @@
 
 [English](README.md) · **Español**
 
-<img src="docs/img/logo.png" width="220" alt="Logo de Stellar Conquer: casco de coloso delante de un planeta, cruzado por las dos barras de Stellar">
+<img src="docs/img/logo.png" width="220" alt="Logo de Stellar Conquer: casco de guerrero con cuernos y una órbita dorada alrededor">
 
 # Stellar Conquer
 
@@ -19,6 +19,8 @@ que un contrato de Soroban vuelve a jugar antes de cambiar el dueño en un mapa 
 [Edificios](#edificios-de-la-estación) ·
 [Para la comunidad](#qué-aporta-a-la-comunidad-de-stellar) ·
 [Contratos](#contratos-desplegados-en-testnet)
+
+![Portada](docs/img/landing.jpg)
 
 ![Menú de entrada](docs/img/menu.jpg)
 
@@ -608,7 +610,10 @@ plano), con las mismas reglas.
 
 ### Assets visuales
 
-No hay modelos ni texturas externos: todo se genera en código con Three.js (geometrías, shaders y
+**Portada** ([`game/src/landing/`](game/src/landing)): las imágenes y los siete videos del viaje son arte conceptual creado con
+Kling AI. Las capturas que aparecen después son del juego real.
+
+En el juego no hay modelos ni texturas externos: todo se genera en código con Three.js (geometrías, shaders y
 texturas de ruido pintadas en canvas). El juego pesa unos 245 KB comprimido y los datos del ecosistema se
 cargan aparte (93 KB).
 
@@ -694,6 +699,8 @@ detalles en [docs/ECOSISTEMA.md](docs/ECOSISTEMA.md).
 
 ```
 game/
+  src/landing/   portada: película que avanza con el scroll y capturas; el juego 3D solo se descarga al pulsar «Jugar»
+  scripts/       landing-frames.mjs convierte los videos de la portada en cuadros
   src/world/     Universo: economía, mapa, atlas de Raven, planetas, constelaciones, HUD y Observatorio
   src/conquest/  batalla rápida: simulación determinista, rival, planetas y pantalla
   src/sim/       simulación determinista de la partida (sin Three.js): mapa, combate, mercado, eventos

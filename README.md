@@ -2,7 +2,7 @@
 
 **English** · [Español (full docs)](README.es.md)
 
-<img src="docs/img/logo.png" width="200" alt="Stellar Conquer logo: a colossus helmet in front of a planet, crossed by Stellar's two bars">
+<img src="docs/img/logo.png" width="200" alt="Stellar Conquer logo: a horned warrior helmet with a golden orbit around it">
 
 # Stellar Conquer
 
@@ -13,7 +13,7 @@ Soroban contract replays, move by move, before changing its owner on a map share
 
 [**Play now**](https://stellar-conquer.vercel.app) · [How it works](#how-it-works) · [Contracts](#contracts-on-testnet) · [Run it](#run-it-locally)
 
-![Main menu](docs/img/menu-en.jpg)
+![Landing page](docs/img/landing-en.jpg)
 
 </div>
 
@@ -46,6 +46,7 @@ Soroban contract replays, move by move, before changing its owner on a map share
 | Space resources, robots and satellites | **Real tokens on testnet**, minted by [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7). They belong to the game: they don't represent real lithium, satellites or robots, and nothing backs them |
 | USDC from other networks | **Real on testnets** through Circle's CCTP. Full transfer tested from Arc; see [what was tested](#usdc-from-other-networks) |
 | Network fees | On testnet, a disposable gas account created by the browser. Mainnet needs a relayer; it doesn't exist yet |
+| Landing page journey | **Concept art**: images and clips generated with Kling AI. The screenshots below the journey are real captures of the game |
 | Project data | **Real** snapshot from Stellar Scout |
 | Initial owner of each planet | Simulated distribution |
 | In-game DEX, market, inventory, and the long All-out war mode | **Simulated in the browser**. Their contracts (Conquest, Armory, Vault) are deployed, but the game doesn't call them yet |
@@ -192,6 +193,7 @@ The game is in English and Spanish; the switch is in the menu and in Help.
 ## Code map
 
 ```
+game/src/landing/   landing page: scroll-driven film and screenshots; the 3D game only downloads on Play
 game/src/world/     universe, planets, HUD and panels (wallet, duels, resources, bridge)
 game/src/conquest/  quick battle: deterministic simulation, rival and screen
 game/src/sim/       All-out war simulation
