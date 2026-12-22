@@ -1,0 +1,56 @@
+/* Universo: tableros planos con el corte y la letra de la portada. Sin desenfoque de fondo: obliga a recomponer el 3D
+   en cada cuadro. */
+.u-hud { --display: 'Saira Extra Condensed', 'Arial Narrow', sans-serif; --slab: rgba(8, 12, 24, 0.94); --edge: rgba(150, 175, 230, 0.2); --soft: #a9b5d0; --cut: 12px; --mono: 'Inter Tight', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.u-hud :is(button, a, input, select):focus-visible { outline: 2px solid var(--stellar); outline-offset: 2px; }
+
+/* ---------- barra: de lado a lado, dos renglones por dato ---------- */
+.u-top { height: 62px; padding: 0 10px 0 18px; gap: 0; background: linear-gradient(180deg, rgba(5,8,17,0.97), rgba(5,8,17,0.9)); border-bottom: 1px solid var(--edge); backdrop-filter: none; }
+.u-top .brand { display: flex; align-items: center; margin: 0 22px 0 0; font: 800 23px/1 var(--display); letter-spacing: 0.03em; text-transform: uppercase; }
+.u-top .logo { width: 42px; height: 42px; margin: 0 9px 0 0; }
+.ut-cell { display: grid; align-content: center; gap: 5px; height: 38px; padding: 0 20px; border: 0; border-left: 1px solid var(--edge); background: none; font: inherit; text-align: left; text-decoration: none; color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ut-cell b { font: 800 23px/0.8 var(--display); letter-spacing: 0.015em; color: var(--f, #fff); } .ut-cell em { font-style: normal; color: var(--soft); margin-right: 7px; }
+.ut-cell small { font-size: 12.5px; line-height: 1; color: var(--soft); }
+.ut-stats { display: flex; margin-left: auto; }
+button.ut-cell { cursor: pointer; } :is(button, a).ut-cell:hover small { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.ut-wal.todo b { color: var(--stellar); }
+#u-net.off b { color: #ffb765; }
+.u-top .u-btn { height: 38px; padding: 0 13px; border: 0; background: none; font-size: 14.5px; font-weight: 600; color: #dbe3f4; }
+.u-top #u-obs { border-left: 1px solid var(--edge); border-radius: 0; padding-left: 20px; }
+.u-top .u-btn:hover { color: #fff; text-decoration: underline; text-decoration-color: var(--stellar); text-decoration-thickness: 2px; text-underline-offset: 8px; }
+.u-top .u-btn kbd { display: none; }
+
+/* ---------- tableros ---------- */
+.u-hud :is(.u-panel, .u-results, .u-route, .u-legend, .u-card, .u-galaxy), .u-hud .u-search label { background: var(--slab); border: 1px solid var(--edge); border-radius: 0; box-shadow: 0 14px 36px rgba(0,0,0,0.4); backdrop-filter: none; }
+.u-hud :is(.u-panel, .u-card) { background: linear-gradient(180deg, rgba(17,24,43,0.97), rgba(7,10,20,0.97)); }
+.u-hud .u-panel { top: 78px; }
+.u-hud .u-search { top: 76px; } .u-hud .u-route { top: 128px; }
+.u-hud :is(.u-ph h2, .u-card h2, .u-galaxy b) { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; line-height: 0.95; }
+.u-hud .u-ph h2 { font-size: 31px; } .u-hud .u-card h2 { font-size: 36px; } .u-hud .u-galaxy b { font-size: 30px; margin-bottom: 5px; }
+.u-hud :is(.u-results button, .u-chips span, .u-spec, .u-metrics div, .u-srcl, .u-alert, .u-quiz, .u-opt, .u-form select, .u-form input, .u-quote, .u-row input, .u-row button, .u-order button, .u-slot, .u-slot button, .u-sides button, .u-stake button, .d-amt button) { border-radius: 2px; box-shadow: none; }
+.u-hud .u-tabs { width: 100%; padding: 0; gap: 18px; background: none; border-radius: 0; border-bottom: 1px solid var(--edge); }
+.u-hud .u-tabs button { padding: 8px 0; border-radius: 0; font-size: 14.5px; color: var(--soft); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.u-hud .u-tabs button.on { background: none; box-shadow: none; color: #fff; border-color: var(--stellar); }
+.u-sim { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 14px; margin: 10px 0 14px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; } .u-sim small { flex: 1 0 100%; font-size: 13px; font-weight: 400; color: var(--soft); }
+.u-sim i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; transform: rotate(45deg); }
+
+/* la ficha se lee como texto normal, no como una consola */
+.u-hud :is(.u-crumb, .u-src h5, .u-card h4) { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 600; }
+
+/* ---------- botones ---------- */
+.u-hud .u-cta { --cut: 9px; border: 0; border-radius: 0; background: #fccf2f; box-shadow: none; clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+.u-hud .u-cta, .u-hud .u-order .u-cta { color: #171200; }
+.u-hud .u-cta:hover { background: #ffe57a; }
+.u-hud .u-cta:focus-visible { outline: 0; box-shadow: inset 0 0 0 3px #171200; }
+.u-hud .u-btn { border-radius: 2px; }
+.u-hud .u-goals { gap: 0; background: var(--slab); border: 1px solid var(--edge); box-shadow: 0 14px 36px rgba(0,0,0,0.45); }
+.u-hud .u-goals :is(#u-war, #u-mine, #u-duels) { min-height: 50px; padding: 0 22px; border: 0; border-left: 1px solid var(--edge); border-radius: 0; background: none; font-size: 15.5px; } .u-hud .u-goals :is(#u-war, #u-mine, #u-duels):hover { background: rgba(150,175,230,0.14); }
+.u-hud .u-goals #u-next { min-height: 50px; padding: 0 26px; border-radius: 0; clip-path: none; font-size: 15.5px; }
+
+@media (max-width: 1280px) { .u-top .brand { font-size: 0; margin-right: 8px; } .ut-cell { padding: 0 14px; } .u-top .u-btn { padding: 0 9px; } }
+@media (max-width: 1040px) { #u-net { display: none; } }
+@media (max-width: 900px) {
+  .u-top { height: 56px; padding: 0 6px 0 10px; } .u-top .logo { width: 36px; height: 36px; margin-right: 2px; } .ut-stats, #u-net { display: none; }
+  .ut-cell { padding: 0 10px; } .ut-cell b { font-size: 21px; } .ut-wal { border-left: 0; margin-right: auto; } .u-top #u-obs { border: 0; padding-left: 7px; } .u-top .u-btn { padding: 0 7px; font-size: 13.5px; }
+  .u-hud .u-search { top: 66px; } .u-hud .u-panel { top: auto; } .u-hud .u-galaxy { top: 118px; } .u-hud .u-galaxy b { font-size: 24px; }
+}
+@media (max-width: 560px) { .u-top #u-obs { display: none; } .u-hud .u-goals :is(#u-war, #u-mine, #u-duels) { border-top: 1px solid var(--edge); } }
