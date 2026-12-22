@@ -276,7 +276,7 @@ function clearSpot(s: SimState, p: Vec, r: number): Vec {
   const out = { ...p };
   for (const e of s.entities.values()) {
     if (e.kind !== 'asteroid' && e.kind !== 'planet') continue;
-    const min = e.radius + r + 1.5;
+    const min = e.radius + r + (e.kind === 'planet' ? PLANET.clearance + 1 : 1.5);
     const dx = out.x - e.pos.x, dz = out.z - e.pos.z;
     const d = Math.hypot(dx, dz);
     if (d >= min) continue;
@@ -296,6 +296,16 @@ export function applyCommand(s: SimState, side: Side, cmd: Command) {
       const spacing = Math.max(4, ...us.map(u => UNITS[u.type].radius * 2.4));
       // los más grandes van al centro, así el grupo no se cruza al llegar
       us.sort((a, b) => UNITS[b.type].radius - UNITS[a.type].radius || dist(a.pos, cmd.to) - dist(b.pos, cmd.to));
+      // junto a un planeta no se aterriza ni se espera pegado a la superficie: las tropas entran en órbita
+      const world = planets(s).find(p => dist(p.pos, cmd.to) <= p.radius + PLANET.captureRadius);
+      if (world) {
+        for (const u of us) {
+          if (UNITS[u.type].cls === 'worker') u.order = { kind: 'move', to: clearSpot(s, cmd.to, UNITS[u.type].radius), aggressive: false };
+          else u.order = { kind: 'orbit', target: world.id };
+          u.stall = 0; u.lastDist = undefined;
+        }
+        break;
+      }
       // a la boca de un agujero de gusano se va en fila al centro, sin formación: así cruzan todas
       const mouth = s.wormholes.flatMap(w => [w.a, w.b]).find(m => dist(m, cmd.to) <= WORMHOLES.radius);
       const spots = mouth ? us.map(() => ({ ...mouth }))
@@ -408,6 +418,7 @@ export function step(s: SimState, cmds: SideCommand[] = []) {
   // solo los planetas estorban al vuelo: las naves pasan por encima de los asteroides (en un campo denso,
   // esquivar roca a roca las dejaba rebotando y atascadas)
   for (const e of s.entities.values()) if (e.kind === 'planet') obstacles.push(e);
+  assignOrbits(s);
 
   for (const e of [...s.entities.values()]) {
     if (!s.entities.has(e.id)) continue;
@@ -620,28 +631,26 @@ function moveTowards(u: Unit, to: Vec, stop: number): boolean {
   let nx = dx / d, nz = dz / d;
   // rodea el planeta más cercano que corte el camino
   const ur = UNITS[u.type].radius;
-  const look = Math.min(d, 30);
-  let block: { t: number; side: number; r: number; ox: number; oz: number } | null = null;
+  let block: { t: number; r: number; ox: number; oz: number } | null = null;
   for (const o of obstacles) {
-    const r = radiusOf(o) + ur + 0.8;
+    const r = o.radius + ur + PLANET.clearance;
     const ox = o.pos.x - u.pos.x, oz = o.pos.z - u.pos.z;
     if (Math.abs(o.pos.x - to.x) + Math.abs(o.pos.z - to.z) < 0.5) continue;
     const t = ox * nx + oz * nz;
-    if (t < -r || t > look + r) continue;
+    if (t <= 0 || t > d) continue;
     const perp = ox * nz - oz * nx;
     if (Math.abs(perp) >= r) continue;
     // el destino está dentro del obstáculo (p. ej. un módulo a ensamblar): no se esquiva
     if (Math.hypot(o.pos.x - to.x, o.pos.z - to.z) < r + stop) continue;
-    if (!block || t < block.t) block = { t, side: perp >= 0 ? 1 : -1, r, ox, oz };
+    if (!block || t < block.t) block = { t, r, ox, oz };
   }
   if (block) {
-    // tangente al círculo del obstáculo, del lado contrario a donde está su centro
-    const ol = Math.hypot(block.ox, block.oz) || 1;
-    const tx = -block.oz / ol * block.side, tz = block.ox / ol * block.side;
-    const w = ol < block.r + 2 ? 1 : 0.8;
-    nx = nx * (1 - w) + tx * w; nz = nz * (1 - w) + tz * w;
-    const l = Math.hypot(nx, nz) || 1;
-    nx /= l; nz /= l;
+    // apunta a la tangente del planeta por el lado que ya queda más cerca: una curva limpia, sin rebotes
+    const ol = Math.hypot(block.ox, block.oz) || 1, base = Math.atan2(block.oz, block.ox);
+    const off = Math.atan2(nz, nx) - base, turn = Math.sin(off) >= 0 ? 1 : -1;
+    // ya dentro del margen: sale en diagonal hacia fuera
+    const a = base + turn * (ol > block.r ? Math.asin(block.r / ol) : Math.PI / 2 + 0.35);
+    nx = Math.cos(a); nz = Math.sin(a);
   }
   const sp = Math.min(UNITS[u.type].speed * DT * holeDrag(holes, u.pos), d - stop);
   moving.add(u.id);
@@ -651,6 +660,56 @@ function moveTowards(u: Unit, to: Vec, stop: number): boolean {
   u.pos.x = Math.max(-MAP_HALF, Math.min(MAP_HALF, u.pos.x));
   u.pos.z = Math.max(-MAP_HALF, Math.min(MAP_HALF, u.pos.z));
   return false;
+}
+
+// ---------- órbitas ----------
+
+/** puesto de cada unidad en su anillo: cuál le toca y entre cuántas se reparte */
+const slots = new Map<number, { i: number; n: number; r: number }>();
+
+/** reparte por igual a quienes orbitan un planeta: robots en el anillo de dentro y naves en el de fuera */
+function assignOrbits(s: SimState) {
+  slots.clear();
+  const rings = new Map<string, Unit[]>();
+  for (const u of s.entities.values()) {
+    if (u.kind !== 'unit' || u.order.kind !== 'orbit') continue;
+    const k = `${u.order.target}:${UNITS[u.type].cls}`;
+    const ring = rings.get(k);
+    if (ring) ring.push(u); else rings.set(k, [u]);
+  }
+  for (const list of rings.values()) {
+    const first = list[0], p = s.entities.get((first.order as { target: number }).target);
+    if (p?.kind !== 'planet') continue;
+    const big = Math.max(...list.map(u => UNITS[u.type].radius));
+    const r = p.radius + PLANET.clearance + (UNITS[first.type].cls === 'ship' ? PLANET.captureRadius : 0) + big;
+    list.forEach((u, i) => slots.set(u.id, { i, n: list.length, r }));
+  }
+}
+
+function stepOrbit(s: SimState, u: Unit, target: number) {
+  const p = s.entities.get(target), slot = slots.get(u.id), d = UNITS[u.type];
+  if (p?.kind !== 'planet') { u.order = { kind: 'idle' }; return; }
+  // el orden llegó en este mismo tick: el puesto se reparte en el siguiente
+  if (!slot) return;
+  const foe = s.players[u.side].holdFire ? null : nearestEnemy(s, u.side, u.pos, d.range + 6);
+  if (foe && u.cooldown <= 0) attackStep(s, u, foe);
+  // con el planeta ya en casa, sale a por quien se acerque; conquistando, no abandona
+  else if (!foe && p.owner === u.side && !s.players[u.side].holdFire) {
+    const near = nearestEnemy(s, u.side, u.pos, d.sight);
+    if (near) { u.order = { kind: 'attack', target: near.id }; return; }
+  }
+  const dx = u.pos.x - p.pos.x, dz = u.pos.z - p.pos.z, now = Math.hypot(dx, dz) || 0.01;
+  if (now > slot.r + 5) { moveTowards(u, p.pos, slot.r); return; }
+  // en el anillo siempre se avanza: quien va atrasado acelera y quien va adelantado afloja
+  const spin = PLANET.orbitSpin * 14 / p.radius, ang = Math.atan2(dz, dx);
+  const goal = s.tick * DT * spin + (slot.i / slot.n) * Math.PI * 2;
+  const gap = Math.atan2(Math.sin(goal - ang), Math.cos(goal - ang));
+  const rate = Math.min(spin * Math.max(0.35, Math.min(2.4, 1 + gap * 1.6)), d.speed / now);
+  const a = ang + rate * DT, r = now + (slot.r - now) * Math.min(1, DT * 1.8);
+  moving.add(u.id);
+  u.pos.x = p.pos.x + Math.cos(a) * r;
+  u.pos.z = p.pos.z + Math.sin(a) * r;
+  u.facing = Math.atan2(-Math.sin(a), Math.cos(a));
 }
 
 function face(u: Unit, p: Vec) { u.facing = Math.atan2(p.x - u.pos.x, p.z - u.pos.z); }
@@ -791,6 +850,7 @@ function stepUnit(s: SimState, u: Unit) {
       if (u.cooldown <= 0) attackStep(s, u, t);
       break;
     }
+    case 'orbit': stepOrbit(s, u, o.target); break;
     case 'gather': stepGather(s, u, o); break;
     case 'build': {
       const m = s.entities.get(o.target);
@@ -1001,19 +1061,15 @@ function separate(s: SimState) {
   }
   // las unidades vuelan por encima de la estación y de los asteroides: solo los planetas estorban
   for (const e of obstacles) {
-    const re = radiusOf(e);
     for (const u of us) {
-      // un robot cerca de un planeta no se empuja más allá: aterriza en su órbita baja
-      const min = re + UNITS[u.type].radius * 0.6;
+      const min = e.radius + UNITS[u.type].radius + 1;
       const dx = u.pos.x - e.pos.x, dz = u.pos.z - e.pos.z;
-      const d2 = dx * dx + dz * dz;
-      if (d2 >= min * min) continue;
-      const d = Math.sqrt(d2) || 0.01;
-      // además de sacarla, la desliza por el borde para que no quede trabada de frente
-      const slide = u.id % 2 === 0 ? 0.25 : -0.25;
-      const nx = dx / d, nz = dz / d;
-      u.pos.x = e.pos.x + nx * min - nz * slide;
-      u.pos.z = e.pos.z + nz * min + nx * slide;
+      const d = Math.hypot(dx, dz) || 0.01;
+      if (d >= min) continue;
+      // sale poco a poco: sin saltos cuando un planeta empuja a alguien que ya estaba dentro
+      const k = Math.min(min, d + 0.8) / d;
+      u.pos.x = e.pos.x + dx * k;
+      u.pos.z = e.pos.z + dz * k;
     }
   }
 }

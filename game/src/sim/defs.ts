@@ -213,7 +213,11 @@ export const PLANET = {
   loot: { lumens: 15, metal: 15, energy: 6 },
   blast: { reach: 30, damage: 90 },
   debris: { perRadius: 0.9, richness: 1.6 },
-  captureRadius: 6,
+  captureRadius: 10,
+  // hueco libre entre un planeta y lo que vuela a su lado (alas y atmósfera incluidas)
+  clearance: 3,
+  // vueltas por segundo en órbita, en radianes, para un planeta de radio 14
+  orbitSpin: 0.22,
   // segundos con un robot solo para pasar de neutral a capturado
   captureSeconds: 10,
 };

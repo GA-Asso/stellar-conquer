@@ -42,9 +42,9 @@ interface View {
 export function altitude(e: Entity, t = 0, phase = 0): number {
   if (e.kind === 'unit') {
     const cls = UNITS[e.type].cls;
-    const bob = Math.sin(t * 1.6 + phase) * (cls === 'robot' ? 0.15 : 0.6);
+    const bob = Math.sin(t * 1.6 + phase) * (cls === 'robot' ? 0.45 : 0.6);
     if (cls === 'worker') return 5 + bob;
-    if (cls === 'robot') return 1.5 + bob;
+    if (cls === 'robot') return 7 + bob;
     return (e.type === 'dreadnought' ? 13 : e.type === 'frigate' ? 10 : 8) + bob;
   }
   if (e.kind === 'asteroid') return 2;
@@ -177,8 +177,8 @@ export class GameView {
       const b = buildUnit(e.type, e.side);
       const root = new THREE.Group();
       root.add(b.group);
-      // las naves y drones vuelan: su sombra de color queda en el plano; los robots ya llevan su disco
-      if (UNITS[e.type].cls !== 'robot') root.add(unitShadow(e.side, UNITS[e.type].radius));
+      // todas vuelan: una sombra de color marca su sitio en el plano
+      root.add(unitShadow(e.side, UNITS[e.type].radius));
       v = { root, model: b.group, spins: b.spins, engines: b.engines, phase: (e.id * 1.7) % 6.28 };
     } else if (e.kind === 'module') {
       const b = buildModule(e.type, e.side);
@@ -344,10 +344,12 @@ export class GameView {
     v.model.rotation.y += d * Math.min(1, dt * 8);
     const cls = UNITS[u.type].cls;
     if (cls === 'ship') v.model.rotation.z = -d * 0.6;
+    if (cls === 'robot') v.model.rotation.z = -d * 0.45;
     if (cls === 'robot') pose(v.model, t + v.phase, v.moving ?? 0, u.type === 'titan');
     const shadow = v.root.getObjectByName('shadow');
     if (shadow) shadow.position.y = 0.3 - v.root.position.y;
-    if (v.engines) for (const e of v.engines) e.scale.setScalar(0.8 + Math.sin(t * 30 + v.phase) * 0.25);
+    // la llama crece con la velocidad
+    if (v.engines) for (const e of v.engines) e.scale.setScalar((cls === 'robot' ? 0.6 + (v.moving ?? 0) * 0.8 : 0.8) + Math.sin(t * 30 + v.phase) * 0.18);
     // los drones cargados llevan un cristal brillante
     if (u.type === 'drone') {
       let cargo = v.model.getObjectByName('cargo') as THREE.Mesh | undefined;

@@ -18,6 +18,8 @@ export type Order =
   | { kind: 'idle' }
   | { kind: 'move'; to: Vec; aggressive: boolean }
   | { kind: 'attack'; target: number }
+  // da vueltas a un planeta: los robots lo conquistan desde ahí
+  | { kind: 'orbit'; target: number }
   | { kind: 'gather'; target: number; phase: 'go' | 'mine' | 'return' }
   | { kind: 'build'; target: number };
 

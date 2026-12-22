@@ -204,10 +204,15 @@ export function unitDesign(type: UnitType): UnitDesign {
   return d;
 }
 
-/** anda al moverse y respira al parar: solo los robots tienen brazos y piernas con nombre */
+/**
+ * Vuelo de los robots: en marcha se tumban hacia delante con las piernas recogidas atrás y los brazos pegados;
+ * parados flotan erguidos con las piernas colgando. Nunca caminan: están en el espacio.
+ */
 export function pose(model: THREE.Group, t: number, moving: number, heavy: boolean) {
-  const w = heavy ? 4.2 : 8, swing = Math.sin(t * w) * moving, amp = heavy ? 0.34 : 0.55, idle = Math.sin(t * 1.6) * 0.05;
-  const set = (name: string, x: number) => { const o = model.getObjectByName(name); if (o) o.rotation.x = x; };
-  set('legL', swing * amp); set('legR', -swing * amp);
-  set('armL', -swing * amp * 0.7 + idle); set('armR', swing * amp * 0.45 - idle - 0.12);
+  const sway = Math.sin(t * 1.3) * (heavy ? 0.03 : 0.05), m = moving;
+  const set = (name: string, x: number, z = 0) => { const o = model.getObjectByName(name); if (o) { o.rotation.x = x; o.rotation.z = z; } };
+  model.rotation.x = m * (heavy ? 0.5 : 0.85) + sway * 0.5;
+  set('legL', 0.16 + m * 0.42 + sway, -0.07); set('legR', 0.34 + m * 0.3 - sway, 0.07);
+  // el arma sigue apuntando al frente aunque el cuerpo se incline
+  set('armL', 0.12 + m * 0.75 + sway, -0.12 - m * 0.12); set('armR', -0.18 - m * 0.55 - sway, 0.08);
 }

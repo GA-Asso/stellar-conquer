@@ -102,3 +102,38 @@ describe('vuelo sobre asteroides', () => {
     expect(near).toBe(ids.length);
   });
 });
+
+describe('órbita de un planeta', () => {
+  const planet = (s: SimState) => [...s.entities.values()].find(e => e.kind === 'planet')!;
+
+  it('los robots rodean el planeta sin tocarlo, sin amontonarse y sin detenerse', () => {
+    const s = createSim(4), p = planet(s);
+    if (p.kind !== 'planet') throw new Error('sin planeta');
+    const ids = spawnGroup(s, 'mecha', 6);
+    ids.forEach((id, i) => { (s.entities.get(id) as Unit).pos = { x: p.pos.x + 50 + i * 3, z: p.pos.z - 45 }; });
+    step(s, [{ side: 0, cmd: { kind: 'move', units: ids, to: { x: p.pos.x, z: p.pos.z + p.radius + 3 } } }]);
+    let closest = Infinity;
+    for (let t = 0; t < 25 * TICK_HZ; t++) {
+      step(s);
+      for (const id of ids) { const u = s.entities.get(id) as Unit; closest = Math.min(closest, Math.hypot(u.pos.x - p.pos.x, u.pos.z - p.pos.z)); }
+    }
+    expect(closest).toBeGreaterThan(p.radius + 2.4);
+    expect(p.owner).toBe(0);
+    const us = ids.map(id => s.entities.get(id) as Unit), before = us.map(u => ({ ...u.pos }));
+    for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) expect(Math.hypot(us[i].pos.x - us[j].pos.x, us[i].pos.z - us[j].pos.z)).toBeGreaterThan(8);
+    const r = jitter(s, ids, 10);
+    expect(r.reversals).toBe(0);
+    us.forEach((u, i) => expect(Math.hypot(u.pos.x - before[i].x, u.pos.z - before[i].z)).toBeGreaterThan(3));
+  });
+
+  it('quien cruza el mapa rodea el planeta y llega', () => {
+    const s = createSim(4), p = planet(s);
+    if (p.kind !== 'planet') throw new Error('sin planeta');
+    const ids = spawnGroup(s, 'mecha', 5);
+    ids.forEach((id, i) => { (s.entities.get(id) as Unit).pos = { x: p.pos.x + 45, z: p.pos.z - 4 + i * 2 }; });
+    step(s, [{ side: 0, cmd: { kind: 'move', units: ids, to: { x: p.pos.x - 50, z: p.pos.z } } }]);
+    const r = jitter(s, ids, 15);
+    expect(r.reversals).toBe(0);
+    for (const id of ids) { const u = s.entities.get(id) as Unit; expect(u.order.kind).toBe('idle'); expect(Math.abs(u.pos.x - p.pos.x + 50)).toBeLessThan(15); }
+  });
+});

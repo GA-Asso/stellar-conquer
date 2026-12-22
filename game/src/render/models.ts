@@ -20,7 +20,6 @@ interface Mats {
   furnace: THREE.MeshBasicMaterial;
   portal: THREE.MeshBasicMaterial;
   gunmetal: THREE.MeshStandardMaterial;
-  pad: THREE.MeshBasicMaterial;
   // placas oscuras de las unidades: no llegan al negro, para que no se lean como huecos desde arriba
   plating: THREE.MeshStandardMaterial;
   exhaust: THREE.MeshBasicMaterial;
@@ -47,7 +46,6 @@ export function mats(side: Owner): Mats {
     plating: new THREE.MeshStandardMaterial({ color: 0x3b4256, metalness: 0.55, roughness: 0.45, emissive: c, emissiveIntensity: 0.04 }),
     exhaust: new THREE.MeshBasicMaterial({ color: c.clone().lerp(new THREE.Color('#ffffff'), 0.25).multiplyScalar(1.7), vertexColors: true, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }),
     joint: new THREE.MeshStandardMaterial({ color: 0x262b3a, metalness: 0.7, roughness: 0.35, emissive: c, emissiveIntensity: 0.12 }),
-    pad: new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(0.8), transparent: true, opacity: 0.18, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }),
     portal: new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(1.3), transparent: true, opacity: 0.55, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }),
   };
   matCache.set(sideKey(side), m);
@@ -55,7 +53,6 @@ export function mats(side: Owner): Mats {
 }
 
 const sphere = (r: number, m: THREE.Material, w = 24, h = 16) => new THREE.Mesh(new THREE.SphereGeometry(r, w, h), m);
-const torus = (r: number, t: number, m: THREE.Material, seg = 48) => new THREE.Mesh(new THREE.TorusGeometry(r, t, 10, seg), m);
 
 function at<T extends THREE.Object3D>(o: T, x: number, y: number, z: number): T { o.position.set(x, y, z); return o; }
 
@@ -102,18 +99,6 @@ export function unitShadow(side: Owner, radius: number): THREE.Mesh {
   return mesh;
 }
 
-// disco de levitación bajo los robots: marca que van en la capa baja, sobre el plano
-function hoverPad(m: Mats, r: number): THREE.Group {
-  const g = new THREE.Group();
-  const ring = torus(r, r * 0.07, m.glow, 32);
-  ring.rotation.x = Math.PI / 2;
-  g.add(ring);
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(r * 0.95, 32), m.pad);
-  disc.rotation.x = -Math.PI / 2;
-  g.add(disc);
-  return g;
-}
-
 export function buildUnit(type: UnitType, side: Owner): { group: THREE.Group; spins: Spin[]; engines: THREE.Object3D[] } {
   const m = mats(side), d = unitDesign(type), spins: Spin[] = [], engines: THREE.Object3D[] = [];
   const g = assemble(d.parts, side, spins);
@@ -128,9 +113,8 @@ export function buildUnit(type: UnitType, side: Owner): { group: THREE.Group; sp
     g.add(e);
     engines.push(e);
   }
-  // los robots llevan su disco de sustentación bajo los pies
-  if (type === 'mecha') g.add(at(hoverPad(m, 1.7), 0, -1.45, 0));
-  if (type === 'titan') g.add(at(hoverPad(m, 2.9), 0, -1.75, 0));
+  // primero gira hacia su rumbo y después se inclina o alabea sobre su propio eje
+  g.rotation.order = 'YXZ';
   g.scale.setScalar(d.scale ?? 1);
   return { group: g, spins, engines };
 }

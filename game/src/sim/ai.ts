@@ -186,8 +186,9 @@ export function aiThink(s: SimState, mem: AiMemory): Command[] {
     if (free.length) out.push({ kind: 'attack', units: free.map(u => u.id), target: threat.id });
   }
 
-  // 7) robots a conquistar planetas
-  const robots = army.filter(u => UNITS[u.type].cls === 'robot' && u.order.kind === 'idle' && !mem.raiders.has(u.id));
+  // 7) robots a conquistar planetas; los que orbitan uno ya conquistado quedan libres
+  const resting = (u: Unit) => { const p = u.order.kind === 'orbit' ? s.entities.get(u.order.target) : null; return p?.kind === 'planet' && p.owner === side && Math.abs(p.capture) >= 1; };
+  const robots = army.filter(u => UNITS[u.type].cls === 'robot' && !mem.raiders.has(u.id) && (u.order.kind === 'idle' || resting(u)));
   if (robots.length >= 2) {
     const target = planets(s)
       .filter(p => p.owner !== side && (provoked || p.owner === -1))
