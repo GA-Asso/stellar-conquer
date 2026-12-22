@@ -1,6 +1,7 @@
 // Conquista: reglas de la partida corta. Solo usa enteros (sin coma flotante ni trigonometría), así que
-// la misma semilla y los mismos comandos dan el mismo resultado en cualquier navegador, y un contrato
-// podría repetir la partida. Nada aquí depende del render.
+// la misma semilla y los mismos comandos dan el mismo resultado en cualquier navegador y en el contrato
+// `contracts/galaxy`, que repite la partida entera. Si cambias una regla aquí o en ai.ts, cámbiala también en
+// contracts/galaxy/src/sim.rs: las pruebas comparan las dos versiones.
 
 export type Side = 0 | 1;
 export type Owner = Side | -1;
@@ -13,6 +14,9 @@ export const MATCH_LEDGERS = 60; // 5 minutos
 export const MAX_TICKS = LEDGER_TICKS * MATCH_LEDGERS;
 export const MAP = { x: 80, z: 36 };
 export const NEUTRAL: Owner = -1;
+
+/** flotas de un lado que pueden ir en vuelo a la vez (el contrato reserva sitio fijo para ellas) */
+export const FLEETS_PER_SIDE = 32;
 
 /** la energía se guarda en centésimas */
 export const ENERGY = 100;
@@ -129,7 +133,7 @@ export function apply(s: State, side: Side, cmd: Command): boolean {
     if (!a || !b || a === b || a.owner !== side) return false;
     const fighters = cmd.percent === 100 ? a.fighters : div(a.fighters + 1, 2);
     const f: Fleet = { id: s.nextFleet, side, from: a.id, to: b.id, start: s.tick, arrive: s.tick + travelTicks(a, b), fighters, bombers: a.bombers, flagships: a.flagships };
-    if (total(f) === 0) return false;
+    if (total(f) === 0 || s.fleets.filter(x => x.side === side).length >= FLEETS_PER_SIDE) return false;
     a.fighters -= fighters; a.bombers = 0; a.flagships = 0;
     s.nextFleet++;
     s.fleets.push(f);
@@ -231,4 +235,16 @@ export function fingerprint(s: State): string {
   for (const p of s.planets) [p.x, p.z, p.owner, p.fighters, p.bombers, p.flagships, p.progress, p.building ? code[p.building] : 0].forEach(mix);
   for (const f of s.fleets) [f.from, f.to, f.side, f.arrive, f.fighters, f.bombers, f.flagships].forEach(mix);
   return h.toString(16).padStart(8, '0');
+}
+
+/** órdenes del jugador para el contrato, 4 bytes cada una: tick (2), tipo y planetas (origen << 4 | destino) */
+export function encodeOrders(log: LoggedCommand[]): Uint8Array {
+  const mine = log.filter(l => l.side === 0), out = new Uint8Array(mine.length * 4);
+  const buy = { mine: 2, yard: 3, shield: 4, bomber: 5, flagship: 6 };
+  mine.forEach(({ tick, cmd }, i) => {
+    const [kind, where] = cmd.kind === 'send' ? [cmd.percent === 100 ? 1 : 0, (cmd.from << 4) | cmd.to]
+      : [buy[cmd.kind === 'build' ? cmd.building : cmd.unit], cmd.planet << 4];
+    out.set([tick >> 8, tick & 255, kind, where], i * 4);
+  });
+  return out;
 }
