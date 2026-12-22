@@ -15,6 +15,8 @@ Soroban contract replays, move by move, before changing its owner on a map share
 
 ![Landing page](docs/img/landing-en.jpg)
 
+![Main menu](docs/img/menu-en.jpg)
+
 </div>
 
 | | |
@@ -175,7 +177,7 @@ Node 22.12 or later, pnpm, and Rust with the Stellar CLI for the contracts.
 ```bash
 cd game && pnpm install
 pnpm dev      # open http://localhost:5174 (passkeys don't work on 127.0.0.1)
-pnpm test     # 86 tests
+pnpm test     # 88 tests
 pnpm build
 
 cd ../contracts

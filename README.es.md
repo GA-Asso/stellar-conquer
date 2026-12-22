@@ -328,7 +328,7 @@ sequenceDiagram
 El juego usa [Smart Account Kit](https://github.com/stellar/smart-account-kit) y los contratos de cuenta de
 OpenZeppelin que ya están en testnet. Son tres pasos:
 
-![Wallet con passkey lista para jugar](docs/img/wallet.jpg)
+![Wallet con passkey y sus fondos de prueba](docs/img/wallet.jpg)
 
 1. **Crear la wallet.** La passkey se registra en el dispositivo y se despliega una cuenta-contrato (`C…`).
 2. **Reclamar XLM de prueba.** Friendbot los envía directo a esa cuenta.
@@ -660,7 +660,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 86 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 88 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```

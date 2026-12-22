@@ -1,4 +1,4 @@
-import { langButton, LOCALE, tr, wireLang } from './i18n';
+import { LOCALE, tr } from './i18n';
 import './style.css';
 import { aiThink, createAi, type AiMemory, type Difficulty } from './sim/ai';
 import { DT, ERAS, LEDGER_TICKS, TICK_HZ } from './sim/defs';
@@ -9,7 +9,6 @@ import { canPlayOnChain, loadWallet, saveWallet } from './chain/session';
 import type { Coin } from './chain/duel';
 import { showLoader } from './ui/loader';
 import { setSideColors } from './render/forge';
-import { unitThumb } from './render/thumbs';
 import { GameView } from './render/view';
 import { Hud } from './ui/hud';
 import { Guide, guideDone } from './ui/guide';
@@ -18,15 +17,14 @@ import { guardExit, PLAY, releaseExit } from './ui/exit';
 import { loadBattle, loadWar, packWar, storeBattle, storeWar, unpackWar, type BattleSave, type WarSave } from './sim/save';
 import { Input } from './ui/input';
 import { kindOf, RESOURCES } from './world/resources';
-import { consumeLoadout, loadWorld, resetWorld, savedWorld, saveWorld, settleMatch, tickLedger, type MatchLoadout, type Sector, type WorldState } from './world/economy';
+import { consumeLoadout, loadWorld, savedWorld, saveWorld, settleMatch, tickLedger, type MatchLoadout, type Sector, type WorldState } from './world/economy';
 import { WorldHud } from './world/hud';
 import { galaxyForProject, starSize, type RavenSnapshot } from './world/atlas';
-import { LobbyScene } from './world/lobbyScene';
-import TESTNET from './chain/deployment.testnet.json';
+import { showMenu } from './world/menu';
 import { Universe } from './world/universe';
 import type { ConquestGame, Siege } from './conquest/game';
 import { encodeOrders, TICK_HZ as BATTLE_HZ, type State as BattleState } from './conquest/sim';
-import { CATALOG_SLUGS, catalogEntry, claimPlanet, factionIndex, factionOf, FACTIONS, ownerOf, SIEGE_STAR, siegeLevel, syncOwners, tally, type FactionId, type SiegeLevel } from './world/factions';
+import { catalogEntry, claimPlanet, factionIndex, factionOf, FACTIONS, ownerOf, SIEGE_STAR, siegeLevel, syncOwners, type FactionId, type SiegeLevel } from './world/factions';
 import { worldOfGalaxy } from './world/planets';
 import type { Project } from './conquest/projects';
 
@@ -42,9 +40,7 @@ let speed = 1;
 // Universo Stellar: el mundo abierto donde se descubre el ecosistema y desde el que se lanzan las partidas
 interface Cosmos { world: WorldState; universe: Universe; hud: WorldHud; ledgerAcc: number }
 let cosmos: Cosmos | null = null;
-let lobbyScene: LobbyScene | null = null;
 const LEDGER_SECONDS = 5;
-const PLANET_COUNT = CATALOG_SLUGS.length;
 const RETURN_KEY = 'stellar-conquer.return';
 /** partida en curso en esta pestaña: si la página se recarga, se retoma sin pasar por el menú */
 const LIVE_KEY = 'stellar-conquer.live';
@@ -61,81 +57,21 @@ function sideColors(): [string, string] {
   return [me.color, (me.id === 'pulsar' ? FACTIONS[0] : FACTIONS[1]).color];
 }
 
-// Menú de entrada: un solo camino (el Universo) y, plegado, el entrenamiento suelto de cada tipo de batalla.
-// Detrás, la flota del bando del jugador; el marcador de la guerra se lee del contrato.
+// Menú de entrada: un camino principal (el Universo), las partidas a medias y el entrenamiento suelto.
+let closeMenu: (() => void) | null = null;
 function showLobby() {
-  const saved = savedWorld(), me = factionOf(saved?.faction), war0 = loadWar(), battle0 = loadBattle<BattleState, SiegeTarget>();
-  const left = [
-    war0 && { id: 'war', img: unitThumbOf('titan'), name: war0.sector ? tr('Guerra total en la Frontera') : tr('Guerra total'), note: `${clock(war0.sim.tick / TICK_HZ)} · ${tr('Era {0}', ERAS[war0.sim.players[LOCAL].era].name)}` },
-    battle0 && { id: 'battle', img: unitThumbOf('frigate'), name: battle0.target ? tr('Batalla por un planeta') : tr('Batalla rápida'), note: tr('{0} jugados', clock(battle0.state.tick / BATTLE_HZ)) },
-  ].filter(x => !!x);
-  setSideColors(...sideColors());
-  lobbyScene ??= new LobbyScene(space);
-  const d = document.createElement('div');
-  d.className = 'menu';
-  d.innerHTML = `
-    <main class="mn">
-      <header class="mn-brand"><span class="logo big"></span><h1>STELLAR<b>CONQUER</b></h1></header>
-      <p class="mn-lead">${tr('Elige un bando y conquista el ecosistema Stellar. Cada planeta es un proyecto real y cada victoria queda en la red.')}</p>
-      <button class="mn-play" id="go-universe"><span><strong>${me ? tr('Continuar la guerra') : tr('Jugar')}</strong><span>${me ? `${tr('Con {0}, {1} {2}', me.name, saved!.stats.wins, saved!.stats.wins === 1 ? tr('victoria') : tr('victorias'))}` : tr('Elige tu bando y entra al universo')}</span></span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 5.5l6.5 6.5-6.5 6.5"/></svg></button>
-      ${left.map(x => `<div class="mn-saved"><img src="${x.img()}" alt=""><div><strong>${x.name}</strong><span>${tr('Guardada')} · ${x.note}</span></div><button data-resume="${x.id}">${tr('Continuar')}</button><button class="mn-drop" data-drop="${x.id}" aria-label="${tr('Borrar partida guardada')}">✕</button></div>`).join('')}
-      <section class="mn-war" id="mn-war" aria-label="${tr('Estado de la guerra')}"></section>
-      <ol class="mn-steps">
-        <li><img src="${unitThumb('interceptor', 0)}" alt=""><div><strong>${tr('Explora')}</strong><span>${tr('Vuela entre {0} proyectos de Stellar repartidos en galaxias.', PLANET_COUNT)}</span></div></li>
-        <li><img src="${unitThumb('frigate', 0)}" alt=""><div><strong>${tr('Conquista un planeta')}</strong><span>${tr('Batalla de 3 a 5 minutos. El contrato la repite y, si ganaste, cambia de dueño para todos.')}</span></div></li>
-        <li><img src="${unitThumb('titan', 0)}" alt=""><div><strong>${tr('Guerra total en la Frontera')}</strong><span>${tr('Levanta una base, fabrica colosos y fortalezas, y destruye el Núcleo rival.')}</span></div></li>
-      </ol>
-      <details class="mn-train"><summary>${tr('Entrenar una batalla suelta')}</summary><div>
-        <div class="mn-levels" role="group" aria-label="${tr('Dificultad')}"><button data-d="facil" class="on">${tr('Fácil')}</button><button data-d="normal">${tr('Normal')}</button><button data-d="dificil">${tr('Difícil')}</button></div>
-        <div class="mn-go"><button id="go-conquest"><strong>${tr('Batalla rápida')}</strong><span>${tr('De 3 a 5 minutos')}</span></button><button id="go-match"><strong>${tr('Guerra total')}</strong><span>${tr('Partida larga, con base')}</span></button></div>
-      </div></details>
-      <footer class="mn-foot">
-        <a href="https://stellar.expert/explorer/testnet/contract/${TESTNET.contracts.galaxy}" target="_blank" rel="noopener">${tr('Contrato en Stellar testnet')}</a>
-        <a href="${location.pathname}">${tr('Ver la portada')}</a>
-        <span id="mn-data">${tr('Datos: Stellar Scout vía Raven')}</span>
-        ${saved ? `<span><button class="mn-link" id="mn-reset">${tr('Empezar de cero')}</button><span id="mn-sure" hidden>${tr('¿Borrar tu progreso?')} <button class="mn-link danger" id="mn-yes">${tr('Sí, borrar')}</button> <button class="mn-link" id="mn-no">${tr('Cancelar')}</button></span></span>` : ''}
-      </footer>
-    </main>
-    <p class="mn-caption">${tr('Coloso de {0}, con su escuadra', (me ?? FACTIONS[0]).name)}</p>${langButton('mn-lang')}`;
-  let level: Difficulty = 'facil';
-  const $ = <T extends HTMLElement>(q: string) => d.querySelector<T>(q);
-  d.querySelectorAll<HTMLButtonElement>('[data-d]').forEach(b => b.addEventListener('click', () => {
-    d.querySelector('[data-d].on')?.classList.remove('on');
-    b.classList.add('on');
-    level = b.dataset.d as Difficulty;
-  }));
-  d.querySelectorAll<HTMLButtonElement>('[data-resume]').forEach(b => b.addEventListener('click', () => { d.remove(); if (b.dataset.resume === 'war') resumeWar(war0!); else void resumeBattle(battle0!); }));
-  d.querySelectorAll<HTMLButtonElement>('[data-drop]').forEach(b => b.addEventListener('click', async () => {
-    if (await ask(app, tr('¿Borrar esta partida?'), tr('No se puede recuperar.'), [{ id: 'no', label: tr('Conservar'), kind: 'main' }, { id: 'yes', label: tr('Borrar'), kind: 'danger' }]) !== 'yes') return;
-    if (b.dataset.drop === 'war') storeWar(null); else storeBattle(null);
-    b.closest('.mn-saved')!.remove();
-  }));
-  $('#go-conquest')!.addEventListener('click', () => { d.remove(); void startConquest(level); });
-  $('#go-match')!.addEventListener('click', async () => { const go = await overWar(); if (!go) return; d.remove(); if (go === 'resume') resumeWar(loadWar()!); else start(level); });
-  $('#go-universe')!.addEventListener('click', () => { d.remove(); void enterUniverse(); });
-  $('#mn-reset')?.addEventListener('click', () => { $('#mn-reset')!.hidden = true; $('#mn-sure')!.hidden = false; });
-  $('#mn-no')?.addEventListener('click', () => { $('#mn-sure')!.hidden = true; $('#mn-reset')!.hidden = false; });
-  $('#mn-yes')?.addEventListener('click', () => { resetWorld(); d.remove(); lobbyScene?.dispose(); lobbyScene = null; showLobby(); });
-  wireLang(d);
-  app.appendChild(d);
-
-  const war = (chain: Map<string, { faction: number }> | null, note: string) => {
-    const w: Pick<WorldState, 'owners'> = { owners: saved?.owners };
-    if (chain) syncOwners(w, chain);
-    const c = tally(CATALOG_SLUGS.map(slug => ownerOf(w, slug, catalogEntry(slug)!.initial)));
-    $('#mn-war')!.innerHTML = `<p>${note}</p><div class="mn-bar" aria-hidden="true">${FACTIONS.map(f => `<i style="flex:${c[f.id]};background:${f.color}"></i>`).join('')}<i style="flex:${c.libre};background:#4a5470"></i></div>
-      <div class="mn-sides">${FACTIONS.map(f => `<span style="color:${f.color}">${f.name} ${c[f.id]}</span>`).join('')}<span style="color:#a3adc6">${tr('Libres {0}', c.libre)}</span></div>`;
-  };
-  war(null, tr('Leyendo el mapa en Stellar…'));
-  void import('./chain/galaxy').then(c => c.readMap()).then(
-    m => war(m, `${tr('La guerra ahora:')} <b>${m.size} ${m.size === 1 ? tr('conquista confirmada') : tr('conquistas confirmadas')}</b> ${tr('en Stellar')}`),
-    () => war(null, tr('Sin conexión con Stellar. Este es el último mapa que conoces.')));
-  void loadAtlas().then(a => { const el = $('#mn-data'); if (a && el) el.textContent = `${tr('Datos: Stellar Scout vía Raven, {0}', new Date(a.generatedAt).toLocaleDateString(LOCALE))}`; });
+  const w = loadWar(), b = loadBattle<BattleState, SiegeTarget>();
+  closeMenu = showMenu(app, {
+    universe: () => void enterUniverse(),
+    battle: level => void startConquest(level),
+    war: async level => { const go = await overWar(); if (go === 'resume') resumeWar(loadWar()!); else if (go) start(level); },
+    date: loadAtlas().then(a => a?.generatedAt ?? null),
+    saved: [
+      ...(w ? [{ id: 'war', name: w.sector ? tr('Guerra total en la Frontera') : tr('Guerra total'), note: `${clock(w.sim.tick / TICK_HZ)} · ${tr('Era {0}', ERAS[w.sim.players[LOCAL].era].name)}`, resume: () => resumeWar(w), drop: () => storeWar(null) }] : []),
+      ...(b ? [{ id: 'battle', name: b.target ? tr('Batalla por un planeta') : tr('Batalla rápida'), note: tr('{0} jugados', clock(b.state.tick / BATTLE_HZ)), resume: () => void resumeBattle(b), drop: () => storeBattle(null) }] : []),
+    ],
+  });
 }
-
-/** miniatura con los colores del bando, que se fijan justo antes de pintar el menú */
-const unitThumbOf = (type: 'titan' | 'frigate') => () => unitThumb(type, LOCAL);
 
 /** si hay una Guerra total a medias, empezar otra la borra: que lo decida el jugador */
 async function overWar(): Promise<'new' | 'resume' | null> {
@@ -289,8 +225,8 @@ function resumeBattle(b: BattleSave<BattleState, SiegeTarget>) {
 }
 
 function leaveLobby() {
-  lobbyScene?.dispose();
-  lobbyScene = null;
+  closeMenu?.();
+  closeMenu = null;
 }
 
 async function loadAtlas(): Promise<RavenSnapshot | null> {
@@ -579,8 +515,8 @@ function frame(now: number) {
       cosmos.hud.onLedger();
     }
     cosmos.hud.update();
-  } else if (lobbyScene) {
-    lobbyScene.update(dt);
+  } else if (closeMenu) {
+    return;  // el menú tapa la escena: no hay nada que dibujar
   } else {
     space.rig.rotate(dt * 0.05, 0);
   }
