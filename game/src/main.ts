@@ -14,6 +14,8 @@ import { DISCOVERABLE, GALAXIES } from './world/ecosystem';
 import { LobbyScene } from './world/lobbyScene';
 import TESTNET from './chain/deployment.testnet.json';
 import { Universe } from './world/universe';
+import type { ConquestGame } from './conquest/game';
+import type { Project } from './conquest/projects';
 
 const LOCAL: Side = 0;
 const app = document.getElementById('app')!;
@@ -55,7 +57,20 @@ function showLobby() {
       <p class="lb-tag">Explora el ecosistema Stellar, comercia en su DEX y conquista la Frontera.</p>
       <div class="lb-stats" id="lb-stats"><span class="lb-loading">Cargando el atlas del ecosistema…</span></div>
 
-      <button class="lb-mode primary" id="go-universe">
+      <div class="lb-mode primary" id="lb-conquest">
+        <span class="lb-art hexes" aria-hidden="true"></span>
+        <span class="lb-body">
+          <small>Partidas de 3 a 5 minutos</small>
+          <strong>Conquista</strong>
+          <em>Arrastra de planeta a planeta para mandar tu flota y toma el Núcleo rival.</em>
+          <span class="lb-diff">
+            <span class="opts"><button data-c="facil" class="on">Fácil</button><button data-c="normal">Normal</button><button data-c="dificil">Difícil</button></span>
+          </span>
+        </span>
+        <button class="lb-cta" id="go-conquest">Jugar<i>→</i></button>
+      </div>
+
+      <button class="lb-mode" id="go-universe">
         <span class="lb-art galaxy" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="lb-body">
           <small>Mundo abierto</small>
@@ -69,9 +84,8 @@ function showLobby() {
       <div class="lb-mode" id="lb-rts">
         <span class="lb-art hexes" aria-hidden="true"></span>
         <span class="lb-body">
-          <small>Estrategia en tiempo real</small>
-          <strong>Partida rápida</strong>
-          <em>Recolecta, acopla módulos, arma tu flota y derriba el Núcleo rival.</em>
+          <small>Modo clásico</small>
+          <strong>Estrategia completa</strong>
           <span class="lb-diff">
             <span class="opts"><button data-d="facil">Fácil</button><button data-d="normal" class="on">Normal</button><button data-d="dificil">Difícil</button></span>
           </span>
@@ -90,11 +104,13 @@ function showLobby() {
     </section>
     <div class="lb-caption"><small>En pantalla</small>Estación del DEX nativo · Galaxia DeFi</div>`;
   let diff: Difficulty = 'normal';
+  let level: Difficulty = 'facil';
   d.querySelectorAll<HTMLButtonElement>('.opts button').forEach(b => b.addEventListener('click', () => {
-    d.querySelectorAll('.opts button').forEach(x => x.classList.remove('on'));
+    b.parentElement!.querySelectorAll('button').forEach(x => x.classList.remove('on'));
     b.classList.add('on');
-    diff = b.dataset.d as Difficulty;
+    if (b.dataset.c) level = b.dataset.c as Difficulty; else diff = b.dataset.d as Difficulty;
   }));
+  d.querySelector('#go-conquest')!.addEventListener('click', () => { d.remove(); void startConquest(level); });
   d.querySelector('#go-match')!.addEventListener('click', () => { d.remove(); start(diff); });
   d.querySelector('#go-universe')!.addEventListener('click', () => { d.remove(); void enterUniverse(); });
   const confirm = d.querySelector<HTMLElement>('.lb-confirm');
@@ -117,6 +133,19 @@ function showLobby() {
     const foot = d.querySelector('#lb-foot');
     if (foot) foot.textContent = `Datos del ecosistema: Stellar Scout vía Raven, ${new Date(a.generatedAt).toLocaleDateString('es')}`;
   });
+}
+
+// Conquista: el juego corto. Se carga aparte para no pesar en el menú
+let conquest: ConquestGame | null = null;
+const AGAIN_KEY = 'stellar-conquer.conquest';
+async function startConquest(level: Difficulty, seed = (Math.random() * 2 ** 31) >>> 0) {
+  leaveLobby();
+  const [{ ConquestGame }, atlas] = await Promise.all([import('./conquest/game'), loadAtlas()]);
+  conquest = new ConquestGame(app, space, level, (atlas?.projects ?? []) as unknown as Project[], seed, again => {
+    try { if (again) sessionStorage.setItem(AGAIN_KEY, level); } catch { /* sin almacenamiento: vuelve al menú */ }
+    location.href = location.pathname;
+  });
+  if (import.meta.env.DEV) (window as unknown as { __conquest: ConquestGame }).__conquest = conquest;
 }
 
 function leaveLobby() {
@@ -283,6 +312,8 @@ function frame(now: number) {
     g.input.update(dt);
     g.view.sync(g.sim, paused ? 1 : acc / DT, paused ? 0 : dt, g.input.ui.selected);
     g.hud.update(g.sim);
+  } else if (conquest) {
+    conquest.update(dt);
   } else if (cosmos) {
     cosmos.universe.update(dt);
     cosmos.ledgerAcc += dt;
@@ -304,5 +335,11 @@ function frame(now: number) {
 
 let returning = false;
 try { returning = sessionStorage.getItem(RETURN_KEY) === '1'; sessionStorage.removeItem(RETURN_KEY); } catch { /* sin almacenamiento */ }
-if (returning) void enterUniverse(); else showLobby();
+let again: string | null = null;
+try { again = sessionStorage.getItem(AGAIN_KEY); sessionStorage.removeItem(AGAIN_KEY); } catch { /* sin almacenamiento */ }
+const query = new URLSearchParams(location.search);
+// enlace directo: ?conquista (y opcionalmente &nivel=normal&semilla=42)
+const direct = query.has('conquista') ? query.get('nivel') ?? 'facil' : again;
+if (direct) void startConquest((['facil', 'normal', 'dificil'].includes(direct) ? direct : 'facil') as Difficulty, Number(query.get('semilla')) || undefined);
+else if (returning) void enterUniverse(); else showLobby();
 requestAnimationFrame(frame);
