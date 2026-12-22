@@ -1,6 +1,7 @@
 // Render y control del Universo Stellar: galaxias espirales de gas (sin campos de estrellas), un planeta por
 // proyecto con el color del bando que lo controla, estaciones que se descubren al acercarse y la nave del
 // jugador, que vuela con WASD o con clic (piloto automático).
+import { tr } from '../i18n';
 import * as THREE from 'three';
 import type { SpaceScene } from '../render/scene';
 import { itemDef, type WorldState } from './economy';
@@ -273,7 +274,7 @@ export class Universe {
   /** todo lo que se puede buscar, con su posición en el mapa */
   targets(): SearchTarget[] {
     const out: SearchTarget[] = [];
-    for (const g of GALAXIES) out.push({ kind: 'galaxy', ref: g.id, label: g.name, sub: 'Galaxia', tags: g.blurb, x: g.center[0], z: g.center[1], standoff: Math.min(90, g.radius * 0.5), color: g.color });
+    for (const g of GALAXIES) out.push({ kind: 'galaxy', ref: g.id, label: g.name, sub: tr('Galaxia'), tags: g.blurb, x: g.center[0], z: g.center[1], standoff: Math.min(90, g.radius * 0.5), color: g.color });
     for (const n of NODES) {
       const [x, z] = nodeWorldPos(n);
       const g = galaxyOf(n.galaxy);
@@ -284,10 +285,10 @@ export class Universe {
       const g = galaxyOf(st.galaxy);
       if (st.kind === 'project') {
         const p = a.projects[st.index];
-        out.push({ kind: 'project', ref: st.index, label: p.n, sub: `${g.name} · ${p.down ? 'web caída' : STATUS_INFO[p.st].label}`, tags: `${p.t.join(' ')} ${p.c} ${p.by ?? ''}`, x: st.x, z: st.z, standoff: st.size * 1.5 + 7, color: g.color });
+        out.push({ kind: 'project', ref: st.index, label: p.n, sub: `${g.name} · ${p.down ? tr('web caída') : STATUS_INFO[p.st].label}`, tags: `${p.t.join(' ')} ${p.c} ${p.by ?? ''}`, x: st.x, z: st.z, standoff: st.size * 1.5 + 7, color: g.color });
       } else {
         const p = a.partners[st.index];
-        out.push({ kind: 'partner', ref: st.index, label: p.n, sub: `${g.name} · socio`, tags: `${p.type} ${p.regions.join(' ')}`, x: st.x, z: st.z, standoff: st.size * 1.5 + 7, color: g.color });
+        out.push({ kind: 'partner', ref: st.index, label: p.n, sub: `${tr('{0} · socio', g.name)}`, tags: `${p.type} ${p.regions.join(' ')}`, x: st.x, z: st.z, standoff: st.size * 1.5 + 7, color: g.color });
       }
     }
     return out;
@@ -364,7 +365,7 @@ export class Universe {
         const s = this.world.sectors.find(x => x.id === n.sector)!;
         const c = new THREE.Color(s.owner === 'player' ? '#2ee6ff' : '#ff3d8b');
         mat.color.copy(c); mat.emissive.copy(c);
-        tag = s.owner === 'player' ? ' · tuyo' : ' · rival';
+        tag = s.owner === 'player' ? ' ' + tr('· tuyo') : ' ' + tr('· rival');
       } else if (n.quiz) {
         mat.emissiveIntensity = found ? 1.1 : 0.25;
         (v.ring.material as THREE.MeshBasicMaterial).opacity = found ? 0.9 : 0.25;
@@ -467,7 +468,7 @@ export class Universe {
     if (!star) { this.hoverLabel.style.display = 'none'; return; }
     const rect = this.space.renderer.domElement.getBoundingClientRect();
     const own = factionOf(this.siege(star)?.owner);
-    this.hoverLabel.textContent = this.starName(star) + (star.kind === 'partner' ? ' · socio' : ` · ${own?.name ?? 'libre'}`);
+    this.hoverLabel.textContent = this.starName(star) + (star.kind === 'partner' ? ' ' + tr('· socio') : ` · ${own?.name ?? 'libre'}`);
     this.hoverLabel.style.borderColor = own?.color ?? '';
     this.hoverLabel.style.display = '';
     this.hoverLabel.style.transform = `translate(${e.clientX - rect.left + 14}px, ${e.clientY - rect.top - 10}px)`;

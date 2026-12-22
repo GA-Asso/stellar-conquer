@@ -3,6 +3,7 @@
 // Una wallet-contrato no puede pagar comisiones: alguien tiene que ser la cuenta de origen de la transacción. Aquí lo
 // hace una cuenta de gas desechable que se fondea con Friendbot. No tiene ningún permiso sobre la wallet ni sobre el
 // mapa: solo paga. En mainnet su lugar lo toma un relayer (OpenZeppelin Relayer) detrás de un servidor.
+import { tr } from '../i18n';
 import { Asset, BASE_FEE, Keypair, Operation, rpc, scValToNative, TransactionBuilder, xdr, type Transaction } from '@stellar/stellar-sdk';
 
 export const RPC = 'https://soroban-testnet.stellar.org';
@@ -23,7 +24,7 @@ export async function friendbot(address: string) {
   const body = await r.text();
   // ya tenía fondos: para nosotros es lo mismo
   if (r.status === 400 && /already|exist/i.test(body)) return;
-  throw new ChainError('Friendbot no respondió. Prueba otra vez en unos segundos');
+  throw new ChainError(tr('Friendbot no respondió. Prueba otra vez en unos segundos'));
 }
 
 let gas: Keypair | null = null;
@@ -67,9 +68,9 @@ export async function submit(func: xdr.HostFunction, auth: xdr.SorobanAuthorizat
   const ready = rpc.assembleTransaction(tx, sim).build() as Transaction;
   ready.sign(kp);
   const sent = await server.sendTransaction(ready);
-  if (sent.status === 'ERROR' || sent.status === 'TRY_AGAIN_LATER') throw new ChainError('Stellar no aceptó la transacción');
+  if (sent.status === 'ERROR' || sent.status === 'TRY_AGAIN_LATER') throw new ChainError(tr('Stellar no aceptó la transacción'));
   const done = await server.pollTransaction(sent.hash, { attempts: 30, sleepStrategy: () => 1000 });
-  if (done.status !== 'SUCCESS') throw new ChainError('La transacción no se confirmó');
+  if (done.status !== 'SUCCESS') throw new ChainError(tr('La transacción no se confirmó'));
   return { hash: sent.hash, ledger: done.ledger, value: done.returnValue ? scValToNative(done.returnValue) : null };
 }
 

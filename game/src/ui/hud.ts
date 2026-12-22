@@ -1,4 +1,5 @@
 // HUD: recursos, ledger, panel de selección, botonera de órdenes, minimapa y avisos.
+import { LOCALE, tr } from '../i18n';
 import { Vector3 } from 'three';
 import { DEPOSITS, ERA_UP, ERAS, LEDGER_TICKS, MAP_HALF, MARKET, MODULES, QUEUE_MAX, TICK_HZ, UNITS } from '../sim/defs';
 import { canAfford, cometHead, coreOf, hasBuilt, hiddenFrom, marketAccess, marketQuote, popCap, popUsed } from '../sim/sim';
@@ -16,27 +17,27 @@ import { Tutorial } from './tutorial';
 // explicación larga de cada botón: para qué sirve y cuándo conviene
 const MODULE_HELP: Record<ModuleType, string> = {
   core: '',
-  habitat: 'Aumenta tu población máxima en 8. Constrúyelo cuando el contador de población (arriba) esté cerca del límite.',
-  solar: 'Produce energía sin parar. La energía se gasta en Fragatas, Titanes, Acorazados, torretas y eras avanzadas.',
-  anchor: 'Puesto avanzado: se puede colocar LEJOS de tu estación, junto a un campo de asteroides. Los drones descargan ahí y viajan menos. Se le pueden acoplar módulos.',
-  hangar: 'Fabrica naves: Interceptores (rápidos), Fragatas (era Consenso, artillería) y el Acorazado (era Galáctica).',
-  factory: 'Fabrica robots de abordaje: Mechas y Titanes. Son los únicos que conquistan planetas y hacen doble daño a módulos.',
-  lab: 'Laboratorio de Eras: necesario para avanzar de era desde el Núcleo. Además, tus drones minan un 20 % más rápido.',
-  turret: 'Defensa automática que dispara a las unidades enemigas cercanas. Ponla en el lado que mira al rival.',
-  beacon: 'La maravilla. Si resiste 30 ledgers (~2,5 min) ganas la partida. El rival intentará destruirlo.',
-  seti: 'Inspirada en la búsqueda de señales extraterrestres: cada ledger capta una señal que suma 10 Lumens y 6 de energía. Barata y útil desde el principio.',
-  replicator: 'Una sonda de Von Neumann: máquina que se fabrica a sí misma. Cada 30 s sale un dron gratis que se pone a minar (si tienes población libre).',
-  shield: 'Proyecta una cúpula de fuerza: todo lo tuyo en un radio de 42 recibe 35 % menos daño. Ponlo en el centro de la estación.',
-  dyson: 'Enjambre de colectores alrededor de una estrella artificial, la megaestructura más famosa de las tecnofirmas. Genera +3 de energía por segundo.',
-  matrioshka: 'Capas de computadoras que rodean un sol y aprovechan su calor. +30 % de minería y todas tus fábricas producen 30 % más rápido.',
+  habitat: tr('Aumenta tu población máxima en 8. Constrúyelo cuando el contador de población (arriba) esté cerca del límite.'),
+  solar: tr('Produce energía sin parar. La energía se gasta en Fragatas, Titanes, Acorazados, torretas y eras avanzadas.'),
+  anchor: tr('Puesto avanzado: se puede colocar LEJOS de tu estación, junto a un campo de asteroides. Los drones descargan ahí y viajan menos. Se le pueden acoplar módulos.'),
+  hangar: tr('Fabrica naves: Interceptores (rápidos), Fragatas (era Consenso, artillería) y el Acorazado (era Galáctica).'),
+  factory: tr('Fabrica robots de abordaje: Mechas y Titanes. Son los únicos que conquistan planetas y hacen doble daño a módulos.'),
+  lab: tr('Laboratorio de Eras: necesario para avanzar de era desde el Núcleo. Además, tus drones minan un 20 % más rápido.'),
+  turret: tr('Defensa automática que dispara a las unidades enemigas cercanas. Ponla en el lado que mira al rival.'),
+  beacon: tr('La maravilla. Si resiste 30 ledgers (~2,5 min) ganas la partida. El rival intentará destruirlo.'),
+  seti: tr('Inspirada en la búsqueda de señales extraterrestres: cada ledger capta una señal que suma 10 Lumens y 6 de energía. Barata y útil desde el principio.'),
+  replicator: tr('Una sonda de Von Neumann: máquina que se fabrica a sí misma. Cada 30 s sale un dron gratis que se pone a minar (si tienes población libre).'),
+  shield: tr('Proyecta una cúpula de fuerza: todo lo tuyo en un radio de 42 recibe 35 % menos daño. Ponlo en el centro de la estación.'),
+  dyson: tr('Enjambre de colectores alrededor de una estrella artificial, la megaestructura más famosa de las tecnofirmas. Genera +3 de energía por segundo.'),
+  matrioshka: tr('Capas de computadoras que rodean un sol y aprovechan su calor. +30 % de minería y todas tus fábricas producen 30 % más rápido.'),
 };
 const UNIT_HELP: Record<UnitType, string> = {
-  drone: 'Trabajador: mina asteroides (clic derecho sobre uno) y ensambla o repara módulos. No combate bien.',
-  interceptor: 'Caza barato y veloz. Bueno para cazar drones y robots, débil contra estaciones.',
-  mecha: 'Robot de abordaje: hace doble daño a módulos. Llévalo a la órbita de un planeta para conquistarlo.',
-  frigate: 'Artillería de plasma de largo alcance. Destroza otras naves.',
-  titan: 'Robot pesado que demuele estaciones y conquista planetas rápido.',
-  dreadnought: 'Nave insignia, enorme y muy resistente. Ideal para el asalto final.',
+  drone: tr('Trabajador: mina asteroides (clic derecho sobre uno) y ensambla o repara módulos. No combate bien.'),
+  interceptor: tr('Caza barato y veloz. Bueno para cazar drones y robots, débil contra estaciones.'),
+  mecha: tr('Robot de abordaje: hace doble daño a módulos. Llévalo a la órbita de un planeta para conquistarlo.'),
+  frigate: tr('Artillería de plasma de largo alcance. Destroza otras naves.'),
+  titan: tr('Robot pesado que demuele estaciones y conquista planetas rápido.'),
+  dreadnought: tr('Nave insignia, enorme y muy resistente. Ideal para el asalto final.'),
 };
 
 interface Button { key: string; label: string; sub: string; cost?: Res; enabled: boolean; why?: string; run: () => void; glyph?: string; tint?: string; help?: string; module?: ModuleType; img?: string }
@@ -44,7 +45,7 @@ interface Button { key: string; label: string; sub: string; cost?: Res; enabled:
 /** nombre de la función a partir de su color, para el título del ícono del botón */
 const ROLE_LABEL: Record<string, string> = Object.fromEntries(Object.values(ROLE_INFO).map(r => [r.color, r.label]));
 
-const fmt = (n: number) => Math.floor(n).toLocaleString('es');
+const fmt = (n: number) => Math.floor(n).toLocaleString(LOCALE);
 const costText = (c: Res) => [
   c.lumens ? `<span class="c-l">${c.lumens}</span>` : '',
   c.metal ? `<span class="c-m">${c.metal}</span>` : '',
@@ -87,32 +88,32 @@ export class Hud {
     this.root.innerHTML = `
       <div class="topbar">
         <div class="brand"><span class="logo"></span>STELLAR<b>CONQUER</b></div>
-        <div class="res" data-tip="Lumens (XLM): se minan en asteroides con cristales dorados"><i class="ico l"></i><span id="r-l"></span></div>
-        <div class="res" data-tip="Metal: se mina en asteroides cobrizos"><i class="ico m"></i><span id="r-m"></span></div>
-        <div class="res" data-tip="Energía: la generan los paneles solares y se mina en cristales violetas"><i class="ico e"></i><span id="r-e"></span></div>
-        <div class="res" data-tip="Población"><i class="ico p"></i><span id="r-p"></span></div>
+        <div class="res" data-tip="${tr('Lumens (XLM): se minan en asteroides con cristales dorados')}"><i class="ico l"></i><span id="r-l"></span></div>
+        <div class="res" data-tip="${tr('Metal: se mina en asteroides cobrizos')}"><i class="ico m"></i><span id="r-m"></span></div>
+        <div class="res" data-tip="${tr('Energía: la generan los paneles solares y se mina en cristales violetas')}"><i class="ico e"></i><span id="r-e"></span></div>
+        <div class="res" data-tip="${tr('Población')}"><i class="ico p"></i><span id="r-p"></span></div>
         <div class="era" id="era"></div>
         <div class="stance" id="stance"></div>
-        <div class="ledger"><span class="dot" id="ledger-dot"></span>Ledger <b id="ledger"></b><i id="ledger-bar"></i></div>
+        <div class="ledger"><span class="dot" id="ledger-dot"></span>${tr('Ledger')} <b id="ledger"></b><i id="ledger-bar"></i></div>
         <div class="clock" id="clock"></div>
       </div>
       <div class="bottom">
-        <div class="dock minimap"><header>Mapa<span id="mini-coords"></span></header><canvas width="400" height="400" title="Clic: mover la cámara · clic derecho: enviar la selección"></canvas></div>
-        <div class="dock selection"><header id="sel-head">Selección</header><div class="sel-body" id="sel"></div></div>
-        <div class="dock orders"><header>Órdenes<span>atajo de teclado en la esquina</span></header><div class="commands" id="cmds"></div></div>
+        <div class="dock minimap"><header>${tr('Mapa')}<span id="mini-coords"></span></header><canvas width="400" height="400" title="${tr('Clic: mover la cámara · clic derecho: enviar la selección')}"></canvas></div>
+        <div class="dock selection"><header id="sel-head">${tr('Selección')}</header><div class="sel-body" id="sel"></div></div>
+        <div class="dock orders"><header>${tr('Órdenes')}<span>${tr('atajo de teclado en la esquina')}</span></header><div class="commands" id="cmds"></div></div>
       </div>
-      <details class="help"><summary>Controles</summary>
+      <details class="help"><summary>${tr('Controles')}</summary>
         <dl>
-          <dt>Clic izquierdo</dt><dd>Seleccionar (arrastra para un recuadro, doble clic: todos los del mismo tipo)</dd>
-          <dt>Clic derecho</dt><dd>Orden: mover, minar un asteroide, atacar al enemigo, reparar un módulo</dd>
-          <dt>Ctrl + clic derecho</dt><dd>Avanzar atacando lo que haya en el camino</dd>
-          <dt>Rueda / pellizco</dt><dd>Acercar y alejar</dd>
-          <dt>Clic central o Alt + arrastrar</dt><dd>Girar e inclinar la galaxia en 3D (también Z / X / C / V)</dd>
-          <dt>Flechas o bordes</dt><dd>Desplazar la cámara · clic en el minimapa para saltar</dd>
-          <dt>Espacio</dt><dd>Volver al Núcleo · <b>.</b> busca un dron ocioso · <b>,</b> todo el ejército</dd>
-          <dt>Ctrl + 1…9</dt><dd>Guardar grupo · Shift + número lo amplía · 1…9 lo recupera (dos veces: centra la cámara)</dd>
-          <dt>P · + / −</dt><dd>Pausa · velocidad del juego (×0,5 a ×2)</dd>
-          <dt>El mapa</dt><dd><b>Agujero negro</b>: frena a quien lo cruza · <b>Agujero de gusano</b>: manda tropas a una boca y salen por la del mismo color · <b>Nebulosa</b>: dentro no te ven desde lejos · <b>Cometa</b>: aparta tus tropas de la franja; deja cristales · <b>Planeta</b>: conquístalo o bombardéalo para romperlo</dd>
+          <dt>${tr('Clic izquierdo')}</dt><dd>${tr('Seleccionar (arrastra para un recuadro, doble clic: todos los del mismo tipo)')}</dd>
+          <dt>${tr('Clic derecho')}</dt><dd>${tr('Orden: mover, minar un asteroide, atacar al enemigo, reparar un módulo')}</dd>
+          <dt>${tr('Ctrl + clic derecho')}</dt><dd>${tr('Avanzar atacando lo que haya en el camino')}</dd>
+          <dt>${tr('Rueda / pellizco')}</dt><dd>${tr('Acercar y alejar')}</dd>
+          <dt>${tr('Clic central o Alt + arrastrar')}</dt><dd>${tr('Girar e inclinar la galaxia en 3D (también Z / X / C / V)')}</dd>
+          <dt>${tr('Flechas o bordes')}</dt><dd>${tr('Desplazar la cámara · clic en el minimapa para saltar')}</dd>
+          <dt>${tr('Espacio')}</dt><dd>${tr('Volver al Núcleo ·')} <b>.</b> ${tr('busca un dron ocioso ·')} <b>,</b> ${tr('todo el ejército')}</dd>
+          <dt>${tr('Ctrl + 1…9')}</dt><dd>${tr('Guardar grupo · Shift + número lo amplía · 1…9 lo recupera (dos veces: centra la cámara)')}</dd>
+          <dt>P · + / −</dt><dd>${tr('Pausa · velocidad del juego (×0,5 a ×2)')}</dd>
+          <dt>${tr('El mapa')}</dt><dd><b>${tr('Agujero negro')}</b>${tr(': frena a quien lo cruza ·')} <b>${tr('Agujero de gusano')}</b>${tr(': manda tropas a una boca y salen por la del mismo color ·')} <b>${tr('Nebulosa')}</b>${tr(': dentro no te ven desde lejos ·')} <b>${tr('Cometa')}</b>${tr(': aparta tus tropas de la franja; deja cristales ·')} <b>${tr('Planeta')}</b>${tr(': conquístalo o bombardéalo para romperlo')}</dd>
         </dl>
       </details>
       <div class="market-panel" id="market"></div>
@@ -178,29 +179,29 @@ export class Hud {
   onEvents(s: SimState) {
     for (const ev of s.events) {
       if (ev.kind === 'era') {
-        const who = ev.side === this.side ? 'Tu estación' : 'El rival';
-        this.toast(`${who} avanza a la Era ${ERAS[ev.era].name}: ${ERAS[ev.era].lema}`, ev.side === this.side ? 'good' : 'bad');
+        const who = ev.side === this.side ? tr('Tu estación') : tr('El rival');
+        this.toast(`${tr('{0} avanza a la Era {1}: {2}', who, ERAS[ev.era].name, ERAS[ev.era].lema)}`, ev.side === this.side ? 'good' : 'bad');
       } else if (ev.kind === 'anomaly') {
         // las anomalías llegan en pareja (campo y espejo): un solo aviso
-        if (ev === s.events.find(x => x.kind === 'anomaly')) this.toast(`Anomalía detectada: apareció un campo de ${DEPOSITS[ev.res].short} en zona neutral (mira el minimapa)`, 'good');
+        if (ev === s.events.find(x => x.kind === 'anomaly')) this.toast(`${tr('Anomalía detectada: apareció un campo de {0} en zona neutral (mira el minimapa)', DEPOSITS[ev.res].short)}`, 'good');
       } else if (ev.kind === 'comet') {
-        this.toast(ev.phase === 'warn' ? '¡Cometa a la vista! Aparta tus tropas de la franja marcada: daña lo que toca'
-          : 'El cometa dejó cristales de energía helada en su estela (mira el minimapa)', ev.phase === 'warn' ? 'bad' : 'good');
+        this.toast(ev.phase === 'warn' ? tr('¡Cometa a la vista! Aparta tus tropas de la franja marcada: daña lo que toca')
+          : tr('El cometa dejó cristales de energía helada en su estela (mira el minimapa)'), ev.phase === 'warn' ? 'bad' : 'good');
       } else if (ev.kind === 'planetDestroyed') {
-        const loot = `+${ev.loot.lumens} Lumens, +${ev.loot.metal} metal, +${ev.loot.energy} energía`;
-        this.toast(ev.side === this.side ? `¡Rompiste ${ev.name}! Botín: ${loot}. Sus escombros son ricos en recursos`
-          : ev.side === -1 ? `${ev.name} se ha roto` : `El rival rompió ${ev.name} y se llevó su botín`, ev.side === this.side ? 'good' : 'bad');
+        const loot = `${tr('+{0} Lumens, +{1} metal, +{2} energía', ev.loot.lumens, ev.loot.metal, ev.loot.energy)}`;
+        this.toast(ev.side === this.side ? `${tr('¡Rompiste {0}! Botín: {1}. Sus escombros son ricos en recursos', ev.name, loot)}`
+          : ev.side === -1 ? `${tr('{0} se ha roto', ev.name)}` : `${tr('El rival rompió {0} y se llevó su botín', ev.name)}`, ev.side === this.side ? 'good' : 'bad');
       } else if (ev.kind === 'captured') {
         const p = s.entities.get(ev.planet);
-        const name = p && p.kind === 'planet' ? p.name : 'un planeta';
-        this.toast(ev.side === this.side ? `Conquistaste ${name}: +Lumens cada ledger` : `El rival conquistó ${name}`, ev.side === this.side ? 'good' : 'bad');
+        const name = p && p.kind === 'planet' ? p.name : tr('un planeta');
+        this.toast(ev.side === this.side ? `${tr('Conquistaste {0}: +Lumens cada ledger', name)}` : `${tr('El rival conquistó {0}', name)}`, ev.side === this.side ? 'good' : 'bad');
       } else if (ev.kind === 'built' && ev.side === this.side) {
         const m = s.entities.get(ev.id);
-        if (m && m.kind === 'module') this.toast(`${MODULES[m.type].name} acoplado`, 'info');
+        if (m && m.kind === 'module') this.toast(`${tr('{0} acoplado', MODULES[m.type].name)}`, 'info');
       } else if (ev.kind === 'shot' && ev.side !== this.side) {
         const now = performance.now();
         const target = [...s.entities.values()].find(e => (e.kind === 'module') && e.side === this.side && Math.hypot(e.pos.x - ev.to.x, e.pos.z - ev.to.z) < 1);
-        if (target && now - this.lastAlert > 12000) { this.lastAlert = now; this.toast('¡Tu estación está bajo ataque!', 'bad'); }
+        if (target && now - this.lastAlert > 12000) { this.lastAlert = now; this.toast(tr('¡Tu estación está bajo ataque!'), 'bad'); }
       }
     }
   }
@@ -216,24 +217,24 @@ export class Hud {
     const used = popUsed(s, this.side), cap = popCap(s, this.side);
     this.el['r-p'].textContent = `${used}/${cap}`;
     this.el['r-p'].parentElement!.classList.toggle('full', used >= cap);
-    this.el.era.textContent = `Era ${ERAS[pl.era].name}`;
+    this.el.era.textContent = `${tr('Era {0}', ERAS[pl.era].name)}`;
     // postura del rival: en paz hasta que le disparas
     const war = !s.players[this.side === 0 ? 1 : 0].holdFire;
     if (this.el.stance.dataset.war !== String(war)) {
-      if (this.el.stance.dataset.war === 'false' && war) this.toast('Atacaste al rival: ahora responderá con oleadas', 'bad');
+      if (this.el.stance.dataset.war === 'false' && war) this.toast(tr('Atacaste al rival: ahora responderá con oleadas'), 'bad');
       this.el.stance.dataset.war = String(war);
       this.el.stance.className = 'stance' + (war ? ' war' : '');
-      this.el.stance.textContent = war ? '⚔ Rival en guerra' : '☮ Rival en paz';
-      this.el.stance.title = war ? 'El rival fue atacado y contraataca con oleadas.' : 'El rival no atacará hasta que le dispares. Crece a tu ritmo.';
+      this.el.stance.textContent = war ? tr('⚔ Rival en guerra') : tr('☮ Rival en paz');
+      this.el.stance.title = war ? tr('El rival fue atacado y contraataca con oleadas.') : tr('El rival no atacará hasta que le dispares. Crece a tu ritmo.');
     }
-    this.el.ledger.textContent = '#' + s.ledger.toLocaleString('es');
+    this.el.ledger.textContent = '#' + s.ledger.toLocaleString(LOCALE);
     const lp = (s.tick % LEDGER_TICKS) / LEDGER_TICKS;
     this.el['ledger-bar'].style.width = `${lp * 100}%`;
     this.el['ledger-dot'].classList.toggle('on', lp < 0.08);
     const secs = Math.floor(s.tick / TICK_HZ);
     this.el.clock.textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
     this.el.placing.textContent = this.input.ui.buildMode
-      ? `${MODULES[this.input.ui.buildMode].name}: ${this.input.placeReason() || 'clic para acoplar'} · Shift: colocar varios · Esc / clic derecho: cancelar`
+      ? `${tr('{0}: {1} · Shift: colocar varios · Esc / clic derecho: cancelar', MODULES[this.input.ui.buildMode].name, this.input.placeReason() || tr('clic para acoplar'))}`
       : '';
     this.el.placing.classList.toggle('show', !!this.input.ui.buildMode);
     this.highlight = this.tutorial.update(s, this.side, this.input.ui.selected);
@@ -254,60 +255,60 @@ export class Hud {
     const sel = this.selection(s);
     let html = '';
     if (sel.length === 0) {
-      html = `<div class="empty"><b>Nada seleccionado</b>Arrastra un recuadro sobre tus drones (cian) o haz clic en un módulo de tu estación para ver qué puede hacer.</div>`;
+      html = `<div class="empty"><b>${tr('Nada seleccionado')}</b>${tr('Arrastra un recuadro sobre tus drones (cian) o haz clic en un módulo de tu estación para ver qué puede hacer.')}</div>`;
     } else if (sel.length === 1) {
       const e = sel[0];
       if (e.kind === 'unit') {
         const d = UNITS[e.type];
-        const task = e.order.kind === 'gather' ? (e.carry ? `Minando ${DEPOSITS[e.carry.res].short} (${Math.floor(e.carry.amount)})` : 'Minando')
-          : e.order.kind === 'build' ? 'Ensamblando' : e.order.kind === 'attack' ? 'Atacando' : e.order.kind === 'move' ? 'En ruta' : 'En espera';
-        const hint = e.side !== this.side ? 'Unidad enemiga: selecciona tus tropas y haz clic derecho sobre ella para atacarla.'
-          : e.type === 'drone' ? 'Clic derecho en un asteroide para minar · elige un módulo a la derecha para construir · clic derecho en un módulo dañado para repararlo.'
-          : UNITS[e.type].cls === 'robot' ? 'Clic derecho sobre un planeta para conquistarlo (Ctrl para bombardearlo), o sobre un enemigo para atacarlo.'
-          : 'Clic derecho sobre un enemigo o un planeta ajeno para atacarlo · Ctrl+clic derecho para avanzar atacando.';
+        const task = e.order.kind === 'gather' ? (e.carry ? `${tr('Minando {0} ({1})', DEPOSITS[e.carry.res].short, Math.floor(e.carry.amount))}` : tr('Minando'))
+          : e.order.kind === 'build' ? tr('Ensamblando') : e.order.kind === 'attack' ? tr('Atacando') : e.order.kind === 'move' ? tr('En ruta') : tr('En espera');
+        const hint = e.side !== this.side ? tr('Unidad enemiga: selecciona tus tropas y haz clic derecho sobre ella para atacarla.')
+          : e.type === 'drone' ? tr('Clic derecho en un asteroide para minar · elige un módulo a la derecha para construir · clic derecho en un módulo dañado para repararlo.')
+          : UNITS[e.type].cls === 'robot' ? tr('Clic derecho sobre un planeta para conquistarlo (Ctrl para bombardearlo), o sobre un enemigo para atacarlo.')
+          : tr('Clic derecho sobre un enemigo o un planeta ajeno para atacarlo · Ctrl+clic derecho para avanzar atacando.');
         html = this.card(d.name, d.desc, e.hp, e.maxHp, e.side, `
-          <div class="stats"><span>ATQ<b>${d.damage}</b></span><span>ALC<b>${d.range}</b></span><span>VEL<b>${d.speed}</b></span><span class="task">${task}</span></div>`, hint, UNIT_GLYPH[e.type]);
+          <div class="stats"><span>${tr('ATQ')}<b>${d.damage}</b></span><span>${tr('ALC')}<b>${d.range}</b></span><span>${tr('VEL')}<b>${d.speed}</b></span><span class="task">${task}</span></div>`, hint, UNIT_GLYPH[e.type]);
       } else if (e.kind === 'module') {
         const d = MODULES[e.type];
         let extra = '';
-        if (e.built < 1) extra = `<div class="progress"><i style="width:${e.built * 100}%"></i><span>Ensamblaje ${Math.floor(e.built * 100)} %</span></div>`;
+        if (e.built < 1) extra = `<div class="progress"><i style="width:${e.built * 100}%"></i><span>${tr('Ensamblaje {0} %', Math.floor(e.built * 100))}</span></div>`;
         else if (e.queue.length) {
           const q = e.queue[0];
           // cola en casillas: la primera se rellena con el progreso, el resto espera (hasta QUEUE_MAX)
           const slots = e.queue.map((it, i) => {
             const g = it.item === 'era' ? svgIcon('era') : UNIT_GLYPH[it.item];
-            const name = it.item === 'era' ? 'Avance de era' : UNITS[it.item].name;
+            const name = it.item === 'era' ? tr('Avance de era') : UNITS[it.item].name;
             return `<span class="slot full${i === 0 ? ' now' : ''}" title="${name}">${i === 0 ? `<i style="height:${(it.progress / it.total) * 100}%"></i>` : ''}<b>${g}</b></span>`;
           }).join('');
-          const nowName = q.item === 'era' ? 'Avance de era' : UNITS[q.item].name;
-          extra = `<div class="queue">${slots}<span class="q-now">${nowName} · <b>${q.progress >= q.total ? 'falta población' : `${Math.ceil(q.total - q.progress)} s`}</b></span><span class="q-all">${e.queue.length}/${QUEUE_MAX} en cola</span></div>`;
+          const nowName = q.item === 'era' ? tr('Avance de era') : UNITS[q.item].name;
+          extra = `<div class="queue">${slots}<span class="q-now">${nowName} · <b>${q.progress >= q.total ? tr('falta población') : `${Math.ceil(q.total - q.progress)} s`}</b></span><span class="q-all">${tr('{0}/{1} en cola', e.queue.length, QUEUE_MAX)}</span></div>`;
         }
-        if (e.type === 'beacon' && e.built >= 1) extra += `<div class="stats"><span>Quórum: ${s.players[e.side].beaconLedgers}/30 ledgers</span></div>`;
+        if (e.type === 'beacon' && e.built >= 1) extra += `<div class="stats"><span>${tr('Quórum: {0}/30 ledgers', s.players[e.side].beaconLedgers)}</span></div>`;
         const hint = e.queue.length && e.side === this.side ? '' // la cola ocupa su lugar: el panel no debe tener scroll
-          : e.side !== this.side ? 'Módulo enemigo: los robots le hacen el doble de daño.'
-          : e.built < 1 ? 'En ensamblaje: selecciona drones y haz clic derecho aquí para acelerarlo.'
-          : MODULES[e.type].trains.length ? 'Pulsa un botón de la derecha para fabricar. Clic derecho en el mapa fija el punto de reunión de lo que salga.'
-          : e.type === 'lab' ? 'Ya puedes avanzar de era: selecciona el Núcleo y pulsa «Avanzar».' : MODULE_HELP[e.type];
+          : e.side !== this.side ? tr('Módulo enemigo: los robots le hacen el doble de daño.')
+          : e.built < 1 ? tr('En ensamblaje: selecciona drones y haz clic derecho aquí para acelerarlo.')
+          : MODULES[e.type].trains.length ? tr('Pulsa un botón de la derecha para fabricar. Clic derecho en el mapa fija el punto de reunión de lo que salga.')
+          : e.type === 'lab' ? tr('Ya puedes avanzar de era: selecciona el Núcleo y pulsa «Avanzar».') : MODULE_HELP[e.type];
         extra = `<div class="card-benefits" style="--role:${ROLE_INFO[MODULE_ROLE[e.type]].color}"><b>${ROLE_INFO[MODULE_ROLE[e.type]].label}</b>${d.benefits.map(b => `<span>${b}</span>`).join('')}</div>` + extra;
         html = this.card(d.name, d.desc, e.hp, e.maxHp, e.side, extra, hint, MODULE_GLYPH[e.type], moduleThumb(e.type, e.side));
       } else if (e.kind === 'asteroid') {
-        html = this.card(DEPOSITS[e.res].name, `Quedan ${Math.floor(e.amount)} unidades.`, 0, 0, -1, '',
-          'Selecciona drones y haz clic derecho sobre él para minarlo.');
+        html = this.card(DEPOSITS[e.res].name, `${tr('Quedan {0} unidades.', Math.floor(e.amount))}`, 0, 0, -1, '',
+          tr('Selecciona drones y haz clic derecho sobre él para minarlo.'));
       } else {
-        const owner = e.owner === -1 ? 'Neutral' : e.owner === this.side ? 'Tuyo' : 'Del rival';
-        html = this.card(`Planeta ${e.name}`, `${owner}. Conquístalo con robots en su órbita (paga Lumens cada ledger) o bombardéalo: al romperse da botín y deja escombros ricos.`, e.hp, e.maxHp, e.owner, `
-          <div class="progress cap"><i style="width:${Math.abs(e.capture) * 100}%; background:${e.capture >= 0 ? 'var(--ally)' : 'var(--enemy)'}"></i><span>Control ${Math.round(Math.abs(e.capture) * 100)} %</span></div>`);
+        const owner = e.owner === -1 ? tr('Neutral') : e.owner === this.side ? tr('Tuyo') : tr('Del rival');
+        html = this.card(`${tr('Planeta {0}', e.name)}`, `${tr('{0}. Conquístalo con robots en su órbita (paga Lumens cada ledger) o bombardéalo: al romperse da botín y deja escombros ricos.', owner)}`, e.hp, e.maxHp, e.owner, `
+          <div class="progress cap"><i style="width:${Math.abs(e.capture) * 100}%; background:${e.capture >= 0 ? 'var(--ally)' : 'var(--enemy)'}"></i><span>${tr('Control {0} %', Math.round(Math.abs(e.capture) * 100))}</span></div>`);
       }
     } else {
       const counts = new Map<string, number>();
       for (const e of sel) if (e.kind === 'unit') counts.set(UNITS[e.type].name, (counts.get(UNITS[e.type].name) ?? 0) + 1);
       html = `<div class="multi">${[...counts].map(([n, c]) => `<span><b>${c}</b> ${n}</span>`).join('')}</div>
         <div class="hint"><i>i</i>${sel.every(e => e.kind === 'unit' && e.type === 'drone')
-          ? 'Clic derecho en un asteroide para minar · elige un módulo a la derecha y colócalo en un hexágono verde para construir.'
-          : 'Clic derecho: mover o atacar · Ctrl+clic derecho: avanzar atacando · Ctrl+1…9: guardar este grupo.'}</div>`;
+          ? tr('Clic derecho en un asteroide para minar · elige un módulo a la derecha y colócalo en un hexágono verde para construir.')
+          : tr('Clic derecho: mover o atacar · Ctrl+clic derecho: avanzar atacando · Ctrl+1…9: guardar este grupo.')}</div>`;
     }
     if (this.el.sel.innerHTML !== html) this.el.sel.innerHTML = html;
-    const head = sel.length > 1 ? `Selección<span>${sel.length} unidades</span>` : 'Selección';
+    const head = sel.length > 1 ? `${tr('Selección')}<span>${tr('{0} unidades', sel.length)}</span>` : tr('Selección');
     const h = this.root.querySelector<HTMLElement>('#sel-head')!;
     if (h.innerHTML !== head) h.innerHTML = head;
   }
@@ -329,11 +330,11 @@ export class Hud {
       });
     }
     const access = marketAccess(s, this.side);
-    if (access && !this.hadAccess) this.toast('Llegaste al Mercado Central: cambia recursos en el panel de la derecha', 'good');
+    if (access && !this.hadAccess) this.toast(tr('Llegaste al Mercado Central: cambia recursos en el panel de la derecha'), 'good');
     this.hadAccess = access;
     const pl = s.players[this.side];
     const keys: ResKey[] = ['lumens', 'metal', 'energy'];
-    const NAME: Record<ResKey, string> = { lumens: 'Lumens', metal: 'metal', energy: 'energía' };
+    const NAME: Record<ResKey, string> = { lumens: tr('Lumens'), metal: 'metal', energy: tr('energía') };
     const CLS: Record<ResKey, string> = { lumens: 'c-l', metal: 'c-m', energy: 'c-e' };
     const pairs = keys.flatMap(g => keys.filter(x => x !== g).map(x => [g, x] as const));
     const quotes = pairs.map(([g, x]) => marketQuote(s, g, x));
@@ -342,19 +343,19 @@ export class Hud {
     this.marketKey = key;
     el.classList.toggle('open', access);
     if (!access) {
-      el.innerHTML = `<b>Mercado Central</b><span>Lleva una nave o un robot al centro del mapa para cambiar recursos</span>`;
+      el.innerHTML = `<b>${tr('Mercado Central')}</b><span>${tr('Lleva una nave o un robot al centro del mapa para cambiar recursos')}</span>`;
       return;
     }
-    el.innerHTML = `<header><b>Mercado Central</b><span>lote de ${MARKET.lot} · comisión ${Math.round(MARKET.fee * 100)} %</span></header>
+    el.innerHTML = `<header><b>${tr('Mercado Central')}</b><span>${tr('lote de {0} · comisión {1} %', MARKET.lot, Math.round(MARKET.fee * 100))}</span></header>
       <div class="mk-grid">${pairs.map(([g, x], i) => `<button data-give="${g}" data-get="${x}" ${pl.res[g] < MARKET.lot ? 'disabled' : ''}
-        title="Das ${MARKET.lot} de ${NAME[g]} y recibes ${quotes[i]} de ${NAME[x]}"><span class="${CLS[g]}">${MARKET.lot}</span><i>→</i><span class="${CLS[x]}">${quotes[i]}</span></button>`).join('')}</div>
-      <footer>Vender abarata lo que vendes y encarece lo que compras; los precios se recuperan con cada ledger.</footer>`;
+        title="${tr('Das {0} de {1} y recibes {2} de {3}', MARKET.lot, NAME[g], quotes[i], NAME[x])}"><span class="${CLS[g]}">${MARKET.lot}</span><i>→</i><span class="${CLS[x]}">${quotes[i]}</span></button>`).join('')}</div>
+      <footer>${tr('Vender abarata lo que vendes y encarece lo que compras; los precios se recuperan con cada ledger.')}</footer>`;
   }
 
   private card(name: string, desc: string, hp: number, max: number, side: number, extra: string, hint = '', glyph = '', img = '') {
     const k = max > 0 ? hp / max : 1;
-    const hpBar = max > 0 ? `<div class="hp-row" title="Integridad"><div class="hp ${k > 0.6 ? '' : k > 0.3 ? 'mid' : 'low'}"><i style="width:${k * 100}%"></i></div><b>${Math.ceil(hp)} / ${max}</b></div>` : '';
-    const tag = side === this.side ? 'Tuyo' : side === -1 ? 'Neutral' : 'Rival';
+    const hpBar = max > 0 ? `<div class="hp-row" title="${tr('Integridad')}"><div class="hp ${k > 0.6 ? '' : k > 0.3 ? 'mid' : 'low'}"><i style="width:${k * 100}%"></i></div><b>${Math.ceil(hp)} / ${max}</b></div>` : '';
+    const tag = side === this.side ? tr('Tuyo') : side === -1 ? tr('Neutral') : tr('Rival');
     return `<div class="card side-${side === this.side ? 0 : side === -1 ? -1 : 1}">
       <div class="card-id">${img ? `<img class="card-img" src="${img}" alt="">` : glyph ? `<i class="card-g">${glyph}</i>` : ''}<div><h3>${name}</h3><p title="${desc}">${desc}</p>${hpBar}</div><span class="card-tag">${tag}</span></div>
       ${extra}${hint ? `<div class="hint"><i>i</i>${hint}</div>` : ''}</div>`;
@@ -374,7 +375,7 @@ export class Hud {
         const afford = canAfford(pl.res, d.cost);
         buttons.push({
           key: d.hotkey, label: d.name, sub: costText(d.cost), cost: d.cost, enabled: eraOk && afford, glyph: MODULE_GLYPH[t], tint: ROLE_INFO[MODULE_ROLE[t]].color, help: MODULE_HELP[t], module: t, img: moduleThumb(t, this.side),
-          why: !eraOk ? `Era ${ERAS[d.era].name}` : !afford ? 'Faltan recursos' : '',
+          why: !eraOk ? `${tr('Era {0}', ERAS[d.era].name)}` : !afford ? tr('Faltan recursos') : '',
           run: () => this.input.startBuild(t),
         });
       }
@@ -387,7 +388,7 @@ export class Hud {
         buttons.push({
           key: d.hotkey, label: d.name, sub: costText(d.cost), enabled: eraOk && afford && mod.queue.length < QUEUE_MAX,
           glyph: UNIT_GLYPH[t as UnitType], help: UNIT_HELP[t as UnitType], img: unitThumb(t as UnitType, this.side),
-          why: !eraOk ? `Era ${ERAS[d.era].name}` : mod.queue.length >= QUEUE_MAX ? `Cola llena (${QUEUE_MAX})` : !afford ? 'Faltan recursos' : '',
+          why: !eraOk ? `${tr('Era {0}', ERAS[d.era].name)}` : mod.queue.length >= QUEUE_MAX ? `${tr('Cola llena ({0})', QUEUE_MAX)}` : !afford ? tr('Faltan recursos') : '',
           run: () => this.send({ kind: 'train', module: mod.id, unit: t }),
         });
       }
@@ -397,16 +398,16 @@ export class Hud {
         const lab = hasBuilt(s, this.side, 'lab');
         const busy = mod.queue.some(q => q.item === 'era');
         buttons.push({
-          key: 'U', label: `Avanzar a ${ERAS[next].name}`, sub: costText(up.cost), glyph: svgIcon('era'),
-          help: `Investiga la era ${ERAS[next].name} (${up.time} s): «${ERAS[next].lema}». Desbloquea módulos y unidades nuevas.`,
+          key: 'U', label: `${tr('Avanzar a {0}', ERAS[next].name)}`, sub: costText(up.cost), glyph: svgIcon('era'),
+          help: `${tr('Investiga la era {0} ({1} s): «{2}». Desbloquea módulos y unidades nuevas.', ERAS[next].name, up.time, ERAS[next].lema)}`,
           enabled: lab && !busy && canAfford(pl.res, up.cost),
-          why: !lab ? 'Requiere Laboratorio de Eras' : busy ? 'Investigando' : !canAfford(pl.res, up.cost) ? 'Faltan recursos' : '',
+          why: !lab ? tr('Requiere Laboratorio de Eras') : busy ? tr('Investigando') : !canAfford(pl.res, up.cost) ? tr('Faltan recursos') : '',
           run: () => this.send({ kind: 'era', module: mod.id }),
         });
       }
-      if (mod.queue.length) buttons.push({ key: 'Backspace', label: 'Cancelar', sub: 'último en cola', enabled: true, run: () => this.send({ kind: 'cancel', module: mod.id }) });
+      if (mod.queue.length) buttons.push({ key: 'Backspace', label: tr('Cancelar'), sub: tr('último en cola'), enabled: true, run: () => this.send({ kind: 'cancel', module: mod.id }) });
     }
-    if (mod && mod.built < 1) buttons.push({ key: 'Backspace', label: 'Cancelar ensamblaje', sub: 'devuelve 75 %', enabled: true, run: () => this.send({ kind: 'cancel', module: mod.id }) });
+    if (mod && mod.built < 1) buttons.push({ key: 'Backspace', label: tr('Cancelar ensamblaje'), sub: tr('devuelve 75 %'), enabled: true, run: () => this.send({ kind: 'cancel', module: mod.id }) });
 
     this.buttons = buttons;
     const key = buttons.map(b => `${b.key}${b.label}${b.enabled}${b.why}`).join('|') + (this.highlight ?? '');
@@ -430,27 +431,27 @@ export class Hud {
     let name = '', act = '', cls = '';
     if (e.kind === 'asteroid') {
       name = DEPOSITS[e.res].name;
-      act = hasDrones ? 'Clic derecho: minar' : 'Selecciona drones para minarlo';
+      act = hasDrones ? tr('Clic derecho: minar') : tr('Selecciona drones para minarlo');
       cls = e.res;
     } else if (e.kind === 'planet') {
-      name = `Planeta ${e.name}` + (e.owner === this.side ? ' (tuyo)' : e.owner === -1 ? ' (neutral)' : ' (rival)');
+      name = `${tr('Planeta {0}', e.name)}` + (e.owner === this.side ? ' ' + tr('(tuyo)') : e.owner === -1 ? ' ' + tr('(neutral)') : ' ' + tr('(rival)'));
       const hasRobots = this.input.selectedUnits().some(u => UNITS[u.type].cls === 'robot');
       const pct = Math.ceil((e.hp / e.maxHp) * 100);
-      name += pct < 100 ? ` · ${pct} % de integridad` : '';
-      act = e.owner === this.side ? 'Te paga Lumens cada ledger'
-        : !hasArmy ? 'Conquístalo con robots o bombardéalo hasta romperlo'
-        : hasRobots ? 'Clic derecho: conquistar · Ctrl + clic derecho: bombardear'
-        : 'Clic derecho: bombardear (al romperse suelta botín y escombros ricos)';
+      name += pct < 100 ? ` ${tr('· {0} % de integridad', pct)}` : '';
+      act = e.owner === this.side ? tr('Te paga Lumens cada ledger')
+        : !hasArmy ? tr('Conquístalo con robots o bombardéalo hasta romperlo')
+        : hasRobots ? tr('Clic derecho: conquistar · Ctrl + clic derecho: bombardear')
+        : tr('Clic derecho: bombardear (al romperse suelta botín y escombros ricos)');
       cls = e.owner === this.side ? 'ally' : e.owner === -1 ? '' : 'enemy';
     } else if (e.kind === 'unit') {
       name = UNITS[e.type].name;
       cls = e.side === this.side ? 'ally' : 'enemy';
-      act = e.side !== this.side && (hasArmy || hasDrones) ? 'Clic derecho: atacar' : '';
+      act = e.side !== this.side && (hasArmy || hasDrones) ? tr('Clic derecho: atacar') : '';
     } else {
       name = MODULES[e.type].name + (e.built < 1 ? ` (${Math.floor(e.built * 100)} %)` : '');
       cls = e.side === this.side ? 'ally' : 'enemy';
-      act = e.side !== this.side ? (hasArmy || hasDrones ? 'Clic derecho: atacar' : '')
-        : hasDrones && (e.built < 1 || e.hp < e.maxHp) ? 'Clic derecho: ensamblar / reparar' : '';
+      act = e.side !== this.side ? (hasArmy || hasDrones ? tr('Clic derecho: atacar') : '')
+        : hasDrones && (e.built < 1 || e.hp < e.maxHp) ? tr('Clic derecho: ensamblar / reparar') : '';
     }
     this.hoverLabel.className = `hover-label show ${cls}`;
     this.hoverLabel.innerHTML = `<b>${name}</b>${act ? `<span>${act}</span>` : ''}`;
@@ -656,11 +657,11 @@ export class Hud {
     d.className = 'endscreen';
     const core = coreOf(s, this.side);
     d.innerHTML = `<div class="panel ${win ? 'win' : 'lose'}">
-      <h1>${win ? 'Victoria' : 'Derrota'}</h1>
+      <h1>${win ? tr('Victoria') : tr('Derrota')}</h1>
       <p>${s.winReason}</p>
-      <p class="muted">Ledger #${s.ledger} · ${Math.floor(s.tick / TICK_HZ / 60)} min · Núcleo ${core ? 'en pie' : 'destruido'}</p>
+      <p class="muted">${tr('Ledger #{0} · {1} min · Núcleo {2}', s.ledger, Math.floor(s.tick / TICK_HZ / 60), core ? tr('en pie') : tr('destruido'))}</p>
       ${opts.extra ? `<p class="settle">${opts.extra}</p>` : ''}
-      <button>${opts.label ?? 'Jugar de nuevo'}</button></div>`;
+      <button>${opts.label ?? tr('Jugar de nuevo')}</button></div>`;
     d.querySelector('button')!.addEventListener('click', () => { d.remove(); onRestart(); });
     this.root.appendChild(d);
   }

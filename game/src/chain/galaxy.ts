@@ -1,5 +1,6 @@
 // Cliente del contrato Galaxy en testnet: lee el mapa compartido, abre batallas y envía las victorias. Se carga
 // aparte (import dinámico) porque el SDK de Stellar pesa. El jugador es su wallet-contrato con passkey (wallet.ts).
+import { tr } from '../i18n';
 import { Address, Contract, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
 import catalog from './catalog.json';
 import deployment from './deployment.testnet.json';
@@ -15,9 +16,9 @@ export interface ChainPlanet { faction: number; player: string; since: number; c
 export interface Receipt { hash: string; ledger: number; planet: ChainPlanet }
 
 const MESSAGES: Record<number, string> = {
-  1: 'Ese bando no existe', 2: 'Este planeta no está en el catálogo del contrato', 3: 'Ese planeta ya es de tu bando en el mapa compartido',
-  4: 'La batalla caducó: tienes una hora para enviarla', 5: 'El contrato rechazó una de las órdenes', 6: 'Al repetir la batalla, el contrato no te da la victoria',
-  7: 'La batalla se envió demasiado pronto', 8: 'Esta cuenta ya juega con otro bando',
+  1: tr('Ese bando no existe'), 2: tr('Este planeta no está en el catálogo del contrato'), 3: tr('Ese planeta ya es de tu bando en el mapa compartido'),
+  4: tr('La batalla caducó: tienes una hora para enviarla'), 5: tr('El contrato rechazó una de las órdenes'), 6: tr('Al repetir la batalla, el contrato no te da la victoria'),
+  7: tr('La batalla se envió demasiado pronto'), 8: tr('Esta cuenta ya juega con otro bando'),
 };
 interface Player { id: string; sign: (e: xdr.SorobanAuthorizationEntry) => Promise<xdr.SorobanAuthorizationEntry> }
 let guest: Player | null = null;
@@ -27,7 +28,7 @@ async function invoke(method: string, ...args: xdr.ScVal[]): Promise<Sent> {
   const me = guest ?? (await import('./wallet')).player();
   const { invokeHostFunctionOp } = contract.call(method, new Address(me.id).toScVal(), ...args).body as Extract<xdr.OperationBody, { type: 'invokeHostFunction' }>;
   try { return await submit(invokeHostFunctionOp.hostFunction, [], me.sign); } catch (e) {
-    throw e instanceof ChainError && e.code ? new ChainError(MESSAGES[e.code] ?? 'Stellar no aceptó la transacción', e.code) : e;
+    throw e instanceof ChainError && e.code ? new ChainError(MESSAGES[e.code] ?? tr('Stellar no aceptó la transacción'), e.code) : e;
   }
 }
 const str = (s: string) => nativeToScVal(s, { type: 'string' });

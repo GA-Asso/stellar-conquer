@@ -1,13 +1,14 @@
 // Bandos del Universo: quién controla cada planeta (cada proyecto) y cómo se gana. Lógica pura, sin Three.js.
 // El reparto inicial sale siempre igual y queda fijado en `chain/catalog.json`, el mismo catálogo que conoce el
 // contrato Galaxy. Las conquistas se leen de la red (`syncOwners`); sin conexión se guardan solo en el navegador.
+import { tr } from '../i18n';
 import catalog from '../chain/catalog.json';
 import { note, round, type Result, type WorldState } from './economy';
 
 export const FACTIONS = [
-  { id: 'nova', name: 'Nova', color: '#19b8ff', motto: 'Exploran primero y abren las rutas.' },
-  { id: 'pulsar', name: 'Pulsar', color: '#ff3b5c', motto: 'Atacan rápido y no sueltan lo ganado.' },
-  { id: 'quasar', name: 'Quásar', color: '#ffc23d', motto: 'Construyen, resisten y crecen.' },
+  { id: 'nova', name: tr('Nova'), color: '#19b8ff', motto: tr('Exploran primero y abren las rutas.') },
+  { id: 'pulsar', name: tr('Pulsar'), color: '#ff3b5c', motto: tr('Atacan rápido y no sueltan lo ganado.') },
+  { id: 'quasar', name: tr('Quásar'), color: '#ffc23d', motto: tr('Construyen, resisten y crecen.') },
 ] as const;
 export type FactionId = (typeof FACTIONS)[number]['id'];
 export type Faction = (typeof FACTIONS)[number];
@@ -52,20 +53,20 @@ export function syncOwners(w: Pick<WorldState, 'owners'>, chain: Iterable<[strin
 export const ownerOf = (w: Pick<WorldState, 'owners'>, slug: string, initial: FactionId | null): FactionId | null => w.owners?.[slug] ?? initial;
 
 export function chooseFaction(w: WorldState, id: FactionId): Result {
-  if (w.faction === id) return { ok: true, msg: `Sigues con ${factionOf(id)!.name}` };
+  if (w.faction === id) return { ok: true, msg: `${tr('Sigues con {0}', factionOf(id)!.name)}` };
   w.faction = id;
-  note(w, `Te uniste a ${factionOf(id)!.name}`);
-  return { ok: true, msg: `Bienvenido a ${factionOf(id)!.name}` };
+  note(w, `${tr('Te uniste a {0}', factionOf(id)!.name)}`);
+  return { ok: true, msg: `${tr('Bienvenido a {0}', factionOf(id)!.name)}` };
 }
 
 /** el planeta pasa al bando del jugador y paga STAR; conquistar uno que ya es de tu bando no paga */
 export function claimPlanet(w: WorldState, slug: string, name: string, level: SiegeLevel, initial: FactionId | null): Result {
-  if (!w.faction) return { ok: false, msg: 'Elige un bando antes de conquistar' };
-  if (ownerOf(w, slug, initial) === w.faction) return { ok: false, msg: `${name} ya es de tu bando` };
+  if (!w.faction) return { ok: false, msg: tr('Elige un bando antes de conquistar') };
+  if (ownerOf(w, slug, initial) === w.faction) return { ok: false, msg: `${tr('{0} ya es de tu bando', name)}` };
   (w.owners ??= {})[slug] = w.faction;
   w.wallet.STAR = round(w.wallet.STAR + SIEGE_STAR[level]);
   w.stats.wins++;
-  const msg = `${name} es de ${factionOf(w.faction)!.name}: +${SIEGE_STAR[level]} STAR`;
+  const msg = `${tr('{0} es de {1}: +{2} STAR', name, factionOf(w.faction)!.name, SIEGE_STAR[level])}`;
   note(w, msg);
   return { ok: true, msg };
 }

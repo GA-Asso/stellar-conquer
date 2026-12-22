@@ -1,4 +1,5 @@
 // Tutorial guiado: una lista de objetivos que se marcan solos leyendo el estado de la partida.
+import { tr } from '../i18n';
 import { hasBuilt, modules, planets, units } from '../sim/sim';
 import type { Side, SimState } from '../sim/types';
 
@@ -18,59 +19,59 @@ const gathering = (s: SimState, side: Side, res: 'lumen' | 'metal') => units(s, 
 
 export const STEPS: Step[] = [
   {
-    title: 'Selecciona tus drones',
-    how: 'Mantén el clic izquierdo y arrastra un recuadro sobre los 4 drones que flotan junto a tu Núcleo (el edificio central con el logo de Stellar).',
+    title: tr('Selecciona tus drones'),
+    how: tr('Mantén el clic izquierdo y arrastra un recuadro sobre los 4 drones que flotan junto a tu Núcleo (el edificio central con el logo de Stellar).'),
     done: (s, side, sel) => [...sel].some(id => { const e = s.entities.get(id); return e?.kind === 'unit' && e.side === side && e.type === 'drone'; }),
   },
   {
-    title: 'Mina Lumens',
-    how: 'Con los drones seleccionados, haz clic DERECHO sobre un asteroide con cristales dorados. Los drones minan y traen los Lumens al Núcleo solos.',
+    title: tr('Mina Lumens'),
+    how: tr('Con los drones seleccionados, haz clic DERECHO sobre un asteroide con cristales dorados. Los drones minan y traen los Lumens al Núcleo solos.'),
     done: (s, side) => gathering(s, side, 'lumen'),
   },
   {
-    title: 'Mina metal',
-    how: 'Selecciona uno o dos drones (clic sobre uno) y haz clic derecho en un asteroide cobrizo (marrón). El metal sirve para construir módulos.',
+    title: tr('Mina metal'),
+    how: tr('Selecciona uno o dos drones (clic sobre uno) y haz clic derecho en un asteroide cobrizo (marrón). El metal sirve para construir módulos.'),
     done: (s, side) => gathering(s, side, 'metal'),
   },
   {
-    title: 'Entrena más drones',
-    how: 'Haz clic en tu Núcleo y pulsa el botón «Dron Ancla» abajo a la derecha (o la tecla Q). Más drones = más recursos.',
+    title: tr('Entrena más drones'),
+    how: tr('Haz clic en tu Núcleo y pulsa el botón «Dron Ancla» abajo a la derecha (o la tecla Q). Más drones = más recursos.'),
     highlight: 'Q',
     done: (s, side) => units(s, side).filter(u => u.type === 'drone').length >= 5,
   },
   {
-    title: 'Acopla un Hábitat',
-    how: 'Selecciona un dron, pulsa «Hábitat» (A) y haz clic en uno de los hexágonos verdes pegados a tu estación. Cada Hábitat da +8 de población.',
+    title: tr('Acopla un Hábitat'),
+    how: tr('Selecciona un dron, pulsa «Hábitat» (A) y haz clic en uno de los hexágonos verdes pegados a tu estación. Cada Hábitat da +8 de población.'),
     highlight: 'A',
     done: (s, side) => modules(s, side).some(m => m.type === 'habitat'),
   },
   {
-    title: 'Instala un Panel Solar',
-    how: 'Con un dron seleccionado pulsa «Panel Solar» (S) y acóplalo. La energía (azul) la piden las naves y unidades avanzadas.',
+    title: tr('Instala un Panel Solar'),
+    how: tr('Con un dron seleccionado pulsa «Panel Solar» (S) y acóplalo. La energía (azul) la piden las naves y unidades avanzadas.'),
     highlight: 'S',
     done: (s, side) => modules(s, side).some(m => m.type === 'solar'),
   },
   {
-    title: 'Construye un Hangar o una Forja',
-    how: 'El Hangar (F) fabrica naves de combate. La Forja de Robots (G) fabrica robots, los únicos que conquistan planetas.',
+    title: tr('Construye un Hangar o una Forja'),
+    how: tr('El Hangar (F) fabrica naves de combate. La Forja de Robots (G) fabrica robots, los únicos que conquistan planetas.'),
     highlight: 'G',
     done: (s, side) => modules(s, side).some(m => m.type === 'hangar' || m.type === 'factory'),
   },
   {
-    title: 'Investiga y avanza de era',
-    how: 'Acopla un Laboratorio de Eras (H). Después selecciona el Núcleo y pulsa «Avanzar a Consenso» (U): desbloquea torretas y naves mejores.',
+    title: tr('Investiga y avanza de era'),
+    how: tr('Acopla un Laboratorio de Eras (H). Después selecciona el Núcleo y pulsa «Avanzar a Consenso» (U): desbloquea torretas y naves mejores.'),
     highlight: (s, side) => hasBuilt(s, side, 'lab') ? 'U' : 'H',
     done: (s, side) => s.players[side].era >= 2,
   },
   {
-    title: 'Conquista un planeta',
-    how: 'Entrena Mechas en la Forja, selecciónalos y haz clic derecho sobre un planeta. Si se quedan en órbita sin enemigos, el planeta es tuyo y paga Lumens cada ledger.',
+    title: tr('Conquista un planeta'),
+    how: tr('Entrena Mechas en la Forja, selecciónalos y haz clic derecho sobre un planeta. Si se quedan en órbita sin enemigos, el planeta es tuyo y paga Lumens cada ledger.'),
     highlight: 'E',
     done: (s, side) => planets(s).some(p => p.owner === side),
   },
   {
-    title: 'Destruye el Núcleo rival',
-    how: 'La estación enemiga (rosa) está en la esquina opuesta del minimapa. Junta naves y robots, selecciónalos y Ctrl+clic derecho para avanzar atacando todo lo que encuentren.',
+    title: tr('Destruye el Núcleo rival'),
+    how: tr('La estación enemiga (rosa) está en la esquina opuesta del minimapa. Junta naves y robots, selecciónalos y Ctrl+clic derecho para avanzar atacando todo lo que encuentren.'),
     done: (s, side) => s.winner === side,
   },
 ];
@@ -97,7 +98,7 @@ export class Tutorial {
     this.current = STEPS.findIndex((_, i) => !this.doneSet.has(i));
     const step = this.current >= 0 ? STEPS[this.current] : null;
     const n = this.doneSet.size;
-    let html = `<div class="tut-head"><b>Objetivos</b><span>${n}/${STEPS.length}</span><button class="tut-toggle">${this.collapsed ? 'Mostrar' : 'Ocultar'}</button></div>`;
+    let html = `<div class="tut-head"><b>${tr('Objetivos')}</b><span>${n}/${STEPS.length}</span><button class="tut-toggle">${this.collapsed ? tr('Mostrar') : tr('Ocultar')}</button></div>`;
     if (!this.collapsed) {
       html += '<ol>' + STEPS.map((st, i) => {
         const cls = this.doneSet.has(i) ? 'done' : i === this.current ? 'now' : '';

@@ -2,22 +2,23 @@
 // sola serie (dorado Stellar; el texto usa siempre los colores de texto, nunca el de la barra), con
 // valor en la punta, tooltip al pasar el ratón y fuente y fecha en cada gráfico. Las barras de
 // proyectos llevan a su astro en el universo.
+import { LOCALE, tr } from '../i18n';
 import { ATLAS_GALAXIES, galaxyForProject, usd, type RavenSnapshot } from './atlas';
 import { GALAXIES } from './ecosystem';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 // separador de miles también en números de 4 cifras (en español no se agrupan por defecto)
-const int = (n: number | null | undefined) => (n == null ? '—' : new Intl.NumberFormat('es', { useGrouping: 'always' } as unknown as Intl.NumberFormatOptions).format(Math.round(n)));
+const int = (n: number | null | undefined) => (n == null ? '—' : new Intl.NumberFormat(LOCALE, { useGrouping: 'always' } as unknown as Intl.NumberFormatOptions).format(Math.round(n)));
 // una fecha sin hora ("2026-11-02") se lee como día local, no como medianoche UTC
 const day = (iso: string | null | undefined) => {
   if (!iso) return '—';
   const d = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(iso + 'T12:00:00') : new Date(iso);
-  return d.toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
 const CATEGORY_ES: Record<string, string> = {
-  'User-Facing App': 'Apps para usuarios', Infrastructure: 'Infraestructura', Tooling: 'Herramientas',
-  'Protocol/Contract': 'Protocolos y contratos', Asset: 'Activos', Anchor: 'Anclas', 'Partner Integration': 'Integraciones',
+  'User-Facing App': tr('Apps para usuarios'), Infrastructure: tr('Infraestructura'), Tooling: tr('Herramientas'),
+  'Protocol/Contract': tr('Protocolos y contratos'), Asset: tr('Activos'), Anchor: tr('Anclas'), 'Partner Integration': tr('Integraciones'),
 };
 
 interface Row { label: string; value: number; display: string; tip: string; swatch?: string; fly?: string }
@@ -47,48 +48,48 @@ export function observatoryHtml(a: RavenSnapshot, visited: number): string {
     return { g, n };
   }).sort((x, y) => y.n - x.n);
 
-  const sourceLine = `Fuente: ${a.source.name} · instantánea del ${day(a.generatedAt)}`;
+  const sourceLine = `${tr('Fuente: {0} · instantánea del {1}', a.source.name.replace(' vía ', ` ${tr('vía')} `), day(a.generatedAt))}`;
   return `<div class="o-head">
-      <div><h2>Observatorio Raven</h2><p class="o-sub">${esc(sourceLine)}. Cada estrella del universo es un proyecto de estos datos; has visitado ${visited} de ${a.projects.length}.</p></div>
+      <div><h2>${tr('Observatorio Raven')}</h2><p class="o-sub">${tr('{0}. Cada estrella del universo es un proyecto de estos datos; has visitado {1} de {2}.', esc(sourceLine), visited, a.projects.length)}</p></div>
     </div>
     <div class="o-tiles">
-      ${tile('Proyectos activos', int(t.projects), 'en producción, prelanzamiento o desarrollo')}
-      ${tile('Financiación del SCF', usd(t.scfUSD), `${int(t.scfProjects)} proyectos · media ${usd(t.scfMeanUSD)}`)}
-      ${tile('TVL en DeFi', usd(t.tvlUSD), `${t.tvlProvider}, ${day(t.tvlAsOf)}`)}
-      ${tile('Devs activos al mes', int(dv.monthlyActive), `${dv.yoyPct != null ? (dv.yoyPct > 0 ? '+' : '') + dv.yoyPct.toFixed(0) + ' % en un año' : ''} · ${dv.source}`)}
-      ${tile('Hackathons', int(t.hackathons), `${usd(t.hackathonPrizeUSD)} en premios · ${int(t.hackers)} inscritos`)}
-      ${tile('Auditorías', int(t.audits), 'informes registrados de contratos')}
-      ${tile('Stablecoins', int(t.stablecoins), 'monedas estables seguidas en la red')}
-      ${tile('Activos reales (RWA)', int(t.rwaAssets), `${int(t.rwaIssuers)} emisores verificados`)}
+      ${tile(tr('Proyectos activos'), int(t.projects), tr('en producción, prelanzamiento o desarrollo'))}
+      ${tile(tr('Financiación del SCF'), usd(t.scfUSD), `${tr('{0} proyectos · media {1}', int(t.scfProjects), usd(t.scfMeanUSD))}`)}
+      ${tile(tr('TVL en DeFi'), usd(t.tvlUSD), `${t.tvlProvider}, ${day(t.tvlAsOf)}`)}
+      ${tile(tr('Devs activos al mes'), int(dv.monthlyActive), `${dv.yoyPct != null ? tr('{0} % en un año', (dv.yoyPct > 0 ? '+' : '') + dv.yoyPct.toFixed(0)) : ''} · ${dv.source}`)}
+      ${tile(tr('Hackathons'), int(t.hackathons), `${tr('{0} en premios · {1} inscritos', usd(t.hackathonPrizeUSD), int(t.hackers))}`)}
+      ${tile(tr('Auditorías'), int(t.audits), tr('informes registrados de contratos'))}
+      ${tile(tr('Stablecoins'), int(t.stablecoins), tr('monedas estables seguidas en la red'))}
+      ${tile(tr('Activos reales (RWA)'), int(t.rwaAssets), `${tr('{0} emisores verificados', int(t.rwaIssuers))}`)}
     </div>
     <div class="o-grid">
-      ${bars('Proyectos por galaxia del universo', 'Cada proyecto va a la galaxia de su tipo principal.', galaxyCounts.map(({ g, n }) => ({
-        label: g.name, value: n, display: int(n), swatch: g.color, tip: `${g.name}: ${int(n)} ${g.id === 'socios' ? 'socios' : 'proyectos'}`,
+      ${bars(tr('Proyectos por galaxia del universo'), tr('Cada proyecto va a la galaxia de su tipo principal.'), galaxyCounts.map(({ g, n }) => ({
+        label: g.name, value: n, display: int(n), swatch: g.color, tip: `${g.name}: ${int(n)} ${g.id === 'socios' ? tr('socios') : tr('proyectos')}`,
       })))}
-      ${bars('Financiación del SCF por categoría', 'USD entregados por el Stellar Community Fund.', [...a.categories].sort((x, y) => y.scf - x.scf).filter(c => c.scf > 0).map(c => ({
-        label: CATEGORY_ES[c.c] ?? c.c, value: c.scf, display: usd(c.scf), tip: `${CATEGORY_ES[c.c] ?? c.c}: ${usd(c.scf)} a ${int(c.scfN)} de ${int(c.n)} proyectos`,
+      ${bars(tr('Financiación del SCF por categoría'), tr('USD entregados por el Stellar Community Fund.'), [...a.categories].sort((x, y) => y.scf - x.scf).filter(c => c.scf > 0).map(c => ({
+        label: CATEGORY_ES[c.c] ?? c.c, value: c.scf, display: usd(c.scf), tip: `${tr('{0}: {1} a {2} de {3} proyectos', CATEGORY_ES[c.c] ?? c.c, usd(c.scf), int(c.scfN), int(c.n))}`,
       })))}
-      ${bars('Proyectos con más TVL', `Valor bloqueado según ${t.tvlProvider}, ${day(t.tvlAsOf)}. Clic para volar al proyecto.`, a.tvlTop.map(p => ({
-        label: p.n, value: p.tvl, display: usd(p.tvl), tip: `${p.n}: ${usd(p.tvl)} de TVL`, fly: fly(p.s),
+      ${bars(tr('Proyectos con más TVL'), `${tr('Valor bloqueado según {0}, {1}. Clic para volar al proyecto.', t.tvlProvider, day(t.tvlAsOf))}`, a.tvlTop.map(p => ({
+        label: p.n, value: p.tvl, display: usd(p.tvl), tip: `${tr('{0}: {1} de TVL', p.n, usd(p.tvl))}`, fly: fly(p.s),
       })))}
-      ${bars('Stablecoins por capitalización', 'Capitalización en USD de las stablecoins seguidas en Stellar.', a.stablecoins.filter(s => s.cap).slice(0, 10).map(s => ({
-        label: `${s.t} · ${s.by}`, value: s.cap!, display: usd(s.cap), tip: `${s.n} (${s.by}), ${s.kind}: ${usd(s.cap)}${s.holders ? ` · ${int(s.holders)} titulares` : ''}`,
+      ${bars(tr('Stablecoins por capitalización'), tr('Capitalización en USD de las stablecoins seguidas en Stellar.'), a.stablecoins.filter(s => s.cap).slice(0, 10).map(s => ({
+        label: `${s.t} · ${s.by}`, value: s.cap!, display: usd(s.cap), tip: `${s.n} (${s.by}), ${s.kind}: ${usd(s.cap)}${s.holders ? ` ${tr('· {0} titulares', int(s.holders))}` : ''}`,
       })))}
-      ${bars('Activos reales tokenizados', 'Valor de los activos RWA más grandes emitidos en Stellar.', a.rwa.slice(0, 10).map(r => ({
+      ${bars(tr('Activos reales tokenizados'), tr('Valor de los activos RWA más grandes emitidos en Stellar.'), a.rwa.slice(0, 10).map(r => ({
         label: `${r.sym ?? ''} · ${r.by}`, value: r.usd, display: usd(r.usd), tip: `${r.n} (${r.cls}): ${usd(r.usd)}`,
       })))}
-      ${bars('Actividad de desarrollo', 'Commits en los últimos 90 días en los repos de cada proyecto. Clic para volar.', a.activity.filter(p => p.commits).slice(0, 10).map(p => ({
-        label: p.n, value: p.commits!, display: int(p.commits), tip: `${p.n}: ${int(p.commits)} commits en 90 días`, fly: fly(p.s),
+      ${bars(tr('Actividad de desarrollo'), tr('Commits en los últimos 90 días en los repos de cada proyecto. Clic para volar.'), a.activity.filter(p => p.commits).slice(0, 10).map(p => ({
+        label: p.n, value: p.commits!, display: int(p.commits), tip: `${tr('{0}: {1} commits en 90 días', p.n, int(p.commits))}`, fly: fly(p.s),
       })))}
-      ${bars('Auditorías por firma', 'Informes de auditoría de contratos Stellar registrados.', a.auditsByFirm.slice(0, 10).map(f => ({
-        label: f.firm, value: f.n, display: int(f.n), tip: `${f.firm}: ${int(f.n)} informes`,
+      ${bars(tr('Auditorías por firma'), tr('Informes de auditoría de contratos Stellar registrados.'), a.auditsByFirm.slice(0, 10).map(f => ({
+        label: f.firm, value: f.n, display: int(f.n), tip: `${tr('{0}: {1} informes', f.firm, int(f.n))}`,
       })))}
-      <section class="o-chart"><h3>Hackathons recientes</h3><p class="o-sub">${int(t.hackathons)} eventos registrados; estos son los últimos.</p>
-        <table class="o-table"><tr><th>Evento</th><th>Fechas</th><th>Premios</th></tr>
+      <section class="o-chart"><h3>${tr('Hackathons recientes')}</h3><p class="o-sub">${tr('{0} eventos registrados; estos son los últimos.', int(t.hackathons))}</p>
+        <table class="o-table"><tr><th>${tr('Evento')}</th><th>${tr('Fechas')}</th><th>${tr('Premios')}</th></tr>
         ${a.hackathons.slice(0, 8).map(h => `<tr><td>${h.url ? `<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.n)}</a>` : esc(h.n)}${h.by ? `<small>${esc(h.by)}</small>` : ''}</td><td>${day(h.start)}</td><td>${usd(h.prize)}</td></tr>`).join('')}
         </table></section>
     </div>
-    <p class="o-foot">Los datos se regeneran con <code>pnpm snapshot</code> desde la API pública de Stellar Scout (licencia ${esc(a.source.license)}), la misma fuente que consulta Raven. Las galaxias nuevas de esta versión: ${ATLAS_GALAXIES.map(g => esc(g.name)).join(', ')}.</p>
+    <p class="o-foot">${tr('Los datos se regeneran con')} <code>pnpm snapshot</code> ${tr('desde la API pública de Stellar Scout (licencia {0}), la misma fuente que consulta Raven. Las galaxias nuevas de esta versión: {1}.', esc(a.source.license), ATLAS_GALAXIES.map(g => esc(g.name)).join(', '))}</p>
     <div class="o-tip" id="o-tip"></div>`;
 }
 

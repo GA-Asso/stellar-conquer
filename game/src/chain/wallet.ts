@@ -5,6 +5,7 @@
 // 2. `claimFunds` pide a Friendbot XLM de prueba para la cuenta.
 // 3. `openSession` firma con la passkey una regla en la propia cuenta: durante 24 h una llave temporal puede llamar
 //    al contrato Galaxy, y a nada más. Por eso las batallas no piden la huella cada vez.
+import { tr } from '../i18n';
 import './buffer';
 import { createCallContractContext, createEd25519Signer, Ed25519Signer, IndexedDBStorage, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners, SmartAccountKit } from 'smart-account-kit';
 import { hash, Keypair, xdr } from '@stellar/stellar-sdk';
@@ -68,23 +69,23 @@ async function birth(credential: string, contractId: string, ledger: number) {
 function explain(e: unknown): Error {
   const raw = e instanceof Error ? `${e.name} ${e.message} ${(e as { cause?: Error }).cause?.name ?? ''}` : String(e);
   console.warn('Wallet:', e);
-  if (/NotAllowed|cancel|timed out|abort/i.test(raw)) return new ChainError('Se canceló la passkey. Puedes intentarlo otra vez');
-  if (/InvalidState/i.test(raw)) return new ChainError('Este dispositivo ya tiene esa passkey: usa «Ya tengo wallet»');
-  if (/NotSupported/i.test(raw)) return new ChainError('Este dispositivo no admite passkeys');
-  return e instanceof ChainError && !/HostError/.test(e.message) ? e : new ChainError('Stellar no completó el paso. Inténtalo de nuevo');
+  if (/NotAllowed|cancel|timed out|abort/i.test(raw)) return new ChainError(tr('Se canceló la passkey. Puedes intentarlo otra vez'));
+  if (/InvalidState/i.test(raw)) return new ChainError(tr('Este dispositivo ya tiene esa passkey: usa «Ya tengo wallet»'));
+  if (/NotSupported/i.test(raw)) return new ChainError(tr('Este dispositivo no admite passkeys'));
+  return e instanceof ChainError && !/HostError/.test(e.message) ? e : new ChainError(tr('Stellar no completó el paso. Inténtalo de nuevo'));
 }
 async function guard<T>(f: () => Promise<T>): Promise<T> { try { return await f(); } catch (e) { throw explain(e); } }
 
 export const createWallet = (pilot: string): Promise<Wallet> => guard(async () => {
   const r = await kit().createWallet('Stellar Conquer', pilot, { autoSubmit: true, authenticatorSelection: { residentKey: 'required' } });
-  if (!r.submitResult?.success) throw r.submitResult?.error ?? new ChainError('La wallet no se desplegó');
+  if (!r.submitResult?.success) throw r.submitResult?.error ?? new ChainError(tr('La wallet no se desplegó'));
   return saveWallet({ id: r.contractId, credential: r.credentialId, funded: false });
 });
 
 /** entra con una passkey que ya tenía wallet, también desde otro dispositivo */
 export const findWallet = (): Promise<Wallet> => guard(async () => {
   const r = await kit().connectWallet({ fresh: true });
-  if (!r) throw new ChainError('No encontramos una wallet con esa passkey');
+  if (!r) throw new ChainError(tr('No encontramos una wallet con esa passkey'));
   const old = loadWallet();
   return saveWallet({ ...(old?.id === r.contractId ? old : null), id: r.contractId, credential: r.credentialId, funded: await balance(r.contractId) > 0 });
 });
@@ -114,14 +115,14 @@ export const openSession = (): Promise<Wallet> => guard(async () => {
 
 function mine(): Wallet {
   const w = loadWallet();
-  if (!w) throw new ChainError('Primero crea tu wallet');
+  if (!w) throw new ChainError(tr('Primero crea tu wallet'));
   return w;
 }
 
 /** la wallet lista para jugar y la firma de su sesión; solo vale para llamar a Galaxy */
 export function player(): { id: string; sign: (e: xdr.SorobanAuthorizationEntry) => Promise<xdr.SorobanAuthorizationEntry> } {
   const w = loadWallet();
-  if (!sessionReady(w)) throw new ChainError('Tu sesión de juego terminó. Ábrela otra vez desde tu wallet');
+  if (!sessionReady(w)) throw new ChainError(tr('Tu sesión de juego terminó. Ábrela otra vez desde tu wallet'));
   const { session, id } = w, signer = Ed25519Signer.fromSecret(session.secret, A.ed25519Verifier);
   return { id, sign: async entry => signAuthEntryWithSigners(entry, [signer], {
     networkPassphrase: PASSPHRASE, authDigestScheme: KNOWN_AUTH_DIGEST_SCHEMES[A.wasm], contextRuleIds: [session.rule],

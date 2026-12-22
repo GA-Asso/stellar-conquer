@@ -3,18 +3,19 @@
 // que hará la red: los pools siguen la fórmula x·y=k con la comisión de 0,30 % de los pools nativos de
 // Stellar, las rutas son path payments de hasta 3 saltos y la tienda quema la mitad del pago como
 // Armory. Hoy corre en local; el adaptador de testnet sustituirá estas funciones por transacciones.
+import { LOCALE, tr } from '../i18n';
 import type { FactionId } from './factions';
 import { Rng } from '../sim/rng';
 
 export type Asset = 'XLM' | 'USDC' | 'STAR' | 'LMN' | 'MTL' | 'NRG';
 export const ASSETS: Asset[] = ['XLM', 'USDC', 'STAR', 'LMN', 'MTL', 'NRG'];
 export const ASSET_INFO: Record<Asset, { name: string; color: string; note: string }> = {
-  XLM: { name: 'Lumen (XLM)', color: '#e8e8f0', note: 'activo nativo de Stellar: paga tarifas y es el puente entre mercados' },
-  USDC: { name: 'USD Coin', color: '#2775ca', note: 'dólar digital emitido por Circle; entra y sale de la red por anclas' },
-  STAR: { name: 'Star', color: '#fdda24', note: 'moneda del juego: tienda, mercado y recompensas de la Frontera' },
-  LMN: { name: 'Lumen dorado', color: '#ffc83d', note: 'recurso minado en partida (no es XLM)' },
-  MTL: { name: 'Metal', color: '#c07a4e', note: 'recurso de asteroides rocosos' },
-  NRG: { name: 'Energía', color: '#5cc8ff', note: 'recurso de paneles solares' },
+  XLM: { name: tr('Lumen (XLM)'), color: '#e8e8f0', note: tr('activo nativo de Stellar: paga tarifas y es el puente entre mercados') },
+  USDC: { name: tr('USD Coin'), color: '#2775ca', note: tr('dólar digital emitido por Circle; entra y sale de la red por anclas') },
+  STAR: { name: tr('Star'), color: '#fdda24', note: tr('moneda del juego: tienda, mercado y recompensas de la Frontera') },
+  LMN: { name: tr('Lumen dorado'), color: '#ffc83d', note: tr('recurso minado en partida (no es XLM)') },
+  MTL: { name: tr('Metal'), color: '#c07a4e', note: tr('recurso de asteroides rocosos') },
+  NRG: { name: tr('Energía'), color: '#5cc8ff', note: tr('recurso de paneles solares') },
 };
 
 /** comisión de los pools de liquidez nativos de Stellar: 30 puntos básicos */
@@ -33,12 +34,12 @@ export type Wallet = Record<Asset, number>;
 export type ItemCategory = 'skin' | 'squadron' | 'blueprint';
 export interface ItemDef { id: string; name: string; category: ItemCategory; price: number; desc: string; color?: string }
 export const ITEMS: ItemDef[] = [
-  { id: 'casco-dorado', name: 'Casco Dorado', category: 'skin', price: 40, desc: 'Pinta tu nave de oro Stellar en el universo.', color: '#fdda24' },
-  { id: 'casco-violeta', name: 'Casco Violeta', category: 'skin', price: 25, desc: 'Acabado violeta de nebulosa.', color: '#8b5cff' },
-  { id: 'casco-cian', name: 'Casco Cian', category: 'skin', price: 15, desc: 'El clásico de los pilotos de la Frontera.', color: '#2ee6ff' },
-  { id: 'escuadra-interceptores', name: 'Escuadra de Interceptores', category: 'squadron', price: 30, desc: 'Empiezas la partida con 3 interceptores. Se consume al despegar.' },
-  { id: 'escuadra-mechas', name: 'Escuadra de Mechas', category: 'squadron', price: 45, desc: 'Empiezas con 2 mechas que ya pueden conquistar planetas. Se consume.' },
-  { id: 'plano-reservas', name: 'Plano de Reservas', category: 'blueprint', price: 20, desc: 'Empiezas con +300 Lumens y +200 de metal. Se consume.' },
+  { id: 'casco-dorado', name: tr('Casco Dorado'), category: 'skin', price: 40, desc: tr('Pinta tu nave de oro Stellar en el universo.'), color: '#fdda24' },
+  { id: 'casco-violeta', name: tr('Casco Violeta'), category: 'skin', price: 25, desc: tr('Acabado violeta de nebulosa.'), color: '#8b5cff' },
+  { id: 'casco-cian', name: tr('Casco Cian'), category: 'skin', price: 15, desc: tr('El clásico de los pilotos de la Frontera.'), color: '#2ee6ff' },
+  { id: 'escuadra-interceptores', name: tr('Escuadra de Interceptores'), category: 'squadron', price: 30, desc: tr('Empiezas la partida con 3 interceptores. Se consume al despegar.') },
+  { id: 'escuadra-mechas', name: tr('Escuadra de Mechas'), category: 'squadron', price: 45, desc: tr('Empiezas con 2 mechas que ya pueden conquistar planetas. Se consume.') },
+  { id: 'plano-reservas', name: tr('Plano de Reservas'), category: 'blueprint', price: 20, desc: tr('Empiezas con +300 Lumens y +200 de metal. Se consume.') },
 ];
 export const itemDef = (id: string) => ITEMS.find(i => i.id === id)!;
 
@@ -69,8 +70,8 @@ export interface WorldState {
   log: string[];
 }
 
-const NPCS = ['Vega-7', 'Orión', 'Lyra', 'Kepler', 'Altair', 'Nova-3', 'Sirio'];
-const STATIONS = ['Estación Vega', 'Puerto Andrómeda', 'Astillero Kepler', 'Colonia Lyra', 'Refinería Altair'];
+const NPCS = [tr('Vega-7'), tr('Orión'), tr('Lyra'), tr('Kepler'), tr('Altair'), tr('Nova-3'), tr('Sirio')];
+const STATIONS = [tr('Estación Vega'), tr('Puerto Andrómeda'), tr('Astillero Kepler'), tr('Colonia Lyra'), tr('Refinería Altair')];
 
 export function createWorld(seed = 2026): WorldState {
   const w: WorldState = {
@@ -92,11 +93,11 @@ export function createWorld(seed = 2026): WorldState {
     listings: [],
     orders: [],
     sectors: [
-      { id: 'umbral', name: 'Sector Umbral', difficulty: 'facil', owner: 'rival' },
-      { id: 'cinturon', name: 'Cinturón de Cristal', difficulty: 'facil', owner: 'rival' },
-      { id: 'vorágine', name: 'Vorágine Roja', difficulty: 'normal', owner: 'rival' },
-      { id: 'bastion', name: 'Bastión Quórum', difficulty: 'normal', owner: 'rival' },
-      { id: 'abismo', name: 'Abismo Galáctico', difficulty: 'dificil', owner: 'rival' },
+      { id: 'umbral', name: tr('Sector Umbral'), difficulty: 'facil', owner: 'rival' },
+      { id: 'cinturon', name: tr('Cinturón de Cristal'), difficulty: 'facil', owner: 'rival' },
+      { id: tr('vorágine'), name: tr('Vorágine Roja'), difficulty: 'normal', owner: 'rival' },
+      { id: 'bastion', name: tr('Bastión Quórum'), difficulty: 'normal', owner: 'rival' },
+      { id: 'abismo', name: tr('Abismo Galáctico'), difficulty: 'dificil', owner: 'rival' },
     ],
     discovered: [],
     stats: { burned: 0, treasury: 0, swaps: 0, orders: 0, wins: 0, losses: 0 },
@@ -186,11 +187,11 @@ export type Result = { ok: true; msg: string } | { ok: false; msg: string };
 
 /** ejecuta un swap (path payment strict-send) con protección de deslizamiento `minOut` */
 export function swap(w: WorldState, from: Asset, to: Asset, amountIn: number, minOut = 0): Result {
-  if (!(amountIn > 0)) return { ok: false, msg: 'Indica una cantidad' };
-  if (w.wallet[from] < amountIn - 1e-9) return { ok: false, msg: `No tienes ${amountIn} ${from}` };
+  if (!(amountIn > 0)) return { ok: false, msg: tr('Indica una cantidad') };
+  if (w.wallet[from] < amountIn - 1e-9) return { ok: false, msg: `${tr('No tienes {0} {1}', amountIn, from)}` };
   const route = bestRoute(w, from, to, amountIn);
-  if (!route) return { ok: false, msg: `No hay ruta de ${from} a ${to}` };
-  if (route.out < minOut) return { ok: false, msg: 'El precio se movió más que tu tolerancia' };
+  if (!route) return { ok: false, msg: `${tr('No hay ruta de {0} a {1}', from, to)}` };
+  if (route.out < minOut) return { ok: false, msg: tr('El precio se movió más que tu tolerancia') };
   let amount = amountIn;
   for (let i = 0; i < route.path.length - 1; i++) {
     const x = route.path[i], y = route.path[i + 1];
@@ -202,13 +203,13 @@ export function swap(w: WorldState, from: Asset, to: Asset, amountIn: number, mi
   w.wallet[from] = round(w.wallet[from] - amountIn);
   w.wallet[to] = round(w.wallet[to] + amount);
   w.stats.swaps++;
-  const msg = `Swap ${fmt(amountIn)} ${from} → ${fmt(amount)} ${to} vía ${route.path.join(' › ')}`;
+  const msg = `${tr('Swap {0} {1} → {2} {3} vía {4}', fmt(amountIn), from, fmt(amount), to, route.path.join(' › '))}`;
   note(w, msg);
   return { ok: true, msg };
 }
 
 export function fmt(n: number): string {
-  if (n >= 1000) return Math.round(n).toLocaleString('es');
+  if (n >= 1000) return Math.round(n).toLocaleString(LOCALE);
   if (n >= 10) return n.toFixed(1).replace(/\.0$/, '');
   return n.toFixed(n >= 1 ? 2 : 4).replace(/\.?0+$/, '') || '0';
 }
@@ -217,44 +218,44 @@ export function fmt(n: number): string {
 
 export function buyFromShop(w: WorldState, id: string): Result {
   const def = itemDef(id);
-  if (w.wallet.STAR < def.price) return { ok: false, msg: `Necesitas ${def.price} STAR (cámbialos en el DEX)` };
+  if (w.wallet.STAR < def.price) return { ok: false, msg: `${tr('Necesitas {0} STAR (cámbialos en el DEX)', def.price)}` };
   w.wallet.STAR = round(w.wallet.STAR - def.price);
   // igual que Armory.buy: la mitad se quema y la otra va al tesoro
   w.stats.burned += def.price / 2;
   w.stats.treasury += def.price / 2;
   w.inventory[id] = (w.inventory[id] ?? 0) + 1;
-  note(w, `Compraste ${def.name} por ${def.price} STAR (${def.price / 2} quemados)`);
-  return { ok: true, msg: `${def.name} es tuyo. Se quemaron ${def.price / 2} STAR.` };
+  note(w, `${tr('Compraste {0} por {1} STAR ({2} quemados)', def.name, def.price, def.price / 2)}`);
+  return { ok: true, msg: `${tr('{0} es tuyo. Se quemaron {1} STAR.', def.name, def.price / 2)}` };
 }
 
 export function buyListing(w: WorldState, listingId: number): Result {
   const l = w.listings.find(x => x.id === listingId);
-  if (!l || l.mine) return { ok: false, msg: 'Esa oferta ya no está' };
-  if (w.wallet.STAR < l.price) return { ok: false, msg: `Necesitas ${l.price} STAR` };
+  if (!l || l.mine) return { ok: false, msg: tr('Esa oferta ya no está') };
+  if (w.wallet.STAR < l.price) return { ok: false, msg: `${tr('Necesitas {0} STAR', l.price)}` };
   w.wallet.STAR = round(w.wallet.STAR - l.price);
   w.stats.treasury += l.price * ROYALTY;
   w.inventory[l.item] = (w.inventory[l.item] ?? 0) + 1;
   w.listings = w.listings.filter(x => x !== l);
-  note(w, `Compraste ${itemDef(l.item).name} a ${l.seller} por ${l.price} STAR`);
-  return { ok: true, msg: `Compraste ${itemDef(l.item).name} a ${l.seller}.` };
+  note(w, `${tr('Compraste {0} a {1} por {2} STAR', itemDef(l.item).name, l.seller, l.price)}`);
+  return { ok: true, msg: `${tr('Compraste {0} a {1}.', itemDef(l.item).name, l.seller)}` };
 }
 
 /** pone un ítem propio en custodia del mercado; un comprador lo puede tomar en ledgers posteriores */
 export function listItem(w: WorldState, id: string, price: number): Result {
-  if (!((w.inventory[id] ?? 0) > 0)) return { ok: false, msg: 'No tienes ese ítem' };
-  if (!(price > 0)) return { ok: false, msg: 'Pon un precio' };
+  if (!((w.inventory[id] ?? 0) > 0)) return { ok: false, msg: tr('No tienes ese ítem') };
+  if (!(price > 0)) return { ok: false, msg: tr('Pon un precio') };
   takeItem(w, id);
-  w.listings.push({ id: w.nextId++, item: id, price: round(price, 2), seller: 'Tú', mine: true, listedAt: w.ledger });
-  note(w, `Publicaste ${itemDef(id).name} a ${price} STAR`);
-  return { ok: true, msg: 'Publicado. El ítem queda en custodia hasta que se venda o lo retires.' };
+  w.listings.push({ id: w.nextId++, item: id, price: round(price, 2), seller: tr('Tú'), mine: true, listedAt: w.ledger });
+  note(w, `${tr('Publicaste {0} a {1} STAR', itemDef(id).name, price)}`);
+  return { ok: true, msg: tr('Publicado. El ítem queda en custodia hasta que se venda o lo retires.') };
 }
 
 export function cancelListing(w: WorldState, listingId: number): Result {
   const l = w.listings.find(x => x.id === listingId && x.mine);
-  if (!l) return { ok: false, msg: 'Esa oferta no es tuya' };
+  if (!l) return { ok: false, msg: tr('Esa oferta no es tuya') };
   w.listings = w.listings.filter(x => x !== l);
   w.inventory[l.item] = (w.inventory[l.item] ?? 0) + 1;
-  return { ok: true, msg: 'Oferta retirada; el ítem vuelve a tu inventario.' };
+  return { ok: true, msg: tr('Oferta retirada; el ítem vuelve a tu inventario.') };
 }
 
 function takeItem(w: WorldState, id: string) {
@@ -267,25 +268,25 @@ function takeItem(w: WorldState, id: string) {
 }
 
 export function equipSkin(w: WorldState, id: string | null): Result {
-  if (id && !((w.inventory[id] ?? 0) > 0)) return { ok: false, msg: 'No tienes ese casco' };
+  if (id && !((w.inventory[id] ?? 0) > 0)) return { ok: false, msg: tr('No tienes ese casco') };
   w.skin = id;
-  return { ok: true, msg: id ? `Equipado: ${itemDef(id).name}` : 'Casco por defecto' };
+  return { ok: true, msg: id ? `${tr('Equipado: {0}', itemDef(id).name)}` : tr('Casco por defecto') };
 }
 
 export function removeFromLoadout(w: WorldState, index: number): Result {
-  if (!w.loadout[index]) return { ok: false, msg: 'No hay nada en ese hueco' };
+  if (!w.loadout[index]) return { ok: false, msg: tr('No hay nada en ese hueco') };
   w.loadout.splice(index, 1);
-  return { ok: true, msg: 'Quitado de la carga' };
+  return { ok: true, msg: tr('Quitado de la carga') };
 }
 
 export function addToLoadout(w: WorldState, id: string): Result {
   const def = itemDef(id);
-  if (def.category === 'skin') return { ok: false, msg: 'Los cascos se equipan, no se cargan' };
+  if (def.category === 'skin') return { ok: false, msg: tr('Los cascos se equipan, no se cargan') };
   const owned = w.inventory[id] ?? 0;
-  if (w.loadout.filter(x => x === id).length >= owned) return { ok: false, msg: 'No tienes más unidades de ese ítem' };
-  if (w.loadout.length >= MAX_LOADOUT) return { ok: false, msg: `Máximo ${MAX_LOADOUT} ítems por partida` };
+  if (w.loadout.filter(x => x === id).length >= owned) return { ok: false, msg: tr('No tienes más unidades de ese ítem') };
+  if (w.loadout.length >= MAX_LOADOUT) return { ok: false, msg: `${tr('Máximo {0} ítems por partida', MAX_LOADOUT)}` };
   w.loadout.push(id);
-  return { ok: true, msg: `${def.name} irá contigo a la próxima partida` };
+  return { ok: true, msg: `${tr('{0} irá contigo a la próxima partida', def.name)}` };
 }
 
 function npcListing(w: WorldState) {
@@ -316,14 +317,14 @@ function newOrder(w: WorldState) {
 
 export function fulfillOrder(w: WorldState, orderId: number): Result {
   const o = w.orders.find(x => x.id === orderId);
-  if (!o) return { ok: false, msg: 'Ese encargo ya no está' };
-  if (w.wallet[o.want] < o.amount) return { ok: false, msg: `Te faltan ${fmt(o.amount - w.wallet[o.want])} ${o.want}` };
+  if (!o) return { ok: false, msg: tr('Ese encargo ya no está') };
+  if (w.wallet[o.want] < o.amount) return { ok: false, msg: `${tr('Te faltan {0} {1}', fmt(o.amount - w.wallet[o.want]), o.want)}` };
   w.wallet[o.want] = round(w.wallet[o.want] - o.amount);
   w.wallet[o.pay] = round(w.wallet[o.pay] + o.reward);
   w.orders = w.orders.filter(x => x !== o);
   w.stats.orders++;
-  note(w, `Entregaste ${o.amount} ${o.want} a ${o.station} por ${fmt(o.reward)} ${o.pay}`);
-  return { ok: true, msg: `${o.station} te pagó ${fmt(o.reward)} ${o.pay}.` };
+  note(w, `${tr('Entregaste {0} {1} a {2} por {3} {4}', o.amount, o.want, o.station, fmt(o.reward), o.pay)}`);
+  return { ok: true, msg: `${tr('{0} te pagó {1} {2}.', o.station, fmt(o.reward), o.pay)}` };
 }
 
 // ---------- Paso del mundo (un ledger ≈ 5 s) ----------
@@ -342,7 +343,7 @@ export function tickLedger(w: WorldState) {
       w.wallet.STAR = round(w.wallet.STAR + net);
       w.stats.treasury += l.price * ROYALTY;
       w.listings = w.listings.filter(x => x !== l);
-      note(w, `${NPCS[w.ledger % NPCS.length]} compró tu ${itemDef(l.item).name}: +${fmt(net)} STAR`);
+      note(w, `${tr('{0} compró tu {1}: +{2} STAR', NPCS[w.ledger % NPCS.length], itemDef(l.item).name, fmt(net))}`);
       break;
     }
   }
@@ -354,11 +355,11 @@ export function tickLedger(w: WorldState) {
 // ---------- Descubrimiento y Frontera ----------
 
 export function discover(w: WorldState, nodeId: string, reward: { asset: Asset; amount: number }): Result {
-  if (w.discovered.includes(nodeId)) return { ok: false, msg: 'Ya descubriste este nodo' };
+  if (w.discovered.includes(nodeId)) return { ok: false, msg: tr('Ya descubriste este nodo') };
   w.discovered.push(nodeId);
   w.wallet[reward.asset] = round(w.wallet[reward.asset] + reward.amount);
-  note(w, `Nodo descubierto: +${reward.amount} ${reward.asset}`);
-  return { ok: true, msg: `¡Nodo descubierto! +${reward.amount} ${reward.asset}` };
+  note(w, `${tr('Nodo descubierto: +{0} {1}', reward.amount, reward.asset)}`);
+  return { ok: true, msg: `${tr('¡Nodo descubierto! +{0} {1}', reward.amount, reward.asset)}` };
 }
 
 /** recompensa por visitar por primera vez un proyecto del atlas */
@@ -397,17 +398,17 @@ export function settleMatch(w: WorldState, o: MatchOutcome): string {
   const mtl = Math.min(LEFTOVER_CAP, Math.floor(o.res.metal / 10));
   const nrg = Math.min(LEFTOVER_CAP, Math.floor(o.res.energy / 10));
   w.wallet.LMN += lmn; w.wallet.MTL += mtl; w.wallet.NRG += nrg;
-  let msg = `Liquidación: +${lmn} LMN, +${mtl} MTL, +${nrg} NRG.`;
+  let msg = `${tr('Liquidación: +{0} LMN, +{1} MTL, +{2} NRG.', lmn, mtl, nrg)}`;
   if (o.won) {
     const mult = s?.difficulty === 'dificil' ? 3 : s?.difficulty === 'normal' ? 2 : 1;
     const star = FRONTIER_STAR * mult;
     w.wallet.STAR = round(w.wallet.STAR + star);
     w.stats.wins++;
     if (s) s.owner = 'player';
-    msg = (s ? `¡${s.name} conquistado! ` : '¡Victoria! ') + `+${star} STAR. ` + msg;
+    msg = (s ? `${tr('¡{0} conquistado!', s.name)} ` : tr('¡Victoria!') + ' ') + `${tr('+{0} STAR.', star)} ` + msg;
   } else {
     w.stats.losses++;
-    msg = `Retirada de ${s?.name ?? 'la Frontera'}. ` + msg;
+    msg = `${tr('Retirada de {0}.', s?.name ?? tr('la Frontera'))} ` + msg;
   }
   note(w, msg);
   return msg;

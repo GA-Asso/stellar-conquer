@@ -1,4 +1,5 @@
 // Cada planeta de la partida es un proyecto real de Stellar: los más grandes ocupan los planetas mayores.
+import { tr } from '../i18n';
 import type { World } from './planet';
 import type { State } from './sim';
 
@@ -26,8 +27,8 @@ export function assignProjects(s: State, all: Project[], target?: { project: Pro
   const order = s.planets.filter(p => !p.core).sort((a, b) => b.size - a.size || a.id - b.id);
   return s.planets.map(p => {
     if (p.core && p.owner !== 0 && target) return { name: target.project.n, ...target };
-    if (p.core) return { name: p.owner === 0 ? 'Tu Núcleo' : 'Núcleo rival', world: p.owner === 0 ? 'terra' : 'lava', project: null };
+    if (p.core) return { name: p.owner === 0 ? tr('Tu Núcleo') : tr('Núcleo rival'), world: p.owner === 0 ? 'terra' : 'lava', project: null };
     const project = picked[order.indexOf(p)] ?? null;
-    return { name: project?.n ?? `Planeta ${p.id}`, world: project ? worldOf(project) : 'terra', project };
+    return { name: project?.n ?? `${tr('Planeta {0}', p.id)}`, world: project ? worldOf(project) : 'terra', project };
   });
 }

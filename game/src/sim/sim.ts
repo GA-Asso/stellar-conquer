@@ -1,4 +1,5 @@
 // Motor de la simulación: un paso fijo a 20 Hz. Recibe comandos y avanza el estado.
+import { tr } from '../i18n';
 import {
   ANOMALY, BEACON_LEDGERS_TO_WIN, BLACK_HOLES, BUILD_SEEK, COMET, DEPOSITS, MARKET, QUEUE_MAX, NEBULAE, WORMHOLES, DT, ERA_UP, GATHER, LEDGER_TICKS, MAP_HALF, MODULES, PLANET, POP_MAX, START_RES, UNITS,
 } from './defs';
@@ -91,7 +92,7 @@ function addModule(s: SimState, type: ModuleType, side: Side, hex: Hex, built: n
 }
 
 // el centro del mapa es del Mercado Central
-const PLANET_NAMES = ['Horizonte', 'Lumenia', 'Soroban Prime', 'Ancla-7'];
+const PLANET_NAMES = [tr('Horizonte'), tr('Lumenia'), tr('Soroban Prime'), tr('Ancla-7')];
 
 export function createSim(seed = 1): SimState {
   const rng = new Rng(seed >>> 0 || 1);
@@ -200,34 +201,34 @@ export type PlaceCheck = { ok: true; parent: number | null } | { ok: false; reas
 export function canPlace(s: SimState, side: Side, type: ModuleType, hex: Hex): PlaceCheck {
   const d = MODULES[type];
   const pl = s.players[side];
-  if (type === 'core') return { ok: false, reason: 'Solo hay un Núcleo' };
-  if (pl.era < d.era) return { ok: false, reason: `Requiere la era ${d.era}` };
-  if (type === 'beacon' && modules(s, side).some(m => m.type === 'beacon')) return { ok: false, reason: 'Ya tienes un Faro' };
+  if (type === 'core') return { ok: false, reason: tr('Solo hay un Núcleo') };
+  if (pl.era < d.era) return { ok: false, reason: `${tr('Requiere la era {0}', d.era)}` };
+  if (type === 'beacon' && modules(s, side).some(m => m.type === 'beacon')) return { ok: false, reason: tr('Ya tienes un Faro') };
   const pos = hexToWorld(hex);
-  if (Math.abs(pos.x) > MAP_HALF - 10 || Math.abs(pos.z) > MAP_HALF - 10) return { ok: false, reason: 'Fuera del mapa' };
+  if (Math.abs(pos.x) > MAP_HALF - 10 || Math.abs(pos.z) > MAP_HALF - 10) return { ok: false, reason: tr('Fuera del mapa') };
 
   const occupied = new Map<string, Module>();
   for (const m of modules(s)) for (const h of footprint(m)) occupied.set(hexKey(h), m);
-  if (occupied.has(hexKey(hex))) return { ok: false, reason: 'Celda ocupada' };
+  if (occupied.has(hexKey(hex))) return { ok: false, reason: tr('Celda ocupada') };
   for (const e of s.entities.values()) {
-    if (e.kind === 'asteroid' && dist(e.pos, pos) < e.radius + 11) return { ok: false, reason: 'Hay asteroides' };
-    if (e.kind === 'planet' && dist(e.pos, pos) < e.radius + 12) return { ok: false, reason: 'Muy cerca de un planeta' };
+    if (e.kind === 'asteroid' && dist(e.pos, pos) < e.radius + 11) return { ok: false, reason: tr('Hay asteroides') };
+    if (e.kind === 'planet' && dist(e.pos, pos) < e.radius + 12) return { ok: false, reason: tr('Muy cerca de un planeta') };
   }
-  if (s.holes.some(h => dist(h.pos, pos) < h.radius + 12)) return { ok: false, reason: 'Demasiado cerca de un agujero negro' };
-  if (dist(MARKET.pos, pos) < MARKET.radius + 14) return { ok: false, reason: 'Es el Mercado Central' };
-  if (s.wormholes.some(w => dist(w.a, pos) < w.radius + 12 || dist(w.b, pos) < w.radius + 12)) return { ok: false, reason: 'Demasiado cerca de un agujero de gusano' };
+  if (s.holes.some(h => dist(h.pos, pos) < h.radius + 12)) return { ok: false, reason: tr('Demasiado cerca de un agujero negro') };
+  if (dist(MARKET.pos, pos) < MARKET.radius + 14) return { ok: false, reason: tr('Es el Mercado Central') };
+  if (s.wormholes.some(w => dist(w.a, pos) < w.radius + 12 || dist(w.b, pos) < w.radius + 12)) return { ok: false, reason: tr('Demasiado cerca de un agujero de gusano') };
   let parent: Module | null = null;
   for (const n of hexNeighbors(hex)) {
     const m = occupied.get(hexKey(n));
     if (!m) continue;
-    if (m.side !== side) return { ok: false, reason: 'Pegado a la estación enemiga' };
+    if (m.side !== side) return { ok: false, reason: tr('Pegado a la estación enemiga') };
     if (!parent || m.type === 'core') parent = m;
   }
   if (d.freePlacement) {
-    for (const m of modules(s, other(side))) if (hexDist(m.hex, hex) < 5) return { ok: false, reason: 'Muy cerca del enemigo' };
+    for (const m of modules(s, other(side))) if (hexDist(m.hex, hex) < 5) return { ok: false, reason: tr('Muy cerca del enemigo') };
     return { ok: true, parent: parent ? parent.id : null };
   }
-  if (!parent) return { ok: false, reason: 'Debe acoplarse a un puerto libre de tu estación' };
+  if (!parent) return { ok: false, reason: tr('Debe acoplarse a un puerto libre de tu estación') };
   return { ok: true, parent: parent.id };
 }
 
@@ -519,7 +520,7 @@ function closeLedger(s: SimState) {
     pl.beaconLedgers = beacon ? pl.beaconLedgers + 1 : 0;
     if (pl.beaconLedgers >= BEACON_LEDGERS_TO_WIN && s.winner === null) {
       s.winner = pl.side;
-      s.winReason = 'El Faro de la Victoria alcanzó el quórum';
+      s.winReason = tr('El Faro de la Victoria alcanzó el quórum');
     }
   }
 }
@@ -584,7 +585,7 @@ function reap(s: SimState) {
       s.events.push({ kind: 'death', pos: { ...e.pos }, size: radiusOf(e), side: e.side });
       if (e.kind === 'module' && e.type === 'core') {
         s.players[e.side].alive = false;
-        if (s.winner === null) { s.winner = other(e.side); s.winReason = 'Núcleo Estelar destruido'; }
+        if (s.winner === null) { s.winner = other(e.side); s.winReason = tr('Núcleo Estelar destruido'); }
       }
     } else if (e.kind === 'asteroid' && e.amount <= 0) {
       s.entities.delete(e.id);

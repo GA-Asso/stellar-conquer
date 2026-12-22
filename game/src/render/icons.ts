@@ -1,4 +1,5 @@
 // Íconos de módulos y unidades: el mismo símbolo flota sobre el módulo en 3D y aparece en los botones del HUD.
+import { tr } from '../i18n';
 import * as THREE from 'three';
 import type { ModuleType, UnitType } from '../sim/types';
 
@@ -51,12 +52,12 @@ export const MODULE_ROLE: Record<ModuleType, ModuleRole> = {
   lab: 'tech', replicator: 'tech', matrioshka: 'tech', beacon: 'tech',
 };
 export const ROLE_INFO: Record<ModuleRole, { label: string; color: string }> = {
-  core: { label: 'Mando', color: '#fdda24' },
-  eco: { label: 'Economía', color: '#ffb547' },
-  pop: { label: 'Población', color: '#4ade80' },
-  mil: { label: 'Militar', color: '#ff5a4e' },
-  def: { label: 'Defensa', color: '#38bdf8' },
-  tech: { label: 'Tecnología', color: '#a78bfa' },
+  core: { label: tr('Mando'), color: '#fdda24' },
+  eco: { label: tr('Economía'), color: '#ffb547' },
+  pop: { label: tr('Población'), color: '#4ade80' },
+  mil: { label: tr('Militar'), color: '#ff5a4e' },
+  def: { label: tr('Defensa'), color: '#38bdf8' },
+  tech: { label: tr('Tecnología'), color: '#a78bfa' },
 };
 export const UNIT_GLYPH: Record<UnitType, string> = svgOf(['drone', 'interceptor', 'mecha', 'frigate', 'titan', 'dreadnought'] as const);
 

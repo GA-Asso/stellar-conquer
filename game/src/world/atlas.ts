@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // Atlas del ecosistema: la instantánea de Raven (scripts/raven-snapshot.mjs) convertida en estrellas del
 // Universo. Cada proyecto activo es un astro en la galaxia de su tipo principal; el tamaño codifica la
 // financiación del SCF y el TVL, el color su estado y un anillo, que tiene auditoría registrada.
@@ -40,16 +41,16 @@ export interface RavenSnapshot {
  * separado del resto en la rueda de color, para que dos constelaciones vecinas no se confundan.
  */
 export const ATLAS_GALAXIES = [
-  { id: 'rwa', name: 'Bóveda de Activos', color: '#ff5d5d', center: [0, -880] as [number, number],
-    blurb: 'Activos del mundo real tokenizados y stablecoins: bonos, fondos y dólares digitales en Stellar.' },
-  { id: 'ia', name: 'Nebulosa IA', color: '#e05cff', center: [-1150, -880] as [number, number],
-    blurb: 'Agentes, pagos entre máquinas y herramientas de IA construidas sobre Stellar.' },
-  { id: 'juegos', name: 'Arcade Estelar', color: '#b8f04a', center: [1150, -880] as [number, number],
-    blurb: 'Juegos, coleccionables y herramientas para crear juegos sobre Stellar.' },
-  { id: 'comunidad', name: 'Cúmulo Comunidad', color: '#e8eef8', center: [-1250, 80] as [number, number],
-    blurb: 'Educación, impacto social y comunidades que acercan Stellar a más gente.' },
-  { id: 'socios', name: 'Puerto de Socios', color: '#5b8cff', center: [1250, 80] as [number, number],
-    blurb: 'Proveedores que un equipo contrata o integra: anclas, rampas, infraestructura, auditores y más.' },
+  { id: 'rwa', name: tr('Bóveda de Activos'), color: '#ff5d5d', center: [0, -880] as [number, number],
+    blurb: tr('Activos del mundo real tokenizados y stablecoins: bonos, fondos y dólares digitales en Stellar.') },
+  { id: 'ia', name: tr('Nebulosa IA'), color: '#e05cff', center: [-1150, -880] as [number, number],
+    blurb: tr('Agentes, pagos entre máquinas y herramientas de IA construidas sobre Stellar.') },
+  { id: 'juegos', name: tr('Arcade Estelar'), color: '#b8f04a', center: [1150, -880] as [number, number],
+    blurb: tr('Juegos, coleccionables y herramientas para crear juegos sobre Stellar.') },
+  { id: 'comunidad', name: tr('Cúmulo Comunidad'), color: '#e8eef8', center: [-1250, 80] as [number, number],
+    blurb: tr('Educación, impacto social y comunidades que acercan Stellar a más gente.') },
+  { id: 'socios', name: tr('Puerto de Socios'), color: '#5b8cff', center: [1250, 80] as [number, number],
+    blurb: tr('Proveedores que un equipo contrata o integra: anclas, rampas, infraestructura, auditores y más.') },
 ];
 
 const TYPE_GALAXY: Record<string, string> = {
@@ -76,9 +77,9 @@ export function galaxyForProject(p: Pick<RavenProject, 't' | 'c'>): string {
 
 /** estados: paleta categórica validada (3 tonos pasan todas las parejas en modo oscuro) */
 export const STATUS_INFO = {
-  L: { label: 'En producción', color: '#338ced' },
-  P: { label: 'Prelanzamiento', color: '#e76624' },
-  D: { label: 'En desarrollo', color: '#00a888' },
+  L: { label: tr('En producción'), color: '#338ced' },
+  P: { label: tr('Prelanzamiento'), color: '#e76624' },
+  D: { label: tr('En desarrollo'), color: '#00a888' },
 } as const;
 
 /** radio del astro: crece con el logaritmo de la financiación del SCF y del TVL */

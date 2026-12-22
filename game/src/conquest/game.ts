@@ -1,4 +1,5 @@
 // Controlador de Conquista: arrastrar para mandar flotas, panel de mejoras, guía de tres pasos y final.
+import { tr } from '../i18n';
 import './conquest.css';
 import type { SpaceScene } from '../render/scene';
 import { think, type Level } from './ai';
@@ -12,11 +13,11 @@ const ME = 0;
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const money = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}K` : `$${n}`);
 const OPTIONS: { id: Building | Special; key: string; name: string; what: string }[] = [
-  { id: 'mine', key: '1', name: 'Mina', what: 'Mucha más energía' },
-  { id: 'yard', key: '2', name: 'Astillero', what: 'Naves casi al doble de rápido' },
-  { id: 'shield', key: '3', name: 'Escudo', what: 'Resiste el doble a los cazas' },
-  { id: 'bomber', key: '4', name: 'Bombardero', what: 'Atraviesa escudos' },
-  { id: 'flagship', key: '5', name: 'Nave insignia', what: 'Vale por 20 cazas' },
+  { id: 'mine', key: '1', name: tr('Mina'), what: tr('Mucha más energía') },
+  { id: 'yard', key: '2', name: tr('Astillero'), what: tr('Naves casi al doble de rápido') },
+  { id: 'shield', key: '3', name: tr('Escudo'), what: tr('Resiste el doble a los cazas') },
+  { id: 'bomber', key: '4', name: tr('Bombardero'), what: tr('Atraviesa escudos') },
+  { id: 'flagship', key: '5', name: tr('Nave insignia'), what: tr('Vale por 20 cazas') },
 ];
 const isBuilding = (id: string): id is Building => id === 'mine' || id === 'yard' || id === 'shield';
 
@@ -60,19 +61,19 @@ export class ConquestGame {
     this.el.innerHTML = `
       <div class="cq-tags"></div>
       <header class="cq-top">
-        <div class="cq-energy" title="Energía: paga edificios y naves especiales"><i></i><b id="cq-energy">0</b><span>energía</span></div>
+        <div class="cq-energy" title="${tr('Energía: paga edificios y naves especiales')}"><i></i><b id="cq-energy">0</b><span>${tr('energía')}</span></div>
         <div class="cq-score"><b class="me" id="cq-me">1</b><div class="cq-bar"><i id="cq-bar-me"></i><i id="cq-bar-foe"></i></div><b class="foe" id="cq-foe">1</b></div>
-        <div class="cq-right"><div class="cq-time"><b id="cq-time">5:00</b><span id="cq-ledger">ledger 0/${MATCH_LEDGERS}</span></div>
-          <button class="cq-icon" id="cq-pause" aria-label="Pausar">❚❚</button><button class="cq-icon" id="cq-exit" aria-label="Salir">✕</button></div>
+        <div class="cq-right"><div class="cq-time"><b id="cq-time">5:00</b><span id="cq-ledger">${tr('ledger 0/{0}', MATCH_LEDGERS)}</span></div>
+          <button class="cq-icon" id="cq-pause" aria-label="${tr('Pausar')}">❚❚</button><button class="cq-icon" id="cq-exit" aria-label="${tr('Salir')}">✕</button></div>
       </header>
       <div class="cq-guide" id="cq-guide" role="status"></div>
       <div class="cq-toast" id="cq-toast" role="status"></div>
       <footer class="cq-panel" id="cq-panel" hidden>
         <div class="cq-info" id="cq-info"></div>
         <div class="cq-actions">${OPTIONS.map(o => `<button data-id="${o.id}"><img src="${thumbs[o.id]}" alt=""><kbd>${o.key}</kbd><strong>${o.name}</strong><small>${o.what}</small><em>${COST[o.id]}</em></button>`).join('')}</div>
-        <div class="cq-send" role="group" aria-label="Cuántas naves mandar"><span>Mandar</span><button data-p="50" class="on">Mitad</button><button data-p="100">Todas</button></div>
+        <div class="cq-send" role="group" aria-label="${tr('Cuántas naves mandar')}"><span>${tr('Mandar')}</span><button data-p="50" class="on">${tr('Mitad')}</button><button data-p="100">${tr('Todas')}</button></div>
       </footer>`;
-    if (siege && !siege.onChain) this.el.insertAdjacentHTML('beforeend', '<div class="cq-practice">Práctica: el planeta solo cambia en este navegador</div>');
+    if (siege && !siege.onChain) this.el.insertAdjacentHTML('beforeend', `<div class="cq-practice">${tr('Práctica: el planeta solo cambia en este navegador')}</div>`);
     host.appendChild(this.el);
     const tags = this.$('.cq-tags');
     for (const p of this.state.planets) {
@@ -129,35 +130,35 @@ export class ConquestGame {
 
   /** en pausa o terminada: no hace falta dibujar a toda velocidad */
   get resting() { return this.paused || (this.ended && this.endClock <= 0); }
-  private togglePause() { if (this.ended) return; this.paused = !this.paused; this.$('#cq-pause').textContent = this.paused ? '▶' : '❚❚'; this.toast(this.paused ? 'En pausa' : 'Sigue la partida'); }
+  private togglePause() { if (this.ended) return; this.paused = !this.paused; this.$('#cq-pause').textContent = this.paused ? '▶' : '❚❚'; this.toast(this.paused ? tr('En pausa') : tr('Sigue la partida')); }
   private setPercent(p: 50 | 100) { this.percent = p; this.el.querySelectorAll<HTMLElement>('[data-p]').forEach(b => b.classList.toggle('on', b.dataset.p === String(p))); }
   private order(cmd: Command) { return !this.paused && !this.ended && apply(this.state, ME, cmd); }
 
   private send(from: number, to: Planet) {
-    if (this.paused) { this.toast('La partida está en pausa'); return; }
+    if (this.paused) { this.toast(tr('La partida está en pausa')); return; }
     if (this.order({ kind: 'send', from, to: to.id, percent: this.percent })) { this.selected = from; if (this.step === 0) { this.step = 1; this.guide(); } }
-    else this.toast('Ese planeta no tiene naves para mandar');
+    else this.toast(tr('Ese planeta no tiene naves para mandar'));
   }
   private buy(id: Building | Special) {
     if (this.selected === null || this.ended) return;
     const p = this.state.planets[this.selected];
     if (p.owner !== ME) return;
-    if (this.paused) { this.toast('La partida está en pausa'); return; }
-    if (isBuilding(id) && p.building === id) { this.toast('Ya está construido aquí'); return; }
-    if (!canAfford(this.state, ME, id)) { this.toast(`Faltan ${COST[id] - Math.floor(this.state.energy[ME] / ENERGY)} de energía`); return; }
+    if (this.paused) { this.toast(tr('La partida está en pausa')); return; }
+    if (isBuilding(id) && p.building === id) { this.toast(tr('Ya está construido aquí')); return; }
+    if (!canAfford(this.state, ME, id)) { this.toast(`${tr('Faltan {0} de energía', COST[id] - Math.floor(this.state.energy[ME] / ENERGY))}`); return; }
     this.order(isBuilding(id) ? { kind: 'build', planet: p.id, building: id } : { kind: 'train', planet: p.id, unit: id });
     if (this.step === 1 && isBuilding(id)) { this.step = 2; this.guide(); }
   }
 
   private guide() {
     const steps = [
-      ['Conquista un planeta', 'Arrastra desde <b>Tu Núcleo</b> hasta un planeta gris. Necesitas más naves que su número.'],
-      ['Mejora tu planeta', 'Toca un planeta tuyo y construye una <b>Mina</b> para ganar energía más rápido.'],
-      ['Toma el Núcleo rival', 'Junta tu flota y conquista el planeta rojo de la esquina. <b>Así ganas.</b>'],
+      [tr('Conquista un planeta'), `${tr('Arrastra desde')} <b>${tr('Tu Núcleo')}</b> ${tr('hasta un planeta gris. Necesitas más naves que su número.')}`],
+      [tr('Mejora tu planeta'), `${tr('Toca un planeta tuyo y construye una')} <b>${tr('Mina')}</b> ${tr('para ganar energía más rápido.')}`],
+      [tr('Toma el Núcleo rival'), `${tr('Junta tu flota y conquista el planeta rojo de la esquina.')} <b>${tr('Así ganas.')}</b>`],
     ];
     const g = this.$('#cq-guide'), s = steps[this.step];
     g.hidden = !s;
-    if (s) g.innerHTML = `<small>Paso ${this.step + 1} de 3</small><strong>${s[0]}</strong><p>${s[1]}</p>`;
+    if (s) g.innerHTML = `<small>${tr('Paso {0} de 3', this.step + 1)}</small><strong>${s[0]}</strong><p>${s[1]}</p>`;
   }
   private toastTimer = 0;
   private toast(msg: string) { const t = this.$('#cq-toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(this.toastTimer); this.toastTimer = window.setTimeout(() => t.classList.remove('on'), 2200); }
@@ -191,8 +192,8 @@ export class ConquestGame {
       if (e.side === ME) {
         this.captured.add(e.planet);
         const p = place.project;
-        if (p) this.toast(`Conquistaste ${p.n}${p.tvl ? ` · ${money(p.tvl)} de TVL` : p.scf ? ` · ${money(p.scf)} del SCF` : ''}`);
-      } else if (e.previous === ME) this.toast(`Perdiste ${place.name}`);
+        if (p) this.toast(`${tr('Conquistaste {0}', p.n)}${p.tvl ? ` ${tr('· {0} de TVL', money(p.tvl))}` : p.scf ? ` ${tr('· {0} del SCF', money(p.scf))}` : ''}`);
+      } else if (e.previous === ME) this.toast(`${tr('Perdiste {0}', place.name)}`);
     }
   }
 
@@ -215,7 +216,7 @@ export class ConquestGame {
     set('#cq-energy', String(Math.floor(s.energy[ME] / ENERGY))); set('#cq-me', String(mine)); set('#cq-foe', String(foe));
     this.$('#cq-bar-me').style.width = `${(mine / s.planets.length) * 100}%`; this.$('#cq-bar-foe').style.width = `${(foe / s.planets.length) * 100}%`;
     const left = Math.max(0, Math.ceil((MATCH_LEDGERS * LEDGER_TICKS - s.tick) / TICK_HZ));
-    set('#cq-time', `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`); set('#cq-ledger', `ledger ${Math.floor(s.tick / LEDGER_TICKS)}/${MATCH_LEDGERS}`);
+    set('#cq-time', `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`); set('#cq-ledger', `${tr('ledger {0}/{1}', Math.floor(s.tick / LEDGER_TICKS), MATCH_LEDGERS)}`);
 
     const over = this.drag?.moved ? this.view.pick(this.drag.x, this.drag.y, s) : null;
     for (const p of s.planets) {
@@ -246,8 +247,8 @@ export class ConquestGame {
     if (key !== this.panelKey) {
       this.panelKey = key;
       el.classList.toggle('own', own);
-      const facts = pr ? [pr.t[0] ?? pr.c, pr.tvl ? `${money(pr.tvl)} de TVL` : '', pr.scf ? `${money(pr.scf)} del SCF` : ''].filter(Boolean).join(' · ') : own ? 'Si lo pierdes, se acaba la partida' : 'Conquístalo para ganar';
-      const status = own ? `${p.fighters}/${capOf(p)} cazas` : `${p.owner === NEUTRAL ? 'Neutral' : 'Del rival'} · defensa ${Math.ceil(defensePower(p) / 10)}${p.building === 'shield' ? ' · con escudo' : ''}`;
+      const facts = pr ? [pr.t[0] ?? pr.c, pr.tvl ? `${tr('{0} de TVL', money(pr.tvl))}` : '', pr.scf ? `${tr('{0} del SCF', money(pr.scf))}` : ''].filter(Boolean).join(' · ') : own ? tr('Si lo pierdes, se acaba la partida') : tr('Conquístalo para ganar');
+      const status = own ? `${tr('{0}/{1} cazas', p.fighters, capOf(p))}` : `${tr('{0} · defensa {1}{2}', p.owner === NEUTRAL ? tr('Neutral') : tr('Del rival'), Math.ceil(defensePower(p) / 10), p.building === 'shield' ? ' ' + tr('· con escudo') : '')}`;
       this.$('#cq-info').innerHTML = `<strong>${esc(pl.name)}</strong><span>${esc(facts)}</span><em>${status}</em>`;
     }
     this.el.querySelectorAll<HTMLButtonElement>('[data-id]').forEach(b => {
@@ -263,12 +264,12 @@ export class ConquestGame {
     const secs = Math.floor(s.tick / TICK_HZ), mine = s.planets.filter(p => p.owner === ME).length;
     const d = document.createElement('div');
     d.className = `cq-end ${won ? 'won' : ''}`;
-    d.innerHTML = `<section><small>${s.reason === 'core' ? (won ? 'Núcleo rival conquistado' : 'Perdiste tu Núcleo') : 'Se cerró el último ledger'}</small>
-      <h2>${tie ? 'Empate' : won ? 'Victoria' : 'Derrota'}</h2>
-      ${this.siege ? `<p class="cq-news" id="cq-news" role="status">${won ? '' : esc(`${this.siege.project.n} sigue en manos de ${this.siege.foe.name}.`)}</p>` : ''}
-      <div class="cq-stats"><div><b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</b><span>duración</span></div><div><b>${mine}</b><span>planetas</span></div><div><b>${s.log.filter(l => l.side === ME).length}</b><span>órdenes</span></div></div>
-      ${list.length ? `<h3>Proyectos de Stellar que conociste</h3><ul>${list.slice(0, 6).map(p => `<li><a href="${esc(p.web ?? '#')}" target="_blank" rel="noopener">${esc(p.n)}</a><span>${esc(p.d)}</span></li>`).join('')}</ul>` : ''}
-      <div class="cq-cta">${this.siege && won ? '' : `<button id="cq-again">${this.siege ? 'Intentar de nuevo' : 'Jugar otra vez'}</button>`}<button id="cq-exit"${this.siege && won ? '' : ' class="alt"'}>${this.siege ? 'Volver al universo' : 'Volver al menú'}</button></div></section>`;
+    d.innerHTML = `<section><small>${s.reason === 'core' ? (won ? tr('Núcleo rival conquistado') : tr('Perdiste tu Núcleo')) : tr('Se cerró el último ledger')}</small>
+      <h2>${tie ? tr('Empate') : won ? tr('Victoria') : tr('Derrota')}</h2>
+      ${this.siege ? `<p class="cq-news" id="cq-news" role="status">${won ? '' : esc(`${tr('{0} sigue en manos de {1}.', this.siege.project.n, this.siege.foe.name)}`)}</p>` : ''}
+      <div class="cq-stats"><div><b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</b><span>${tr('duración')}</span></div><div><b>${mine}</b><span>${tr('planetas')}</span></div><div><b>${s.log.filter(l => l.side === ME).length}</b><span>${tr('órdenes')}</span></div></div>
+      ${list.length ? `<h3>${tr('Proyectos de Stellar que conociste')}</h3><ul>${list.slice(0, 6).map(p => `<li><a href="${esc(p.web ?? '#')}" target="_blank" rel="noopener">${esc(p.n)}</a><span>${esc(p.d)}</span></li>`).join('')}</ul>` : ''}
+      <div class="cq-cta">${this.siege && won ? '' : `<button id="cq-again">${this.siege ? tr('Intentar de nuevo') : tr('Jugar otra vez')}</button>`}<button id="cq-exit"${this.siege && won ? '' : ' class="alt"'}>${this.siege ? tr('Volver al universo') : tr('Volver al menú')}</button></div></section>`;
     this.el.appendChild(d);
     this.$('#cq-guide').hidden = true;
     if (won && this.siege) void this.settle(this.siege);
@@ -279,15 +280,15 @@ export class ConquestGame {
     const el = this.$('#cq-news'), leave = this.$<HTMLButtonElement>('.cq-cta #cq-exit');
     leave.disabled = true;
     el.className = 'cq-news busy';
-    el.textContent = siege.onChain ? 'Stellar está repitiendo tu batalla para confirmar la victoria…' : 'Guardando…';
+    el.textContent = siege.onChain ? tr('Stellar está repitiendo tu batalla para confirmar la victoria…') : tr('Guardando…');
     try {
       const r = await siege.onWin(this.state.log);
       this.settled = true;
       el.className = 'cq-news ok';
-      el.innerHTML = `${esc(r.text)}${r.url ? ` <a href="${esc(r.url)}" target="_blank" rel="noopener">Ver la transacción</a>` : ''}`;
+      el.innerHTML = `${esc(r.text)}${r.url ? ` <a href="${esc(r.url)}" target="_blank" rel="noopener">${tr('Ver la transacción')}</a>` : ''}`;
     } catch (e) {
       el.className = 'cq-news bad';
-      el.innerHTML = `${esc(e instanceof Error ? e.message : 'No se pudo enviar la batalla')}. <button id="cq-resend">Volver a enviar</button>`;
+      el.innerHTML = `${esc(e instanceof Error ? e.message : tr('No se pudo enviar la batalla'))}. <button id="cq-resend">${tr('Volver a enviar')}</button>`;
       this.$('#cq-resend').addEventListener('click', () => void this.settle(siege));
     }
     leave.disabled = false;

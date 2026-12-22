@@ -1,3 +1,4 @@
+import { langButton, LOCALE, tr, wireLang } from './i18n';
 import './style.css';
 import { aiThink, createAi, type AiMemory, type Difficulty } from './sim/ai';
 import { DT } from './sim/defs';
@@ -57,26 +58,26 @@ function showLobby() {
   d.innerHTML = `
     <main class="mn">
       <header class="mn-brand"><span class="logo big"></span><h1>STELLAR<b>CONQUER</b></h1></header>
-      <p class="mn-lead">Elige un bando y conquista el ecosistema Stellar. Cada planeta es un proyecto real y cada victoria queda en la red.</p>
-      <button class="mn-play" id="go-universe"><span><strong>${me ? 'Continuar la guerra' : 'Jugar'}</strong><span>${me ? `Con ${me.name}, ${saved!.stats.wins} ${saved!.stats.wins === 1 ? 'victoria' : 'victorias'}` : 'Elige tu bando y entra al universo'}</span></span>
+      <p class="mn-lead">${tr('Elige un bando y conquista el ecosistema Stellar. Cada planeta es un proyecto real y cada victoria queda en la red.')}</p>
+      <button class="mn-play" id="go-universe"><span><strong>${me ? tr('Continuar la guerra') : tr('Jugar')}</strong><span>${me ? `${tr('Con {0}, {1} {2}', me.name, saved!.stats.wins, saved!.stats.wins === 1 ? tr('victoria') : tr('victorias'))}` : tr('Elige tu bando y entra al universo')}</span></span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 5.5l6.5 6.5-6.5 6.5"/></svg></button>
-      <section class="mn-war" id="mn-war" aria-label="Estado de la guerra"></section>
+      <section class="mn-war" id="mn-war" aria-label="${tr('Estado de la guerra')}"></section>
       <ol class="mn-steps">
-        <li><img src="${unitThumb('interceptor', 0)}" alt=""><div><strong>Explora</strong><span>Vuela entre ${PLANET_COUNT} proyectos de Stellar repartidos en galaxias.</span></div></li>
-        <li><img src="${unitThumb('frigate', 0)}" alt=""><div><strong>Conquista un planeta</strong><span>Batalla de 3 a 5 minutos. El contrato la repite y, si ganaste, cambia de dueño para todos.</span></div></li>
-        <li><img src="${unitThumb('titan', 0)}" alt=""><div><strong>Guerra total en la Frontera</strong><span>Levanta una base, fabrica colosos y fortalezas, y destruye el Núcleo rival.</span></div></li>
+        <li><img src="${unitThumb('interceptor', 0)}" alt=""><div><strong>${tr('Explora')}</strong><span>${tr('Vuela entre {0} proyectos de Stellar repartidos en galaxias.', PLANET_COUNT)}</span></div></li>
+        <li><img src="${unitThumb('frigate', 0)}" alt=""><div><strong>${tr('Conquista un planeta')}</strong><span>${tr('Batalla de 3 a 5 minutos. El contrato la repite y, si ganaste, cambia de dueño para todos.')}</span></div></li>
+        <li><img src="${unitThumb('titan', 0)}" alt=""><div><strong>${tr('Guerra total en la Frontera')}</strong><span>${tr('Levanta una base, fabrica colosos y fortalezas, y destruye el Núcleo rival.')}</span></div></li>
       </ol>
-      <details class="mn-train"><summary>Entrenar una batalla suelta</summary><div>
-        <div class="mn-levels" role="group" aria-label="Dificultad"><button data-d="facil" class="on">Fácil</button><button data-d="normal">Normal</button><button data-d="dificil">Difícil</button></div>
-        <div class="mn-go"><button id="go-conquest"><strong>Batalla rápida</strong><span>De 3 a 5 minutos</span></button><button id="go-match"><strong>Guerra total</strong><span>Partida larga, con base</span></button></div>
+      <details class="mn-train"><summary>${tr('Entrenar una batalla suelta')}</summary><div>
+        <div class="mn-levels" role="group" aria-label="${tr('Dificultad')}"><button data-d="facil" class="on">${tr('Fácil')}</button><button data-d="normal">${tr('Normal')}</button><button data-d="dificil">${tr('Difícil')}</button></div>
+        <div class="mn-go"><button id="go-conquest"><strong>${tr('Batalla rápida')}</strong><span>${tr('De 3 a 5 minutos')}</span></button><button id="go-match"><strong>${tr('Guerra total')}</strong><span>${tr('Partida larga, con base')}</span></button></div>
       </div></details>
       <footer class="mn-foot">
-        <a href="https://stellar.expert/explorer/testnet/contract/${TESTNET.contracts.galaxy}" target="_blank" rel="noopener">Contrato en Stellar testnet</a>
-        <span id="mn-data">Datos: Stellar Scout vía Raven</span>
-        ${saved ? `<span><button class="mn-link" id="mn-reset">Empezar de cero</button><span id="mn-sure" hidden>¿Borrar tu progreso? <button class="mn-link danger" id="mn-yes">Sí, borrar</button> <button class="mn-link" id="mn-no">Cancelar</button></span></span>` : ''}
+        <a href="https://stellar.expert/explorer/testnet/contract/${TESTNET.contracts.galaxy}" target="_blank" rel="noopener">${tr('Contrato en Stellar testnet')}</a>
+        <span id="mn-data">${tr('Datos: Stellar Scout vía Raven')}</span>
+        ${saved ? `<span><button class="mn-link" id="mn-reset">${tr('Empezar de cero')}</button><span id="mn-sure" hidden>${tr('¿Borrar tu progreso?')} <button class="mn-link danger" id="mn-yes">${tr('Sí, borrar')}</button> <button class="mn-link" id="mn-no">${tr('Cancelar')}</button></span></span>` : ''}
       </footer>
     </main>
-    <p class="mn-caption">Coloso de ${(me ?? FACTIONS[0]).name}, con su escuadra</p>`;
+    <p class="mn-caption">${tr('Coloso de {0}, con su escuadra', (me ?? FACTIONS[0]).name)}</p>${langButton('mn-lang')}`;
   let level: Difficulty = 'facil';
   const $ = <T extends HTMLElement>(q: string) => d.querySelector<T>(q);
   d.querySelectorAll<HTMLButtonElement>('[data-d]').forEach(b => b.addEventListener('click', () => {
@@ -90,6 +91,7 @@ function showLobby() {
   $('#mn-reset')?.addEventListener('click', () => { $('#mn-reset')!.hidden = true; $('#mn-sure')!.hidden = false; });
   $('#mn-no')?.addEventListener('click', () => { $('#mn-sure')!.hidden = true; $('#mn-reset')!.hidden = false; });
   $('#mn-yes')?.addEventListener('click', () => { resetWorld(); d.remove(); lobbyScene?.dispose(); lobbyScene = null; showLobby(); });
+  wireLang(d);
   app.appendChild(d);
 
   const war = (chain: Map<string, { faction: number }> | null, note: string) => {
@@ -97,13 +99,13 @@ function showLobby() {
     if (chain) syncOwners(w, chain);
     const c = tally(CATALOG_SLUGS.map(slug => ownerOf(w, slug, catalogEntry(slug)!.initial)));
     $('#mn-war')!.innerHTML = `<p>${note}</p><div class="mn-bar" aria-hidden="true">${FACTIONS.map(f => `<i style="flex:${c[f.id]};background:${f.color}"></i>`).join('')}<i style="flex:${c.libre};background:#4a5470"></i></div>
-      <div class="mn-sides">${FACTIONS.map(f => `<span style="color:${f.color}">${f.name} ${c[f.id]}</span>`).join('')}<span style="color:#a3adc6">Libres ${c.libre}</span></div>`;
+      <div class="mn-sides">${FACTIONS.map(f => `<span style="color:${f.color}">${f.name} ${c[f.id]}</span>`).join('')}<span style="color:#a3adc6">${tr('Libres {0}', c.libre)}</span></div>`;
   };
-  war(null, 'Leyendo el mapa en Stellar…');
+  war(null, tr('Leyendo el mapa en Stellar…'));
   void import('./chain/galaxy').then(c => c.readMap()).then(
-    m => war(m, `La guerra ahora: <b>${m.size} ${m.size === 1 ? 'conquista confirmada' : 'conquistas confirmadas'}</b> en Stellar`),
-    () => war(null, 'Sin conexión con Stellar. Este es el último mapa que conoces.'));
-  void loadAtlas().then(a => { const el = $('#mn-data'); if (a && el) el.textContent = `Datos: Stellar Scout vía Raven, ${new Date(a.generatedAt).toLocaleDateString('es')}`; });
+    m => war(m, `${tr('La guerra ahora:')} <b>${m.size} ${m.size === 1 ? tr('conquista confirmada') : tr('conquistas confirmadas')}</b> ${tr('en Stellar')}`),
+    () => war(null, tr('Sin conexión con Stellar. Este es el último mapa que conoces.')));
+  void loadAtlas().then(a => { const el = $('#mn-data'); if (a && el) el.textContent = `${tr('Datos: Stellar Scout vía Raven, {0}', new Date(a.generatedAt).toLocaleDateString(LOCALE))}`; });
 }
 
 // Conquista: el juego corto. Se carga aparte para no pesar en el menú
@@ -118,7 +120,7 @@ function buildSiege(atlas: RavenSnapshot | null, t: SiegeTarget, onChain: boolea
   if (!project || !me) return null;
   const owner = factionOf(ownerOf(world, t.slug, t.initial)), level = catalogEntry(t.slug)?.level ?? siegeLevel(starSize(project));
   // un planeta libre lo defienden sus guardianes, con el color de otro bando para que se distingan
-  const foe = owner && owner !== me ? owner : { name: 'sus guardianes', color: FACTIONS.find(f => f !== me)!.color };
+  const foe = owner && owner !== me ? owner : { name: tr('sus guardianes'), color: FACTIONS.find(f => f !== me)!.color };
   return { level, siege: {
     project: project as unknown as Project, world: worldOfGalaxy(galaxyForProject(project)), me, foe,
     onChain,
@@ -127,8 +129,8 @@ function buildSiege(atlas: RavenSnapshot | null, t: SiegeTarget, onChain: boolea
       const receipt = onChain ? await (await import('./chain/galaxy')).conquer(encodeOrders(log)) : null;
       const w = loadWorld(), r = claimPlanet(w, t.slug, project.n, level, t.initial);
       if (r.ok) saveWorld(w);
-      const text = r.ok ? `${project.n} ahora es de ${me.name}. Ganaste ${SIEGE_STAR[level]} STAR.` : r.msg;
-      return receipt ? { text: `${text} Confirmado en el ledger ${receipt.ledger.toLocaleString('es')}.`, url: `https://stellar.expert/explorer/testnet/tx/${receipt.hash}` } : { text };
+      const text = r.ok ? `${tr('{0} ahora es de {1}. Ganaste {2} STAR.', project.n, me.name, SIEGE_STAR[level])}` : r.msg;
+      return receipt ? { text: `${tr('{0} Confirmado en el ledger {1}.', text, receipt.ledger.toLocaleString(LOCALE))}`, url: `https://stellar.expert/explorer/testnet/tx/${receipt.hash}` } : { text };
     },
   } };
 }
@@ -138,8 +140,8 @@ async function openBattle({ slug, practice }: SiegeTarget): Promise<number | nul
   if (practice || !canPlayOnChain(loadWallet())) return null;
   const me = loadWorld().faction;
   if (!me) return null;
-  const wait = showLoader(app, 'Abriendo la batalla en Stellar', 'La red sortea el mapa para que nadie pueda elegirlo.', ['Preparar tu wallet', 'Firmar y sortear el mapa en la red']);
-  const late = new Promise<never>((_, no) => setTimeout(() => no(new Error('La red tardó demasiado')), 40_000));
+  const wait = showLoader(app, tr('Abriendo la batalla en Stellar'), tr('La red sortea el mapa para que nadie pueda elegirlo.'), [tr('Preparar tu wallet'), tr('Firmar y sortear el mapa en la red')]);
+  const late = new Promise<never>((_, no) => setTimeout(() => no(new Error(tr('La red tardó demasiado'))), 40_000));
   try {
     return (await Promise.race([import('./chain/galaxy').then(c => c.startBattle(slug, factionIndex(me), () => wait.step(1))), late])).seed;
   } catch (e) {
@@ -174,7 +176,7 @@ async function loadAtlas(): Promise<RavenSnapshot | null> {
 
 async function enterUniverse(back: { slug: string; won: boolean } | null = null) {
   leaveLobby();
-  const wait = showLoader(app, 'Entrando al universo');
+  const wait = showLoader(app, tr('Entrando al universo'));
   const [atlas] = await Promise.all([loadAtlas(), new Promise(ok => setTimeout(ok, 60))]);  // deja pintar el logo antes de construir
   const world = loadWorld();
   const save = () => saveWorld(world);
@@ -286,7 +288,7 @@ function start(diff: Difficulty, ctx: MatchContext | null = null) {
       const steps = [0.5, 1, 1.5, 2];
       const i = steps.indexOf(speed);
       speed = steps[Math.max(0, Math.min(steps.length - 1, (i < 0 ? 1 : i) + (k === '-' ? -1 : 1)))];
-      hud.toast(`Velocidad ×${speed.toLocaleString('es')}`);
+      hud.toast(`${tr('Velocidad ×{0}', speed.toLocaleString(LOCALE))}`);
       return true;
     }
     return hud.hotkey(k === 'BACKSPACE' ? 'Backspace' : k);
@@ -301,8 +303,8 @@ function start(diff: Difficulty, ctx: MatchContext | null = null) {
   space.rig.lookAt(core.pos.x + 20, core.pos.z - 20);
   if (vitrina) { space.rig.lookAt(-70, 51); space.rig.zoom(0.5); }
   input.ui.selected.add(core.id);
-  hud.toast('Selecciona tus drones y mina los asteroides dorados (Lumens), cobrizos (metal) y los cristales violetas (energía).', 'info');
-  hud.toast('El rival está en paz: no atacará hasta que le dispares. Crece a tu ritmo.', 'good');
+  hud.toast(tr('Selecciona tus drones y mina los asteroides dorados (Lumens), cobrizos (metal) y los cristales violetas (energía).'), 'info');
+  hud.toast(tr('El rival está en paz: no atacará hasta que le dispares. Crece a tu ritmo.'), 'good');
 }
 
 // los ítems quemados al despegar aportan unidades y recursos iniciales
@@ -324,7 +326,7 @@ function endMatch(g: Game) {
   g.hud.showEnd(g.sim, () => {
     try { sessionStorage.setItem(RETURN_KEY, '1'); } catch { /* sin almacenamiento: vuelve al lobby */ }
     location.reload();
-  }, { label: 'Volver al universo', extra: msg });
+  }, { label: tr('Volver al universo'), extra: msg });
 }
 
 // ?vitrina: arma al instante una estación con todos los módulos y unidades, para revisar diseños

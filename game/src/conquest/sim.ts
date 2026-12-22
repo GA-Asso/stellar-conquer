@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // Conquista: reglas de la partida corta. Solo usa enteros (sin coma flotante ni trigonometría), así que
 // la misma semilla y los mismos comandos dan el mismo resultado en cualquier navegador y en el contrato
 // `contracts/galaxy`, que repite la partida entera. Si cambias una regla aquí o en ai.ts, cámbiala también en
@@ -217,7 +218,7 @@ export function replay(seed: number, log: LoggedCommand[], untilTick: number): S
   let i = 0;
   while (s.winner === null && s.tick < untilTick) {
     while (i < log.length && log[i].tick === s.tick) {
-      if (!apply(s, log[i].side, log[i].cmd)) throw new Error(`Comando inválido en el tick ${s.tick}`);
+      if (!apply(s, log[i].side, log[i].cmd)) throw new Error(`${tr('Comando inválido en el tick {0}', s.tick)}`);
       i++;
     }
     step(s);
