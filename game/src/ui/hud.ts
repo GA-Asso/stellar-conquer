@@ -2,7 +2,8 @@
 import { Vector3 } from 'three';
 import { DEPOSITS, ERA_UP, ERAS, LEDGER_TICKS, MAP_HALF, MARKET, MODULES, QUEUE_MAX, TICK_HZ, UNITS } from '../sim/defs';
 import { canAfford, cometHead, coreOf, hasBuilt, hiddenFrom, marketAccess, marketQuote, popCap, popUsed } from '../sim/sim';
-import type { Command, Entity, Module, ModuleType, Res, ResKey, Side, SimState, Unit, UnitType } from '../sim/types';
+import type { Command, Entity, Module, ModuleType, Owner, Res, ResKey, Side, SimState, Unit, UnitType } from '../sim/types';
+import { SIDE_COLORS } from '../render/forge';
 import type { GameView } from '../render/view';
 import type { SpaceScene } from '../render/scene';
 import type { Input } from './input';
@@ -556,7 +557,7 @@ export class Hud {
       c.strokeStyle = 'rgba(170,120,255,0.45)'; c.setLineDash([4, 4]);
       c.stroke(); c.setLineDash([]);
     }
-    const col = (side: number) => side === this.side ? '#2ee6ff' : side === -1 ? '#9aa3c7' : '#ff3d8b';
+    const col = (side: number) => '#' + SIDE_COLORS[(side === -1 ? -1 : side === this.side ? 0 : 1) as Owner].getHexString();
     // primero planetas y recursos (fondo), luego módulos y unidades (encima)
     for (const e of s.entities.values()) {
       const p = this.toMini(e.pos.x, e.pos.z);
@@ -573,7 +574,7 @@ export class Hud {
         // arco de captura en curso
         if (e.capture && Math.abs(e.capture) < 1) {
           c.beginPath(); c.arc(p.x, p.y, r + 3, -Math.PI / 2, -Math.PI / 2 + Math.abs(e.capture) * Math.PI * 2);
-          c.strokeStyle = e.capture >= 0 ? '#2ee6ff' : '#ff3d8b'; c.lineWidth = 2; c.stroke();
+          c.strokeStyle = col(e.capture >= 0 ? this.side : 1 - this.side); c.lineWidth = 2; c.stroke();
         }
       }
     }

@@ -2,6 +2,8 @@
 // aparte, en vista de tres cuartos, y se guarda como imagen. Se hace una vez por módulo y bando.
 import * as THREE from 'three';
 import type { ModuleType, Side, UnitType } from '../sim/types';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { sideKey } from './forge';
 import { buildModule, buildUnit } from './models';
 
 const SIZE = 256;
@@ -18,6 +20,10 @@ function setup() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
   scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.25;
+  pmrem.dispose();
   scene.add(new THREE.HemisphereLight(0xbfd0ff, 0x1a1030, 1.1));
   const key = new THREE.DirectionalLight(0xfff1d0, 2.4);
   key.position.set(-30, 50, 40);
@@ -30,12 +36,12 @@ function setup() {
 
 /** imagen (data URL) del módulo tal como se ve en la partida */
 export function moduleThumb(type: ModuleType, side: Side): string {
-  return thumb(`m:${type}:${side}`, () => buildModule(type, side).group);
+  return thumb(`m:${type}:${sideKey(side)}`, () => buildModule(type, side).group);
 }
 
 /** imagen (data URL) de la unidad tal como se ve en la partida */
 export function unitThumb(type: UnitType, side: Side): string {
-  return thumb(`u:${type}:${side}`, () => buildUnit(type, side).group);
+  return thumb(`u:${type}:${sideKey(side)}`, () => buildUnit(type, side).group);
 }
 
 function thumb(id: string, make: () => THREE.Group): string {
@@ -56,14 +62,13 @@ function thumb(id: string, make: () => THREE.Group): string {
     if (v) box.expandByObject(o);
   });
   const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
-  const r = Math.max(size.x, size.y * 0.9, size.z) * 0.62;
+  const r = Math.hypot(size.x, size.y, size.z) * 0.4;
   const dist = r / Math.tan(THREE.MathUtils.degToRad(camera!.fov / 2)) * 1.05;
   camera!.position.set(center.x + dist * 0.62, center.y + dist * 0.55, center.z + dist * 0.56);
   camera!.lookAt(center);
   renderer!.render(scene!, camera!);
   const url = renderer!.domElement.toDataURL('image/png');
   scene!.remove(model);
-  model.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
   cache.set(id, url);
   return url;
 }

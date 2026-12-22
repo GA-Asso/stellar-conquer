@@ -4,7 +4,7 @@ import type { Owner, Vec } from '../sim/types';
 import { SIDE_COLORS } from './models';
 
 interface Beam { mesh: THREE.Mesh; life: number; max: number }
-interface Bolt { mesh: THREE.Mesh; from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number }
+interface Bolt { mesh: THREE.Mesh; from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number; side: Owner }
 interface Burst { points: THREE.Points; vel: Float32Array; life: number; max: number; flash: THREE.Mesh }
 interface Pulse { mesh: THREE.Mesh; life: number; max: number; maxR: number }
 interface Payment { mesh: THREE.Mesh; curve: THREE.QuadraticBezierCurve3; t: number; dur: number; trail: THREE.Mesh[] }
@@ -22,6 +22,8 @@ export class Fx {
   private beamGeo = new THREE.CylinderGeometry(0.16, 0.16, 1, 6, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5);
   private boltGeo = new THREE.SphereGeometry(0.9, 10, 8);
   private ringGeo = new THREE.RingGeometry(0.96, 1, 128);
+  private hitGeo = new THREE.RingGeometry(0.9, 1, 6);
+  private shardGeo = new THREE.TetrahedronGeometry(1, 0);
   private dotGeo = new THREE.SphereGeometry(0.7, 8, 6);
 
   constructor(private scene: THREE.Scene) {}
@@ -36,6 +38,31 @@ export class Fx {
     mesh.scale.set(1, 1, a.distanceTo(b));
     this.scene.add(mesh);
     this.beams.push({ mesh, life: 0.14, max: 0.14 });
+    // funda de color alrededor del rayo y chispazo donde pega
+    const halo = new THREE.Mesh(this.beamGeo, new THREE.MeshBasicMaterial({ color: glowColor(side, 0.9), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    halo.position.copy(a); halo.quaternion.copy(mesh.quaternion); halo.scale.set(3.6, 3.6, mesh.scale.z);
+    this.scene.add(halo);
+    this.beams.push({ mesh: halo, life: 0.2, max: 0.2 });
+    this.impact(b, side, 0.9);
+  }
+
+  /** golpe de energía: destello y anillo que se abre mirando hacia arriba */
+  private impact(at: THREE.Vector3, side: Owner, size: number) {
+    if (this.anims.length > 80) return; // en batallas enormes sobran chispas
+    const mat = (k: number) => new THREE.MeshBasicMaterial({ color: glowColor(side, k).lerp(new THREE.Color(k, k, k), 0.35), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const flash = new THREE.Mesh(this.boltGeo, mat(1.8)), ring = new THREE.Mesh(this.hitGeo, mat(1.6));
+    flash.position.copy(at); ring.position.copy(at); ring.rotation.x = -Math.PI / 2;
+    this.scene.add(flash, ring);
+    let t = 0;
+    this.anims.push(dt => {
+      t += dt / 0.28;
+      const k = Math.max(0, 1 - t);
+      flash.scale.setScalar(size * (0.4 + t * 0.9)); ring.scale.setScalar(size * (0.6 + t * 2.6));
+      (flash.material as THREE.MeshBasicMaterial).opacity = k * k; (ring.material as THREE.MeshBasicMaterial).opacity = k;
+      if (t < 1) return true;
+      this.dispose(flash); this.dispose(ring);
+      return false;
+    });
   }
 
   plasma(from: Vec, to: Vec, side: Owner, fromY = 6, toY = 4) {
@@ -43,7 +70,12 @@ export class Fx {
     const a = new THREE.Vector3(from.x, fromY, from.z), b = new THREE.Vector3(to.x, toY, to.z);
     mesh.position.copy(a);
     this.scene.add(mesh);
-    this.bolts.push({ mesh, from: a, to: b, t: 0, dur: Math.max(0.12, a.distanceTo(b) / 120) });
+    this.bolts.push({ mesh, from: a, to: b, t: 0, dur: Math.max(0.12, a.distanceTo(b) / 120), side });
+    // cola de plasma: se estira hacia atrás
+    const tail = new THREE.Mesh(this.beamGeo, new THREE.MeshBasicMaterial({ color: glowColor(side, 1.6), transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
+    tail.scale.set(3.2, 3.2, 7);
+    mesh.lookAt(a);
+    mesh.add(tail);
   }
 
   explosion(pos: Vec, size: number, side: Owner, y = 4) {
@@ -67,6 +99,42 @@ export class Fx {
     this.scene.add(points, flash);
     const max = 0.9 + size * 0.05;
     this.bursts.push({ points, vel, life: max, max, flash });
+    this.wreck(pos, size, side, y);
+  }
+
+  /** restos: esquirlas del casco que salen girando al rojo y dos ondas de choque, una tumbada y otra inclinada */
+  private wreck(pos: Vec, size: number, side: Owner, y: number) {
+    const n = Math.round(Math.min(16, 5 + size)), hot = new THREE.Color(1, 0.4, 0.1);
+    const mat = new THREE.MeshStandardMaterial({ color: 0x39404f, metalness: 0.6, roughness: 0.5, emissive: hot, emissiveIntensity: 3 });
+    const mesh = new THREE.InstancedMesh(this.shardGeo, mat, n);
+    mesh.frustumCulled = false;
+    const bits = Array.from({ length: n }, () => {
+      const a = Math.random() * Math.PI * 2, v = 6 + Math.random() * 13;
+      return { p: new THREE.Vector3(pos.x, y, pos.z), v: new THREE.Vector3(Math.cos(a) * v, Math.random() * 12 - 2, Math.sin(a) * v), e: new THREE.Euler(Math.random() * 6, Math.random() * 6, 0), w: 3 + Math.random() * 7, s: (0.25 + Math.random() * 0.5) * (0.6 + size * 0.12) };
+    });
+    const waves = [0, 0.7].map(tilt => {
+      const w = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: glowColor(side, tilt ? 1.2 : 2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      w.position.set(pos.x, y, pos.z); w.rotation.set(-Math.PI / 2 + tilt, tilt, 0);
+      this.scene.add(w);
+      return w;
+    });
+    this.scene.add(mesh);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), life = 1.1 + size * 0.05;
+    let t = 0;
+    this.anims.push(dt => {
+      t += dt;
+      const k = Math.min(1, t / life), out = 1 - (1 - k) ** 3;
+      mat.emissiveIntensity = 3 * (1 - k);
+      bits.forEach((b, i) => {
+        b.p.addScaledVector(b.v, dt); b.v.multiplyScalar(Math.exp(-dt * 1.4)); b.e.x += b.w * dt; b.e.y += b.w * 0.7 * dt;
+        mesh.setMatrixAt(i, m.compose(b.p, q.setFromEuler(b.e), sc.setScalar(b.s * (1 - k * k))));
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      waves.forEach((w, i) => { w.scale.setScalar(1 + out * (5 + size * (i ? 1.9 : 2.8))); (w.material as THREE.MeshBasicMaterial).opacity = (1 - k) * 0.85; });
+      if (k < 1) return true;
+      this.scene.remove(mesh); mesh.dispose(); mat.dispose(); waves.forEach(w => this.dispose(w));
+      return false;
+    });
   }
 
   // onda que sale del núcleo cada vez que se cierra un ledger
@@ -115,6 +183,7 @@ export class Fx {
       b.t += dt / b.dur;
       b.mesh.position.lerpVectors(b.from, b.to, Math.min(1, b.t));
       if (b.t < 1) return true;
+      this.impact(b.to, b.side, 1.7);
       this.dispose(b.mesh);
       return false;
     });

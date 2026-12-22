@@ -6,6 +6,7 @@ import { coreOf, dist, hiddenFrom, marketAccess } from '../sim/sim';
 import type { Asteroid, AsteroidKind, Entity, Hex, ModuleType, Side, SimState, Unit, Vec } from '../sim/types';
 import { Fx } from './fx';
 import { iconSprite, MODULE_ROLE, ROLE_INFO } from './icons';
+import { pose } from './army';
 import { buildAsteroid, buildConnector, buildModule, buildPlanet, buildUnit, mats, SIDE_COLORS, unitShadow, type Spin } from './models';
 import type { SpaceScene } from './scene';
 import { Scenery } from './scenery';
@@ -34,6 +35,8 @@ interface View {
   smooth?: { x: number; z: number };
   /** altura extra para pasar por encima de un asteroide (solo visual) */
   lift?: number;
+  /** 0 quieto, 1 en marcha: mueve brazos y piernas de los robots */
+  moving?: number;
 }
 
 export function altitude(e: Entity, t = 0, phase = 0): number {
@@ -64,7 +67,10 @@ export class GameView {
   private connectors = new Map<number, THREE.Group>();
   private prev = new Map<number, Vec>();
   private rings = new Map<number, THREE.Mesh>();
-  private ringGeo = new THREE.RingGeometry(1, 1.18, 40);
+  private ringGeo = new THREE.RingGeometry(1, 1.12, 48);
+  /** los edificios son grandes: el mismo aro se vería como un disco */
+  private wideRingGeo = new THREE.RingGeometry(1, 1.025, 96);
+  private env: number;
   private ghost: { type: ModuleType; obj: THREE.Group } | null = null;
   private ghostOk = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 2, 0.8), transparent: true, opacity: 0.35, depthWrite: false });
   private ghostBad = new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 0.3, 0.4), transparent: true, opacity: 0.35, depthWrite: false });
@@ -75,6 +81,9 @@ export class GameView {
     // campo de visión cerrado (casi ortográfico, como un RTS clásico): las unidades no cambian tanto de tamaño
     // entre el centro y el borde de la pantalla ni al inclinar la cámara
     space.rig.setFov(GAME_FOV);
+    // más reflejos: los cascos de metal se ven apagados con la luz del menú
+    this.env = space.scene.environmentIntensity;
+    space.scene.environmentIntensity = 0.6;
     this.fx = new Fx(space.scene);
     this.scenery = new Scenery(space.scene);
     const hexRing = new THREE.RingGeometry(10.2, 11.6, 6).rotateX(-Math.PI / 2).rotateY(Math.PI / 6);
@@ -241,6 +250,8 @@ export class GameView {
         // filtro suave: oculta los empujones de un tick entre unidades apretadas
         if (!v.smooth || Math.hypot(v.smooth.x - p.x, v.smooth.z - p.z) > 12) v.smooth = { ...p };
         const k = Math.min(1, dt * 14);
+        const gone = Math.hypot(p.x - v.smooth.x, p.z - v.smooth.z) * k;
+        if (dt > 0) v.moving = (v.moving ?? 0) + (Math.min(1, gone / dt / 5) - (v.moving ?? 0)) * Math.min(1, dt * 6);
         v.smooth.x += (p.x - v.smooth.x) * k;
         v.smooth.z += (p.z - v.smooth.z) * k;
         p = v.smooth;
@@ -299,7 +310,7 @@ export class GameView {
       const ring = this.rings.get(e.id);
       if (selected.has(e.id)) {
         const r = e.kind === 'unit' ? UNITS[e.type].radius * 1.6 : e.kind === 'module' ? MODULES[e.type].radius * 1.15 : e.radius * 1.2;
-        const mesh = ring ?? this.addRing(e.id, e.kind === 'unit' || e.kind === 'module' ? e.side : -1);
+        const mesh = ring ?? this.addRing(e.id, e.kind === 'unit' || e.kind === 'module' ? e.side : -1, e.kind !== 'unit');
         mesh.position.set(p.x, e.kind === 'unit' ? Math.max(0.6, altitude(e, t, v.phase) - 2.5) : 0.4, p.z);
         mesh.scale.setScalar(r);
       } else if (ring) {
@@ -333,6 +344,7 @@ export class GameView {
     v.model.rotation.y += d * Math.min(1, dt * 8);
     const cls = UNITS[u.type].cls;
     if (cls === 'ship') v.model.rotation.z = -d * 0.6;
+    if (cls === 'robot') pose(v.model, t + v.phase, v.moving ?? 0, u.type === 'titan');
     const shadow = v.root.getObjectByName('shadow');
     if (shadow) shadow.position.y = 0.3 - v.root.position.y;
     if (v.engines) for (const e of v.engines) e.scale.setScalar(0.8 + Math.sin(t * 30 + v.phase) * 0.25);
@@ -382,8 +394,8 @@ export class GameView {
     this.connectors.set(id, c);
   }
 
-  private addRing(id: number, side: Side | -1): THREE.Mesh {
-    const mesh = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({
+  private addRing(id: number, side: Side | -1, wide: boolean): THREE.Mesh {
+    const mesh = new THREE.Mesh(wide ? this.wideRingGeo : this.ringGeo, new THREE.MeshBasicMaterial({
       color: SIDE_COLORS[side].clone().multiplyScalar(0.9), transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false,
     }));
     mesh.rotation.x = -Math.PI / 2;
@@ -433,6 +445,7 @@ export class GameView {
     this.comet?.dispose();
     this.market?.dispose();
     this.space.rig.setFov(50);
+    this.space.scene.environmentIntensity = this.env;
   }
 
   // materiales compartidos: se exponen para que el HUD pinte iconos con el color del lado

@@ -72,12 +72,12 @@ export const panels = () => (shared ??= panelTextures());
 /** cambia los colores de los dos lados; hay que llamarla antes de crear la vista */
 export function setTeamColors(me: string, foe: string) { TEAM[0].set(me); TEAM[1].set(foe); }
 
-export function materials(side: Side | -1): Record<Slot, THREE.Material> {
+export const materials = (side: Side | -1) => materialsFor(side === -1 ? NEUTRAL_COLOR : TEAM[side], side === -1);
+export function materialsFor(c: THREE.Color, neutral = false): Record<Slot, THREE.Material> {
   shared ??= panelTextures();
-  const c = side === -1 ? NEUTRAL_COLOR : TEAM[side];
   return {
     // el casco lleva un velo del color del bando: de lejos se distingue de quién es cada nave
-    hull: new THREE.MeshStandardMaterial({ ...shared, color: new THREE.Color(0xe6e9f2).lerp(c, side === -1 ? 0.1 : 0.34), metalness: 0.45, roughness: 0.85, bumpScale: 1.4 }),
+    hull: new THREE.MeshStandardMaterial({ ...shared, color: new THREE.Color(0xe6e9f2).lerp(c, neutral ? 0.1 : 0.34), metalness: 0.45, roughness: 0.85, bumpScale: 1.4 }),
     dark: new THREE.MeshStandardMaterial({ ...shared, color: 0x4b536b, metalness: 0.65, roughness: 0.8, bumpScale: 1.6 }),
     team: new THREE.MeshStandardMaterial({ ...shared, color: c, metalness: 0.35, roughness: 0.65, bumpScale: 1, emissive: c, emissiveIntensity: 0.22 }),
     gold: new THREE.MeshStandardMaterial({ color: 0xf0c02c, metalness: 0.9, roughness: 0.28, emissive: 0x6a4700, emissiveIntensity: 0.4 }),
@@ -89,11 +89,11 @@ export function materials(side: Side | -1): Record<Slot, THREE.Material> {
 
 // ---------- herramientas de modelado ----------
 
-type V3 = [number, number, number];
+export type V3 = [number, number, number];
 /** sección del casco: [z, media anchura, media altura, elevación, cuadratura (2 = elipse, más = caja)] */
 type Section = [number, number, number, number?, number?];
 
-function loft(sections: Section[], seg = 20): THREE.BufferGeometry {
+export function loft(sections: Section[], seg = 20): THREE.BufferGeometry {
   const pos: number[] = [], idx: number[] = [];
   const spow = (v: number, p: number) => Math.sign(v) * Math.abs(v) ** p;
   for (const [z, w, h, y = 0, sq = 2.6] of sections) for (let i = 0; i < seg; i++) {
@@ -117,34 +117,35 @@ function loft(sections: Section[], seg = 20): THREE.BufferGeometry {
 }
 
 /** placa: contorno visto desde arriba (x, z) con grosor y bisel */
-function plate(points: [number, number][], thick: number, bevel = thick * 0.35): THREE.BufferGeometry {
+export function plate(points: [number, number][], thick: number, bevel = thick * 0.35): THREE.BufferGeometry {
   const sh = new THREE.Shape(points.map(([x, z]) => new THREE.Vector2(x, z)));
   const g = new THREE.ExtrudeGeometry(sh, { depth: thick, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 1, curveSegments: 6 });
   g.rotateX(Math.PI / 2); g.translate(0, thick / 2, 0);
   return g;
 }
-const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
-const cyl = (a: number, b: number, h: number, seg = 16) => new THREE.CylinderGeometry(a, b, h, seg);
+export const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
+export const cyl = (a: number, b: number, h: number, seg = 16) => new THREE.CylinderGeometry(a, b, h, seg);
 /** cilindro a lo largo de z */
-const tube = (a: number, b: number, l: number, seg = 16) => cyl(a, b, l, seg).rotateX(Math.PI / 2);
-const ring = (r: number, t: number, arc = Math.PI * 2, seg = 64) => new THREE.TorusGeometry(r, t, 8, seg, arc).rotateX(Math.PI / 2);
+export const tube = (a: number, b: number, l: number, seg = 16) => cyl(a, b, l, seg).rotateX(Math.PI / 2);
+export const ring = (r: number, t: number, arc = Math.PI * 2, seg = 64) => new THREE.TorusGeometry(r, t, 8, seg, arc).rotateX(Math.PI / 2);
 
-class Kit {
-  private parts = new Map<Slot, THREE.BufferGeometry[]>();
+/** junta piezas por material. `S` son los materiales que admite (los de Conquista por defecto) */
+export class Kit<S extends string = Slot> {
+  private parts = new Map<S, THREE.BufferGeometry[]>();
   constructor(private uv = 0.2) {}
-  add(slot: Slot, geo: THREE.BufferGeometry, at: V3 = [0, 0, 0], rot: V3 = [0, 0, 0], scale: V3 = [1, 1, 1]) {
+  add(slot: S, geo: THREE.BufferGeometry, at: V3 = [0, 0, 0], rot: V3 = [0, 0, 0], scale: V3 = [1, 1, 1]) {
     const m = new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(...scale));
     this.push(slot, geo, m);
     return this;
   }
   /** la pieza y su espejo al otro lado de la nave */
-  pair(slot: Slot, geo: THREE.BufferGeometry, at: V3 = [0, 0, 0], rot: V3 = [0, 0, 0]) {
+  pair(slot: S, geo: THREE.BufferGeometry, at: V3 = [0, 0, 0], rot: V3 = [0, 0, 0]) {
     const m = new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(1, 1, 1));
     this.push(slot, geo, m);
     this.push(slot, geo, new THREE.Matrix4().makeScale(-1, 1, 1).multiply(m));
     return this;
   }
-  private push(slot: Slot, geo: THREE.BufferGeometry, m: THREE.Matrix4) {
+  private push(slot: S, geo: THREE.BufferGeometry, m: THREE.Matrix4) {
     let g = geo.index ? geo.toNonIndexed() : geo.clone();
     for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k);
     g.applyMatrix4(m);
@@ -170,8 +171,8 @@ class Kit {
     if (!this.parts.has(slot)) this.parts.set(slot, []);
     this.parts.get(slot)!.push(g);
   }
-  build(): Model {
-    const out: Model = {};
+  build(): Partial<Record<S, THREE.BufferGeometry>> {
+    const out: Partial<Record<S, THREE.BufferGeometry>> = {};
     for (const [slot, list] of this.parts) out[slot] = mergeGeometries(list)!;
     return out;
   }
