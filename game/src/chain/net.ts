@@ -1,0 +1,80 @@
+// Conexión con testnet y pago de comisiones.
+//
+// Una wallet-contrato no puede pagar comisiones: alguien tiene que ser la cuenta de origen de la transacción. Aquí lo
+// hace una cuenta de gas desechable que se fondea con Friendbot. No tiene ningún permiso sobre la wallet ni sobre el
+// mapa: solo paga. En mainnet su lugar lo toma un relayer (OpenZeppelin Relayer) detrás de un servidor.
+import { Asset, BASE_FEE, Keypair, Operation, rpc, scValToNative, TransactionBuilder, xdr, type Transaction } from '@stellar/stellar-sdk';
+
+export const RPC = 'https://soroban-testnet.stellar.org';
+export const PASSPHRASE = 'Test SDF Network ; September 2015';
+const FRIENDBOT = 'https://friendbot.stellar.org';
+const GAS = 'stellar-conquer.testnet-gas';
+export const server = new rpc.Server(RPC);
+
+export class ChainError extends Error {
+  constructor(message: string, readonly code = 0) { super(message); }
+}
+const contractCode = (raw: string) => Number(/Error\(Contract, #(\d+)\)/.exec(raw)?.[1] ?? 0);
+
+/** pide XLM de prueba para una cuenta (G…) o una wallet-contrato (C…) */
+export async function friendbot(address: string) {
+  const r = await fetch(`${FRIENDBOT}?addr=${address}`);
+  if (r.ok) return;
+  const body = await r.text();
+  // ya tenía fondos: para nosotros es lo mismo
+  if (r.status === 400 && /already|exist/i.test(body)) return;
+  throw new ChainError('Friendbot no respondió. Prueba otra vez en unos segundos');
+}
+
+let gas: Keypair | null = null;
+async function gasStation(): Promise<Keypair> {
+  if (!gas) {
+    let secret: string | null = null;
+    try { secret = localStorage.getItem(GAS); } catch { /* sin almacenamiento */ }
+    gas = secret ? Keypair.fromSecret(secret) : Keypair.random();
+    try { localStorage.setItem(GAS, gas.secret()); } catch { /* sin almacenamiento */ }
+  }
+  // no existe todavía, o testnet se reinició
+  try { await server.getAccount(gas.publicKey()); } catch { await friendbot(gas.publicKey()); }
+  return gas;
+}
+
+export interface Sent { hash: string; ledger: number; value: unknown }
+type Sign = (entry: xdr.SorobanAuthorizationEntry) => Promise<xdr.SorobanAuthorizationEntry>;
+
+/**
+ * Envía una llamada pagada por la cuenta de gas. Con `sign`, primero simula para saber qué hay que autorizar, firma
+ * cada autorización y vuelve a simular con las firmas: así la red cobra también lo que cuesta comprobarlas.
+ */
+export async function submit(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[] = [], sign?: Sign): Promise<Sent> {
+  const kp = await gasStation(), source = await server.getAccount(kp.publicKey());
+  const build = (entries: xdr.SorobanAuthorizationEntry[]) => {
+    // la cuenta se copia: construir una transacción avanza su número de secuencia
+    const from = Object.assign(Object.create(Object.getPrototypeOf(source)), source) as typeof source;
+    return new TransactionBuilder(from, { fee: String(Number(BASE_FEE) * 100), networkPassphrase: PASSPHRASE })
+      .addOperation(Operation.invokeHostFunction({ func, auth: entries })).setTimeout(60).build();
+  };
+  const simulate = async (tx: Transaction) => {
+    const sim = await server.simulateTransaction(tx);
+    if (rpc.Api.isSimulationError(sim)) throw new ChainError(sim.error, contractCode(sim.error));
+    return sim;
+  };
+  if (sign) {
+    const first = await simulate(build([]));
+    auth = await Promise.all((first.result?.auth ?? []).map(sign));
+  }
+  const tx = build(auth), sim = await simulate(tx);
+  const ready = rpc.assembleTransaction(tx, sim).build() as Transaction;
+  ready.sign(kp);
+  const sent = await server.sendTransaction(ready);
+  if (sent.status === 'ERROR' || sent.status === 'TRY_AGAIN_LATER') throw new ChainError('Stellar no aceptó la transacción');
+  const done = await server.pollTransaction(sent.hash, { attempts: 30, sleepStrategy: () => 1000 });
+  if (done.status !== 'SUCCESS') throw new ChainError('La transacción no se confirmó');
+  return { hash: sent.hash, ledger: done.ledger, value: done.returnValue ? scValToNative(done.returnValue) : null };
+}
+
+/** XLM de una wallet-contrato */
+export async function balance(id: string): Promise<number> {
+  const r = await server.getSACBalance(id, Asset.native(), PASSPHRASE);
+  return Number(r.balanceEntry?.amount ?? 0) / 1e7;
+}

@@ -1,22 +1,14 @@
 // Cliente del contrato Galaxy en testnet: lee el mapa compartido, abre batallas y envía las victorias. Se carga
-// aparte (import dinámico) porque el SDK de Stellar pesa.
-//
-// La cuenta es de prueba: la crea el navegador, la fondea Friendbot y su clave queda en localStorage. Sirve
-// porque en testnet nada tiene valor; en mainnet tendría que firmar la wallet del jugador.
-import { Account, Address, BASE_FEE, Contract, Keypair, nativeToScVal, rpc, scValToNative, TransactionBuilder, xdr, type Transaction } from '@stellar/stellar-sdk';
+// aparte (import dinámico) porque el SDK de Stellar pesa. El jugador es su wallet-contrato con passkey (wallet.ts).
+import { Address, Contract, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
 import catalog from './catalog.json';
 import deployment from './deployment.testnet.json';
 import { merkle, type CatalogEntry } from './merkle';
+import { ChainError, server, submit, type Sent } from './net';
+import { loadWallet, saveWallet } from './session';
 
-const RPC = 'https://soroban-testnet.stellar.org';
-const FRIENDBOT = 'https://friendbot.stellar.org';
-const PASSPHRASE = 'Test SDF Network ; September 2015';
-/** una cuenta por bando: en el contrato un piloto no puede cambiar de bando */
-const KEY = 'stellar-conquer.testnet-key.';
 export const CONTRACT = deployment.contracts.galaxy;
 export const PLANETS = catalog.planets as unknown as CatalogEntry[];
-
-const server = new rpc.Server(RPC);
 const contract = new Contract(CONTRACT);
 
 export interface ChainPlanet { faction: number; player: string; since: number; conquests: number }
@@ -27,71 +19,37 @@ const MESSAGES: Record<number, string> = {
   4: 'La batalla caducó: tienes una hora para enviarla', 5: 'El contrato rechazó una de las órdenes', 6: 'Al repetir la batalla, el contrato no te da la victoria',
   7: 'La batalla se envió demasiado pronto', 8: 'Esta cuenta ya juega con otro bando',
 };
-export class ChainError extends Error {
-  constructor(message: string, readonly code = 0) { super(message); }
-}
-function fail(raw: string): ChainError {
-  const code = Number(/Error\(Contract, #(\d+)\)/.exec(raw)?.[1] ?? 0);
-  return new ChainError(MESSAGES[code] ?? 'Stellar no aceptó la transacción', code);
-}
-
-const keys = new Map<number, Keypair>();
-/** la cuenta de prueba guardada en este navegador para un bando, si ya existe */
-export function savedAccount(faction: number): string | null {
-  try { const s = localStorage.getItem(KEY + faction); return s ? Keypair.fromSecret(s).publicKey() : null; } catch { return null; }
-}
-/** la cuenta del jugador en un bando; la crea y la fondea la primera vez */
-async function account(faction: number): Promise<Keypair> {
-  let keypair = keys.get(faction);
-  if (!keypair) {
-    let secret: string | null = null;
-    try { secret = localStorage.getItem(KEY + faction); } catch { /* sin almacenamiento: la cuenta dura lo que la pestaña */ }
-    keypair = secret ? Keypair.fromSecret(secret) : Keypair.random();
-    keys.set(faction, keypair);
-    try { localStorage.setItem(KEY + faction, keypair.secret()); } catch { /* igual que arriba */ }
+interface Player { id: string; sign: (e: xdr.SorobanAuthorizationEntry) => Promise<xdr.SorobanAuthorizationEntry> }
+let guest: Player | null = null;
+/** juega con otra cuenta en vez de la wallet; lo usan los scripts, que no tienen passkeys */
+export function playAs(p: Player) { guest = p; }
+async function invoke(method: string, ...args: xdr.ScVal[]): Promise<Sent> {
+  const me = guest ?? (await import('./wallet')).player();
+  const { invokeHostFunctionOp } = contract.call(method, new Address(me.id).toScVal(), ...args).body as Extract<xdr.OperationBody, { type: 'invokeHostFunction' }>;
+  try { return await submit(invokeHostFunctionOp.hostFunction, [], me.sign); } catch (e) {
+    throw e instanceof ChainError && e.code ? new ChainError(MESSAGES[e.code] ?? 'Stellar no aceptó la transacción', e.code) : e;
   }
-  try { await server.getAccount(keypair.publicKey()); } catch {
-    // no existe todavía, o testnet se reinició
-    const r = await fetch(`${FRIENDBOT}?addr=${keypair.publicKey()}`);
-    if (!r.ok) throw new ChainError('No se pudo crear la cuenta de prueba en testnet');
-  }
-  return keypair;
-}
-
-async function invoke(kp: Keypair, method: string, ...args: xdr.ScVal[]) {
-  const source: Account = await server.getAccount(kp.publicKey());
-  const tx = new TransactionBuilder(source, { fee: String(Number(BASE_FEE) * 100), networkPassphrase: PASSPHRASE })
-    .addOperation(contract.call(method, ...args)).setTimeout(60).build();
-  const sim = await server.simulateTransaction(tx);
-  if (rpc.Api.isSimulationError(sim)) throw fail(sim.error);
-  const ready = rpc.assembleTransaction(tx, sim).build() as Transaction;
-  ready.sign(kp);
-  const sent = await server.sendTransaction(ready);
-  if (sent.status === 'ERROR') throw new ChainError('Stellar no aceptó la transacción');
-  const done = await server.pollTransaction(sent.hash, { attempts: 30, sleepStrategy: () => 1000 });
-  if (done.status !== 'SUCCESS') throw new ChainError('La transacción no se confirmó');
-  return { hash: sent.hash, ledger: done.ledger, value: done.returnValue ? scValToNative(done.returnValue) : null };
 }
 const str = (s: string) => nativeToScVal(s, { type: 'string' });
 const u32 = (n: number) => nativeToScVal(n, { type: 'u32' });
-const player = (kp: Keypair) => new Address(kp.publicKey()).toScVal();
 const toPlanet = (v: { faction: number; player: string; since: bigint; conquests: number }): ChainPlanet => ({ ...v, since: Number(v.since) });
 
 /** abre una batalla en el contrato y devuelve la semilla que sacó la red */
-export async function startBattle(slug: string, faction: number, onAccount?: () => void): Promise<{ seed: number; hash: string }> {
+export async function startBattle(slug: string, faction: number, onReady?: () => void): Promise<{ seed: number; hash: string }> {
   const i = PLANETS.findIndex(p => p[0] === slug);
   if (i < 0) throw new ChainError(MESSAGES[2], 2);
   const [, level, initial] = PLANETS[i], { proof } = await merkle(PLANETS, i);
-  const kp = await account(faction);
-  onAccount?.();
-  const r = await invoke(kp, 'start', player(kp), u32(faction), str(slug), u32(level), u32(initial), nativeToScVal(proof.map(p => xdr.ScVal.scvBytes(p as never))));
+  if (!guest) await import('./wallet');
+  onReady?.();
+  const r = await invoke('start', u32(faction), str(slug), u32(level), u32(initial), nativeToScVal(proof.map(p => xdr.ScVal.scvBytes(p as never))));
+  const w = loadWallet();
+  if (w) saveWallet({ ...w, faction });
   return { seed: Number(r.value), hash: r.hash };
 }
 
 /** envía las órdenes de la batalla; el contrato la repite y, si ganas, cambia el dueño del planeta */
-export async function conquer(faction: number, orders: Uint8Array): Promise<Receipt> {
-  const kp = await account(faction);
-  const send = async () => invoke(kp, 'conquer', player(kp), xdr.ScVal.scvBytes(orders as never));
+export async function conquer(orders: Uint8Array): Promise<Receipt> {
+  const send = async () => invoke('conquer', xdr.ScVal.scvBytes(orders as never));
   let r;
   try { r = await send(); } catch (e) {
     // el reloj de la red puede ir un ledger por detrás del nuestro
@@ -99,7 +57,7 @@ export async function conquer(faction: number, orders: Uint8Array): Promise<Rece
     await new Promise(ok => setTimeout(ok, 6000));
     r = await send();
   }
-  return { hash: r.hash, ledger: r.ledger, planet: toPlanet(r.value) };
+  return { hash: r.hash, ledger: r.ledger, planet: toPlanet(r.value as Parameters<typeof toPlanet>[0]) };
 }
 
 /** dueños de los planetas conquistados por cualquier jugador (los demás siguen como en el catálogo) */
@@ -117,5 +75,14 @@ export async function readMap(): Promise<Map<string, ChainPlanet>> {
   return out;
 }
 
+/** bando con el que una wallet ya juega en el contrato, o null si es nueva */
+export async function readPilot(id: string): Promise<number | null> {
+  const { entries } = await server.getLedgerEntries(xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
+    contract: new Address(CONTRACT).toScAddress(), key: nativeToScVal([xdr.ScVal.scvSymbol('Pilot'), new Address(id).toScVal()]), durability: xdr.ContractDataDurability.persistent,
+  })));
+  const e = entries[0]?.val;
+  return e?.type === 'contractData' ? (scValToNative(e.contractData.val) as { faction: number }).faction : null;
+}
+
 export const txUrl = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
-export const accountUrl = (id: string) => `https://stellar.expert/explorer/testnet/account/${id}`;
+export const accountUrl = (id: string) => `https://stellar.expert/explorer/testnet/${id.startsWith('C') ? 'contract' : 'account'}/${id}`;

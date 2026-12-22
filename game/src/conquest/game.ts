@@ -72,7 +72,7 @@ export class ConquestGame {
         <div class="cq-actions">${OPTIONS.map(o => `<button data-id="${o.id}"><img src="${thumbs[o.id]}" alt=""><kbd>${o.key}</kbd><strong>${o.name}</strong><small>${o.what}</small><em>${COST[o.id]}</em></button>`).join('')}</div>
         <div class="cq-send" role="group" aria-label="Cuántas naves mandar"><span>Mandar</span><button data-p="50" class="on">Mitad</button><button data-p="100">Todas</button></div>
       </footer>`;
-    if (siege && !siege.onChain) this.el.insertAdjacentHTML('beforeend', '<div class="cq-practice">Sin conexión con Stellar: el planeta solo cambia en este navegador</div>');
+    if (siege && !siege.onChain) this.el.insertAdjacentHTML('beforeend', '<div class="cq-practice">Práctica: el planeta solo cambia en este navegador</div>');
     host.appendChild(this.el);
     const tags = this.$('.cq-tags');
     for (const p of this.state.planets) {

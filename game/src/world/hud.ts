@@ -1,5 +1,7 @@
 // Interfaz del Universo Stellar: wallet, panel del nodo cercano (descubrimiento, DEX, mercado, puerto
 // comercial y Frontera), inventario con la carga de partida y registro de operaciones.
+import { canPlayOnChain, loadWallet, short } from '../chain/session';
+import { walletPanel } from './walletPanel';
 import { notice } from '../ui/notice';
 import { biomeOf } from './planets';
 import deployment from '../chain/deployment.testnet.json';
@@ -70,7 +72,9 @@ export interface WorldHudEvents {
   onWar(): void;
   siege(s: Star): { slug: string; owner: FactionId | null; level: SiegeLevel } | null;
   control(galaxy?: string): Control;
-  onConquer(s: Star): void;
+  onConquer(s: Star, practice: boolean): void;
+  /** la wallet cambió: puede venir con bando propio */
+  onWallet(): void;
   setFrozen(f: boolean): void;
   onFlyToStar(kind: Star['kind'], index: number): void;
   /** índice del buscador (lo aporta el Universo, que conoce las posiciones) */
@@ -97,6 +101,7 @@ export class WorldHud {
         <div class="u-wallet" id="u-wallet"></div>
         <div class="u-progress" id="u-progress"></div>
         <a class="u-mode" id="u-net" href="https://stellar.expert/explorer/testnet/contract/${deployment.contracts.galaxy}" target="_blank" rel="noopener" title="Quién controla cada planeta vive en este contrato de Stellar (red de pruebas). El mercado, el DEX y los recursos siguen siendo una simulación en tu navegador.">Conectando con Stellar…</a>
+        <button class="u-btn u-wal" id="u-wal"></button>
         <button class="u-btn" id="u-obs">Observatorio <kbd>O</kbd></button>
         <button class="u-btn" id="u-inv">Inventario <kbd>I</kbd></button>
         <button class="u-btn" id="u-help">Ayuda <kbd>H</kbd></button>
@@ -121,6 +126,8 @@ export class WorldHud {
       this.$('#u-legend').innerHTML = `<b>Cada planeta es un proyecto. El halo dice quién lo controla</b>${FACTIONS.map(f => `<span><i style="background:${f.color}"></i>${f.name}</span>`).join('')}<span><i style="background:#5d6275"></i>libre</span><span><i class="ring"></i>con auditoría</span><span><i class="dia"></i>socio</span><span class="u-legend-size">más grande = más financiación</span>`;
     } else this.$('#u-obs').style.display = 'none';
     this.$('#u-help').addEventListener('click', () => this.toggleHelp());
+    this.$('#u-wal').addEventListener('click', () => this.openWallet());
+    this.showWallet();
     this.$('#u-war').addEventListener('click', () => this.ev.onWar());
     this.$('#u-next').addEventListener('click', () => this.ev.onNextTarget());
     this.wireSearch();
@@ -193,7 +200,7 @@ export class WorldHud {
     if (box && this.star) { box.outerHTML = this.siegeBox(this.star); this.wireSiege(this.star); }
   }
   private wireSiege(s: Star) {
-    this.panel.querySelector('#u-siege')?.addEventListener('click', () => { if (this.w.faction) this.ev.onConquer(s); else this.chooseSide(); });
+    this.panel.querySelector('#u-siege')?.addEventListener('click', () => { if (!this.w.faction) this.chooseSide(); else if (canPlayOnChain(loadWallet())) this.ev.onConquer(s, false); else this.openWallet(s); });
   }
 
   /** quién manda en la galaxia: una barra con la parte de cada bando y la que sigue libre */
@@ -461,18 +468,38 @@ export class WorldHud {
     const own = factionOf(k.owner), mine = !!own && own.id === this.w.faction;
     const who = `<div class="u-owner" style="--f:${own?.color ?? '#8b93ab'}"><i></i><span>${mine ? 'Es de tu bando' : own ? 'Lo controla' : 'Planeta'} <b>${mine ? own!.name : own?.name ?? 'libre'}</b></span>${mine ? '' : `<em>Defensa ${{ facil: 'baja', normal: 'media', dificil: 'alta' }[k.level]}</em>`}</div>`;
     const last = this.map?.get(k.slug);
-    const story = last ? `<p class="u-last">Lo conquistó <a href="https://stellar.expert/explorer/testnet/account/${esc(last.player)}" target="_blank" rel="noopener">${esc(last.player.slice(0, 4))}…${esc(last.player.slice(-4))}</a> el ${new Date(last.since * 1000).toLocaleDateString('es', { day: 'numeric', month: 'long' })}${last.conquests > 1 ? ` · ha cambiado de manos ${last.conquests} veces` : ''}</p>` : '';
+    const story = last ? `<p class="u-last">Lo conquistó <a href="https://stellar.expert/explorer/testnet/${last.player.startsWith('C') ? 'contract' : 'account'}/${esc(last.player)}" target="_blank" rel="noopener">${esc(last.player.slice(0, 4))}…${esc(last.player.slice(-4))}</a> el ${new Date(last.since * 1000).toLocaleDateString('es', { day: 'numeric', month: 'long' })}${last.conquests > 1 ? ` · ha cambiado de manos ${last.conquests} veces` : ''}</p>` : '';
     return `<div class="u-siege">${who}${story}${mine ? '' : `<button class="u-cta big" id="u-siege"><span>Conquistar este planeta</span><small>+${SIEGE_STAR[k.level]} STAR</small></button>`}</div>`;
   }
 
   /** elegir bando: lo primero que se hace en el Universo */
+  /** botón de la barra: la wallet del jugador o la invitación a crearla */
+  private showWallet() {
+    const w = loadWallet(), b = this.$('#u-wal');
+    b.textContent = w ? short(w.id) : 'Crear wallet';
+    b.classList.toggle('ready', canPlayOnChain(w));
+    b.title = !w ? 'Crea tu wallet con passkey' : canPlayOnChain(w) ? 'Tu wallet, con la sesión de juego abierta' : 'Termina de preparar tu wallet';
+  }
+  /** wallet con passkey; si viene de un planeta, al terminar empieza esa batalla */
+  openWallet(target: Star | null = null) {
+    const card = this.openModal('<div class="w-panel"></div>');
+    walletPanel(card.querySelector<HTMLElement>('.w-panel')!, {
+      pilot: `Piloto de ${factionOf(this.w.faction)?.name ?? 'Stellar'}`,
+      battle: target ? this.atlas?.projects[target.index]?.n ?? null : null,
+      onChange: () => { this.showWallet(); this.ev.onWallet(); },
+      onPlay: () => { this.closeModal(); if (target) this.ev.onConquer(target, false); },
+      onPractice: () => { this.closeModal(); if (target) this.ev.onConquer(target, true); },
+    });
+  }
+
   private chooseSide() {
     const m = this.openModal(`<h2>Elige tu bando</h2>
       <p class="u-lead">Cada planeta es un proyecto real de Stellar. Vuela hasta uno, gana la batalla y será de tu bando.</p>
       <div class="u-sides">${FACTIONS.map(f => `<button data-side="${f.id}" style="--f:${f.color}"><i></i><b>${f.name}</b><span>${f.motto}</span></button>`).join('')}</div>
-      <p class="u-note">El mapa es el mismo para todos y vive en Stellar (testnet, la red de pruebas: no usa dinero real). El navegador crea tu cuenta de prueba. El reparto inicial de planetas es simulado.</p>`);
+      <p class="u-note">El mapa es el mismo para todos y vive en Stellar (testnet, la red de pruebas: no usa dinero real). El reparto inicial de planetas es simulado.</p>`);
     m.querySelectorAll<HTMLButtonElement>('[data-side]').forEach(b => b.addEventListener('click', () => {
-      const first = !this.w.faction;
+      const first = !this.w.faction, mine = loadWallet()?.faction;
+      if (mine !== undefined && FACTIONS[mine].id !== b.dataset.side) { this.toast(`Tu wallet ya juega con ${FACTIONS[mine].name} en Stellar`, 'bad'); return; }
       this.act(chooseFaction(this.w, b.dataset.side as FactionId));
       this.closeModal();
       this.setGalaxy(this.galaxy);
@@ -614,7 +641,7 @@ export class WorldHud {
         <div><b>Descubre</b><p>Las estaciones explican cómo funciona Stellar. Responde su pregunta y cobra la recompensa.</p></div>
         <div><b>Comercia</b><p>El DEX está en la Galaxia DeFi, los encargos en el Cúmulo de Pagos y el mercado de ítems en la Forja Soroban.</p></div>
       </div>
-      <p class="u-note">El mapa, las monedas y las conquistas se guardan en este navegador y no tienen valor real. Los contratos están en testnet, todavía sin conectar al juego.</p>
+      <p class="u-note">Las conquistas se firman con tu wallet y viven en Stellar testnet. Las monedas, los ítems y la Guerra total siguen siendo una simulación en este navegador. Nada tiene valor real.</p>
       <div class="u-foot"><button class="u-cta" id="u-go">A volar</button><button class="u-btn" id="u-side">Cambiar de bando</button></div>`);
     m.querySelector('#u-go')!.addEventListener('click', () => this.closeModal());
     m.querySelector('#u-side')!.addEventListener('click', () => this.chooseSide());

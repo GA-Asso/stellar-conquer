@@ -608,7 +608,8 @@ a.u-srcl:hover { background: rgba(255,255,255,0.09); border-color: rgba(255,255,
 .u-galaxy span { color: #b9bfd2; }
 @media (max-width: 900px) {
   .u-top { justify-content: flex-start; gap: 8px; }
-  .u-top .brand b, .u-top .u-wallet, .u-top .u-mode,   .u-hud .u-panel { top: auto; bottom: 12px; max-height: 46vh; }
+  .u-top .brand b, .u-top .u-wallet, .u-top .u-progress, .u-top .u-mode { display: none; }
+  .u-hud .u-panel { top: auto; bottom: 12px; max-height: 46vh; }
   .u-top .u-btn { padding: 6px 8px; font-size: 12px; }
   .u-top .brand { font-size: 0; }
   .u-galaxy { top: 112px; right: 16px; max-width: none; padding: 9px 12px; }
@@ -693,3 +694,17 @@ a.u-srcl:hover { background: rgba(255,255,255,0.09); border-color: rgba(255,255,
 .commands { grid-auto-rows: 49px; }
 .commands button.has-img .c-top { min-height: 28px; } .commands button.has-img .c-img { height: 30px; } .commands button.has-img small { bottom: 1px; }
 .u-modal { z-index: 20; }
+
+/* ---------- wallet con passkey ---------- */
+.u-wal { font-weight: 650; white-space: nowrap; } .u-wal::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; background: var(--stellar); } .u-wal.ready::before { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+.w-id { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; } .w-id h2 { margin: 0; font-size: 26px; } .w-id p { margin: 3px 0 0; color: #c9cede; font-size: 15px; } .w-id a { color: #9fe4ff; } .w-id b { margin-left: 8px; color: #fff; font-variant-numeric: tabular-nums; }
+.w-steps { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgba(255,255,255,0.12); }
+.w-steps li { display: grid; grid-template-columns: 34px 1fr auto; gap: 14px; align-items: center; padding: 15px 0; border-bottom: 1px solid rgba(255,255,255,0.12); color: #97a1bb; }
+.w-steps i { width: 32px; height: 32px; box-sizing: border-box; display: grid; place-items: center; font-style: normal; font-weight: 750; border-radius: 50%; border: 2px solid currentColor; }
+.w-steps strong { display: block; font-size: 17px; } .w-steps span { font-size: 14px; line-height: 1.4; }
+.w-steps .now { color: #dfe5f5; } .w-steps .now strong { color: #fff; } .w-steps .now i { color: #171200; background: var(--stellar); border-color: var(--stellar); }
+.w-steps .done i { color: #04121b; background: #9fe4ff; border-color: #9fe4ff; } .w-steps .done strong { color: #dfe5f5; }
+.w-steps .u-cta { min-width: 150px; justify-content: center; text-align: center; } .w-panel button:disabled { opacity: 0.55; cursor: default; }
+.w-spin { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 3px solid rgba(20,16,6,0.25); border-top-color: #141006; animation: ld-turn 0.8s linear infinite; vertical-align: middle; }
+.w-error { margin: 14px 0 0; color: #ffb3bd; font-size: 14.5px; } .w-error a { color: #fff; }
+@media (max-width: 560px) { .w-steps li { grid-template-columns: 34px 1fr; } .w-steps .u-cta { grid-column: 1 / 3; } }

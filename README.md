@@ -37,9 +37,10 @@ Un solo camino, de menos a más:
 |---|---|
 | Conquista de planetas y mapa compartido | **Real en testnet**, contrato [Galaxy](https://stellar.expert/explorer/testnet/contract/CBSMPIM3K57XJ5OXI52MFLF5YMZLTRBS6ASXLMDOY7GVC6TACQR4SK4Y) |
 | Datos de los proyectos | **Reales**, instantánea de Stellar Scout |
-| Cuenta del jugador | De prueba: se crea en el navegador y la fondea Friendbot. Aún no se conecta una wallet |
+| Wallet del jugador | **Real en testnet**: cuenta-contrato de OpenZeppelin controlada con una passkey. Friendbot le da XLM de prueba |
+| Comisiones de red | En testnet las paga una cuenta de gas desechable que crea el navegador. En mainnet haría falta un relayer con servidor; todavía no existe |
 | Economía del universo (DEX, mercado, inventario) y Guerra total | **Simuladas en el navegador**. Sus contratos (Conquest, Armory, Vault) están en testnet, pero el juego todavía no los llama |
-| Sin conexión con Stellar | Se juega igual, como práctica: la conquista solo se guarda en el navegador |
+| Sin wallet o sin conexión | Se juega igual, como práctica: la conquista solo se guarda en el navegador |
 
 | Vista | |
 |---|---|
@@ -99,7 +100,7 @@ Cifras de la instantánea del 27 de noviembre de 2026.
 | | Galaxia | Qué hay | Datos |
 |---|---|---|---|
 | <img src="docs/img/galaxia-nucleo.jpg" width="360"> | **Núcleo de Consenso**<br>_gigantes gaseosos_ | Validadores, ledgers, RPC, exploradores y el Observatorio Raven | 102 proyectos · SCF $6,1M · TVL $99,1M |
-| <img src="docs/img/galaxia-wallets.jpg" width="360"> | **Nebulosa de Wallets**<br>_mundos helados_ | Freighter, xBull, LOBSTR y cuentas con passkeys | 62 proyectos · SCF $5M · TVL $710K |
+| <img src="docs/img/galaxia-wallets.jpg" width="360"> | **Nebulosa de Wallets**<br>_mundos helados_ | Varial (antes Freighter), xBull, LOBSTR y cuentas con passkeys | 62 proyectos · SCF $5M · TVL $710K |
 | <img src="docs/img/galaxia-defi.jpg" width="360"> | **Galaxia DeFi**<br>_gigantes violeta_ | El DEX nativo, Aquarius, DeFindex, Soroswap, Blend y Reflector | 104 proyectos · SCF $8,4M · TVL $170,9M · 15 auditados |
 | <img src="docs/img/galaxia-pagos.jpg" width="360"> | **Cúmulo de Pagos**<br>_mundos oceánicos_ | USDC, MoneyGram, anclas y el Puerto Comercial | 239 proyectos · SCF $18,5M · 5 auditados |
 | <img src="docs/img/galaxia-soroban.jpg" width="360"> | **Forja Soroban**<br>_mundos volcánicos_ | SDKs, seguridad, OpenZeppelin, el Stellar Community Fund y el Mercado de la Armería | 167 proyectos · SCF $11M · 8 auditados |
@@ -241,9 +242,11 @@ flowchart LR
     C["Batalla rápida<br/><code>src/conquest</code>"]
     G["Guerra total<br/><code>src/sim</code>"]
     R["Render 3D procedural<br/><code>src/render</code>"]
+    W["Wallet con passkey<br/>y sesión de 24 h"]
     K["Cliente de Stellar<br/><code>src/chain</code>"]
   end
   subgraph T["Stellar testnet · Soroban"]
+    S["Cuenta-contrato del jugador<br/>OpenZeppelin Smart Account"]
     X["<b>Galaxy</b><br/>mapa compartido y repetición de batallas"]
     O["Conquest · Armory · Vault<br/>desplegados, aún sin conectar al juego"]
   end
@@ -255,7 +258,10 @@ flowchart LR
   C --> R
   G --> R
   C -->|órdenes| K
+  K --> W
+  W -->|firma de la sesión| S
   K -->|start · conquer| X
+  X -->|require_auth| S
   X -->|dueños de los planetas| K
   K --> U
   G -.->|pendiente| O
@@ -267,13 +273,19 @@ flowchart LR
 sequenceDiagram
   actor J as Jugador
   participant N as Navegador
+  participant W as Wallet del jugador
   participant F as Friendbot
   participant G as Contrato Galaxy
   J->>N: Conquistar este planeta
   opt Primera vez
-    N->>F: Fondear cuenta de prueba
+    J->>N: Huella, cara o PIN
+    N->>W: Desplegar la cuenta-contrato con esa passkey
+    N->>F: Reclamar XLM de prueba para la wallet
+    J->>N: Huella, cara o PIN
+    N->>W: Regla: esta llave puede llamar a Galaxy durante 24 h
   end
   N->>G: start(planeta, bando, prueba de Merkle)
+  G->>W: ¿Autoriza? Comprueba la firma y la regla de la sesión
   G-->>N: semilla sorteada por la red
   J->>N: Juega de 3 a 5 minutos
   N->>G: conquer(órdenes)
@@ -293,8 +305,32 @@ sequenceDiagram
 | Se envían órdenes, no resultados | Falsificar una victoria no sirve: el contrato la vuelve a jugar |
 | La semilla sale de la red | Nadie elige un mapa fácil |
 | Catálogo de 878 planetas como raíz de Merkle | El contrato guarda 32 bytes y cada batalla trae la prueba de su planeta |
+| Wallet con passkey, sin extensión ni frase secreta | La llave dueña no sale del dispositivo ni de su llavero, y se recupera la misma wallet desde otro equipo que comparta la passkey |
+| Sesión de juego limitada en el contrato | Una firma por día en vez de una por batalla. La llave de la sesión solo sirve para Galaxy: si alguien la copia, no puede mover los fondos |
 | El cliente de Stellar se carga aparte | El menú no espera a la librería de la red, y sin conexión se juega como práctica |
 | Modelos, texturas e íconos generados en código | Sin descargas de modelos 3D; el color del bando se aplica a todo |
+
+### La wallet con passkey
+
+El juego usa [Smart Account Kit](https://github.com/stellar/smart-account-kit) y los contratos de cuenta de
+OpenZeppelin que ya están en testnet. Son tres pasos:
+
+![Wallet con passkey lista para jugar](docs/img/wallet.jpg)
+
+1. **Crear la wallet.** La passkey se registra en el dispositivo y se despliega una cuenta-contrato (`C…`).
+2. **Reclamar XLM de prueba.** Friendbot los envía directo a esa cuenta.
+3. **Abrir la sesión de juego.** La passkey firma una regla de contexto `CallContract(Galaxy)` que caduca en
+   unas 24 horas. Al terminar se renueva con otra firma.
+
+Qué conviene saber:
+
+- La llave de la sesión se guarda en `localStorage`. Puede jugar batallas en tu nombre hasta que caduque, y nada más.
+- Prueba de principio a fin: [una conquista firmada con la sesión](https://stellar.expert/explorer/testnet/tx/4b5d5a7cdfe4a9b17801f26de5c1fbe37d0b955d97db9d280a8c0596ca6df6fc)
+  de una wallet con passkey. Con esa misma llave, una transferencia de XLM fue rechazada por la cuenta.
+- El kit es software de integración sin auditoría propia. Antes de mainnet hay que revisarlo.
+- Las passkeys van ligadas al dominio. En local abre `http://localhost:5174`, no `127.0.0.1`.
+- Al recuperar una wallet, la transacción que la creó se busca en Horizon cuando el indexador público no la
+  tiene. El kit la verifica igual.
 
 ## Qué aporta a la comunidad de Stellar
 
@@ -581,7 +617,7 @@ game/
   src/sim/       simulación determinista de la partida (sin Three.js): mapa, combate, mercado, eventos
   src/render/    render 3D procedural con Three.js: modelos, miniaturas, íconos y elementos del mapa
   src/ui/        HUD, entrada, guía de objetivos y menús de la partida
-  src/chain/     cliente del contrato Galaxy y direcciones de los despliegues
+  src/chain/     wallet con passkey, sesión de juego, cliente del contrato Galaxy y direcciones de los despliegues
   scripts/       instantánea del ecosistema (pnpm snapshot)
   test/          pruebas
 contracts/       contratos Soroban en Rust: galaxy, conquest, armory, vault
@@ -591,7 +627,8 @@ docs/            documentación del ecosistema y capturas (docs/img)
 
 ## Próximos pasos
 
-- Conectar una wallet en lugar de la cuenta de prueba, y firmar con ella compras y partidas de la guerra total.
+- Firmar con la wallet las compras y las partidas de la guerra total.
+- Relayer con servidor para pagar las comisiones en mainnet.
 - Servicio verificador que vuelva a simular las partidas y firme los resultados.
 - Enseñar a la IA rival a usar el Mercado Central, los agujeros de gusano y las nebulosas.
 - Auditoría de los contratos antes de mainnet.
