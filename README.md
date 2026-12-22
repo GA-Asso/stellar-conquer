@@ -1,634 +1,126 @@
 <div align="center">
 
-<img src="docs/img/logo.png" width="220" alt="Logo de Stellar Conquer: casco de coloso delante de un planeta, cruzado por las dos barras de Stellar">
+**English** · [Español (full docs)](README.es.md)
+
+<img src="docs/img/logo.png" width="200" alt="Stellar Conquer logo: a colossus helmet in front of a planet, crossed by Stellar's two bars">
 
 # Stellar Conquer
 
-**Elige un bando y conquista el ecosistema Stellar.**
+**Pick a faction and conquer the Stellar ecosystem.**
 
-Un universo 3D donde cada planeta es un proyecto real de Stellar. Se conquista en batallas de 3 a 5 minutos
-que un contrato de Soroban vuelve a jugar antes de cambiar el dueño en un mapa compartido por todos.
+A 3D universe where every planet is a real Stellar project. You conquer it in a 3 to 5 minute battle that a
+Soroban contract replays, move by move, before changing its owner on a map shared by every player.
 
-[**Jugar ahora**](https://stellar-conquer.vercel.app) ·
-[El universo](#el-universo) ·
-[Conquista](#conquistar-un-planeta) ·
-[Guerra total](#la-frontera-estrategia-en-tiempo-real) ·
-[Arquitectura](#arquitectura) ·
-[Edificios](#edificios-de-la-estación) ·
-[Para la comunidad](#qué-aporta-a-la-comunidad-de-stellar) ·
-[Contratos](#contratos-desplegados-en-testnet)
+[**Play now**](https://stellar-conquer.vercel.app) · [How it works](#how-it-works) · [Contracts](#contracts-on-testnet) · [Run it](#run-it-locally)
 
-![Menú de entrada](docs/img/menu.jpg)
+![Main menu](docs/img/menu-en.jpg)
 
 </div>
 
-## Qué es
+## Why it needs Stellar
 
-Un solo camino, de menos a más:
+- **No referee.** The browser sends orders, not results. The **Galaxy** contract simulates the whole battle on-chain,
+  including the rival, and only then changes the owner. Faking a win gets rejected.
+- **No oracle.** The **Duel** contract lets players predict live battles. It asks Galaxy who won, because Galaxy
+  already replayed the match.
+- **No extension, no seed phrase.** Each player gets an OpenZeppelin smart account controlled by a passkey. They sign
+  once and play for 24 hours with a session key that can only call Galaxy.
+- **Real ecosystem data.** 878 conquerable planets with SCF funding, TVL and audits from Stellar Scout, the source
+  behind Raven.
 
-1. **Explora.** Vuela entre 878 proyectos de Stellar repartidos en galaxias.
-2. **Conquista un planeta.** Una batalla rápida. Si ganas, el contrato **Galaxy** (testnet) repite la partida
-   entera con tus órdenes y solo entonces el planeta cambia de dueño para todos los jugadores.
-3. **Guerra total en la Frontera.** La partida larga: base, flota, colosos y el Núcleo rival.
+## What is real and what is simulated
 
-### Qué es real y qué es simulado
-
-| Parte | Estado |
+| Part | Status |
 |---|---|
-| Conquista de planetas y mapa compartido | **Real en testnet**, contrato [Galaxy](https://stellar.expert/explorer/testnet/contract/CBSMPIM3K57XJ5OXI52MFLF5YMZLTRBS6ASXLMDOY7GVC6TACQR4SK4Y) |
-| Datos de los proyectos | **Reales**, instantánea de Stellar Scout |
-| Wallet del jugador | **Real en testnet**: cuenta-contrato de OpenZeppelin controlada con una passkey. Friendbot le da XLM de prueba |
-| Comisiones de red | En testnet las paga una cuenta de gas desechable que crea el navegador. En mainnet haría falta un relayer con servidor; todavía no existe |
-| Economía del universo (DEX, mercado, inventario) y Guerra total | **Simuladas en el navegador**. Sus contratos (Conquest, Armory, Vault) están en testnet, pero el juego todavía no los llama |
-| Sin wallet o sin conexión | Se juega igual, como práctica: la conquista solo se guarda en el navegador |
+| Planet conquest and shared map | **Real on testnet**: [Galaxy](https://stellar.expert/explorer/testnet/contract/CBSMPIM3K57XJ5OXI52MFLF5YMZLTRBS6ASXLMDOY7GVC6TACQR4SK4Y) |
+| Live duels (predictions between players) | **Real on testnet** with valueless test XLM: [`CB7U5MSB…JFHW`](https://stellar.expert/explorer/testnet/contract/CB7U5MSBF2QNIH3JXXCCR76XNOS7PCTLJHVGHTEGGDCRLBDATHDJJFHW) |
+| Player wallet | **Real on testnet**: passkey smart account, funded by Friendbot |
+| Network fees | On testnet, a disposable gas account created by the browser. Mainnet needs a relayer; it doesn't exist yet |
+| Project data | **Real** snapshot from Stellar Scout |
+| Initial owner of each planet | Simulated distribution |
+| In-game DEX, market, inventory, and the long All-out war mode | **Simulated in the browser**. Their contracts (Conquest, Armory, Vault) are deployed, but the game doesn't call them yet |
 
-| Vista | |
-|---|---|
-| ![Batalla rápida](docs/img/conquista.jpg) **Batalla por un planeta.** Cada mundo del tablero es un proyecto real. | ![Combate en la guerra total](docs/img/combate.jpg) **Guerra total.** Colosos, fragatas de anillos y fortalezas. |
-| ![Base completa](docs/img/base.jpg) **Tu estación**, módulo a módulo. | ![Pantalla de carga](docs/img/carga.jpg) **Abrir una batalla** es una transacción: la red sortea el mapa. |
-
-Límite conocido: el contrato comprueba que las órdenes ganan la batalla, no que las haya dado una persona.
-Un bot podría buscar una partida ganadora.
-
-El universo y la Frontera comparten una misma economía:
-
-| | Universo Stellar | La Frontera |
-|---|---|---|
-| **Género** | Mundo abierto y exploración | Estrategia en tiempo real (RTS) |
-| **Qué haces** | Pilotas una nave entre 11 galaxias, descubres proyectos reales del ecosistema, cambias en el DEX y compras en el mercado | Recolectas, acoplas módulos a tu estación, armas tu flota, comercias en el Mercado Central y derribas el Núcleo rival |
-| **On-chain** | Ítems y mercado (**Armory**), recursos que se negocian en el DEX nativo | Resultados verificables y recompensas en STAR (**Conquest**), liquidación de recursos (**Vault**) |
-
-Lo que lo hace distinto:
-
-- **Ecosistema real.** Los 897 proyectos activos de Stellar, con su financiación del SCF, su TVL y sus
-  auditorías, vienen de Stellar Scout, la misma fuente que usa Raven. `pnpm snapshot` los refresca.
-- **La red hace el trabajo pesado.** STAR y los recursos son activos clásicos de Stellar: se negocian en el
-  DEX y los pools AMM nativos y se ven en cualquier wallet. Hay cuatro contratos Soroban.
-- **Resultados verificables.** En la conquista de planetas no hay árbitro: el contrato simula la batalla
-  completa. En la guerra total, demasiado larga para un contrato, el diseño prevé un verificador que firme el
-  resultado y una ventana de disputa; el contrato está listo y el servicio verificador aún no existe.
-- **Se aprende jugando.** Ledgers, quórum, anclas, Soroban u Horizon no son palabras sueltas: son
-  mecánicas del juego, y cada una se comporta como su versión real.
-
-## El universo
-
-![Vista general del universo](docs/img/universo.jpg)
-
-El Núcleo de Consenso está en el centro, y una ruta comercial con una puerta de salto lo une con cada
-galaxia. Por las rutas circulan cargueros, y entre los nodos de cada galaxia viajan lanzaderas.
-
-**Cómo leer el mapa:**
-
-- **Planetas.** Cada uno es un proyecto. Cada galaxia tiene su propio tipo de mundo (gigantes gaseosos en
-  el Núcleo, mundos helados en Wallets, gigantes violeta en DeFi, mundos volcánicos en Soroban…), así que
-  sabes dónde estás sin leer nada. El tamaño crece con su financiación del SCF y su TVL.
-- **Halo.** El color dice qué bando lo controla (Nova, Pulsar, Quásar o libre), según el mapa del contrato. Un
-  anillo blanco marca que tiene auditoría.
-- **Constelaciones.** Las líneas unen cada planeta con sus vecinos más cercanos de la misma galaxia, sin
-  cruzarse con otras: cada galaxia dibuja una figura propia y no se mezcla con las de al lado.
-- **Territorio.** El anillo de color marca el borde de cada galaxia, y el de la galaxia en la que estás se
-  ilumina.
-- **Diamantes.** Son los socios del ecosistema: anclas, rampas, infraestructura y auditores.
-- **Construcciones.** Cada nodo es una estructura que dice qué hace: el DEX es una estación de anillo
-  giratorio; el mercado, un bazar orbital con contenedores; el comercio, un puerto de carga; el Observatorio,
-  un radiotelescopio; cada sector de la Frontera, una ciudadela con escudo.
-
-### Las 11 galaxias
-
-Cifras de la instantánea del 27 de noviembre de 2026.
-
-| | Galaxia | Qué hay | Datos |
-|---|---|---|---|
-| <img src="docs/img/galaxia-nucleo.jpg" width="360"> | **Núcleo de Consenso**<br>_gigantes gaseosos_ | Validadores, ledgers, RPC, exploradores y el Observatorio Raven | 102 proyectos · SCF $6,1M · TVL $99,1M |
-| <img src="docs/img/galaxia-wallets.jpg" width="360"> | **Nebulosa de Wallets**<br>_mundos helados_ | Varial (antes Freighter), xBull, LOBSTR y cuentas con passkeys | 62 proyectos · SCF $5M · TVL $710K |
-| <img src="docs/img/galaxia-defi.jpg" width="360"> | **Galaxia DeFi**<br>_gigantes violeta_ | El DEX nativo, Aquarius, DeFindex, Soroswap, Blend y Reflector | 104 proyectos · SCF $8,4M · TVL $170,9M · 15 auditados |
-| <img src="docs/img/galaxia-pagos.jpg" width="360"> | **Cúmulo de Pagos**<br>_mundos oceánicos_ | USDC, MoneyGram, anclas y el Puerto Comercial | 239 proyectos · SCF $18,5M · 5 auditados |
-| <img src="docs/img/galaxia-soroban.jpg" width="360"> | **Forja Soroban**<br>_mundos volcánicos_ | SDKs, seguridad, OpenZeppelin, el Stellar Community Fund y el Mercado de la Armería | 167 proyectos · SCF $11M · 8 auditados |
-| <img src="docs/img/galaxia-rwa.jpg" width="360"> | **Bóveda de Activos**<br>_desiertos rojos_ | Activos del mundo real tokenizados y stablecoins | 116 proyectos · SCF $6,9M · TVL $81,7M · 8 auditados |
-| <img src="docs/img/galaxia-ia.jpg" width="360"> | **Nebulosa IA**<br>_tormentas magenta_ | Agentes, pagos entre máquinas y herramientas de IA | 29 proyectos · SCF $1,8M |
-| <img src="docs/img/galaxia-juegos.jpg" width="360"> | **Arcade Estelar**<br>_selvas_ | Juegos, coleccionables y herramientas para crear juegos | 33 proyectos · SCF $2,2M |
-| <img src="docs/img/galaxia-comunidad.jpg" width="360"> | **Cúmulo Comunidad**<br>_lunas perladas_ | Educación, impacto social y comunidades | 45 proyectos · SCF $2,6M · 1 auditado |
-| <img src="docs/img/galaxia-socios.jpg" width="360"> | **Puerto de Socios** | Proveedores que un equipo contrata o integra | 43 socios |
-| <img src="docs/img/galaxia-frontera.jpg" width="360"> | **La Frontera** | Cinco sectores en disputa; cada uno es una partida RTS | 5 sectores |
-
-### Dentro del universo
-
-| | |
-|---|---|
-| ![Estación del DEX](docs/img/estacion-dex.jpg) **Estación del DEX nativo.** Anillo habitable que gira, con tráfico de cargueros. | ![Panel del DEX](docs/img/panel-dex.jpg) **Cambiar en el DEX.** Pools AMM con comisión del 0,30 % y path payments de hasta 3 saltos. |
-| ![Mercado de la Armería](docs/img/panel-mercado.jpg) **Mercado de la Armería.** La tienda quema la mitad de cada pago; el mercado P2P cobra un 5 % de regalía. | ![Ficha de proyecto](docs/img/ficha-proyecto.jpg) **Ficha de proyecto.** Estado, tipos, SCF, TVL, auditorías y proyectos parecidos. Visitarlo da 0,2 XLM. |
-| ![Observatorio Raven](docs/img/observatorio.jpg) **Observatorio Raven (tecla O).** Indicadores y gráficos del ecosistema: SCF, TVL, stablecoins, RWA, auditorías, actividad y hackathons. | **Preguntas de descubrimiento.** Cada nodo tiene una pregunta sobre el proyecto real (por ejemplo, qué comisión cobran los pools del DEX). Acertar da STAR. |
-
-## Conquistar un planeta
-
-![Batalla por un planeta](docs/img/conquista.jpg)
-
-Arrastra de planeta a planeta para mandar naves, levanta un edificio en cada uno (mina, astillero o
-escudo), lanza bombarderos o tu nave insignia y toma el Núcleo rival antes de que se acabe el tiempo. Ganar te da el proyecto, y también STAR de
-juego según su defensa.
-
-Qué pasa en la red:
-
-1. **Abrir.** `start` comprueba que el planeta está en el catálogo y devuelve una semilla sorteada por la red.
-   El jugador no puede elegir el mapa.
-2. **Jugar.** La batalla corre en el navegador con esa semilla. Solo se guardan las órdenes del jugador.
-3. **Cerrar.** `conquer` recibe las órdenes, repite la partida completa dentro del contrato moviendo él mismo
-   al rival, y cambia el dueño solo si el resultado es una victoria y pasó el tiempo que dura la batalla.
-
-Ejemplo real: [conquista de 5x-crypto](https://stellar.expert/explorer/testnet/tx/d9f8eda49e95a0aabfb4541e733db80ba44e4aac562f01f19bd8f2dbe36480e0).
-Medimos 80 millones de instrucciones en esa transacción y 161 millones en la más larga de las 90 partidas de
-prueba; el límite de la red es de 400 millones.
-
-## La Frontera: estrategia en tiempo real
-
-![Partida en la Frontera](docs/img/partida-rts.jpg)
-
-Empiezas con un Núcleo Estelar y cuatro drones. Recolectas, acoplas módulos alrededor del Núcleo, avanzas
-de era, armas tu flota y ganas de una de dos formas: **derribando el Núcleo rival** o **levantando el Faro
-de la Victoria y defendiéndolo 30 ledgers**.
-
-- **El tiempo son ledgers.** Como en la red, un ledger se cierra cada 5 segundos. Los planetas pagan, los
-  precios del mercado se recuperan y los cometas llegan al ritmo de los ledgers.
-- **Tres recursos.** Lumens (cristales dorados), metal (rocas cobrizas) y energía (cristales violeta). Se
-  empieza con 250 Lumens, 200 de metal y 50 de energía.
-- **Estación modular.** Los módulos se acoplan en los puertos hexagonales alrededor del Núcleo, unidos por
-  conectores. El Núcleo es una ciudadela grande y dorada que siempre se distingue, y cada módulo lleva una
-  base del color de su función, así que la estación se lee por zonas aunque crezca mucho.
-- **Mapa en espejo.** Cada elemento del mapa tiene su gemelo al otro lado, así que ningún bando sale con
-  ventaja. La simulación es determinista a 20 pasos por segundo.
-- **Colas de hasta 15 unidades** por edificio. Los drones que terminan una obra siguen con la siguiente
-  pendiente cercana antes de volver a minar.
-- **Rival con IA** en tres niveles (fácil, normal y difícil) y una guía de 10 objetivos para la primera
-  partida.
-
-### Las cuatro eras
-
-Cada era se investiga en el Núcleo (hace falta un Laboratorio de Eras) y desbloquea edificios y unidades.
-Sus nombres siguen la historia de la red.
-
-| Era | Lema | Coste para llegar | Qué desbloquea |
-|---|---|---|---|
-| **Génesis** | El primer ledger | — | Lo básico: vivienda, energía, hangar, forja, laboratorio, antena |
-| **Consenso** | El protocolo SCP une a la flota | 300 Lumens + 200 metal · 30 s | Torreta Láser, Fábrica de Drones, Proyector de Escudo, Fragata |
-| **Soroban** | Contratos inteligentes en órbita | 600 Lumens + 450 metal + 120 energía · 45 s | Planta Dyson, Titán |
-| **Galáctica** | Pagos sin fronteras entre estrellas | 1.000 Lumens + 800 metal + 300 energía · 60 s | Centro de Cómputo, Faro de la Victoria, Acorazado |
-
-### Tarjeta de construcción
-
-![Tarjeta de construcción](docs/img/tarjeta-construccion.jpg)
-
-Cada botón muestra la imagen 3D del edificio, tal como se verá en tu base, con una franja del color de su
-función. Al pasar el cursor aparece su tarjeta: vista previa grande, función, beneficios, explicación,
-coste y qué te falta si todavía no puedes construirlo.
-
-### Edificios de la estación
-
-Todos los modelos se generan en código ([`base.ts`](game/src/render/base.ts) y [`army.ts`](game/src/render/army.ts)) y cada
-uno tiene una silueta propia para que no se confundan entre sí. El color indica su función:
-🟡 Mando · 🟢 Población · 🟠 Economía · 🔴 Militar · 🔵 Defensa · 🟣 Tecnología.
-
-| | Edificio | Qué hace | Coste · era | Guiño a Stellar |
-|---|---|---|---|---|
-| <img src="docs/img/edificios/core.jpg" width="150"> | 🟡 **Núcleo Estelar** | Corazón de la estación: fabrica drones, recibe los recursos y da +6 de población. Si cae, pierdes. | Inicial | Ciudadela con el logo de Stellar en la cima y un haz de luz que la ubica desde cualquier punto del mapa. |
-| <img src="docs/img/edificios/habitat.jpg" width="150"> | 🟢 **Hábitat** | +8 de población. | 50 metal · Génesis | Torre de viviendas: la comunidad que sostiene la red. |
-| <img src="docs/img/edificios/solar.jpg" width="150"> | 🟠 **Panel Solar** | +0,9 de energía por segundo, sin drones. | 45 metal · Génesis | La energía que mueve las operaciones de la estación. |
-| <img src="docs/img/edificios/anchor.jpg" width="150"> | 🟠 **Puesto de Descarga** | Se coloca donde quieras, junto a los recursos: los drones viajan menos y ganas un nuevo punto de acople. | 100 metal · Génesis | Funciona como un **ancla** de Stellar: el punto de entrada y salida de valor, cerca de donde está la actividad. |
-| <img src="docs/img/edificios/hangar.jpg" width="150"> | 🔴 **Hangar de Naves** | Fabrica Interceptores, Fragatas y el Acorazado. | 40 Lumens + 120 metal · Génesis | Hangar con torre de control y pista. |
-| <img src="docs/img/edificios/factory.jpg" width="150"> | 🔴 **Forja de Robots** | Fabrica Mechas y Titanes: conquistan planetas y hacen doble daño a edificios. | 40 Lumens + 130 metal · Génesis | Forja con brazos de ensamblaje y chimeneas. |
-| <img src="docs/img/edificios/lab.jpg" width="150"> | 🟣 **Laboratorio de Eras** | Permite investigar eras en el Núcleo y da +20 % de minería. | 80 Lumens + 100 metal · Génesis | Matraz burbujeante junto a un **soroban**, el ábaco japonés que da nombre a la plataforma de contratos de Stellar. |
-| <img src="docs/img/edificios/seti.jpg" width="150"> | 🟠 **Antena de Señales** | Cada ledger capta una señal: +10 Lumens y +6 de energía. | 60 Lumens + 80 metal · Génesis | Radiotelescopio que escucha la red cada ledger, como un nodo RPC o Horizon. |
-| <img src="docs/img/edificios/turret.jpg" width="150"> | 🔵 **Torreta Láser** | Defensa automática con alcance 40. | 30 Lumens + 70 metal + 20 energía · Consenso | Cúpula giratoria con doble cañón. |
-| <img src="docs/img/edificios/replicator.jpg" width="150"> | 🟣 **Fábrica de Drones** | Fabrica un dron gratis cada 30 segundos. | 150 Lumens + 150 metal + 40 energía · Consenso | Máquina de Von Neumann que se copia a sí misma. |
-| <img src="docs/img/edificios/shield.jpg" width="150"> | 🔵 **Proyector de Escudo** | Tus módulos y unidades en un radio de 42 reciben un 35 % menos de daño. | 60 Lumens + 120 metal + 60 energía · Consenso | Cúpula de fuerza: la seguridad que dan las auditorías. |
-| <img src="docs/img/edificios/dyson.jpg" width="150"> | 🟠 **Planta Dyson** | +3 de energía por segundo. | 200 Lumens + 260 metal · Soroban | Colectores en órbita de una estrella artificial. |
-| <img src="docs/img/edificios/matrioshka.jpg" width="150"> | 🟣 **Centro de Cómputo** | +30 % de minería y fabricación un 30 % más rápida. | 400 Lumens + 400 metal + 200 energía · Galáctica | Torre escalonada de servidores con franjas de datos (un cerebro Matrioshka). |
-| <img src="docs/img/edificios/beacon.jpg" width="150"> | 🟣 **Faro de la Victoria** | Maravilla: si resiste 30 ledgers, ganas la partida. | 1.200 Lumens + 1.000 metal + 400 energía · Galáctica | Alcanzar el **quórum**: como en el protocolo de consenso de Stellar, la victoria llega cuando el acuerdo se sostiene ledger tras ledger. |
-
-### Unidades
-
-| | Unidad | Papel | Coste · era | Vida · daño · alcance · velocidad |
-|---|---|---|---|---|
-| <img src="docs/img/unidades/drone.jpg" width="130"> | **Dron Ancla** | Recolecta Lumens, metal y energía, y ensambla y repara módulos | 50 Lumens · Génesis | 45 · 2 · 5 · 16 |
-| <img src="docs/img/unidades/interceptor.jpg" width="130"> | **Interceptor Lumen** | Caza rápido y barato; bueno contra drones y robots | 60 Lumens + 30 metal · Génesis | 90 · 7 · 22 · 24 |
-| <img src="docs/img/unidades/mecha.jpg" width="130"> | **Mecha Centinela** | Robot de abordaje: derriba módulos y conquista planetas | 40 Lumens + 70 metal · Génesis | 170 · 14 · 5 · 11 |
-| <img src="docs/img/unidades/frigate.jpg" width="130"> | **Fragata Horizon** | Artillería de plasma de largo alcance; castiga naves | 120 Lumens + 80 metal + 20 energía · Consenso | 280 · 20 · 36 · 13 |
-| <img src="docs/img/unidades/titan.jpg" width="130"> | **Titán Soroban** | Robot pesado "ejecutor de contratos"; demuele estaciones | 200 Lumens + 220 metal + 60 energía · Soroban | 760 · 42 · 7 · 7,5 |
-| <img src="docs/img/unidades/dreadnought.jpg" width="130"> | **Acorazado Consenso** | Nave insignia; su batería de plasma lo arrasa todo | 450 Lumens + 380 metal + 160 energía · Galáctica | 1.800 · 55 · 42 · 6 |
-
-### El mapa
-
-El mapa mide 800 × 800 y todo está en espejo. Además de los campos de recursos, hay elementos que cambian
-cómo se juega:
-
-| | Elemento | Qué hace |
-|---|---|---|
-| <img src="docs/img/mapa/mercado.jpg" width="320"> | **Mercado Central** | Estación comercial neutral en el centro. Con una nave o un robot dentro de su zona dorada, cambias lotes de 100 de un recurso por otro, con una comisión del 12 %. Cada venta abarata lo vendido y encarece lo comprado; con cada ledger los precios vuelven poco a poco a su base. Es un pequeño libro de órdenes, como el DEX nativo de Stellar. |
-| <img src="docs/img/mapa/planeta.jpg" width="320"> | **Planetas** | Un Mecha que se queda junto a un planeta lo conquista, y el planeta paga 15 Lumens por ledger. Los planetas ajenos también se pueden bombardear: se agrietan con magma a medida que pierden vida. |
-| <img src="docs/img/mapa/planeta-destruido.jpg" width="320"> | **Planeta destruido** | Al estallar, el planeta reparte botín a quien lo destruyó, daña lo que hay cerca y deja un campo de escombros ricos en recursos. |
-| <img src="docs/img/mapa/agujero-negro.jpg" width="320"> | **Agujeros negros** | Frenan a las unidades que entran en su disco, hasta un 30 % de su velocidad. No se puede construir cerca. |
-| <img src="docs/img/mapa/agujero-gusano.jpg" width="320"> | **Agujeros de gusano** | Dos pares de bocas enlazadas entre los extremos del mapa. Manda una unidad a una boca y sale por la otra; hay una recarga de 3 segundos por unidad. |
-| <img src="docs/img/mapa/nebulosa.jpg" width="320"> | **Nebulosas iónicas** | Nubes de gas con rayos. Lo que está dentro no se ve ni se puede apuntar desde más de 20 de distancia: sirven para emboscadas. |
-| <img src="docs/img/mapa/cometa.jpg" width="320"> | **Cometas** | Cada 20 ledgers uno cruza el mapa. Una franja avisa su trayectoria antes de que llegue; daña lo que toca y deja cristales de energía helada a los dos lados del mapa. |
-
-El minimapa marca todos estos elementos, y la ayuda de **Controles** los explica dentro de la partida.
-
-## Arquitectura
-
-```mermaid
-flowchart LR
-  subgraph N["Navegador · TypeScript + Three.js"]
-    UI["Menú, HUD y avisos<br/><code>src/ui</code>"]
-    U["Universo<br/><code>src/world</code>"]
-    C["Batalla rápida<br/><code>src/conquest</code>"]
-    G["Guerra total<br/><code>src/sim</code>"]
-    R["Render 3D procedural<br/><code>src/render</code>"]
-    W["Wallet con passkey<br/>y sesión de 24 h"]
-    K["Cliente de Stellar<br/><code>src/chain</code>"]
-  end
-  subgraph T["Stellar testnet · Soroban"]
-    S["Cuenta-contrato del jugador<br/>OpenZeppelin Smart Account"]
-    X["<b>Galaxy</b><br/>mapa compartido y repetición de batallas"]
-    O["Conquest · Armory · Vault<br/>desplegados, aún sin conectar al juego"]
-  end
-  A["Instantánea de Stellar Scout<br/><code>raven.json</code>"] --> U
-  UI --> U
-  U -->|planeta| C
-  U -->|sector| G
-  U --> R
-  C --> R
-  G --> R
-  C -->|órdenes| K
-  K --> W
-  W -->|firma de la sesión| S
-  K -->|start · conquer| X
-  X -->|require_auth| S
-  X -->|dueños de los planetas| K
-  K --> U
-  G -.->|pendiente| O
-```
-
-**Una conquista, paso a paso**
+## How it works
 
 ```mermaid
 sequenceDiagram
-  actor J as Jugador
-  participant N as Navegador
-  participant W as Wallet del jugador
-  participant F as Friendbot
-  participant G as Contrato Galaxy
-  J->>N: Conquistar este planeta
-  opt Primera vez
-    J->>N: Huella, cara o PIN
-    N->>W: Desplegar la cuenta-contrato con esa passkey
-    N->>F: Reclamar XLM de prueba para la wallet
-    J->>N: Huella, cara o PIN
-    N->>W: Regla: esta llave puede llamar a Galaxy durante 24 h
+  actor P as Player
+  participant W as Passkey smart account
+  participant G as Galaxy
+  participant D as Duel
+  actor R as Another player
+  P->>W: Create with passkey, claim test XLM, open 24 h session
+  alt Normal battle
+    P->>G: start (session key)
+  else Betting on yourself
+    P->>D: open with a stake (passkey)
+    D->>G: start
+    R->>D: bet: wins or loses (90 seconds)
   end
-  N->>G: start(planeta, bando, prueba de Merkle)
-  G->>W: ¿Autoriza? Comprueba la firma y la regla de la sesión
-  G-->>N: semilla sorteada por la red
-  J->>N: Juega de 3 a 5 minutos
-  N->>G: conquer(órdenes)
-  G->>G: Repite la batalla entera y mueve al rival
-  alt Ganó
-    G-->>N: Nuevo dueño y evento Conquered
-  else No ganó
-    G-->>N: Error, el mapa no cambia
-  end
+  G-->>P: Seed drawn by the network
+  P->>P: Plays for 3 to 5 minutes
+  P->>G: conquer(orders)
+  G->>G: Replays the whole battle
+  G-->>P: New owner of the planet
+  D->>G: outcome?
+  D-->>R: Pays whoever was right
 ```
 
-**Decisiones que sostienen el diseño**
-
-| Decisión | Por qué |
+| Decision | Why |
 |---|---|
-| La misma simulación en TypeScript y en Rust, solo con enteros | El navegador y el contrato llegan al mismo resultado. Las pruebas de los dos lados comparan las mismas 90 partidas de muestra |
-| Se envían órdenes, no resultados | Falsificar una victoria no sirve: el contrato la vuelve a jugar |
-| La semilla sale de la red | Nadie elige un mapa fácil |
-| Catálogo de 878 planetas como raíz de Merkle | El contrato guarda 32 bytes y cada batalla trae la prueba de su planeta |
-| Wallet con passkey, sin extensión ni frase secreta | La llave dueña no sale del dispositivo ni de su llavero, y se recupera la misma wallet desde otro equipo que comparta la passkey |
-| Sesión de juego limitada en el contrato | Una firma por día en vez de una por batalla. La llave de la sesión solo sirve para Galaxy: si alguien la copia, no puede mover los fondos |
-| El cliente de Stellar se carga aparte | El menú no espera a la librería de la red, y sin conexión se juega como práctica |
-| Modelos, texturas e íconos generados en código | Sin descargas de modelos 3D; el color del bando se aplica a todo |
+| Same integer-only simulation in TypeScript and Rust | Browser and contract reach the same result; both test suites compare the same 90 sample matches |
+| The seed comes from the network | Nobody picks an easy map |
+| 878-planet catalog as a Merkle root | The contract stores 32 bytes; each battle carries its planet's proof |
+| One storage entry per planet | Players on different planets don't block each other |
+| The session key never touches funds | Bets always ask for the passkey. A stolen session can play battles until it expires, nothing else |
+| Duel has no admin | Nobody can upgrade it, pause it or withdraw the pot |
 
-### La wallet con passkey
+### Live duels
 
-El juego usa [Smart Account Kit](https://github.com/stellar/smart-account-kit) y los contratos de cuenta de
-OpenZeppelin que ya están en testnet. Son tres pasos:
+![Live duels](docs/img/duels.jpg)
 
-![Wallet con passkey lista para jugar](docs/img/wallet.jpg)
+A pilot stakes test XLM on their own battle. For 90 seconds anyone can back them or bet against them. Those who are
+right share the losing side minus a 2% fee; if nobody takes the other side, everyone is refunded.
 
-1. **Crear la wallet.** La passkey se registra en el dispositivo y se despliega una cuenta-contrato (`C…`).
-2. **Reclamar XLM de prueba.** Friendbot los envía directo a esa cuenta.
-3. **Abrir la sesión de juego.** La passkey firma una regla de contexto `CallContract(Galaxy)` que caduca en
-   unas 24 horas. Al terminar se renueva con otra firma.
+## Contracts on testnet
 
-Qué conviene saber:
-
-- La llave de la sesión se guarda en `localStorage`. Puede jugar batallas en tu nombre hasta que caduque, y nada más.
-- Prueba de principio a fin: [una conquista firmada con la sesión](https://stellar.expert/explorer/testnet/tx/4b5d5a7cdfe4a9b17801f26de5c1fbe37d0b955d97db9d280a8c0596ca6df6fc)
-  de una wallet con passkey. Con esa misma llave, una transferencia de XLM fue rechazada por la cuenta.
-- El kit es software de integración sin auditoría propia. Antes de mainnet hay que revisarlo.
-- Las passkeys van ligadas al dominio. En local abre `http://localhost:5174`, no `127.0.0.1`.
-- Al recuperar una wallet, la transacción que la creó se busca en Horizon cuando el indexador público no la
-  tiene. El kit la verifica igual.
-
-## Qué aporta a la comunidad de Stellar
-
-- **Un mapa vivo del ecosistema.** Los 897 proyectos y 43 socios aparecen con sus datos reales (SCF, TVL,
-  auditorías, estado), agrupados por galaxia. Es una forma de descubrir proyectos que no conocías,
-  y cada visita y pregunta acertada da una pequeña recompensa.
-- **Visibilidad para los equipos.** El tamaño de cada planeta crece con su financiación y su TVL, el
-  anillo blanco premia las auditorías y la ficha enlaza a su web, su código y sus datos.
-- **Se aprende jugando.** El juego usa el vocabulario de la red y lo convierte en mecánicas: el tiempo pasa
-  en ledgers de 5 segundos, el Faro gana al sostener el quórum, el Puesto de Descarga funciona como un
-  ancla, el Mercado Central es un libro de órdenes y las eras siguen la historia de Stellar.
-- **Las primitivas nativas, a la vista.** STAR y los recursos son activos clásicos con su SAC, se negocian
-  en el DEX y los pools AMM nativos y circulan con path payments. El juego enseña que mucho se resuelve
-  sin escribir un contrato.
-- **Una referencia para quien construye juegos en Soroban.** El código es abierto y muestra cómo hacer
-  resultados verificables (simulación determinista, firma ed25519 y ventana de disputa), una tienda que
-  quema tokens y una bóveda que liquida recursos con topes.
-- **Datos abiertos.** La instantánea viene de la API pública de Stellar Scout (licencia MIT) y se refresca
-  con un comando.
-
-## Contratos desplegados en testnet
-
-Cuatro contratos Soroban escritos en Rust. Las direcciones están en
-[`game/src/chain/deployment.testnet.json`](game/src/chain/deployment.testnet.json).
-
-| Contrato | Para qué sirve | Dirección |
+| Contract | Purpose | Address |
 |---|---|---|
-| **Galaxy** | Mapa compartido: abre batallas, las repite y cambia el dueño de los planetas | [`CBSMPIM3…SK4Y`](https://stellar.expert/explorer/testnet/contract/CBSMPIM3K57XJ5OXI52MFLF5YMZLTRBS6ASXLMDOY7GVC6TACQR4SK4Y) |
-| **Armory** | Ítems, tienda oficial y mercado P2P con regalía | [`CBTEP7D3…3SVD`](https://stellar.expert/explorer/testnet/contract/CBTEP7D3PBXYIU5NR5MVWZ5QYYMWWJVN2CY4JPZNTS5Q4YIKNAOD3SVD) |
-| **Conquest** | Resultados verificables, disputas y recompensas en STAR | [`CDLYRDS5…MH4F`](https://stellar.expert/explorer/testnet/contract/CDLYRDS54S4JORCXDG2WEI4WQM2UHJNTWNPAWRWRM7OOYKNOH3UOMH4F) |
-| **Vault** | Sesiones de partida y liquidación de recursos | [`CDXT746J…WOR`](https://stellar.expert/explorer/testnet/contract/CDXT746JJMMTC2ILHGC7WB2QZLXPW7FUABWCUQOF665KW7BRRMWHPWOR) |
+| **Galaxy** | Shared map: opens battles, replays them, changes planet owners | [`CBSMPIM3…SK4Y`](https://stellar.expert/explorer/testnet/contract/CBSMPIM3K57XJ5OXI52MFLF5YMZLTRBS6ASXLMDOY7GVC6TACQR4SK4Y) |
+| **Duel** | Predictions on live battles, settled by Galaxy | [`CB7U5MSB…JFHW`](https://stellar.expert/explorer/testnet/contract/CB7U5MSBF2QNIH3JXXCCR76XNOS7PCTLJHVGHTEGGDCRLBDATHDJJFHW) |
+| **Conquest** | Verifiable results, disputes and STAR rewards | [`CDLYRDS5…MH4F`](https://stellar.expert/explorer/testnet/contract/CDLYRDS54S4JORCXDG2WEI4WQM2UHJNTWNPAWRWRM7OOYKNOH3UOMH4F) |
+| **Armory** | Items, shop and player market | [`CBTEP7D3…3SVD`](https://stellar.expert/explorer/testnet/contract/CBTEP7D3PBXYIU5NR5MVWZ5QYYMWWJVN2CY4JPZNTS5Q4YIKNAOD3SVD) |
+| **Vault** | Match sessions and resource settlement | [`CDXT746J…WOR`](https://stellar.expert/explorer/testnet/contract/CDXT746JJMMTC2ILHGC7WB2QZLXPW7FUABWCUQOF665KW7BRRMWHPWOR) |
 
-**Diseño de la economía** (desplegada en testnet; el servicio verificador aún no existe):
+Example: [a planet conquered with a passkey wallet and its session key](https://stellar.expert/explorer/testnet/tx/4b5d5a7cdfe4a9b17801f26de5c1fbe37d0b955d97db9d280a8c0596ca6df6fc).
 
-```
-                       activos clásicos de Stellar (emisor bloqueado)
-          ┌──────────┐   ┌──────────┬──────────┬──────────┐
-          │   STAR   │   │   LMN    │   MTL    │   NRG    │◀──── DEX y pools AMM nativos
-          │  (SAC)   │   │  (SAC)   │  (SAC)   │  (SAC)   │      path payments a XLM / USDC
-          └──▲───▲───┘   └────▲─────┴────▲─────┴────▲─────┘
-  transfer   │   │ burn+      │ mint / burn (admin = Vault)
-  recompensa │   │ transfer   │
-┌────────────┴┐ ┌┴──────────┐ ┌┴──────────────┐
-│  Conquest   │ │  Armory   │◀┤     Vault     │
-│ resultados  │ │ ítems,    │ │ sesiones y    │
-│ + fondo     │ │ tienda,   │ │ liquidación   │
-│ de STAR     │ │ mercado   │ │ de recursos   │
-└──────▲──────┘ └───────────┘ └──────▲────────┘
-       │      firma ed25519           │
-       └─────────── Verificador ──────┘
-               (re-simula seed + comandos)
-```
+## Known limits
 
-Configuración del despliegue en testnet:
-- **Conquest:** 50 STAR por victoria PvP y 10 contra la IA; presupuesto de 54.794 STAR al día, que se
-  reduce a la mitad cada año; tope de 200 STAR por jugador y día; 5.000 STAR al día para partidas contra la
-  IA; fianza de disputa de 100 STAR; ventana de disputa de **120 s**, reducida para probar más rápido (el
-  script usa 600 s por defecto).
-- **Vault:** hasta 500 recursos de sobrante por partida, 50.000 acuñados al día por recurso y 5
-  liquidaciones diarias por jugador.
-- **Armory:** regalía del 5 % en el mercado.
+- The contract proves that the orders win, not that a human gave them. A bot could search for a winning match.
+- A pilot can lose on purpose with an accomplice betting against them. Duel limits it (each side accepts at most what
+  the pilot staked) but can't prevent it. Real money would need a solution to this and a review of gambling law.
+- None of our contracts has been audited. Smart Account Kit, the passkey client, hasn't completed a public audit either.
 
-## Funciones y comprobantes
+## Run it locally
 
-### Galaxy
-
-| Función | Argumentos | Qué hace |
-|---|---|---|
-| `start` | `player, faction, planet, level, initial, proof` | Comprueba el catálogo y abre la batalla con una semilla de la red |
-| `conquer` | `player, orders` | Repite la batalla y, si es victoria, cambia el dueño |
-| `planet` · `pilot` · `battle` · `catalog` | — | Lecturas: dueño, bando del jugador, batalla abierta y raíz del catálogo |
-| `set_catalog` · `upgrade` | — | Administración |
-
-Despliegue: [26910ae0](https://stellar.expert/explorer/testnet/tx/26910ae02ed1ec2bb24acb16118f759c9b4a6f199702c976115d0210b7e434c9), 22 de diciembre de 2026.
-
-### Economía: Armory, Conquest y Vault
-
-Probamos el ciclo completo con dos jugadores en testnet el 26 de noviembre de 2026. Cada comprobante
-enlaza a la transacción en StellarExpert, y comprobamos en Horizon que todas terminaron con éxito. Las
-lecturas se simulan y no crean transacción.
-
-### Armory
-
-| Función | Argumentos | Qué hace | Comprobante |
-|---|---|---|---|
-| `__constructor` | `config` | Crea el contrato: token STAR, tesoro y regalía | [bbad0ba0](https://stellar.expert/explorer/testnet/tx/bbad0ba01349acb65d72240c3d33a35eca1cc5b3ba3e9c28e941263901fb02d9) |
-| `set_vault` | `vault` | Enlaza la bóveda, única que puede consumir ítems (admin) | [d8782837](https://stellar.expert/explorer/testnet/tx/d87828373f78000f8aa6a370c61ef72d881ee072bf663a9a382f3ef06ac3c92d) |
-| `define_item` | `id, name, category, rarity, max_supply, price` | Añade un ítem al catálogo (admin) | [1](https://stellar.expert/explorer/testnet/tx/8e29efbf4b14e47afe7064ea368e9d6c0d82bddd5a0d73ddb62589b26e7989dc) · [2](https://stellar.expert/explorer/testnet/tx/0806ed104d48e4ecb6c9603a957869f14e625f536ea0498e7b30dea2c950cbb1) · [3](https://stellar.expert/explorer/testnet/tx/19932c36d58a37fb7c06d831f285d53f995de36ca7340f2ec534b6fbf38cc268) · [4](https://stellar.expert/explorer/testnet/tx/c822f1a0528a2182c424215de6db7a73f135cf0dcd17f9c8cc274d57de212430) · [101](https://stellar.expert/explorer/testnet/tx/818d18fe221123e8443211c8077b064b8cb7f9c5c1c61cb0e31c3c559945053a) · [102](https://stellar.expert/explorer/testnet/tx/cef2665feee717aacb38195ec58b86c6c8aa2b02b08da91ce3ead19679071cde) · [103](https://stellar.expert/explorer/testnet/tx/feb2f578fcc72aad099ec44a5e315372d021a3edaa736aa0ed21d5fc780642e2) · [111](https://stellar.expert/explorer/testnet/tx/a41df384c3cd432b75c271f645510358b8012f813584133b1ff486237659981e) · [112](https://stellar.expert/explorer/testnet/tx/623092deeb8b428fc90ea5850d7d8b09b3541c9f955143dd71fea703064b3e80) · [201](https://stellar.expert/explorer/testnet/tx/ffd7376277f28e87eb055b832c3ffacab1440fa1901d7218a334d9c6a8890369) · [202](https://stellar.expert/explorer/testnet/tx/d794d9b891cdcd4862c9792dbb9e556735ad3457ecd16bf8fb28270b46482688) |
-| `mint` | `to, id, amount` | Acuña ítems para premios o eventos (admin) | [480460c7](https://stellar.expert/explorer/testnet/tx/480460c732d17bf0ad7141700093dab3a9aca32763567b85c72f9280c62c170d) |
-| `buy` | `buyer, id, amount` | Compra en la tienda: quema la mitad y el resto va al tesoro | [2 escuadras](https://stellar.expert/explorer/testnet/tx/fc3a4444dcd5805269b47c1a1a97396973c8bcef5985c44adc0b5a5d51f2d9c8) · [casco](https://stellar.expert/explorer/testnet/tx/3cf98f3a30b2266e92cd87178c056aab8c9eb7124ea88b0f2bb8ffaa78d831df) · [mechas](https://stellar.expert/explorer/testnet/tx/5f1e26658f2123b6f5141ada2dac7a47c9c93df2c3cb8a7641d9536a4d0e9679) |
-| `transfer` | `from, to, id, amount` | Envía un ítem a otro jugador | [e98131aa](https://stellar.expert/explorer/testnet/tx/e98131aae1b10e8b95a80d31c56aceca154b369bf177e11eae51b8daa30b29e2) |
-| `consume` | `owner, id, amount` | Quema ítems equipados; solo la llama Vault al abrir una partida | [dentro de Vault.open](https://stellar.expert/explorer/testnet/tx/09ebf890403253d46412b1e93a384d6d1f4a2513cfff2fb28544eb9a3823ad48) |
-| `list` | `seller, id, amount, price` | Publica un anuncio en el mercado P2P | [casco a 30 STAR](https://stellar.expert/explorer/testnet/tx/c1336cb9d809d192eb3c5de68d76cf73e49e77edb281e6063f9c07048b5e74c4) · [mechas a 70 STAR](https://stellar.expert/explorer/testnet/tx/0c815b117a81336f0e5e250765d1ea4dfaee7d2137f865b910caca6d82c7678a) |
-| `buy_listing` | `buyer, listing, amount` | Compra un anuncio; 5 % de regalía al tesoro | [78722ddc](https://stellar.expert/explorer/testnet/tx/78722ddc0d9093aab05953529b07480438cbb36bc2fbf71756ea63109010d3ac) |
-| `cancel` | `seller, listing` | Retira un anuncio y devuelve el ítem | [346f2f81](https://stellar.expert/explorer/testnet/tx/346f2f817e3ebf2f55f1148432c4458f4fdb8710bfe01b1b57465b6347a74c63) |
-| `balance` | `owner, id` | Unidades de un ítem que tiene un jugador | _lectura_ |
-| `item` | `id` | Ficha de un ítem del catálogo | _lectura_ |
-| `listing` | `listing` | Datos de un anuncio | _lectura_ |
-| `upgrade` | `wasm_hash` | Actualiza el código sin cambiar la dirección (admin) | _no probada en la red_ |
-
-### Conquest
-
-| Función | Argumentos | Qué hace | Comprobante |
-|---|---|---|---|
-| `__constructor` | `config` | Crea el contrato con recompensas, presupuestos, fianza y ventana | [a220d2b9](https://stellar.expert/explorer/testnet/tx/a220d2b9417cc3abcfe6da761757c6fda1fae94364812f8a0635232f94467606) |
-| `report` | `result, signature` | Publica un resultado firmado por el verificador | [A: PvP](https://stellar.expert/explorer/testnet/tx/9daab232fd1ba9fbddfc441c589cb521ca799ccf2cb44468a6c77c79b77ee28a) · [B](https://stellar.expert/explorer/testnet/tx/85656625d95ae40cc6fdc14c54ffe948f5dcb76855a8e1a5e063908b8bc6db14) · [C: contra la IA](https://stellar.expert/explorer/testnet/tx/c07c81a4e1f1a5480dd3c56944df6bf5619dc07c08598c187d4608880169b3e8) |
-| `dispute` | `challenger, match_id` | Impugna un resultado depositando la fianza | [B](https://stellar.expert/explorer/testnet/tx/a5a7bb439d5438344b4271f139f05621d7412455d41581a75913427ec04bf8a3) · [C](https://stellar.expert/explorer/testnet/tx/08f2515457541a970b43b1272d621a833fb81bfed9330841ff6e3e790e143ba4) |
-| `resolve` | `match_id, valid` | Resuelve una disputa (admin): inválido devuelve la fianza | [B rechazada](https://stellar.expert/explorer/testnet/tx/e41b56f8a018cb8d0f7f625ad0187ce5dea64a74a92cbcf3132b09e02b1a5a9f) · [C válida](https://stellar.expert/explorer/testnet/tx/4c7ad458fb15864f4ba058276d91573666b4d5f73f4d369543fbd7cf569e188c) |
-| `claim` | `match_id` | Cobra la recompensa al cerrar la ventana | [C: 10 STAR](https://stellar.expert/explorer/testnet/tx/f51eee5e95f3d9cb86ffa2c38907c11533e810025b196095f110bd8e886c1a2c) · [A: 50 STAR](https://stellar.expert/explorer/testnet/tx/e43d91ce51c60a230fad8c89f631314f31d0ec7b9d57e3e20f90283b2e676f12) |
-| `quote` | `player, vs_ai` | Cuánto cobraría ahora un jugador | _lectura_ |
-| `daily_budget` | — | Presupuesto de recompensas del día | _lectura_ |
-| `get_match` | `match_id` | Estado de una partida registrada | _lectura_ |
-| `stats` | `player` | Victorias, derrotas y STAR ganados | _lectura_ |
-| `config` | — | Configuración del contrato | _lectura_ |
-| `set_verifier` | `verifier` | Cambia la clave del verificador (admin) | [48638d81](https://stellar.expert/explorer/testnet/tx/48638d8198d01f2c583a045871b296ec91e60b2785eb8dddeb6bd4c83b857eba) |
-| `set_admin` | `admin` | Cambia el administrador | _no probada en la red_ |
-| `upgrade` | `wasm_hash` | Actualiza el código sin cambiar la dirección (admin) | _no probada en la red_ |
-
-### Vault
-
-| Función | Argumentos | Qué hace | Comprobante |
-|---|---|---|---|
-| `__constructor` | `config` | Crea el contrato con los recursos y sus topes | [9248460c](https://stellar.expert/explorer/testnet/tx/9248460c640dc91890e1e0d19bf9f450306b704bfb94ea38c897fc56cd74bcd7) |
-| `session_id` | `player, seed` | Identificador de una partida | _lectura_ |
-| `open` | `player, seed, ids, amounts` | Abre una partida y quema hasta 3 ítems equipados | [09ebf890](https://stellar.expert/explorer/testnet/tx/09ebf890403253d46412b1e93a384d6d1f4a2513cfff2fb28544eb9a3823ad48) |
-| `deposit` | `player, session, resource, amount` | Quema recursos de la wallet y los mete en la partida | [b523a230](https://stellar.expert/explorer/testnet/tx/b523a230c59bb366271c79cbf7f78d6e33a36f757c21c388750d8e7ce838d008) |
-| `sell` | `player, session, resource, amount` | Registra una venta hecha en la partida | [3cae60d0](https://stellar.expert/explorer/testnet/tx/3cae60d086d7bac31aa007347304d7475134e2d555710d1cfa884e750fa20632) |
-| `settle` | `settlement, signature` | Liquida con la firma del verificador y acuña lo vendido más el sobrante | [94323d34](https://stellar.expert/explorer/testnet/tx/94323d347efe421c817f657a04287d02deae6420e88ca2b27d9ebc62216ed463) |
-| `get_session` | `session` | Estado de una partida | _lectura_ |
-| `config` | — | Configuración de la bóveda | _lectura_ |
-| `set_verifier` | `verifier` | Cambia la clave del verificador (admin) | _no probada en la red_ |
-| `upgrade` | `wasm_hash` | Actualiza el código sin cambiar la dirección (admin) | _no probada en la red_ |
-
-### DEX nativo
-
-No es un contrato propio: el jugador compra los recursos con XLM en el libro de órdenes nativo de Stellar.
-
-| Operación | Qué probamos | Comprobante |
-|---|---|---|
-| `manage-buy-offer` | 100 LMN por 1 XLM | [a9b5508f](https://stellar.expert/explorer/testnet/tx/a9b5508f286ac3f82e1bb984d539272a04ced55c249b3e3e934a0d27d761a65e) |
-| `manage-buy-offer` | 100 MTL por 1 XLM | [8948b5e7](https://stellar.expert/explorer/testnet/tx/8948b5e794edd6028abd5de9f880ce6a9c3c7e7fbbac7954715b900a6aee766e) |
-
-Para repetir la prueba, firma como verificador `(dirección del contrato, struct).to_xdr()` con ed25519 y
-llama a cada función con la CLI de Stellar:
+Node 22.12 or later, pnpm, and Rust with the Stellar CLI for the contracts.
 
 ```bash
-stellar contract invoke --id <CONQUEST> --source jugador --network testnet -- \
-  report --result '{"match_id":"…","winner":"G…","loser":"G…","seed":42,"log_hash":"…","state_hash":"…","ledgers":420}' \
-  --signature <firma ed25519 en hex>
+cd game && pnpm install
+pnpm dev      # open http://localhost:5174 (passkeys don't work on 127.0.0.1)
+pnpm test     # 72 tests
+pnpm build
+
+cd ../contracts
+cargo test    # 32 tests
+stellar contract build
 ```
 
-## Assets
+The game is in English and Spanish; the switch is in the menu and in Help.
 
-### Activos on-chain
+## Built before and during the hackathon
 
-Los cuatro son activos clásicos de Stellar expuestos con su Stellar Asset Contract (SAC). El emisor
-[`GDEGPHV3…I2CC`](https://stellar.expert/explorer/testnet/account/GDEGPHV32I4T7AYDL4SQPNJK2XELGPMTSZ7PXBMAXGIYE3WZTWG7I2CC)
-está bloqueado (`master-weight 0`), así que nadie puede emitir más STAR.
-
-| Activo | Qué es | Suministro | Quién acuña | SAC en testnet |
-|---|---|---|---|---|
-| **STAR** | Moneda del juego: recompensas, tienda y mercado | 100 M fijos: 40 M al fondo de Conquest y 60 M al tesoro | Nadie (emisor bloqueado) | [`CAG6VJ3L…PY2N`](https://stellar.expert/explorer/testnet/contract/CAG6VJ3LZIPYEXYNGD5SYV3FPP4IHHU6HUWQTAYAFMVW7U7D7XWPPY2N) |
-| **LMN** | Lumen dorado de los asteroides de cristal (no es XLM) | Lo que se gana jugando | Solo Vault, al liquidar | [`CA6AOE5T…VDZQ`](https://stellar.expert/explorer/testnet/contract/CA6AOE5TKWSWNWCUNK2XFQHOX4QZQQVAVZAMPWNJCAJQ5H6V4OQJVDZQ) |
-| **MTL** | Metal de los asteroides rocosos | Igual | Solo Vault | [`CD2I5LNY…BGUF`](https://stellar.expert/explorer/testnet/contract/CD2I5LNYRKQDJZULV3RC2QBCBUPM7MRHC4APJ4CONUTXSNCAHDHTBGUF) |
-| **NRG** | Energía de los paneles solares | Igual | Solo Vault | [`CCKZMTUK…YFXZ`](https://stellar.expert/explorer/testnet/contract/CCKZMTUKMHSM5PXFJWFEGZ7SNGYRVJRBACJVMFPJNJDPDUUZ6LSKYFXZ) |
-
-**Cómo circula el valor:**
-- Comprar en la tienda quema la mitad del pago, así que el suministro de STAR baja con el uso.
-- Los recursos que metes en una partida se queman.
-- Al liquidar se acuñan solo los recursos vendidos más un sobrante con tope, y el DEX nativo les da precio
-  frente a XLM y USDC. El despliegue siembra ofertas de 500.000 de cada recurso a 0,01 XLM.
-
-### Catálogo de ítems (Armory)
-
-Los ítems son semifungibles: cada uno tiene un `id` y cada jugador un saldo de unidades. Los que se equipan
-para una partida se queman al despegar, a través de `Vault.open`.
-
-| id | Ítem | Categoría | Rareza | Suministro máximo | Precio |
-|---|---|---|---|---|---|
-| 1 | Casco Aurora | Skin | Común | Ilimitado | 25 STAR |
-| 2 | Casco Nebulosa | Skin | Rara | 5.000 | 80 STAR |
-| 3 | Casco Consenso Dorado | Skin | Épica | 500 | 250 STAR |
-| 4 | Casco Horizonte de Eventos | Skin | Legendaria | 50 | 900 STAR |
-| 101 | Escuadra de interceptores | Escuadrón | Común | Ilimitado | 40 STAR |
-| 102 | Ala de fragatas | Escuadrón | Rara | 5.000 | 120 STAR |
-| 103 | Pareja de mechas | Escuadrón | Común | Ilimitado | 60 STAR |
-| 111 | Plano: torreta de plasma | Plano | Común | Ilimitado | 60 STAR |
-| 112 | Plano: faro de consenso | Plano | Épica | 500 | 400 STAR |
-| 201 | Facción Anclas de Soroban | Facción | Rara | 1.000 | 300 STAR |
-| 202 | Facción Validadores | Facción | Épica | 500 | 450 STAR |
-
-La versión del navegador usa por ahora un catálogo reducido de 6 ítems (tres cascos, dos escuadras y un
-plano), con las mismas reglas.
-
-### Assets visuales
-
-No hay modelos ni texturas externos: todo se genera en código con Three.js (geometrías, shaders y
-texturas de ruido pintadas en canvas). El juego pesa unos 245 KB comprimido y los datos del ecosistema se
-cargan aparte (93 KB).
-
-**Universo** ([`game/src/world/`](game/src/world))
-
-| Asset | Dónde aparece | Cómo es |
-|---|---|---|
-| Planetas de proyecto | 897 proyectos | Texturas de ruido procedural con un tipo de mundo por galaxia (gaseoso, helado, oceánico, volcánico, desértico, selva…), atmósfera del color del estado y rotación propia ([`planets.ts`](game/src/world/planets.ts)) |
-| Constelaciones | Cada galaxia | Árbol de expansión mínima entre los planetas de la galaxia, para que las figuras no se crucen ([`atlas.ts`](game/src/world/atlas.ts)) |
-| Territorio | Borde de cada galaxia | Anillo y banda del color de la galaxia, más brillante en la que estás |
-| Estación de anillo | DEX nativo | Anillo habitable giratorio con radios, hub con franja de ventanas, alas solares y baliza |
-| Bazar orbital | Mercado de la Armería | Espina con módulos y anillos de contenedores de colores |
-| Puerto de carga | Puerto Comercial | Plataforma hexagonal, brazos de atraque con luces de pista y fragatas amarradas |
-| Radiotelescopio | Observatorio Raven | Antena principal que barre el cielo y antenas menores |
-| Ciudadela | Sectores de la Frontera | Muralla hexagonal, torres con luces y escudo del color del dueño |
-| Satélites | Nodos de información | Validador, bóveda, reactor, forja y repetidor según la galaxia ([`spacecraft.ts`](game/src/world/spacecraft.ts)) |
-| Puerta de salto y tráfico | Rutas entre galaxias | Anillo segmentado con portal; cargueros y lanzaderas instanciados con toberas |
-| Diamantes | 43 socios | Diamantes metálicos instanciados |
-
-**Partida RTS** ([`game/src/render/`](game/src/render))
-
-| Asset | Archivo | Cómo es |
-|---|---|---|
-| 14 edificios y 6 unidades | [`models.ts`](game/src/render/models.ts) | Ver las tablas de [edificios](#edificios-de-la-estación) y [unidades](#unidades) |
-| Miniaturas | [`thumbs.ts`](game/src/render/thumbs.ts) | El mismo modelo 3D renderizado una vez en un lienzo aparte para los botones y tarjetas |
-| Íconos | [`icons.ts`](game/src/render/icons.ts) | Íconos vectoriales propios (rejilla 24 × 24) que se ven igual en el HUD y sobre los módulos en 3D |
-| Mercado Central | [`market.ts`](game/src/render/market.ts) | Plataforma octogonal dorada, lonja con cúpula, anillo de muelles que gira y tres monedas de los recursos |
-| Agujeros negros | [`blackhole.ts`](game/src/render/blackhole.ts) | Horizonte negro, anillo de fotones, disco de acreción con shader y un remolino que marca hasta dónde frena |
-| Agujeros de gusano | [`wormhole.ts`](game/src/render/wormhole.ts) | Portales en espiral con pilares, uno turquesa y otro rosa por par |
-| Nebulosas | [`nebula.ts`](game/src/render/nebula.ts) | Nubes de sprites aditivos con relámpagos de luz |
-| Cometas | [`comet.ts`](game/src/render/comet.ts) | Franja de aviso, núcleo helado con coma y cola de partículas |
-| Planetas | [`models.ts`](game/src/render/models.ts) | Shader con grietas de magma que crecen con el daño; estallido con onda de choque, rocas y polvo ([`fx.ts`](game/src/render/fx.ts)) |
-
-**Datos** ([`game/src/world/data/raven.json`](game/src/world/data/raven.json)): instantánea de la API
-pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyectos, financiación del SCF, TVL
-(DefiLlama), auditorías, stablecoins, RWA, actividad de desarrollo, hackathons y socios.
-
-## Cómo jugar en local
-
-```bash
-cd game
-pnpm install
-pnpm dev          # http://localhost:5174
-pnpm test         # 65 pruebas: simulaciones, contrato, economía y atlas
-pnpm build        # comprobación de tipos y build de producción
-pnpm snapshot     # refresca los datos del ecosistema
-```
-
-Para ver una base completa al instante, abre `http://localhost:5174/?vitrina`, despliega **Entrenar una batalla suelta** y pulsa **Guerra total**.
-
-**Controles del universo:** WASD o clic para volar · rueda para el zoom · **O** Observatorio ·
-**I** Inventario · **H** Ayuda · **/** buscar.
-
-**Controles de la partida:**
-
-| Acción | Cómo |
-|---|---|
-| Seleccionar | Clic, o arrastrar un recuadro |
-| Minar, mover, atacar, reparar | Clic derecho sobre el asteroide, el punto, el enemigo o el módulo |
-| Construir | Elige un dron y pulsa el botón (o su tecla) del edificio |
-| Atacar en movimiento o bombardear un planeta | **Ctrl** + clic derecho |
-| Cruzar un agujero de gusano | Clic derecho sobre una de sus bocas |
-| Comerciar | Lleva una nave o un robot al Mercado Central y usa el panel |
-| Cancelar lo último de la cola | **⌫** |
-| Grupos de unidades | **Ctrl** + número para guardar, número para recuperar |
-| Mover la cámara | Bordes de la pantalla, flechas o el minimapa; rueda para el zoom |
-
-## Contratos
-
-```bash
-cd contracts
-cargo test                       # 24 pruebas
-stellar contract build           # WASM optimizado
-DISPUTE_WINDOW=600 ../infra/deploy.sh   # despliega la economía en testnet
-```
-
-El script crea las identidades, emite los activos y sus SAC, despliega Conquest, Armory y Vault, carga el
-catálogo, reparte STAR, siembra el DEX, cede la emisión de recursos a Vault y bloquea el emisor. Más
-detalles en [docs/ECOSISTEMA.md](docs/ECOSISTEMA.md).
-
-## Estructura
-
-```
-game/
-  src/world/     Universo: economía, mapa, atlas de Raven, planetas, constelaciones, HUD y Observatorio
-  src/conquest/  batalla rápida: simulación determinista, rival, planetas y pantalla
-  src/sim/       simulación determinista de la partida (sin Three.js): mapa, combate, mercado, eventos
-  src/render/    render 3D procedural con Three.js: modelos, miniaturas, íconos y elementos del mapa
-  src/ui/        HUD, entrada, guía de objetivos y menús de la partida
-  src/chain/     wallet con passkey, sesión de juego, cliente del contrato Galaxy y direcciones de los despliegues
-  scripts/       instantánea del ecosistema (pnpm snapshot)
-  test/          pruebas
-contracts/       contratos Soroban en Rust: galaxy, conquest, armory, vault
-infra/           despliegue con la CLI de Stellar
-docs/            documentación del ecosistema y capturas (docs/img)
-```
-
-## Próximos pasos
-
-- Firmar con la wallet las compras y las partidas de la guerra total.
-- Relayer con servidor para pagar las comisiones en mainnet.
-- Servicio verificador que vuelva a simular las partidas y firme los resultados.
-- Enseñar a la IA rival a usar el Mercado Central, los agujeros de gusano y las nebulosas.
-- Auditoría de los contratos antes de mainnet.
+- **Before (25 to 28 November 2026):** the 3D universe, the long strategy mode, and the Conquest, Armory and Vault contracts.
+- **During Stellar Hacks: Full Orbit (from 14 December 2026):** the quick conquest battle, the Galaxy contract and its
+  on-chain replay, the shared map, passkey wallets and sessions, the Duel contract, the new graphics and menu, and
+  the English version. The commit history shows each step.
