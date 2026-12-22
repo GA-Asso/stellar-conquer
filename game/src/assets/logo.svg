@@ -1,28 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 200" role="img" aria-label="Stellar Conquer">
   <defs>
-    <radialGradient id="lg-planet" cx=".26" cy=".22" r=".95"><stop offset="0" stop-color="#8fd8ff"/><stop offset=".3" stop-color="#3f6df0"/><stop offset=".65" stop-color="#3a1f9c"/><stop offset="1" stop-color="#0c0a30"/></radialGradient>
-    <linearGradient id="lg-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3a0"/><stop offset=".45" stop-color="#fdda24"/><stop offset="1" stop-color="#e08a10"/></linearGradient>
-    <linearGradient id="lg-light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#b4c4e4"/></linearGradient>
-    <linearGradient id="lg-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9c8e6"/><stop offset="1" stop-color="#5a6b98"/></linearGradient>
-    <clipPath id="lg-disc"><circle cx="100" cy="106" r="60"/></clipPath>
-    <path id="lg-horn" d="M70 82C40 74 28 42 45 6c1 28 13 46 38 54Z"/>
-    <path id="lg-head" d="M100 54 78 60 63 78 60 106 69 130 85 150 100 156 115 150 131 130 140 106 137 78 122 60Z"/>
+    <linearGradient id="lg-gold" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff0a6"/><stop offset=".45" stop-color="#fccf2f"/><stop offset="1" stop-color="#d98a14"/></linearGradient>
+    <linearGradient id="lg-ring" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffe88a"/><stop offset=".5" stop-color="#e0a21c"/><stop offset="1" stop-color="#ffe06a"/></linearGradient>
+    <linearGradient id="lg-light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c3cfe8"/></linearGradient>
+    <linearGradient id="lg-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ccd6ec"/><stop offset="1" stop-color="#7382ab"/></linearGradient>
+    <path id="lg-horn" d="M72 79C36 72 24 40 41 8c2 25 17 43 45 49Z"/>
+    <path id="lg-head" d="M100 52 80 57 65 75 62 104 71 134 87 155 100 161 113 155 129 134 138 104 135 75 120 57Z"/>
+    <path id="lg-crest" d="M100 18 109 58 100 76 91 58Z"/>
   </defs>
-  <circle cx="100" cy="106" r="61" fill="url(#lg-planet)"/>
-  <g clip-path="url(#lg-disc)" fill="none" stroke="#9fc4ff" stroke-linecap="round">
-    <path d="M36 74c40 10 88 4 128-18" stroke-opacity=".35" stroke-width="7"/><path d="M34 146c44 10 92 2 134-22" stroke-opacity=".22" stroke-width="9"/>
-  </g>
-  <circle cx="100" cy="106" r="70" fill="none" stroke="url(#lg-gold)" stroke-width="9"/>
-  <g transform="rotate(-20 100 106)">
-    <g fill="#060a1a"><path d="M0 79h200v23H0zM0 114h200v23H0z" clip-path="url(#lg-disc)" opacity=".55"/></g>
-    <g class="lg-bars" fill="url(#lg-gold)" stroke="#060a1a" stroke-width="4" paint-order="stroke"><path d="M6 96 16 85H200L190 96Z"/><path d="M0 131 10 120H194L184 131Z"/></g>
-  </g>
-  <g stroke="#060a1a" stroke-width="9" stroke-linejoin="round" fill="#060a1a"><use xlink:href="#lg-horn"/><use xlink:href="#lg-horn" transform="matrix(-1 0 0 1 200 0)"/><use xlink:href="#lg-head"/><path d="M100 24 108 58 100 72 92 58Z"/></g>
+  <g class="lg-bars" transform="rotate(-24 100 112)" fill="none"><ellipse cx="100" cy="112" rx="93" ry="29" stroke="#060a1a" stroke-width="13"/><ellipse cx="100" cy="112" rx="93" ry="29" stroke="url(#lg-ring)" stroke-width="6.500"/></g>
+  <g stroke="#060a1a" stroke-width="10" stroke-linejoin="round" fill="#060a1a"><use xlink:href="#lg-horn"/><use xlink:href="#lg-horn" transform="matrix(-1 0 0 1 200 0)"/><use xlink:href="#lg-head"/><use xlink:href="#lg-crest"/></g>
   <g fill="url(#lg-gold)"><use xlink:href="#lg-horn"/><use xlink:href="#lg-horn" transform="matrix(-1 0 0 1 200 0)"/></g>
-  <path d="M100 54 78 60 63 78 60 106 69 130 85 150 100 156Z" fill="url(#lg-light)"/><path d="M100 54 122 60 137 78 140 106 131 130 115 150 100 156Z" fill="url(#lg-shade)"/>
-  <path d="M78 60 63 78 60 106 69 130 74 112 70 84Z" fill="#8fa3cc"/><path d="M122 60 137 78 140 106 131 130 126 112 130 84Z" fill="#46567f"/>
-  <path d="M100 98 68 84 67 104 79 115 94 113 100 120 106 113 121 115 133 104 132 84Z" fill="#060a1a"/>
-  <g class="lg-eyes" fill="#4fe3ff"><path d="M72 92 95 102 91 109 79 108 72 102Z"/><path d="M128 92 105 102 109 109 121 108 128 102Z"/></g>
-  <path d="M89 126H111L108 147 100 150 92 147Z" fill="#060a1a"/><path d="M95.500 128v18M100 128v20M104.500 128v18" stroke="#fdda24" stroke-width="2.200"/>
-  <path d="M100 24 108 58 100 72 92 58Z" fill="url(#lg-gold)"/><path d="M100 76 105 83 100 91 95 83Z" fill="#4fe3ff"/>
+  <path d="M100 52 80 57 65 75 62 104 71 134 87 155 100 161Z" fill="url(#lg-light)"/><path d="M100 52 120 57 135 75 138 104 129 134 113 155 100 161Z" fill="url(#lg-shade)"/>
+  <path d="M80 57 65 75 62 104 71 134 76 114 71 82Z" fill="#a9b7d6"/><path d="M120 57 135 75 138 104 129 134 124 114 129 82Z" fill="#55658f"/>
+  <path d="M100 99 68 84 67 106 79 118 94 115 100 123 106 115 121 118 133 106 132 84Z" fill="#060a1a"/>
+  <g class="lg-eyes" fill="#35dcff"><path d="M72 91.500 95 103 91 111 79 111 72 104Z"/><path d="M128 91.500 105 103 109 111 121 111 128 104Z"/></g>
+  <path d="M88 129H112L109 151 100 155 91 151Z" fill="#060a1a"/><path d="M95 133v17M100 133v18.500M105 133v17" stroke="#fccf2f" stroke-width="2.600"/>
+  <path d="M100 18 91 58 100 76Z" fill="#ffe680"/><path d="M100 18 109 58 100 76Z" fill="#d9951c"/><path d="M100 79 105 86.500 100 94 95 86.500Z" fill="#35dcff"/>
 </svg>
