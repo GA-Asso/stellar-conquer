@@ -1,0 +1,156 @@
+// Planetas de Conquista: superficie, nubes, océanos con brillo y ciudades nocturnas calculadas en la GPU,
+// más atmósfera y cúpula de escudo. Cada planeta sale de una semilla y de un bioma.
+import * as THREE from 'three';
+
+export type World = 'terra' | 'ice' | 'lava' | 'gas' | 'desert' | 'violet' | 'metal';
+const PALETTE: Record<World, { deep: string; low: string; high: string; peak: string; sea: number; clouds: number; glow: string; bands: number }> = {
+  terra: { deep: '#07264f', low: '#2f7a3d', high: '#8a7a45', peak: '#f3f6f7', sea: 0.5, clouds: 0.8, glow: '#ffc873', bands: 0 },
+  ice: { deep: '#1d6d9a', low: '#4f9fc4', high: '#a9d4e8', peak: '#e4f3fa', sea: 0.45, clouds: 0.35, glow: '#9fe8ff', bands: 0 },
+  lava: { deep: '#ff5a12', low: '#241a1d', high: '#4a3431', peak: '#8d6c5e', sea: 0.41, clouds: 0.18, glow: '#ff7a2a', bands: 0 },
+  gas: { deep: '#7a4a22', low: '#b5743a', high: '#dcae72', peak: '#f3dcb4', sea: 0, clouds: 0, glow: '#ffdca0', bands: 1 },
+  desert: { deep: '#6d2c18', low: '#b8603a', high: '#dd9a5d', peak: '#f6d9ae', sea: 0.3, clouds: 0.22, glow: '#ffcf8a', bands: 0 },
+  violet: { deep: '#2c1768', low: '#6b46c9', high: '#b592f2', peak: '#f2e4ff', sea: 0, clouds: 0, glow: '#e0b8ff', bands: 1 },
+  metal: { deep: '#23303d', low: '#5a6775', high: '#94a1ad', peak: '#dfe6ea', sea: 0.36, clouds: 0.1, glow: '#7fe3ff', bands: 0 },
+};
+export const WORLDS = Object.keys(PALETTE) as World[];
+
+const NOISE = /* glsl */ `
+float h31(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float vn(vec3 x) {
+  vec3 i = floor(x), f = fract(x); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+float fbm(vec3 p, int n) { float v = 0.0, a = 0.5, s = 0.0; for (int i = 0; i < 7; i++) { if (i >= n) break; v += a * vn(p); s += a; p = p * 2.03 + 7.1; a *= 0.5; } return v / s; }
+`;
+const VERT = /* glsl */ `
+varying vec3 vP; varying vec3 vN; varying vec3 vW;
+void main() { vP = normalize(position); vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+
+const SURFACE = /* glsl */ `
+uniform vec3 uDeep, uLow, uHigh, uPeak, uGlow, uSun, uOwner; uniform float uSea, uClouds, uBands, uLava, uSeed, uTime, uCity, uOwned;
+varying vec3 vP; varying vec3 vN; varying vec3 vW;
+${NOISE}
+vec3 spin(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
+float land(vec3 p) {
+  vec3 q = p * 2.1 + uSeed;
+  vec3 w = vec3(vn(q * 1.3), vn(q * 1.3 + 9.2), vn(q * 1.3 + 4.7)) - 0.5;
+  float n = fbm(q + w * 1.3, 6);
+  float ridge = 1.0 - abs(2.0 * vn(q * 3.1 + w) - 1.0);
+  return n * 0.82 + ridge * ridge * 0.18;
+}
+void main() {
+  vec3 V = normalize(cameraPosition - vW), N = normalize(vN);
+  vec3 p = spin(vP, uTime * 0.035);
+  vec3 col; float gloss = 0.0, night = 0.0, fire = 0.0;
+  if (uBands > 0.5) {
+    vec3 q = p + 0.12 * vec3(fbm(p * 3.0 + uSeed, 4), 0.0, fbm(p * 3.0 + uSeed + 5.0, 4));
+    float turb = fbm(vec3(q.x * 2.0, q.y * 9.0, q.z * 2.0) + uSeed + uTime * 0.01, 5);
+    float b = 0.5 + 0.5 * sin((q.y * 11.0 + turb * 5.0) + uSeed);
+    col = mix(uDeep, uLow, smoothstep(0.0, 0.45, b)); col = mix(col, uHigh, smoothstep(0.4, 0.8, b)); col = mix(col, uPeak, smoothstep(0.78, 1.0, b) * 0.7);
+    float storm = smoothstep(0.34, 0.05, length((p - normalize(vec3(0.6, 0.35, 0.7))) * vec3(1.0, 2.0, 1.0)));
+    col = mix(col, uPeak, storm * (0.5 + 0.5 * sin(storm * 16.0 - uTime * 0.6)) * 0.7);
+  } else {
+    float h = land(p), e = 0.012;
+    vec3 t1 = normalize(cross(p, vec3(0.13, 1.0, 0.21))), t2 = cross(p, t1);
+    float sea = smoothstep(uSea - 0.006, uSea + 0.006, h);
+    vec2 slope = vec2(land(normalize(p + t1 * e)) - h, land(normalize(p + t2 * e)) - h) / e;
+    vec3 g = spin(t1 * slope.x + t2 * slope.y, -uTime * 0.035);
+    N = normalize(N - g * 0.55 * mix(uLava > 0.5 ? 0.4 : 0.0, 1.0, sea));
+    float k = (h - uSea) / max(0.001, 1.0 - uSea);
+    vec3 ground = mix(uLow, uHigh, smoothstep(0.08, 0.36, k + (vn(p * 22.0) - 0.5) * 0.1));
+    ground = mix(ground, uPeak, smoothstep(0.36, 0.52, k + abs(p.y) * 0.12));
+    ground *= 0.82 + 0.36 * vn(p * 34.0 + uSeed);
+    vec3 water = mix(uDeep, uDeep * 1.9 + uLow * 0.12, smoothstep(uSea - 0.13, uSea, h));
+    col = mix(water, ground, sea);
+    gloss = (1.0 - sea) * (1.0 - uLava);
+    fire = uLava * (1.0 - sea) * (0.55 + 0.75 * vn(p * 9.0 + uTime * 0.12));
+    // ciudades: racimos de luces en tierra firme cuando el planeta tiene dueño
+    float urban = smoothstep(0.5, 0.72, fbm(p * 5.0 + uSeed * 2.0, 3)) * sea;
+    vec3 c = fract(p * 46.0) - 0.5; float lit = step(0.45, h31(floor(p * 46.0)));
+    night = urban * lit * smoothstep(0.42, 0.08, length(c)) * uCity;
+  }
+  float cl = 0.0;
+  if (uClouds > 0.0) {
+    vec3 q = spin(vP, uTime * 0.052);
+    vec3 w = vec3(fbm(q * 2.4 + uSeed, 3), fbm(q * 2.4 + 3.3, 3), fbm(q * 2.4 + 8.1, 3));
+    cl = smoothstep(0.5, 0.74, fbm(q * 3.0 + w * 1.8 + uSeed * 1.7, 5)) * uClouds;
+  }
+  float ndl = dot(N, uSun), geo = dot(normalize(vN), uSun);
+  float day = smoothstep(-0.12, 0.35, geo);
+  vec3 lit = col * (max(ndl, 0.0) * 1.55 * day * vec3(1.0, 0.95, 0.86) + vec3(0.05, 0.07, 0.13));
+  vec3 H = normalize(uSun + V);
+  lit += gloss * day * (pow(max(dot(normalize(vN), H), 0.0), 70.0) * 1.5 + pow(max(dot(normalize(vN), H), 0.0), 9.0) * 0.14) * vec3(1.0, 0.9, 0.75);
+  lit = mix(lit, vec3(1.0, 0.98, 0.96) * (max(geo, 0.0) * 1.05 + 0.05), cl * 0.92);
+  lit += uGlow * fire * 2.2;
+  lit += mix(uGlow, uOwner, 0.35) * night * (1.0 - day * 0.8) * (1.0 - cl) * 5.0;
+  float rim = pow(clamp(1.0 - dot(normalize(vN), V), 0.0, 1.0), 3.2);
+  lit += mix(vec3(0.3, 0.5, 0.9), uOwner, uOwned) * rim * (0.3 + day * 0.75);
+  gl_FragColor = vec4(lit, 1.0);
+}`;
+
+const AIR = /* glsl */ `
+uniform vec3 uSun, uOwner; uniform float uOwned; varying vec3 vP; varying vec3 vN; varying vec3 vW;
+void main() {
+  vec3 V = normalize(cameraPosition - vW);
+  float k = max(-dot(normalize(vN), V), 0.0);
+  float a = smoothstep(0.0, 0.62, k); a *= a;
+  float day = 0.35 + 0.65 * smoothstep(-0.5, 0.6, dot(normalize(vN), uSun));
+  gl_FragColor = vec4(mix(vec3(0.3, 0.5, 0.95), uOwner, uOwned) * a * day * 1.25, 1.0);
+}`;
+
+const DOME = /* glsl */ `
+uniform vec3 uOwner; uniform float uTime, uHit, uOn; varying vec3 vP; varying vec3 vN; varying vec3 vW;
+float hex(vec2 p) { p.x *= 1.1547; p.y += mod(floor(p.x), 2.0) * 0.5; p = abs(fract(p) - 0.5); return abs(max(p.x * 1.5 + p.y, p.y * 2.0) - 1.0); }
+void main() {
+  vec3 V = normalize(cameraPosition - vW);
+  float f = pow(clamp(1.0 - abs(dot(normalize(vN), V)), 0.0, 1.0), 2.4);
+  vec3 a = abs(vP); vec2 uv = a.y > a.x && a.y > a.z ? vP.xz : a.x > a.z ? vP.zy : vP.xy;
+  float line = smoothstep(0.1, 0.0, hex(uv * 6.5));
+  float wave = 0.5 + 0.5 * sin(vP.y * 9.0 - uTime * 2.2);
+  float v = f * 0.95 + line * (0.1 + 0.2 * wave + uHit * 0.45) + uHit * 0.07;
+  gl_FragColor = vec4(mix(uOwner, vec3(1.0), 0.15 + uHit * 0.2) * v * uOn, 1.0);
+}`;
+
+export interface PlanetMesh {
+  group: THREE.Group;
+  setOwner(color: THREE.Color, owned: boolean): void;
+  setShield(on: boolean): void;
+  hit(): void;
+  update(t: number, dt: number): void;
+}
+
+export function buildPlanet(world: World, radius: number, seed: number, sun: THREE.Vector3): PlanetMesh {
+  const p = PALETTE[world], group = new THREE.Group();
+  const c = (hex: string) => ({ value: new THREE.Color(hex) });
+  const common = { uSun: { value: sun }, uOwner: { value: new THREE.Color('#ffffff') }, uOwned: { value: 0 }, uTime: { value: 0 } };
+  const surface = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: SURFACE, uniforms: {
+    ...common, uDeep: c(p.deep), uLow: c(p.low), uHigh: c(p.high), uPeak: c(p.peak), uGlow: c(p.glow), uSea: { value: p.sea }, uClouds: { value: p.clouds },
+    uBands: { value: p.bands }, uLava: { value: world === 'lava' ? 1 : 0 }, uSeed: { value: (seed % 97) * 1.37 }, uCity: { value: 0 },
+  } });
+  const add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false } as const;
+  const air = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: AIR, uniforms: common, side: THREE.BackSide, ...add });
+  const dome = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: DOME, uniforms: { ...common, uHit: { value: 0 }, uOn: { value: 0 } }, ...add });
+  const sphere = new THREE.SphereGeometry(1, 72, 48);
+  const body = new THREE.Mesh(sphere, surface), halo = new THREE.Mesh(sphere, air), shell = new THREE.Mesh(sphere, dome);
+  body.scale.setScalar(radius); halo.scale.setScalar(radius * 1.17); shell.scale.setScalar(radius * 1.42);
+  shell.visible = false;
+  group.add(body, halo, shell);
+  const target = { color: new THREE.Color('#ffffff'), owned: 0, shield: 0 };
+  return {
+    group,
+    setOwner(color, owned) { target.color.copy(color); target.owned = owned ? 0.8 : 0; },
+    setShield(on) { target.shield = on ? 1 : 0; },
+    hit() { dome.uniforms.uHit.value = 1; },
+    update(t, dt) {
+      const k = 1 - Math.exp(-dt * 4);
+      common.uTime.value = t;
+      common.uOwner.value.lerp(target.color, k);
+      common.uOwned.value += (target.owned - common.uOwned.value) * k;
+      surface.uniforms.uCity.value += ((target.owned > 0 ? 1 : 0) - surface.uniforms.uCity.value) * k * 0.5;
+      dome.uniforms.uOn.value += (target.shield - dome.uniforms.uOn.value) * k;
+      dome.uniforms.uHit.value *= Math.exp(-dt * 3);
+      shell.visible = dome.uniforms.uOn.value > 0.02;
+    },
+  };
+}

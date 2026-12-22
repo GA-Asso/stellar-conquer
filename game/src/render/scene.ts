@@ -54,6 +54,11 @@ export class OrbitRig {
     this.goal.target.z += (sz * right + fz * forward) * k;
     this.clampTarget();
   }
+  /** coloca la cámara en un encuadre fijo; `instant` salta sin transición */
+  frame(yaw: number, pitch: number, distance: number, instant = false) {
+    this.goal.yaw = yaw; this.goal.pitch = pitch; this.goal.distance = distance;
+    if (instant) { this.yaw = yaw; this.pitch = pitch; this.distance = distance; this.target.copy(this.goal.target); }
+  }
   lookAt(x: number, z: number) { this.goal.target.set(x, 0, z); this.clampTarget(); }
   private clampTarget() {
     const m = this.bound;
