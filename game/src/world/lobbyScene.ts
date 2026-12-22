@@ -1,158 +1,110 @@
-// Diorama del menú de entrada: la estación del DEX en primer plano, el bazar, el puerto, el observatorio y
-// una ciudadela alrededor, una puerta de salto, planetas con atmósfera, un cinturón de asteroides y naves
-// en órbita. La cámara gira despacio y el encuadre se corre a la derecha para dejar sitio al menú.
+// Escena del menú: la flota del bando del jugador delante de un planeta. Un coloso con un astro en la mano, la
+// fortaleza rival al fondo, dos fragatas de anillos y una escuadra en órbita. La cámara se mece y el encuadre se
+// corre a la derecha para dejar sitio al menú.
 import * as THREE from 'three';
+import { buildPlanet, type PlanetMesh } from '../conquest/planet';
+import { pose } from '../render/army';
+import { SIDE_COLORS, type Spin } from '../render/forge';
+import { buildUnit } from '../render/models';
 import type { SpaceScene } from '../render/scene';
-import { buildPlanet } from '../render/models';
-import { NODES, galaxyOf } from './ecosystem';
-import { buildStructure, jumpGate, trafficGeometry } from './spacecraft';
-
-interface Orbit { r: number; y: number; speed: number; phase: number; tilt: number; scale: number }
-
-function glowSprite(color: string, size: number, opacity: number): THREE.Sprite {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d')!;
-  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grd.addColorStop(0, 'rgba(255,255,255,1)');
-  grd.addColorStop(0.3, 'rgba(255,255,255,0.35)');
-  grd.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grd;
-  g.fillRect(0, 0, 128, 128);
-  const tex = new THREE.CanvasTexture(c);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false }));
-  s.scale.setScalar(size);
-  return s;
-}
+import type { Side, UnitType } from '../sim/types';
+import { jumpGate } from './spacecraft';
 
 export class LobbyScene {
   readonly group = new THREE.Group();
-  private ticks: ((t: number) => void)[] = [];
-  private orbits: Orbit[] = [];
-  private hull: THREE.InstancedMesh;
-  private engines: THREE.InstancedMesh;
+  private spins: Spin[] = [];
+  private engines: THREE.Object3D[] = [];
+  private planet: PlanetMesh;
+  private gate = jumpGate(new THREE.Color('#fdda24'));
+  private titan: THREE.Group;
+  private squad: THREE.Group[] = [];
+  private cruisers: { obj: THREE.Group; at: THREE.Vector3; phase: number }[] = [];
   private t = 0;
-  private viewW = 0;
-  private viewH = 0;
-  private m = new THREE.Matrix4();
-  private q = new THREE.Quaternion();
-  private v = new THREE.Vector3();
-  private sc = new THREE.Vector3();
+  private view = '';
+  private distance = 175;
+  private before: { env: number; aim: { yaw: number; pitch: number; distance: number } };
 
   constructor(private space: SpaceScene) {
-    const place = (id: string, x: number, z: number, s: number) => {
-      const n = NODES.find(x => x.id === id);
-      if (!n) return;
-      const st = buildStructure(n, galaxyOf(n.galaxy).color);
-      st.obj.position.set(x, 0, z);
-      st.obj.scale.setScalar(s);
-      this.group.add(st.obj);
-      this.ticks.push(st.tick);
-    };
-    place('sdex', 0, 0, 2.6);
-    place('armory', -105, 70, 1.7);
-    place('puerto', 125, 55, 1.6);
-    place('observatorio', -95, -95, 1.6);
-    place('f-umbral', 105, -105, 1.5);
+    this.before = { env: space.scene.environmentIntensity, aim: space.rig.aim };
+    space.scene.environmentIntensity = 0.55;
+    this.planet = buildPlanet('violet', 120, 11, new THREE.Vector3(-0.55, 0.5, 0.65).normalize());
+    this.planet.group.position.set(80, -40, -210);
+    this.planet.setOwner(SIDE_COLORS[0], true);
+    this.gate.obj.position.set(-150, 30, -230);
+    this.gate.obj.scale.setScalar(1.6);
+    this.gate.obj.lookAt(0, 20, 60);
+    this.group.add(this.planet.group, this.gate.obj);
 
-    const gate = jumpGate(new THREE.Color('#fdda24'));
-    gate.obj.position.set(-10, 0, -230);
-    gate.obj.scale.setScalar(2.2);
-    gate.obj.lookAt(0, 0, 0);
-    this.group.add(gate.obj);
-    this.ticks.push(gate.tick);
+    this.titan = this.ship('titan', 0, 4.4, [-4, 6, 0], 0.12);
+    this.cruiser('dreadnought', 1, 2.7, [54, 48, -55], -0.95, 0);
+    this.cruiser('frigate', 0, 2.9, [-58, 40, -14], 0.85, 1.7);
+    this.cruiser('frigate', 0, 2.1, [46, -6, 38], -0.9, 3.1);
+    for (let i = 0; i < 5; i++) this.squad.push(this.ship('interceptor', 0, 2, [0, 0, 0], 0));
 
-    // planetas con atmósfera, uno grande detrás y otro pequeño a un lado
-    const big = buildPlanet(1, 90);
-    big.ring.visible = false;
-    big.group.position.set(-330, -70, -260);
-    this.group.add(big.group);
-    const small = buildPlanet(4, 34);
-    small.ring.visible = false;
-    small.group.position.set(320, -30, -200);
-    this.group.add(small.group);
-    this.ticks.push(t => { big.group.rotation.y = t * 0.02; small.group.rotation.y = -t * 0.04; });
-
-    // nebulosa local: manchas de luz dorada y violeta detrás de la estación
-    const neb = [['#8b5cff', -60, -160, 520, 0.22], ['#fdda24', 140, -120, 360, 0.1], ['#2ee6ff', -200, 80, 380, 0.08]] as const;
-    for (const [c, x, z, s, o] of neb) {
-      const sp = glowSprite(c, s, o);
-      sp.position.set(x, -60, z);
-      this.group.add(sp);
-    }
-
-    // cinturón de asteroides
-    const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0),
-      new THREE.MeshStandardMaterial({ color: 0x8a8580, roughness: 0.9, flatShading: true }), 420);
-    for (let i = 0; i < 420; i++) {
-      const a = (i / 420) * Math.PI * 2 + Math.sin(i * 12.9) * 0.05;
-      const r = 300 + Math.sin(i * 7.7) * 26;
-      this.v.set(Math.cos(a) * r, Math.sin(i * 3.1) * 8 - 10, Math.sin(a) * r);
-      this.q.setFromEuler(new THREE.Euler(i, i * 0.7, 0));
-      const s = 0.8 + Math.pow(Math.abs(Math.sin(i * 5.3)), 4) * 4;
-      this.sc.set(s, s * 0.7, s);
-      this.m.compose(this.v, this.q, this.sc);
-      rocks.setMatrixAt(i, this.m);
-    }
-    this.group.add(rocks);
-
-    // naves en órbita alrededor de la estación
-    const geo = trafficGeometry();
-    for (let i = 0; i < 16; i++) {
-      this.orbits.push({ r: 70 + (i % 5) * 32 + Math.sin(i) * 8, y: 8 + (i % 4) * 9, speed: (0.12 + (i % 3) * 0.05) * (i % 2 ? 1 : -1), phase: i * 1.7, tilt: Math.sin(i * 2.3) * 0.18, scale: 2 + (i % 3) * 0.6 });
-    }
-    this.hull = new THREE.InstancedMesh(geo.hull, new THREE.MeshStandardMaterial({ color: 0xdfe3ec, metalness: 0.5, roughness: 0.45 }), this.orbits.length);
-    this.engines = new THREE.InstancedMesh(geo.engine, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 1.8, 2.6) }), this.orbits.length);
-    this.hull.frustumCulled = this.engines.frustumCulled = false;
-    this.group.add(this.hull, this.engines);
+    // luz de contra con el color del bando: separa al coloso del fondo
+    const rim = new THREE.PointLight(SIDE_COLORS[0], 15000, 400, 2);
+    rim.position.set(-50, 60, -60);
+    const key = new THREE.PointLight(0xfff0d0, 9000, 400, 2);
+    key.position.set(-50, 70, 90);
+    this.group.add(rim, key);
 
     space.scene.add(this.group);
-    // cámara de cine: más baja, más lejos y girando alrededor de la estación
     space.rig.lookAt(0, 0);
-    space.rig.rotate(0, -0.4);
-    space.rig.zoom(1.75);
+    space.rig.frame(0, 0.25, 175, true);
+  }
+
+  private ship(type: UnitType, side: Side, scale: number, at: [number, number, number], yaw: number): THREE.Group {
+    const b = buildUnit(type, side), holder = new THREE.Group();
+    holder.add(b.group);
+    holder.scale.setScalar(scale);
+    holder.position.set(...at);
+    holder.rotation.y = yaw;
+    this.spins.push(...b.spins);
+    this.engines.push(...b.engines);
+    this.group.add(holder);
+    return holder;
+  }
+  private cruiser(type: UnitType, side: Side, scale: number, at: [number, number, number], yaw: number, phase: number) {
+    this.cruisers.push({ obj: this.ship(type, side, scale, at, yaw), at: new THREE.Vector3(...at), phase });
   }
 
   update(dt: number) {
     this.t += dt;
     const t = this.t;
-    for (const f of this.ticks) f(t);
-    const up = new THREE.Vector3(0, 1, 0);
-    this.orbits.forEach((o, i) => {
-      const a = o.phase + t * o.speed;
-      this.v.set(Math.cos(a) * o.r, o.y + Math.sin(a * 2) * o.r * o.tilt * 0.3, Math.sin(a) * o.r);
-      // tangente de la órbita: hacia dónde mira la nave
-      const dir = new THREE.Vector3(-Math.sin(a) * Math.sign(o.speed), 0, Math.cos(a) * Math.sign(o.speed));
-      this.q.setFromRotationMatrix(this.m.lookAt(new THREE.Vector3(), dir.negate(), up));
-      this.sc.setScalar(o.scale);
-      this.m.compose(this.v, this.q, this.sc);
-      this.hull.setMatrixAt(i, this.m);
-      this.engines.setMatrixAt(i, this.m);
-    });
-    this.hull.instanceMatrix.needsUpdate = true;
-    this.engines.instanceMatrix.needsUpdate = true;
-    this.space.rig.rotate(dt * 0.035, 0);
-
-    // en pantallas anchas el encuadre se corre a la derecha para dejar el menú a la izquierda
-    const el = this.space.renderer.domElement;
-    const w = el.clientWidth, h = el.clientHeight;
-    if (w !== this.viewW || h !== this.viewH) {
-      this.viewW = w; this.viewH = h;
-      if (w > 900) this.space.camera.setViewOffset(w, h, -w * 0.2, 0, w, h);
-      else this.space.camera.clearViewOffset();
+    this.planet.update(t, dt);
+    this.planet.group.rotation.y = t * 0.012;
+    this.gate.tick(t);
+    for (const s of this.spins) s.obj.rotation[s.axis] += s.speed * dt;
+    for (const e of this.engines) e.scale.setScalar(0.85 + Math.sin(t * 24 + e.id) * 0.15);
+    pose(this.titan, t * 0.6, 0, true);
+    this.titan.position.y = 6 + Math.sin(t * 0.7) * 1.6;
+    this.titan.rotation.y = 0.12 + Math.sin(t * 0.25) * 0.16;
+    for (const c of this.cruisers) {
+      c.obj.position.set(c.at.x + Math.sin(t * 0.11 + c.phase) * 5, c.at.y + Math.sin(t * 0.5 + c.phase) * 1.8, c.at.z + Math.cos(t * 0.09 + c.phase) * 5);
+      c.obj.rotation.z = Math.sin(t * 0.35 + c.phase) * 0.06;
     }
+    // la escuadra vuela en flecha alrededor del coloso
+    this.squad.forEach((s, i) => {
+      const row = Math.ceil(i / 2), wing = i === 0 ? 0 : i % 2 ? 1 : -1, a = -t * 0.32 + row * 0.13, r = 56 + wing * row * 8;
+      s.position.set(8 + Math.cos(a) * r, 34 + Math.sin(a * 2) * 9, Math.sin(a) * r * 0.8);
+      s.rotation.set(0, Math.atan2(Math.sin(a), -Math.cos(a) * 0.8), 0.45);
+    });
+    this.space.rig.frame(Math.sin(t * 0.09) * 0.13, 0.27 + Math.sin(t * 0.13) * 0.02, this.distance);
+
+    // en pantallas anchas el encuadre se corre a la derecha; en el móvil, hacia arriba
+    const { clientWidth: w, clientHeight: h } = this.space.renderer.domElement, key = `${w}x${h}`;
+    if (key === this.view) return;
+    this.view = key;
+    if (w > 900) this.space.camera.setViewOffset(w, h, -w * 0.21, -h * 0.13, w, h);
+    else this.space.camera.setViewOffset(w, h, 0, h * 0.25, w, h);
+    this.distance = w > 900 ? 175 : 330;
   }
 
   dispose() {
     this.space.scene.remove(this.group);
-    this.group.traverse(o => {
-      const m = o as THREE.Mesh;
-      m.geometry?.dispose();
-      const mat = m.material as THREE.Material | THREE.Material[] | undefined;
-      if (Array.isArray(mat)) mat.forEach(x => x.dispose()); else mat?.dispose();
-    });
     this.space.camera.clearViewOffset();
-    this.space.rig.rotate(0, 0.4);
-    this.space.rig.zoom(1 / 1.75);
+    this.space.scene.environmentIntensity = this.before.env;
+    const a = this.before.aim;
+    this.space.rig.frame(a.yaw, a.pitch, a.distance, true);
   }
 }

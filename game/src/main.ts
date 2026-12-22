@@ -4,19 +4,20 @@ import { DT } from './sim/defs';
 import { addUnit, applyCommand, coreOf, createSim, freePorts, modules, step, units, type SideCommand } from './sim/sim';
 import type { Command, Side, SimState } from './sim/types';
 import { createSpaceScene } from './render/scene';
+import { setSideColors } from './render/forge';
+import { unitThumb } from './render/thumbs';
 import { GameView } from './render/view';
 import { Hud } from './ui/hud';
 import { Input } from './ui/input';
-import { consumeLoadout, fmt, loadWorld, resetWorld, savedWorld, saveWorld, settleMatch, tickLedger, type MatchLoadout, type Sector, type WorldState } from './world/economy';
+import { consumeLoadout, loadWorld, resetWorld, savedWorld, saveWorld, settleMatch, tickLedger, type MatchLoadout, type Sector, type WorldState } from './world/economy';
 import { WorldHud } from './world/hud';
-import { galaxyForProject, starSize, usd, type RavenSnapshot } from './world/atlas';
-import { DISCOVERABLE, GALAXIES } from './world/ecosystem';
+import { galaxyForProject, starSize, type RavenSnapshot } from './world/atlas';
 import { LobbyScene } from './world/lobbyScene';
 import TESTNET from './chain/deployment.testnet.json';
 import { Universe } from './world/universe';
 import type { ConquestGame, Siege } from './conquest/game';
 import { encodeOrders } from './conquest/sim';
-import { catalogEntry, claimPlanet, factionIndex, factionOf, FACTIONS, ownerOf, SIEGE_STAR, siegeLevel, syncOwners, type FactionId, type SiegeLevel } from './world/factions';
+import { CATALOG_SLUGS, catalogEntry, claimPlanet, factionIndex, factionOf, FACTIONS, ownerOf, SIEGE_STAR, siegeLevel, syncOwners, tally, type FactionId, type SiegeLevel } from './world/factions';
 import { worldOfGalaxy } from './world/planets';
 import type { Project } from './conquest/projects';
 
@@ -34,108 +35,73 @@ interface Cosmos { world: WorldState; universe: Universe; hud: WorldHud; ledgerA
 let cosmos: Cosmos | null = null;
 let lobbyScene: LobbyScene | null = null;
 const LEDGER_SECONDS = 5;
+const PLANET_COUNT = CATALOG_SLUGS.length;
 const RETURN_KEY = 'stellar-conquer.return';
 
-// Menú de entrada: lanzador a la izquierda sobre el diorama 3D, con los dos modos, el progreso guardado,
-// las cifras del ecosistema y el estado de los contratos en testnet
+/** colores de los dos lados: el tuyo es el de tu bando en todos los modos */
+function sideColors(): [string, string] {
+  const me = factionOf(savedWorld()?.faction) ?? FACTIONS[0];
+  return [me.color, (me.id === 'pulsar' ? FACTIONS[0] : FACTIONS[1]).color];
+}
+
+// Menú de entrada: un solo camino (el Universo) y, plegado, el entrenamiento suelto de cada tipo de batalla.
+// Detrás, la flota del bando del jugador; el marcador de la guerra se lee del contrato.
 function showLobby() {
-  const saved = savedWorld();
+  const saved = savedWorld(), me = factionOf(saved?.faction);
+  setSideColors(...sideColors());
   lobbyScene ??= new LobbyScene(space);
   const d = document.createElement('div');
-  d.className = 'lobby lb2';
-  const owned = saved ? saved.sectors.filter(x => x.owner === 'player').length : 0;
-  const progress = saved ? `
-        <div class="lb-meter">
-          <div><b>${saved.discovered.length}<small>/${DISCOVERABLE.length}</small></b><span>nodos</span></div>
-          <div><b>${saved.visited?.length ?? 0}</b><span>proyectos</span></div>
-          <div><b>${owned}<small>/${saved.sectors.length}</small></b><span>sectores</span></div>
-          <div><b>${fmt(saved.wallet.STAR)}</b><span>STAR</span></div>
-        </div>` : '';
+  d.className = 'menu';
   d.innerHTML = `
-    <section class="lb-side">
-      <header class="lb-brand">
-        <span class="logo big"></span>
-        <h1><span>STELLAR</span><b>CONQUER</b></h1>
-      </header>
-      <p class="lb-tag">Explora el ecosistema Stellar, comercia en su DEX y conquista la Frontera.</p>
-      <div class="lb-stats" id="lb-stats"><span class="lb-loading">Cargando el atlas del ecosistema…</span></div>
-
-      <div class="lb-mode primary" id="lb-conquest">
-        <span class="lb-art hexes" aria-hidden="true"></span>
-        <span class="lb-body">
-          <small>Partidas de 3 a 5 minutos</small>
-          <strong>Conquista</strong>
-          <em>Arrastra de planeta a planeta para mandar tu flota y toma el Núcleo rival.</em>
-          <span class="lb-diff">
-            <span class="opts"><button data-c="facil" class="on">Fácil</button><button data-c="normal">Normal</button><button data-c="dificil">Difícil</button></span>
-          </span>
-        </span>
-        <button class="lb-cta" id="go-conquest">Jugar<i>→</i></button>
-      </div>
-
-      <button class="lb-mode" id="go-universe">
-        <span class="lb-art galaxy" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="lb-body">
-          <small>Mundo abierto</small>
-          <strong>Universo Stellar</strong>
-          <em>11 galaxias, 897 proyectos reales, el DEX, el mercado y la Frontera.</em>
-          ${progress}
-        </span>
-        <span class="lb-cta">${saved ? 'Continuar' : 'Entrar'}<i>→</i></span>
-      </button>
-
-      <div class="lb-mode" id="lb-rts">
-        <span class="lb-art hexes" aria-hidden="true"></span>
-        <span class="lb-body">
-          <small>Modo clásico</small>
-          <strong>Estrategia completa</strong>
-          <span class="lb-diff">
-            <span class="opts"><button data-d="facil">Fácil</button><button data-d="normal" class="on">Normal</button><button data-d="dificil">Difícil</button></span>
-          </span>
-        </span>
-        <button class="lb-cta" id="go-match">Jugar<i>→</i></button>
-      </div>
-
-      ${saved ? `<div class="lb-reset"><button class="lb-link" id="lb-reset">Empezar de cero</button>
-        <span class="lb-confirm" hidden>¿Borrar tu progreso? <button class="lb-link danger" id="lb-reset-yes">Sí, borrar</button> <button class="lb-link" id="lb-reset-no">Cancelar</button></span></div>` : ''}
-
-      <footer class="lb-foot">
-        <a class="lb-net" href="https://stellar.expert/explorer/testnet/contract/${TESTNET.contracts.conquest}" target="_blank" rel="noopener">
-          <i></i>Testnet · Conquest, Armory y Vault desplegados</a>
-        <span id="lb-foot">Datos del ecosistema: Stellar Scout vía Raven</span>
+    <main class="mn">
+      <header class="mn-brand"><span class="logo big"></span><h1>STELLAR<b>CONQUER</b></h1></header>
+      <p class="mn-lead">Elige un bando y conquista el ecosistema Stellar. Cada planeta es un proyecto real y cada victoria queda en la red.</p>
+      <button class="mn-play" id="go-universe"><span><strong>${me ? 'Continuar la guerra' : 'Jugar'}</strong><span>${me ? `Con ${me.name}, ${saved!.stats.wins} ${saved!.stats.wins === 1 ? 'victoria' : 'victorias'}` : 'Elige tu bando y entra al universo'}</span></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 5.5l6.5 6.5-6.5 6.5"/></svg></button>
+      <section class="mn-war" id="mn-war" aria-label="Estado de la guerra"></section>
+      <ol class="mn-steps">
+        <li><img src="${unitThumb('interceptor', 0)}" alt=""><div><strong>Explora</strong><span>Vuela entre ${PLANET_COUNT} proyectos de Stellar repartidos en galaxias.</span></div></li>
+        <li><img src="${unitThumb('frigate', 0)}" alt=""><div><strong>Conquista un planeta</strong><span>Batalla de 3 a 5 minutos. El contrato la repite y, si ganaste, cambia de dueño para todos.</span></div></li>
+        <li><img src="${unitThumb('titan', 0)}" alt=""><div><strong>Guerra total en la Frontera</strong><span>Levanta una base, fabrica colosos y fortalezas, y destruye el Núcleo rival.</span></div></li>
+      </ol>
+      <details class="mn-train"><summary>Entrenar una batalla suelta</summary><div>
+        <div class="mn-levels" role="group" aria-label="Dificultad"><button data-d="facil" class="on">Fácil</button><button data-d="normal">Normal</button><button data-d="dificil">Difícil</button></div>
+        <div class="mn-go"><button id="go-conquest"><strong>Batalla rápida</strong><span>De 3 a 5 minutos</span></button><button id="go-match"><strong>Guerra total</strong><span>Partida larga, con base</span></button></div>
+      </div></details>
+      <footer class="mn-foot">
+        <a href="https://stellar.expert/explorer/testnet/contract/${TESTNET.contracts.galaxy}" target="_blank" rel="noopener">Contrato en Stellar testnet</a>
+        <span id="mn-data">Datos: Stellar Scout vía Raven</span>
+        ${saved ? `<span><button class="mn-link" id="mn-reset">Empezar de cero</button><span id="mn-sure" hidden>¿Borrar tu progreso? <button class="mn-link danger" id="mn-yes">Sí, borrar</button> <button class="mn-link" id="mn-no">Cancelar</button></span></span>` : ''}
       </footer>
-    </section>
-    <div class="lb-caption"><small>En pantalla</small>Estación del DEX nativo · Galaxia DeFi</div>`;
-  let diff: Difficulty = 'normal';
+    </main>
+    <p class="mn-caption">Coloso de ${(me ?? FACTIONS[0]).name}, con su escuadra</p>`;
   let level: Difficulty = 'facil';
-  d.querySelectorAll<HTMLButtonElement>('.opts button').forEach(b => b.addEventListener('click', () => {
-    b.parentElement!.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+  const $ = <T extends HTMLElement>(q: string) => d.querySelector<T>(q);
+  d.querySelectorAll<HTMLButtonElement>('[data-d]').forEach(b => b.addEventListener('click', () => {
+    d.querySelector('[data-d].on')?.classList.remove('on');
     b.classList.add('on');
-    if (b.dataset.c) level = b.dataset.c as Difficulty; else diff = b.dataset.d as Difficulty;
+    level = b.dataset.d as Difficulty;
   }));
-  d.querySelector('#go-conquest')!.addEventListener('click', () => { d.remove(); void startConquest(level); });
-  d.querySelector('#go-match')!.addEventListener('click', () => { d.remove(); start(diff); });
-  d.querySelector('#go-universe')!.addEventListener('click', () => { d.remove(); void enterUniverse(); });
-  const confirm = d.querySelector<HTMLElement>('.lb-confirm');
-  d.querySelector('#lb-reset')?.addEventListener('click', e => { (e.target as HTMLElement).hidden = true; confirm!.hidden = false; });
-  d.querySelector('#lb-reset-no')?.addEventListener('click', () => { confirm!.hidden = true; d.querySelector<HTMLElement>('#lb-reset')!.hidden = false; });
-  d.querySelector('#lb-reset-yes')?.addEventListener('click', () => { resetWorld(); d.remove(); showLobby(); });
+  $('#go-conquest')!.addEventListener('click', () => { d.remove(); void startConquest(level); });
+  $('#go-match')!.addEventListener('click', () => { d.remove(); start(level); });
+  $('#go-universe')!.addEventListener('click', () => { d.remove(); void enterUniverse(); });
+  $('#mn-reset')?.addEventListener('click', () => { $('#mn-reset')!.hidden = true; $('#mn-sure')!.hidden = false; });
+  $('#mn-no')?.addEventListener('click', () => { $('#mn-sure')!.hidden = true; $('#mn-reset')!.hidden = false; });
+  $('#mn-yes')?.addEventListener('click', () => { resetWorld(); d.remove(); lobbyScene?.dispose(); lobbyScene = null; showLobby(); });
   app.appendChild(d);
 
-  void loadAtlas().then(a => {
-    const el = d.querySelector('#lb-stats');
-    if (!el) return;
-    if (!a) { el.innerHTML = ''; return; }
-    const t = a.totals;
-    el.innerHTML = [
-      [t.projects.toLocaleString('es'), 'proyectos'],
-      [String(GALAXIES.length), 'galaxias'],
-      [usd(t.scfUSD), 'del SCF'],
-      [usd(t.tvlUSD), 'de TVL'],
-    ].map(([v, l], i) => `<div style="animation-delay:${i * 80}ms"><b>${v}</b><span>${l}</span></div>`).join('');
-    const foot = d.querySelector('#lb-foot');
-    if (foot) foot.textContent = `Datos del ecosistema: Stellar Scout vía Raven, ${new Date(a.generatedAt).toLocaleDateString('es')}`;
-  });
+  const war = (chain: Map<string, { faction: number }> | null, note: string) => {
+    const w: Pick<WorldState, 'owners'> = { owners: saved?.owners };
+    if (chain) syncOwners(w, chain);
+    const c = tally(CATALOG_SLUGS.map(slug => ownerOf(w, slug, catalogEntry(slug)!.initial)));
+    $('#mn-war')!.innerHTML = `<p>${note}</p><div class="mn-bar" aria-hidden="true">${FACTIONS.map(f => `<i style="flex:${c[f.id]};background:${f.color}"></i>`).join('')}<i style="flex:${c.libre};background:#4a5470"></i></div>
+      <div class="mn-sides">${FACTIONS.map(f => `<span style="color:${f.color}">${f.name} ${c[f.id]}</span>`).join('')}<span style="color:#a3adc6">Libres ${c.libre}</span></div>`;
+  };
+  war(null, 'Leyendo el mapa en Stellar…');
+  void import('./chain/galaxy').then(c => c.readMap()).then(
+    m => war(m, `La guerra ahora: <b>${m.size} ${m.size === 1 ? 'conquista confirmada' : 'conquistas confirmadas'}</b> en Stellar`),
+    () => war(null, 'Sin conexión con Stellar. Este es el último mapa que conoces.'));
+  void loadAtlas().then(a => { const el = $('#mn-data'); if (a && el) el.textContent = `Datos: Stellar Scout vía Raven, ${new Date(a.generatedAt).toLocaleDateString('es')}`; });
 }
 
 // Conquista: el juego corto. Se carga aparte para no pesar en el menú
@@ -223,6 +189,7 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null)
   hud = new WorldHud(app, world, {
     onChange: () => { save(); universe.refresh(); },
     onLaunch: sector => launch(sector),
+    onWar: () => universe.flyToWar(),
     onNextTarget: () => { const s = universe.nextTarget(); if (s) universe.flyToStar(s.kind, s.index); },
     siege: s => universe.siege(s),
     control: g => universe.control(g),
@@ -282,6 +249,7 @@ let matchCtx: MatchContext | null = null;
 
 function start(diff: Difficulty, ctx: MatchContext | null = null) {
   leaveLobby();
+  setSideColors(...sideColors());
   matchCtx = ctx;
   const seed = (Math.random() * 2 ** 31) >>> 0;
   const sim = createSim(seed);

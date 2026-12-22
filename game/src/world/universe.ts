@@ -230,6 +230,14 @@ export class Universe {
     return best;
   }
 
+  /** pone rumbo al sector de la Frontera más cercano que siga en manos del rival */
+  flyToWar() {
+    const list = NODES.filter(n => n.kind === 'frontier'), rival = list.filter(n => this.world.sectors.find(s => s.id === n.sector)?.owner !== 'player');
+    const d = (n: WorldNode) => { const [x, z] = nodeWorldPos(n); return Math.hypot(x - this.ship.position.x, z - this.ship.position.z); };
+    const to = (rival.length ? rival : list).sort((a, b) => d(a) - d(b))[0];
+    if (to) this.flyTo(to);
+  }
+
   /** aparece junto a un proyecto al volver de la batalla; si lo ganó, el planeta cambia de color a la vista */
   arrive(slug: string, won: boolean) {
     const i = this.projects.findIndex(s => this.atlas!.projects[s.index].s === slug), s = this.projects[i];

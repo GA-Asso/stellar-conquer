@@ -61,3 +61,5 @@
 .cq-practice { position: absolute; bottom: 14px; left: 14px; padding: 6px 12px; border-radius: 10px; background: var(--glass); border: 1px solid var(--line); font-size: 13px; color: #a9b4d0; }
 .wait-net { position: fixed; inset: 0; z-index: 40; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; padding: 24px; background: rgba(3, 5, 14, 0.72); color: #eef2ff; }
 .wait-net strong { font-size: 24px; } .wait-net span { max-width: 40ch; color: #a9b4d0; line-height: 1.45; }
+/* los botones del final siempre a la vista, aunque la lista de proyectos sea larga */
+.cq-cta { position: sticky; bottom: -28px; margin: 22px -28px -28px; padding: 14px 28px 22px; background: linear-gradient(transparent, #0c1226 22%); }

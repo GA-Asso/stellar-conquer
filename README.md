@@ -2,10 +2,10 @@
 
 # ✦ Stellar Conquer
 
-**Explora el ecosistema Stellar, comercia en su DEX y conquista la Frontera.**
+**Elige un bando y conquista el ecosistema Stellar.**
 
-Un universo 3D donde cada planeta es un proyecto real de Stellar, con una economía en Soroban y
-partidas de estrategia en tiempo real.
+Un universo 3D donde cada planeta es un proyecto real de Stellar. Se conquista en batallas de 3 a 5 minutos
+que un contrato de Soroban vuelve a jugar antes de cambiar el dueño en un mapa compartido por todos.
 
 [**Jugar ahora**](https://stellar-conquer.vercel.app) ·
 [El universo](#el-universo) ·
@@ -20,7 +20,27 @@ partidas de estrategia en tiempo real.
 
 ## Qué es
 
-Stellar Conquer tiene dos capas que comparten una misma economía:
+Un solo camino, de menos a más:
+
+1. **Explora.** Vuela entre 878 proyectos de Stellar repartidos en galaxias.
+2. **Conquista un planeta.** Una batalla rápida. Si ganas, el contrato **Galaxy** (testnet) repite la partida
+   entera con tus órdenes y solo entonces el planeta cambia de dueño para todos los jugadores.
+3. **Guerra total en la Frontera.** La partida larga: base, flota, colosos y el Núcleo rival.
+
+### Qué es real y qué es simulado
+
+| Parte | Estado |
+|---|---|
+| Conquista de planetas y mapa compartido | **Real en testnet**, contrato [Galaxy](https://stellar.expert/explorer/testnet/contract/CBSMPIM3K57XJ5OXI52MFLF5YMZLTRBS6ASXLMDOY7GVC6TACQR4SK4Y) |
+| Datos de los proyectos | **Reales**, instantánea de Stellar Scout |
+| Cuenta del jugador | De prueba: se crea en el navegador y la fondea Friendbot. Aún no se conecta una wallet |
+| Economía del universo (DEX, mercado, inventario) y Guerra total | **Simuladas en el navegador**. Sus contratos (Conquest, Armory, Vault) están en testnet, pero el juego todavía no los llama |
+| Sin conexión con Stellar | Se juega igual, como práctica: la conquista solo se guarda en el navegador |
+
+Límite conocido: el contrato comprueba que las órdenes ganan la batalla, no que las haya dado una persona.
+Un bot podría buscar una partida ganadora.
+
+El universo y la Frontera comparten una misma economía:
 
 | | Universo Stellar | La Frontera |
 |---|---|---|
@@ -33,9 +53,10 @@ Lo que lo hace distinto:
 - **Ecosistema real.** Los 897 proyectos activos de Stellar, con su financiación del SCF, su TVL y sus
   auditorías, vienen de Stellar Scout, la misma fuente que usa Raven. `pnpm snapshot` los refresca.
 - **La red hace el trabajo pesado.** STAR y los recursos son activos clásicos de Stellar: se negocian en el
-  DEX y los pools AMM nativos y se ven en cualquier wallet. Solo hay tres contratos Soroban.
-- **Resultados verificables.** La partida es determinista. Un verificador la vuelve a simular y firma el
-  resultado con ed25519, y cualquiera puede impugnarlo durante la ventana de disputa.
+  DEX y los pools AMM nativos y se ven en cualquier wallet. Hay cuatro contratos Soroban.
+- **Resultados verificables.** En la conquista de planetas no hay árbitro: el contrato simula la batalla
+  completa. En la guerra total, demasiado larga para un contrato, el diseño prevé un verificador que firme el
+  resultado y una ventana de disputa; el contrato está listo y el servicio verificador aún no existe.
 - **Se aprende jugando.** Ledgers, quórum, anclas, Soroban u Horizon no son palabras sueltas: son
   mecánicas del juego, y cada una se comporta como su versión real.
 
@@ -447,20 +468,21 @@ detalles en [docs/ECOSISTEMA.md](docs/ECOSISTEMA.md).
 ```
 game/
   src/world/     Universo: economía, mapa, atlas de Raven, planetas, constelaciones, HUD y Observatorio
+  src/conquest/  batalla rápida: simulación determinista, rival, planetas y pantalla
   src/sim/       simulación determinista de la partida (sin Three.js): mapa, combate, mercado, eventos
   src/render/    render 3D procedural con Three.js: modelos, miniaturas, íconos y elementos del mapa
   src/ui/        HUD, entrada, guía de objetivos y menús de la partida
-  src/chain/     direcciones de los despliegues
+  src/chain/     cliente del contrato Galaxy y direcciones de los despliegues
   scripts/       instantánea del ecosistema (pnpm snapshot)
   test/          pruebas
-contracts/       contratos Soroban en Rust: conquest, armory, vault
+contracts/       contratos Soroban en Rust: galaxy, conquest, armory, vault
 infra/           despliegue con la CLI de Stellar
 docs/            documentación del ecosistema y capturas (docs/img)
 ```
 
 ## Próximos pasos
 
-- Conectar el juego a testnet con Freighter y passkeys: comprar, abrir partida y cobrar firmando en la wallet.
+- Conectar una wallet en lugar de la cuenta de prueba, y firmar con ella compras y partidas de la guerra total.
 - Servicio verificador que vuelva a simular las partidas y firme los resultados.
 - Enseñar a la IA rival a usar el Mercado Central, los agujeros de gusano y las nebulosas.
 - Auditoría de los contratos antes de mainnet.

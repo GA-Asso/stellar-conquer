@@ -65,6 +65,8 @@ export interface WorldHudEvents {
   /** pone rumbo al planeta ajeno más cercano */
   onNextTarget(): void;
   /** quién controla un proyecto y cuánto se defiende (null si no es un proyecto) */
+  /** pone rumbo a la Frontera, donde se juega la guerra total */
+  onWar(): void;
   siege(s: Star): { slug: string; owner: FactionId | null; level: SiegeLevel } | null;
   control(galaxy?: string): Control;
   onConquer(s: Star): void;
@@ -104,7 +106,7 @@ export class WorldHud {
       <div class="u-route" id="u-route"></div>
       <div class="u-galaxy" id="u-galaxy"></div>
       <div class="u-panel" id="u-panel"></div>
-      <button class="u-cta" id="u-next">Siguiente objetivo</button>
+      <div class="u-goals"><button class="u-cta" id="u-next">Siguiente objetivo</button><button class="u-btn" id="u-war" title="Partida larga: levanta una base y destruye el Núcleo rival">Guerra total</button></div>
       <div class="u-log" id="u-log"></div>
       <div class="u-legend" id="u-legend"></div>
       <div class="toasts"></div>
@@ -118,6 +120,7 @@ export class WorldHud {
       this.$('#u-legend').innerHTML = `<b>Cada planeta es un proyecto. El halo dice quién lo controla</b>${FACTIONS.map(f => `<span><i style="background:${f.color}"></i>${f.name}</span>`).join('')}<span><i style="background:#5d6275"></i>libre</span><span><i class="ring"></i>con auditoría</span><span><i class="dia"></i>socio</span><span class="u-legend-size">más grande = más financiación</span>`;
     } else this.$('#u-obs').style.display = 'none';
     this.$('#u-help').addEventListener('click', () => this.toggleHelp());
+    this.$('#u-war').addEventListener('click', () => this.ev.onWar());
     this.$('#u-next').addEventListener('click', () => this.ev.onNextTarget());
     this.wireSearch();
     this.keyHandler = (e: KeyboardEvent) => {
@@ -369,7 +372,7 @@ export class WorldHud {
     const load = this.w.loadout.length ? this.w.loadout.map(id => esc(itemDef(id).name)).join(', ') : 'nada (cárgala en el inventario)';
     return `<div class="u-kv"><span>Rival</span><b>${DIFF_LABEL[s.difficulty]}</b><span>Control</span><b class="${s.owner === 'player' ? 'ok' : 'bad'}">${s.owner === 'player' ? 'Tuyo' : 'Rival'}</b>
       <span>Recompensa</span><b>${10 * DIFF_MULT[s.difficulty]} STAR + sobrante en LMN/MTL/NRG</b><span>Carga</span><b>${load}</b></div>
-      <button class="u-cta big" id="u-launch">${s.owner === 'player' ? 'Defender de nuevo' : 'Lanzar ataque'}</button>
+      <button class="u-cta big" id="u-launch">${s.owner === 'player' ? 'Defender de nuevo' : 'Empezar la guerra total'}</button>
       <p class="u-note">La partida es la simulación determinista del juego: seed + comandos. Al terminar se liquida como en el contrato Vault (sobrante con tope de 500 por recurso).</p>`;
   }
 

@@ -39,10 +39,11 @@ export function initialOwner(slug: string, galaxy: string, dx: number, dz: numbe
 const CATALOG = new Map((catalog.planets as [string, number, number][]).map(([slug, level, initial]) =>
   [slug, { level: (['facil', 'normal', 'dificil'] as const)[level], initial: FACTIONS[initial]?.id ?? null }]));
 export const catalogEntry = (slug: string) => CATALOG.get(slug) ?? null;
+export const CATALOG_SLUGS = [...CATALOG.keys()];
 export const factionIndex = (id: FactionId) => FACTIONS.findIndex(f => f.id === id);
 
 /** el mapa compartido manda: sustituye los dueños guardados por los que dice la red */
-export function syncOwners(w: WorldState, chain: Iterable<[string, { faction: number }]>) {
+export function syncOwners(w: Pick<WorldState, 'owners'>, chain: Iterable<[string, { faction: number }]>) {
   w.owners = {};
   for (const [slug, p] of chain) if (FACTIONS[p.faction]) w.owners[slug] = FACTIONS[p.faction].id;
 }
