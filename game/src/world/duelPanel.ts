@@ -1,19 +1,20 @@
 // Duelos en vivo: batallas en las que el piloto apostó por sí mismo. Se actualiza sola mientras está abierta.
-import type { Duel } from '../chain/duel';
+import type { Coin, Duel } from '../chain/duel';
 import { loadWallet, short } from '../chain/session';
 import { LOCALE, tr } from '../i18n';
 import { FACTIONS } from './factions';
 import { payout } from './payout';
 
 export interface DuelPanelOptions { planet(slug: string): string; onWallet(): void }
-const xlm = (n: number) => `${n.toLocaleString(LOCALE, { maximumFractionDigits: 2 })} XLM`;
+const num = (n: number) => n.toLocaleString(LOCALE, { maximumFractionDigits: 2 });
+const money = (n: number, coin: Coin) => `${num(n)} ${coin}`;
 const AMOUNTS = [5, 10, 25];
 
 /** devuelve la función que la apaga */
 export function duelPanel(root: HTMLElement, o: DuelPanelOptions): () => void {
   const chain = import('../chain/duel');
   let list: Duel[] | null = null, failed = false, busy = '', note = '', good = false, amount = 5, alive = true;
-  const key = (d: Duel) => d.pilot + d.id;
+  const key = (d: Duel) => d.coin + d.pilot + d.id;
   const left = (d: Duel) => Math.max(0, Math.ceil(d.opened + 90 - Date.now() / 1000));
 
   const read = async () => {
@@ -30,11 +31,11 @@ export function duelPanel(root: HTMLElement, o: DuelPanelOptions): () => void {
   };
 
   function row(d: Duel): string {
-    const f = FACTIONS[d.faction], own = d.pilot === loadWallet()?.id, open = d.result === 'open', s = left(d), id = key(d), yes = d.stake + d.backed, no = d.against;
+    const xlm = (n: number) => money(n, d.coin), f = FACTIONS[d.faction], own = d.pilot === loadWallet()?.id, open = d.result === 'open', s = left(d), id = key(d), yes = d.stake + d.backed, no = d.against;
     const status = open ? (s ? tr('Cierra en {0} s', s) : tr('En juego')) : d.result === 'won' ? tr('Ganó') : tr('Perdió');
     let action = '';
     if (open && s && !own) {
-      const b = (win: boolean) => { const room = d.stake - (win ? d.backed : d.against), a = Math.min(amount, room); return `<button class="d-bet ${win ? 'yes' : 'no'}" data-bet="${id}" data-win="${win ? 1 : ''}" ${busy || a < 1 ? 'disabled' : ''}><b>${win ? tr('Gana') : tr('Pierde')}</b><small>${a < 1 ? tr('lleno') : `${xlm(a)} → ${xlm(payout(win ? { ...d, backed: d.backed + a } : { ...d, against: d.against + a }, win ? { win: a, lose: 0 } : { win: 0, lose: a }, win))}`}</small></button>`; };
+      const b = (win: boolean) => { const room = d.stake - (win ? d.backed : d.against), a = Math.min(amount, room); return `<button class="d-bet ${win ? 'yes' : 'no'}" data-bet="${id}" data-win="${win ? 1 : ''}" ${busy || a < 1 ? 'disabled' : ''}><b>${win ? tr('Gana') : tr('Pierde')}</b><small>${a < 1 ? tr('lleno') : `${num(a)} → ${xlm(payout(win ? { ...d, backed: d.backed + a } : { ...d, against: d.against + a }, win ? { win: a, lose: 0 } : { win: 0, lose: a }, win))}`}</small></button>`; };
       action = `<div class="d-bets">${b(true)}${b(false)}</div>`;
     } else if (!open && d.mine) {
       const get = payout(d, d.mine, d.result === 'won');
@@ -49,8 +50,8 @@ export function duelPanel(root: HTMLElement, o: DuelPanelOptions): () => void {
 
   function draw() {
     root.innerHTML = `<h2>${tr('Duelos en vivo')}</h2>
-      <p class="u-lead">${tr('Un piloto apuesta XLM de prueba a que conquista un planeta. Tienes 90 segundos para decir si gana o pierde.')}</p>
-      <div class="d-amt" role="group" aria-label="${tr('Cuánto apostar')}"><span>${tr('Cuánto apostar')}</span>${AMOUNTS.map(a => `<button data-amt="${a}" class="${a === amount ? 'on' : ''}" aria-pressed="${a === amount}">${xlm(a)}</button>`).join('')}</div>
+      <p class="u-lead">${tr('Un piloto apuesta XLM o USDC de prueba a que conquista un planeta. Tienes 90 segundos para decir si gana o pierde.')}</p>
+      <div class="d-amt" role="group" aria-label="${tr('Cuánto apostar')}"><span>${tr('Cuánto apostar')}</span>${AMOUNTS.map(a => `<button data-amt="${a}" class="${a === amount ? 'on' : ''}" aria-pressed="${a === amount}">${num(a)}</button>`).join('')}</div>
       ${note ? `<p class="${good ? 'd-ok' : 'w-error'}" role="status">${note}</p>` : ''}
       ${list?.length ? `<ul class="d-list">${list.map(row).join('')}</ul>` : `<p class="d-empty">${failed ? tr('No se pudieron leer los duelos') : list ? tr('Todavía no hay duelos. Abre el primero: elige un planeta y apuesta por ti.') : tr('Leyendo los duelos en Stellar…')}</p>`}
       <p class="u-note">${tr('El resultado lo decide el contrato Galaxy al repetir la batalla. Quien acierta se reparte el lado perdedor, menos un 2 %. Si nadie va en contra, se devuelve todo. Un piloto puede perder a propósito: por eso cada lado acepta como máximo lo que él puso.')}</p>`;
@@ -59,11 +60,11 @@ export function duelPanel(root: HTMLElement, o: DuelPanelOptions): () => void {
     root.querySelectorAll<HTMLElement>('[data-bet]').forEach(b => b.addEventListener('click', () => {
       const d = find(b.dataset.bet), win = !!b.dataset.win; if (!d) return;
       const a = Math.min(amount, d.stake - (win ? d.backed : d.against));
-      void run(key(d), async () => { await (await chain).placeBet(d, win, a); return tr('Apuesta registrada en Stellar: {0}', xlm(a)); });
+      void run(key(d), async () => { await (await chain).placeBet(d, win, a); return tr('Apuesta registrada en Stellar: {0}', money(a, d.coin)); });
     }));
     root.querySelectorAll<HTMLElement>('[data-claim]').forEach(b => b.addEventListener('click', () => {
       const d = find(b.dataset.claim); if (!d) return;
-      void run(key(d), async () => tr('Cobraste {0}', xlm(await (await chain).claim(d.pilot, d.id))));
+      void run(key(d), async () => tr('Cobraste {0}', money(await (await chain).claim(d.coin, d.pilot, d.id), d.coin)));
     }));
   }
   draw(); void read();

@@ -1,0 +1,43 @@
+# Recursos de Stellar Conquer. Solo existen en la red de pruebas y no tienen valor.
+NETWORK_PASSPHRASE="Test SDF Network ; September 2015"
+ACCOUNTS=["GATNCVKDGZBQRSHGNKKQFPULGTF6FJSCRRPBQSP2OEEDFYEQZ5OKCTOA"]
+
+[DOCUMENTATION]
+ORG_NAME="Stellar Conquer"
+ORG_URL="https://stellar-conquer.vercel.app"
+
+[[CURRENCIES]]
+code="LITHIUM"
+issuer="GATNCVKDGZBQRSHGNKKQFPULGTF6FJSCRRPBQSP2OEEDFYEQZ5OKCTOA"
+status="test"
+display_decimals=2
+name="Lithium"
+desc="In-game resource of Stellar Conquer, minted only by the Mine contract. Testnet only: it does not represent any real material and has no value."
+is_asset_anchored=false
+
+[[CURRENCIES]]
+code="HELIUM3"
+issuer="GATNCVKDGZBQRSHGNKKQFPULGTF6FJSCRRPBQSP2OEEDFYEQZ5OKCTOA"
+status="test"
+display_decimals=2
+name="Helium-3"
+desc="In-game resource of Stellar Conquer, minted only by the Mine contract. Testnet only: it does not represent any real material and has no value."
+is_asset_anchored=false
+
+[[CURRENCIES]]
+code="TITANIUM"
+issuer="GATNCVKDGZBQRSHGNKKQFPULGTF6FJSCRRPBQSP2OEEDFYEQZ5OKCTOA"
+status="test"
+display_decimals=2
+name="Titanium"
+desc="In-game resource of Stellar Conquer, minted only by the Mine contract. Testnet only: it does not represent any real material and has no value."
+is_asset_anchored=false
+
+[[CURRENCIES]]
+code="ICE"
+issuer="GATNCVKDGZBQRSHGNKKQFPULGTF6FJSCRRPBQSP2OEEDFYEQZ5OKCTOA"
+status="test"
+display_decimals=2
+name="Ice"
+desc="In-game resource of Stellar Conquer, minted only by the Mine contract. Testnet only: it does not represent any real material and has no value."
+is_asset_anchored=false

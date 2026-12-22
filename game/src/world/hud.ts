@@ -2,7 +2,11 @@
 // comercial y Frontera), inventario con la carga de partida y registro de operaciones.
 import { langButton, LOCALE, tr, wireLang } from '../i18n';
 import { canPlayOnChain, loadWallet, short } from '../chain/session';
+import type { Coin } from '../chain/duel';
+import { bridgePanel } from './bridgePanel';
 import { duelPanel } from './duelPanel';
+import { minePanel } from './minePanel';
+import { gem, kindOf, RESOURCES } from './resources';
 import { walletPanel } from './walletPanel';
 import { notice } from '../ui/notice';
 import { biomeOf } from './planets';
@@ -74,7 +78,7 @@ export interface WorldHudEvents {
   onWar(): void;
   siege(s: Star): { slug: string; owner: FactionId | null; level: SiegeLevel } | null;
   control(galaxy?: string): Control;
-  onConquer(s: Star, practice: boolean, stake?: number): void;
+  onConquer(s: Star, practice: boolean, stake?: number, coin?: Coin): void;
   /** la wallet cambió: puede venir con bando propio */
   onWallet(): void;
   setFrozen(f: boolean): void;
@@ -115,7 +119,7 @@ export class WorldHud {
       <div class="u-route" id="u-route"></div>
       <div class="u-galaxy" id="u-galaxy"></div>
       <div class="u-panel" id="u-panel"></div>
-      <div class="u-goals"><button class="u-cta" id="u-next">${tr('Siguiente objetivo')}</button><button class="u-btn" id="u-war" title="${tr('Partida larga: levanta una base y destruye el Núcleo rival')}">${tr('Guerra total')}</button><button class="u-btn" id="u-duels">${tr('Duelos en vivo')}</button></div>
+      <div class="u-goals"><button class="u-cta" id="u-next">${tr('Siguiente objetivo')}</button><button class="u-btn" id="u-war" title="${tr('Partida larga: levanta una base y destruye el Núcleo rival')}">${tr('Guerra total')}</button><button class="u-btn" id="u-mine">${tr('Mis planetas')}</button><button class="u-btn" id="u-duels">${tr('Duelos en vivo')}</button></div>
       <div class="u-legend" id="u-legend"></div>
       <div class="toasts"></div>
       <div class="u-modal" id="u-modal"></div>`;
@@ -130,6 +134,7 @@ export class WorldHud {
     this.$('#u-help').addEventListener('click', () => this.toggleHelp());
     this.$('#u-wal').addEventListener('click', () => this.openWallet());
     this.$('#u-duels').addEventListener('click', () => this.openDuels());
+    this.$('#u-mine').addEventListener('click', () => this.openMine());
     this.showWallet();
     this.$('#u-war').addEventListener('click', () => this.ev.onWar());
     this.$('#u-next').addEventListener('click', () => this.ev.onNextTarget());
@@ -164,7 +169,7 @@ export class WorldHud {
 
   /** barra superior y registro; barato, se llama cada frame */
   update() {
-    const top = ASSETS.map(a => `<span class="u-chip" title="${esc(ASSET_INFO[a].name)}: ${esc(ASSET_INFO[a].note)}"><i style="background:${ASSET_INFO[a].color}"></i>${fmt(this.w.wallet[a])} <b>${a}</b></span>`).join('');
+    const top = `<span class="u-demo" title="${tr('Saldo simulado del DEX y el mercado. Lo real está en tu wallet.')}">${tr('Simulado')}</span>` + ASSETS.map(a => `<span class="u-chip" title="${esc(ASSET_INFO[a].name)}: ${esc(ASSET_INFO[a].note)}"><i style="background:${ASSET_INFO[a].color}"></i>${fmt(this.w.wallet[a])} <b>${a}</b></span>`).join('');
     const side = factionOf(this.w.faction);
     const projects = side ? `<i style="background:${side.color}"></i>${tr('{0} · Conquistados', side.name)} <b>${Object.keys(this.w.owners ?? {}).length}</b> · ` : '';
     const progress = `${tr('{0}Nodos', projects)} <b>${this.w.discovered.length}/${DISCOVERABLE.length}</b> `;
@@ -203,7 +208,8 @@ export class WorldHud {
     if (box && this.star) { box.outerHTML = this.siegeBox(this.star); this.wireSiege(this.star); }
   }
   private wireSiege(s: Star) {
-    this.panel.querySelector('#u-siege')?.addEventListener('click', () => { if (!this.w.faction) this.chooseSide(); else if (canPlayOnChain(loadWallet())) this.ev.onConquer(s, false, this.stake); else this.openWallet(s); });
+    this.panel.querySelector('#u-siege')?.addEventListener('click', () => { if (!this.w.faction) this.chooseSide(); else if (canPlayOnChain(loadWallet())) this.ev.onConquer(s, false, this.stake, this.coin); else this.openWallet(s); });
+    this.panel.querySelector('[data-coin]')?.addEventListener('click', e => { this.coin = this.coin === 'XLM' ? 'USDC' : 'XLM'; (e.currentTarget as HTMLElement).textContent = this.coin; });
     this.panel.querySelectorAll<HTMLButtonElement>('[data-stake]').forEach(b => b.addEventListener('click', () => {
       this.stake = Number(b.dataset.stake);
       this.panel.querySelectorAll<HTMLButtonElement>('[data-stake]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
@@ -476,13 +482,15 @@ export class WorldHud {
     const who = `<div class="u-owner" style="--f:${own?.color ?? '#8b93ab'}"><i></i><span>${mine ? tr('Es de tu bando') : own ? tr('Lo controla') : tr('Planeta')} <b>${mine ? own!.name : own?.name ?? tr('libre')}</b></span>${mine ? '' : `<em>${tr('Defensa {0}', { facil: tr('baja'), normal: tr('media'), dificil: tr('alta') }[k.level])}</em>`}</div>`;
     const last = this.map?.get(k.slug);
     const story = last ? `<p class="u-last">${tr('Lo conquistó')} <a href="https://stellar.expert/explorer/testnet/${last.player.startsWith('C') ? 'contract' : 'account'}/${esc(last.player)}" target="_blank" rel="noopener">${esc(last.player.slice(0, 4))}…${esc(last.player.slice(-4))}</a> ${tr('el {0}', new Date(last.since * 1000).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }))}${last.conquests > 1 ? ` ${tr('· ha cambiado de manos {0} veces', last.conquests)}` : ''}</p>` : '';
-    return `<div class="u-siege">${who}${story}${mine ? '' : `<button class="u-cta big" id="u-siege"><span>${tr('Conquistar este planeta')}</span><small>${tr('+{0} STAR', SIEGE_STAR[k.level])}</small></button>${this.stakeRow()}`}</div>`;
+    void kindOf(k.slug).then(n => { const el = this.panel.querySelector(`[data-kind="${k.slug}"]`); if (el) el.innerHTML = `${gem(n, 18)} ${tr('Produce {0}', RESOURCES[n].name)}`; });
+    return `<div class="u-siege">${who}<p class="r-kind" data-kind="${esc(k.slug)}"></p>${story}${mine ? '' : `<button class="u-cta big" id="u-siege"><span>${tr('Conquistar este planeta')}</span><small>${tr('+{0} STAR', SIEGE_STAR[k.level])}</small></button>${this.stakeRow()}`}</div>`;
   }
 
-  /** XLM de prueba que el piloto se juega por sí mismo; 0 = batalla normal */
+  /** monedas de prueba que el piloto se juega por sí mismo; 0 = batalla normal */
   private stake = 0;
+  private coin: Coin = 'XLM';
   private stakeRow(): string {
-    return `<div class="u-stake" role="group" aria-label="${tr('Apostar por ti')}"><span>${tr('Apostar por ti')} (XLM)</span>${[0, 5, 25, 100].map(n => `<button data-stake="${n}" class="${n === this.stake ? 'on' : ''}" aria-pressed="${n === this.stake}">${n || tr('Nada')}</button>`).join('')}</div>`;
+    return `<div class="u-stake" role="group" aria-label="${tr('Apostar por ti')}"><span>${tr('Apostar por ti')} <button data-coin title="${tr('Cambiar de moneda')}">${this.coin}</button></span>${[0, 5, 25, 100].map(n => `<button data-stake="${n}" class="${n === this.stake ? 'on' : ''}" aria-pressed="${n === this.stake}">${n || tr('Nada')}</button>`).join('')}</div>`;
   }
   private openDuels() {
     const card = this.openModal('<div class="d-panel"></div>');
@@ -490,6 +498,19 @@ export class WorldHud {
       planet: slug => esc(this.atlas?.projects.find(p => p.s === slug)?.n ?? slug),
       onWallet: () => { this.closeModal(); this.openWallet(); },
     });
+  }
+  private openMine() {
+    const card = this.openModal('<div class="r-panel"></div>');
+    this.stopPanel = minePanel(card.querySelector<HTMLElement>('.r-panel')!, {
+      mine: () => { const id = loadWallet()?.id; return this.map ? [...this.map].filter(([, p]) => p.player === id).map(([slug]) => slug) : null; },
+      planet: slug => esc(this.atlas?.projects.find(p => p.s === slug)?.n ?? slug),
+      onWallet: () => { this.closeModal(); this.openWallet(); },
+    });
+  }
+  private openBridge() {
+    this.closeModal();
+    const card = this.openModal('<div class="w-panel b-panel"></div>');
+    this.stopPanel = bridgePanel(card.querySelector<HTMLElement>('.b-panel')!, { onBack: () => { this.closeModal(); this.openWallet(); }, onDone: () => this.toast(tr('Tu USDC ya está en Stellar'), 'good') });
   }
   private stopPanel: (() => void) | null = null;
   warn(text: string) { this.toast(text, 'bad'); }
@@ -509,7 +530,8 @@ export class WorldHud {
       pilot: `${tr('Piloto de {0}', factionOf(this.w.faction)?.name ?? 'Stellar')}`,
       battle: target ? this.atlas?.projects[target.index]?.n ?? null : null,
       onChange: () => { this.showWallet(); this.ev.onWallet(); },
-      onPlay: () => { this.closeModal(); if (target) this.ev.onConquer(target, false, this.stake); },
+      onPlay: () => { this.closeModal(); if (target) this.ev.onConquer(target, false, this.stake, this.coin); },
+      onBridge: () => this.openBridge(),
       onPractice: () => { this.closeModal(); if (target) this.ev.onConquer(target, true); },
     });
   }
@@ -664,7 +686,7 @@ export class WorldHud {
         <div><b>${tr('Descubre')}</b><p>${tr('Las estaciones explican cómo funciona Stellar. Responde su pregunta y cobra la recompensa.')}</p></div>
         <div><b>${tr('Comercia')}</b><p>${tr('El DEX está en la Galaxia DeFi, los encargos en el Cúmulo de Pagos y el mercado de ítems en la Forja Soroban.')}</p></div>
       </div>
-      <p class="u-note">${tr('Las conquistas se firman con tu wallet y viven en Stellar testnet. Las monedas, los ítems y la Guerra total siguen siendo una simulación en este navegador. Nada tiene valor real.')}</p>
+      <p class="u-note">${tr('Las conquistas, los duelos y los recursos de tus planetas viven en Stellar testnet. El DEX, los ítems y la Guerra total siguen siendo una simulación en este navegador. Nada tiene valor real.')}</p>
       <div class="u-foot"><button class="u-cta" id="u-go">${tr('A volar')}</button><button class="u-btn" id="u-side">${tr('Cambiar de bando')}</button>${langButton('u-btn')}</div>`);
     wireLang(m);
     m.querySelector('#u-go')!.addEventListener('click', () => this.closeModal());

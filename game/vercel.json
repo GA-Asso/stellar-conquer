@@ -3,5 +3,8 @@
   "framework": "vite",
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "headers": [
+    { "source": "/.well-known/stellar.toml", "headers": [{ "key": "access-control-allow-origin", "value": "*" }, { "key": "content-type", "value": "text/plain" }] }
+  ]
 }

@@ -6,12 +6,14 @@ import { addUnit, applyCommand, coreOf, createSim, freePorts, modules, step, uni
 import type { Command, Side, SimState } from './sim/types';
 import { createSpaceScene } from './render/scene';
 import { canPlayOnChain, loadWallet, saveWallet } from './chain/session';
+import type { Coin } from './chain/duel';
 import { showLoader } from './ui/loader';
 import { setSideColors } from './render/forge';
 import { unitThumb } from './render/thumbs';
 import { GameView } from './render/view';
 import { Hud } from './ui/hud';
 import { Input } from './ui/input';
+import { kindOf, RESOURCES } from './world/resources';
 import { consumeLoadout, loadWorld, resetWorld, savedWorld, saveWorld, settleMatch, tickLedger, type MatchLoadout, type Sector, type WorldState } from './world/economy';
 import { WorldHud } from './world/hud';
 import { galaxyForProject, starSize, type RavenSnapshot } from './world/atlas';
@@ -112,7 +114,7 @@ function showLobby() {
 let conquest: ConquestGame | null = null;
 const AGAIN_KEY = 'stellar-conquer.conquest';
 /** batalla por un proyecto: su slug y el dueño con el que empezó el mapa */
-interface SiegeTarget { slug: string; initial: FactionId | null; /** sin wallet: la batalla no toca la red */ practice?: boolean; /** número de duelo si el piloto apostó por sí mismo, y la semilla de esa batalla */ duel?: { id: number; seed: number } }
+interface SiegeTarget { slug: string; initial: FactionId | null; /** sin wallet: la batalla no toca la red */ practice?: boolean; /** número de duelo si el piloto apostó por sí mismo, y la semilla de esa batalla */ duel?: { coin: Coin; id: number; seed: number } }
 
 /** prepara la batalla por un planeta del Universo; null si el proyecto ya no está en los datos o no hay bando */
 function buildSiege(atlas: RavenSnapshot | null, t: SiegeTarget, onChain: boolean): { siege: Siege; level: SiegeLevel } | null {
@@ -127,11 +129,14 @@ function buildSiege(atlas: RavenSnapshot | null, t: SiegeTarget, onChain: boolea
     async onWin(log) {
       // el planeta solo cambia de dueño si el contrato, tras repetir la batalla, dice que ganaste
       const receipt = onChain ? await (await import('./chain/galaxy')).conquer(encodeOrders(log)) : null;
-      const paid = t.duel ? await import('./chain/duel').then(c => c.claim(loadWallet()!.id, t.duel!.id)).catch(() => null) : null;
+      const paid = t.duel ? await import('./chain/duel').then(c => c.claim(t.duel!.coin, loadWallet()!.id, t.duel!.id)).catch(() => null) : null;
+      // el botín del planeta: si falla, queda esperando en «Mis planetas»
+      const loot = receipt ? await import('./chain/mine').then(c => c.extract(t.slug)).catch(() => null) : null;
       const w = loadWorld(), r = claimPlanet(w, t.slug, project.n, level, t.initial);
       if (r.ok) saveWorld(w);
       let text = r.ok ? tr('{0} ahora es de {1}. Ganaste {2} STAR.', project.n, me.name, SIEGE_STAR[level]) : r.msg;
-      if (t.duel) text += ` ${paid === null ? tr('Cobra tu apuesta en «Duelos en vivo».') : tr('Cobraste {0} XLM de tu apuesta.', paid.toLocaleString(LOCALE, { maximumFractionDigits: 2 }))}`;
+      if (t.duel) text += ` ${paid === null ? tr('Cobra tu apuesta en «Duelos en vivo».') : tr('Cobraste {0} de tu apuesta.', `${paid.toLocaleString(LOCALE, { maximumFractionDigits: 2 })} ${t.duel.coin}`)}`;
+      if (loot) text += ` ${tr('Extrajiste {0} de {1}.', loot.toLocaleString(LOCALE, { maximumFractionDigits: 2 }), RESOURCES[await kindOf(t.slug)].name)}`;
       return receipt ? { text: `${tr('{0} Confirmado en el ledger {1}.', text, receipt.ledger.toLocaleString(LOCALE))}`, url: `https://stellar.expert/explorer/testnet/tx/${receipt.hash}` } : { text };
     },
   } };
@@ -153,11 +158,11 @@ async function openBattle({ slug, practice }: SiegeTarget): Promise<number | nul
 }
 
 /** abre la batalla y apuesta por ti con la misma firma; si algo falla no se juega, para no apostar a ciegas */
-async function openStake(slug: string, stake: number): Promise<{ id: number; seed: number }> {
-  const wait = showLoader(app, tr('Apostando {0} XLM por ti', stake), tr('Tu passkey firma la apuesta y la batalla juntas.'), [tr('Preparar tu wallet'), tr('Firmar y sortear el mapa en la red')]);
+async function openStake(slug: string, stake: number, coin: Coin): Promise<{ coin: Coin; id: number; seed: number }> {
+  const wait = showLoader(app, tr('Apostando {0} por ti', `${stake} ${coin}`), tr('Tu passkey firma la apuesta y la batalla juntas.'), [tr('Preparar tu wallet'), tr('Firmar y sortear el mapa en la red')]);
   try {
     const { openDuel } = await import('./chain/duel');
-    return await openDuel(slug, factionIndex(loadWorld().faction!), stake, () => wait.step(1));
+    return { coin, ...await openDuel(slug, factionIndex(loadWorld().faction!), stake, coin, () => wait.step(1)) };
   } finally { wait.remove(); }
 }
 
@@ -222,12 +227,12 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null)
     siege: s => universe.siege(s),
     control: g => universe.control(g),
     onWallet: () => void joinSide(world),
-    onConquer: async (s, practice, stake) => {
+    onConquer: async (s, practice, stake, coin = 'XLM') => {
       const k = universe.siege(s);
       if (!k) return;
       let duel;
       if (stake) {
-        try { duel = await openStake(k.slug, stake); } catch (e) { hud?.warn(e instanceof Error ? e.message : tr('No se pudo completar')); return; }
+        try { duel = await openStake(k.slug, stake, coin); } catch (e) { hud?.warn(e instanceof Error ? e.message : tr('No se pudo completar')); return; }
       }
       leaveUniverse();
       void startConquest(k.level, undefined, { slug: k.slug, initial: k.initial, practice, duel });

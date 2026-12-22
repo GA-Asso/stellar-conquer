@@ -4,7 +4,7 @@
 // hace una cuenta de gas desechable que se fondea con Friendbot. No tiene ningún permiso sobre la wallet ni sobre el
 // mapa: solo paga. En mainnet su lugar lo toma un relayer (OpenZeppelin Relayer) detrás de un servidor.
 import { tr } from '../i18n';
-import { Asset, BASE_FEE, Keypair, Operation, rpc, scValToNative, TransactionBuilder, xdr, type Transaction } from '@stellar/stellar-sdk';
+import { Account, Asset, BASE_FEE, Keypair, Operation, rpc, scValToNative, TransactionBuilder, xdr, type Transaction } from '@stellar/stellar-sdk';
 
 export const RPC = 'https://soroban-testnet.stellar.org';
 export const PASSPHRASE = 'Test SDF Network ; September 2015';
@@ -27,6 +27,8 @@ export async function friendbot(address: string) {
   throw new ChainError(tr('Friendbot no respondió. Prueba otra vez en unos segundos'));
 }
 
+/** una batalla llega a costar más de 100 XLM cuando testnet va llena */
+const MIN_GAS = 600;
 let gas: Keypair | null = null;
 async function gasStation(): Promise<Keypair> {
   if (!gas) {
@@ -35,8 +37,16 @@ async function gasStation(): Promise<Keypair> {
     gas = secret ? Keypair.fromSecret(secret) : Keypair.random();
     try { localStorage.setItem(GAS, gas.secret()); } catch { /* sin almacenamiento */ }
   }
+  const left = await server.getAccountEntry(gas.publicKey()).then(a => Number(a.balance) / 1e7, () => null);
   // no existe todavía, o testnet se reinició
-  try { await server.getAccount(gas.publicKey()); } catch { await friendbot(gas.publicKey()); }
+  if (left === null) await friendbot(gas.publicKey());
+  // se está acabando: Friendbot solo fondea cuentas nuevas
+  else if (left < MIN_GAS) {
+    const next = Keypair.random();
+    await friendbot(next.publicKey());
+    gas = next;
+    try { localStorage.setItem(GAS, gas.secret()); } catch { /* sin almacenamiento */ }
+  }
   return gas;
 }
 
@@ -72,6 +82,14 @@ export async function submit(func: xdr.HostFunction, auth: xdr.SorobanAuthorizat
   const done = await server.pollTransaction(sent.hash, { attempts: 30, sleepStrategy: () => 1000 });
   if (done.status !== 'SUCCESS') throw new ChainError(tr('La transacción no se confirmó'));
   return { hash: sent.hash, ledger: done.ledger, value: done.returnValue ? scValToNative(done.returnValue) : null };
+}
+
+/** resultado de una función que solo lee: no cuesta nada ni pide firma */
+export async function read(op: xdr.Operation): Promise<unknown> {
+  const tx = new TransactionBuilder(new Account(Keypair.random().publicKey(), '0'), { fee: BASE_FEE, networkPassphrase: PASSPHRASE }).addOperation(op).setTimeout(30).build();
+  const sim = await server.simulateTransaction(tx);
+  if (!rpc.Api.isSimulationSuccess(sim) || !sim.result) throw new ChainError(rpc.Api.isSimulationError(sim) ? sim.error : 'sin resultado');
+  return scValToNative(sim.result.retval);
 }
 
 /** XLM de una wallet-contrato */

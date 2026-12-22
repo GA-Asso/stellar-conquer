@@ -11,6 +11,7 @@ export interface WalletPanelOptions {
   onChange(): void;
   onPlay(): void;
   onPractice(): void;
+  onBridge(): void;
 }
 
 const step = (w: Wallet | null) => !w ? 0 : !w.funded ? 1 : !sessionReady(w) ? 2 : 3;
@@ -23,9 +24,9 @@ const STEPS = [
 export function walletPanel(root: HTMLElement, o: WalletPanelOptions) {
   const chain = import('../chain/wallet');
   chain.catch(() => { /* se avisa al pulsar */ });
-  let busy = false, error = '', funds: number | null = null;
+  let busy = false, error = '', funds: number | null = null, usdc: number | null = null;
 
-  const ask = async () => { const w = loadWallet(); if (w?.funded) { funds = await (await chain).balance(w.id).catch(() => null); if (!busy) draw(); } };
+  const ask = async () => { const w = loadWallet(); if (w?.funded) { [funds, usdc] = await Promise.all([(await chain).balance(w.id).catch(() => null), import('../chain/mine').then(c => c.readBalances(w.id)).then(b => b.usdc).catch(() => null)]); if (!busy) draw(); } };
   const run = async (f: (c: Awaited<typeof chain>) => Promise<unknown>) => {
     if (busy) return;
     busy = true; error = ''; draw();
@@ -38,21 +39,23 @@ export function walletPanel(root: HTMLElement, o: WalletPanelOptions) {
     const local = `http://localhost${location.port ? `:${location.port}` : ''}${location.pathname}`;
     root.innerHTML = `
       <div class="w-id"><img src="${logo}" alt="" width="64" height="64"><div><h2>${now === 3 ? tr('Listo para conquistar') : tr('Tu wallet de piloto')}</h2>
-        ${w ? `<p><a href="https://stellar.expert/explorer/testnet/contract/${w.id}" target="_blank" rel="noopener">${short(w.id)}</a>${funds !== null ? ` <b>${tr('{0} XLM', funds.toLocaleString(LOCALE, { maximumFractionDigits: 2 }))}</b> ${tr('de prueba')}` : ''}</p>` : `<p>${tr('Con ella firmas tus conquistas en Stellar testnet.')}</p>`}</div></div>
+        ${w ? `<p><a href="https://stellar.expert/explorer/testnet/contract/${w.id}" target="_blank" rel="noopener">${short(w.id)}</a>${funds !== null ? ` <b>${tr('{0} XLM', funds.toLocaleString(LOCALE, { maximumFractionDigits: 2 }))}</b>${usdc !== null ? ` <b>${usdc.toLocaleString(LOCALE, { maximumFractionDigits: 2 })} USDC</b>` : ''} ${tr('de prueba')}` : ''}</p>` : `<p>${tr('Con ella firmas tus conquistas en Stellar testnet.')}</p>`}</div></div>
       <ol class="w-steps">${STEPS.map((s, i) => `<li class="${i < now ? 'done' : i === now ? 'now' : ''}"><i>${i < now ? '✓' : i + 1}</i><div><strong>${s.title}</strong><span>${i === now && busy ? s.busy : s.text}</span></div>
         ${i === now ? `<button class="u-cta" id="w-go" ${busy || (!here && i !== 1) ? 'disabled' : ''}>${busy ? '<em class="w-spin"></em>' : s.cta}</button>` : ''}</li>`).join('')}</ol>
       ${error ? `<p class="w-error" role="alert">${error}</p>` : ''}
       ${here ? '' : `<p class="w-error">${tr('Las passkeys necesitan un dominio.')} ${/^127\.|^\[/.test(location.hostname) ? `<a href="${local}">${tr('Abrir el juego en localhost')}</a>` : tr('Abre el juego con HTTPS en un navegador actual.')}</p>`}
       <div class="u-foot">${now === 3 ? `<button class="u-cta" id="w-play">${o.battle ? `${tr('Conquistar {0}', o.battle)}` : tr('Volver al universo')}</button>` : ''}
         ${!w ? `<button class="u-btn" id="w-find" ${busy || !here ? 'disabled' : ''}>${tr('Ya tengo wallet')}</button>` : ''}
+        ${w?.funded && !o.battle ? `<button class="u-btn" id="w-bridge">${tr('Agregar USDC desde otra red')}</button>` : ''}
         ${o.battle && now < 3 ? `<button class="u-btn" id="w-practice">${tr('Practicar sin wallet')}</button>` : ''}
         ${w && !o.battle ? `<button class="u-btn" id="w-out">${tr('Salir en este navegador')}</button>` : ''}</div>`;
     const on = (id: string, f: () => void) => root.querySelector(id)?.addEventListener('click', f);
     on('#w-go', () => void run(c => now === 0 ? c.createWallet(o.pilot) : now === 1 ? c.claimFunds() : c.openSession()));
     on('#w-find', () => void run(c => c.findWallet()));
     on('#w-play', () => { if (canPlayOnChain(loadWallet())) o.onPlay(); else draw(); });
+    on('#w-bridge', () => o.onBridge());
     on('#w-practice', () => o.onPractice());
-    on('#w-out', () => { forgetWallet(); funds = null; o.onChange(); draw(); });
+    on('#w-out', () => { forgetWallet(); funds = usdc = null; o.onChange(); draw(); });
   }
   draw();
   void ask();
