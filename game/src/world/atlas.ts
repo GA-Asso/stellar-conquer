@@ -88,7 +88,13 @@ export function starSize(p: Pick<RavenProject, 'scf' | 'tvl'>): number {
 }
 
 export interface Star { kind: 'project' | 'partner'; index: number; galaxy: string; x: number; z: number; size: number }
-export interface AtlasLayout { stars: Star[]; radius: Record<string, number> }
+/** forma de la espiral de una galaxia: radio donde empiezan los brazos, dónde acaban y cuántos son */
+export interface Spiral { r0: number; R: number; arms: number }
+export interface AtlasLayout { stars: Star[]; radius: Record<string, number>; spiral: Record<string, Spiral> }
+/** giro de los brazos, del interior al borde */
+export const ARM_TWIST = Math.PI * 1.35;
+/** el planeta se dibuja más grande que su radio base para que se vea su superficie */
+export const PLANET_SCALE = 2.1;
 
 /**
  * Coloca cada astro en un brazo espiral de su galaxia, de dentro afuera por relevancia (financiación +
@@ -108,32 +114,58 @@ export function layoutAtlas(
     const g = galaxyForProject(p);
     (groups[g] ??= []).push({ kind: 'project', index, size: starSize(p), weight: (p.scf ?? 0) + (p.tvl ?? 0) / 10 + (p.au ? 50_000 : 0) });
   });
-  snap.partners.forEach((_, index) => (groups.socios ??= []).push({ kind: 'partner', index, size: 2.6, weight: 0 }));
+  snap.partners.forEach((_, index) => (groups.socios ??= []).push({ kind: 'partner', index, size: 2.2, weight: 0 }));
 
   const stars: Star[] = [];
-  const radius: Record<string, number> = {};
-  const SPACING = 330; // área por astro (u²)
+  const radius: Record<string, number> = {}, spiral: Record<string, Spiral> = {};
+  // área de cada astro: una parte fija y otra según su tamaño, para que los grandes tengan sitio
+  const area = (size: number) => 420 + 7 * size * size;
   for (const [g, list] of Object.entries(groups)) {
     const c = centers[g];
     if (!c) continue;
+    for (const item of list) item.size *= PLANET_SCALE;
     list.sort((a, b) => b.weight - a.weight || a.index - b.index);
+    const total = list.reduce((sum, x) => sum + area(x.size), 0);
     const r0 = (inner[g] ?? 16) + 24;
     // radio mínimo para que una galaxia pequeña no quede apiñada en el centro
-    const R = Math.max(r0 + 110, Math.sqrt(r0 * r0 + (list.length * SPACING) / Math.PI));
+    const R = Math.max(r0 + 110, Math.sqrt(r0 * r0 + total / Math.PI));
     radius[g] = R + 26;
     const arms = list.length > 60 ? 3 : 2;
-    list.forEach((item, i) => {
+    spiral[g] = { r0, R, arms };
+    let used = 0;
+    const pts = list.map((item, i) => {
       // reparto uniforme en área entre r0 y R, girando a lo largo del brazo
-      const f = (i + 0.5) / list.length;
+      const f = (used + area(item.size) / 2) / total;
+      used += area(item.size);
       const r = Math.sqrt(r0 * r0 + f * (R * R - r0 * r0));
-      const arm = i % arms;
-      const twist = ((r - r0) / Math.max(1, R - r0)) * Math.PI * 1.35;
-      const jitter = (hash(g, item.index) - 0.5) * 0.55;
-      const a = (arm / arms) * Math.PI * 2 + twist + jitter;
-      stars.push({ kind: item.kind, index: item.index, galaxy: g, x: c[0] + Math.cos(a) * r, z: c[1] + Math.sin(a) * r, size: item.size });
+      const jitter = (hash(g, item.index) - 0.5) * 0.62;
+      const a = ((i % arms) / arms) * Math.PI * 2 + ((r - r0) / Math.max(1, R - r0)) * ARM_TWIST + jitter;
+      return { x: Math.cos(a) * r, z: Math.sin(a) * r, size: item.size };
     });
+    separate(pts, r0, R);
+    list.forEach((item, i) => stars.push({ kind: item.kind, index: item.index, galaxy: g, x: c[0] + pts[i].x, z: c[1] + pts[i].z, size: item.size }));
   }
-  return { stars, radius };
+  return { stars, radius, spiral };
+}
+
+/** aparta los astros que se tocan, sin sacarlos de la corona entre r0 y R */
+function separate(pts: { x: number; z: number; size: number }[], r0: number, R: number) {
+  for (let pass = 0; pass < 24; pass++) {
+    let moved = false;
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+      const a = pts[i], b = pts[j], need = a.size + b.size + 7;
+      const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz;
+      if (d2 >= need * need) continue;
+      const d = Math.sqrt(d2) || 1, push = (need - d) / 2 + 0.1;
+      a.x -= (dx / d) * push; a.z -= (dz / d) * push; b.x += (dx / d) * push; b.z += (dz / d) * push;
+      moved = true;
+    }
+    for (const p of pts) {
+      const r = Math.hypot(p.x, p.z) || 1, k = Math.min(R + 10, Math.max(r0, r)) / r;
+      p.x *= k; p.z *= k;
+    }
+    if (!moved) return;
+  }
 }
 
 /**

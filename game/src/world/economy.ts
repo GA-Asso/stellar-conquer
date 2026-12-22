@@ -3,6 +3,7 @@
 // que hará la red: los pools siguen la fórmula x·y=k con la comisión de 0,30 % de los pools nativos de
 // Stellar, las rutas son path payments de hasta 3 saltos y la tienda quema la mitad del pago como
 // Armory. Hoy corre en local; el adaptador de testnet sustituirá estas funciones por transacciones.
+import type { FactionId } from './factions';
 import { Rng } from '../sim/rng';
 
 export type Asset = 'XLM' | 'USDC' | 'STAR' | 'LMN' | 'MTL' | 'NRG';
@@ -60,6 +61,9 @@ export interface WorldState {
   discovered: string[];
   /** proyectos del atlas que la nave ya visitó (slugs) */
   visited?: string[];
+  /** bando elegido y planetas conquistados (slug → bando) */
+  faction?: FactionId;
+  owners?: Record<string, FactionId>;
   stats: { burned: number; treasury: number; swaps: number; orders: number; wins: number; losses: number };
   nextId: number;
   log: string[];
@@ -108,8 +112,8 @@ const rngOf = (w: WorldState) => {
   const r = new Rng(w.rng);
   return { r, done: () => { w.rng = r.state; } };
 };
-const round = (n: number, d = 4) => Math.round(n * 10 ** d) / 10 ** d;
-function note(w: WorldState, msg: string) {
+export const round = (n: number, d = 4) => Math.round(n * 10 ** d) / 10 ** d;
+export function note(w: WorldState, msg: string) {
   w.log.unshift(`L${w.ledger} · ${msg}`);
   w.log.length = Math.min(w.log.length, 30);
 }
