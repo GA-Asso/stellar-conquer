@@ -12,6 +12,7 @@ import { setSideColors } from './render/forge';
 import { unitThumb } from './render/thumbs';
 import { GameView } from './render/view';
 import { Hud } from './ui/hud';
+import { Guide, guideDone } from './ui/guide';
 import { Input } from './ui/input';
 import { kindOf, RESOURCES } from './world/resources';
 import { consumeLoadout, loadWorld, resetWorld, savedWorld, saveWorld, settleMatch, tickLedger, type MatchLoadout, type Sector, type WorldState } from './world/economy';
@@ -30,7 +31,7 @@ const LOCAL: Side = 0;
 const app = document.getElementById('app')!;
 const space = createSpaceScene(app);
 
-interface Game { sim: SimState; ai: AiMemory; view: GameView; input: Input; hud: Hud; pending: Command[]; ended: boolean }
+interface Game { sim: SimState; ai: AiMemory; view: GameView; input: Input; hud: Hud; guide: Guide | null; pending: Command[]; ended: boolean }
 let game: Game | null = null;
 let paused = false;
 let speed = 1;
@@ -188,7 +189,7 @@ async function startConquest(level: Difficulty, seed = (Math.random() * 2 ** 31)
     } catch { /* sin almacenamiento: vuelve al menú */ }
     history.replaceState(null, '', `${location.pathname}#jugar`);  // sin ?conquista y directo al juego, no a la portada
     location.reload();
-  }, battle?.siege ?? null);
+  }, battle?.siege ?? null, savedWorld()?.faction);
   if (import.meta.env.DEV) (window as unknown as { __conquest: ConquestGame }).__conquest = conquest;
 }
 
@@ -326,14 +327,19 @@ function start(diff: Difficulty, ctx: MatchContext | null = null) {
   });
   window.addEventListener('keydown', e => { if (e.key === 'Backspace' && game) { hud.hotkey('Backspace'); e.preventDefault(); } });
   hud = new Hud(app, space, view, input, LOCAL, send);
-  game = { sim, ai: createAi(1, diff), view, input, hud, pending, ended: false };
-  if (import.meta.env.DEV) (window as unknown as { __game: Game }).__game = game;
   const vitrina = new URLSearchParams(location.search).has('vitrina');
+  const guide = vitrina || guideDone('war') ? null : new Guide(app, 'war', savedWorld()?.faction, hud.tutorial.guideSteps());
+  hud.tutorial.collapsed = !!guide;
+  game = { sim, ai: createAi(1, diff), view, input, hud, guide, pending, ended: false };
+  if (import.meta.env.DEV) (window as unknown as { __game: Game }).__game = game;
   if (vitrina) showcase(sim);
   const core = coreOf(sim, LOCAL)!;
-  space.rig.lookAt(core.pos.x + 20, core.pos.z - 20);
+  // con el comandante a la izquierda, la base queda en el centro para que no la tape
+  const aside = guide ? 0 : 20;
+  space.rig.lookAt(core.pos.x + aside, core.pos.z - aside);
   if (vitrina) { space.rig.lookAt(-70, 51); space.rig.zoom(0.5); }
   input.ui.selected.add(core.id);
+  if (guide) return;  // el comandante lo cuenta
   hud.toast(tr('Selecciona tus drones y mina los asteroides dorados (Lumens), cobrizos (metal) y los cristales violetas (energía).'), 'info');
   hud.toast(tr('El rival está en paz: no atacará hasta que le dispares. Crece a tu ritmo.'), 'good');
 }
@@ -348,6 +354,7 @@ function applyLoadout(sim: SimState, l: MatchLoadout) {
 }
 
 function endMatch(g: Game) {
+  g.guide?.destroy();
   const ctx = matchCtx;
   if (!ctx) { g.hud.showEnd(g.sim, () => location.reload()); return; }
   const won = g.sim.winner === LOCAL;
@@ -407,7 +414,8 @@ function frame(now: number) {
   last = now;
   if (game) {
     const g = game;
-    if (!paused && !g.ended) {
+    const still = paused || !!g.guide?.holding;
+    if (!still && !g.ended) {
       acc += dt * speed;
       while (acc >= DT) {
         const cmds: SideCommand[] = g.pending.splice(0).map(cmd => ({ side: LOCAL, cmd }));
@@ -426,7 +434,7 @@ function frame(now: number) {
     }
     g.input.prune();
     g.input.update(dt);
-    g.view.sync(g.sim, paused ? 1 : acc / DT, paused ? 0 : dt, g.input.ui.selected);
+    g.view.sync(g.sim, still ? 1 : acc / DT, still ? 0 : dt, g.input.ui.selected);
     g.hud.update(g.sim);
   } else if (conquest) {
     conquest.update(dt);

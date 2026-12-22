@@ -46,7 +46,7 @@ Soroban contract replays, move by move, before changing its owner on a map share
 | Space resources, robots and satellites | **Real tokens on testnet**, minted by [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7). They belong to the game: they don't represent real lithium, satellites or robots, and nothing backs them |
 | USDC from other networks | **Real on testnets** through Circle's CCTP. Full transfer tested from Arc; see [what was tested](#usdc-from-other-networks) |
 | Network fees | On testnet, a disposable gas account created by the browser. Mainnet needs a relayer; it doesn't exist yet |
-| Landing page journey | **Concept art**: images and clips generated with Kling AI. The screenshots below the journey are real captures of the game |
+| Landing page journey and tutorial commanders | **Concept art**: images and clips generated with Kling AI. The screenshots below the journey are real captures of the game |
 | Project data | **Real** snapshot from Stellar Scout |
 | Initial owner of each planet | Simulated distribution |
 | In-game DEX, market, inventory, and the long All-out war mode | **Simulated in the browser**. Their contracts (Conquest, Armory, Vault) are deployed, but the game doesn't call them yet |
@@ -174,7 +174,7 @@ Node 22.12 or later, pnpm, and Rust with the Stellar CLI for the contracts.
 ```bash
 cd game && pnpm install
 pnpm dev      # open http://localhost:5174 (passkeys don't work on 127.0.0.1)
-pnpm test     # 77 tests
+pnpm test     # 82 tests
 pnpm build
 
 cd ../contracts
@@ -195,6 +195,7 @@ The game is in English and Spanish; the switch is in the menu and in Help.
 ```
 game/src/landing/   landing page: scroll-driven film and screenshots; the 3D game only downloads on Play
 game/src/world/     universe, planets, HUD and panels (wallet, duels, resources, bridge)
+game/src/ui/guide.ts spoken tutorial: your side's commander teaches each mode the first time you play it
 game/src/conquest/  quick battle: deterministic simulation, rival and screen
 game/src/sim/       All-out war simulation
 game/src/render/    procedural 3D models with Three.js

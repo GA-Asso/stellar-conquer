@@ -2,6 +2,7 @@
 import { tr } from '../i18n';
 import { hasBuilt, modules, planets, units } from '../sim/sim';
 import type { Side, SimState } from '../sim/types';
+import type { GuideStep } from './guide';
 
 export interface Step {
   title: string;
@@ -79,7 +80,8 @@ export const STEPS: Step[] = [
 export class Tutorial {
   private el: HTMLDivElement;
   private doneSet = new Set<number>();
-  private collapsed = false;
+  /** con el comandante en pantalla la lista empieza plegada: él da las instrucciones */
+  collapsed = false;
   private lastHtml = '';
   current = 0;
 
@@ -109,6 +111,17 @@ export class Tutorial {
     }
     if (html !== this.lastHtml) { this.el.innerHTML = html; this.lastHtml = html; }
     return typeof step?.highlight === 'function' ? step.highlight(s, side) : step?.highlight;
+  }
+
+  /** los mismos objetivos, contados por el comandante */
+  guideSteps(): GuideStep[] {
+    const tasks = STEPS.slice(0, -1).map((st, i) => ({ say: st.how, done: () => this.doneSet.has(i), target: i === 0 ? undefined : () => document.querySelector('.commands button.hl') }));
+    return [
+      { say: tr('Esto es la Guerra total: aquí levantas una base, fabricas un ejército y destruyes el Núcleo rival.'), hold: true },
+      { say: tr('Tranquilo, el rival está en paz: no atacará hasta que le dispares. Crece a tu ritmo y yo te digo qué hacer.'), hold: true },
+      ...tasks,
+      { say: STEPS[STEPS.length - 1].how },
+    ];
   }
 
   destroy() { this.el.remove(); }

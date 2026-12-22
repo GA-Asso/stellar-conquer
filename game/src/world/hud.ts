@@ -1,5 +1,7 @@
 // Interfaz del Universo Stellar: wallet, panel del nodo cercano (descubrimiento, DEX, mercado, puerto
 // comercial y Frontera), inventario con la carga de partida y registro de operaciones.
+import { COMMANDERS, Guide, guideDone, resetGuides } from '../ui/guide';
+import { universeTour } from './tour';
 import { langButton, LOCALE, tr, wireLang } from '../i18n';
 import { canPlayOnChain, loadWallet, short } from '../chain/session';
 import type { Coin } from '../chain/duel';
@@ -151,9 +153,22 @@ export class WorldHud {
     window.addEventListener('keydown', this.keyHandler);
     this.panel.addEventListener('pointerdown', e => e.stopPropagation());
     this.update();
-    if (atlas && !w.faction) this.chooseSide(); else if (!w.discovered.length && !w.log.length) this.toggleHelp();
+    if (atlas && !w.faction) this.chooseSide(); else if (!guideDone('universe')) this.startGuide(); else if (!w.discovered.length && !w.log.length) this.toggleHelp();
   }
   private keyHandler: (e: KeyboardEvent) => void;
+
+  private guide: Guide | null = null;
+  /** el comandante del bando enseña a explorar; sin datos de proyectos no hay nada que enseñar */
+  private startGuide() {
+    const side = factionOf(this.w.faction);
+    if (!this.atlas || !side) return;
+    this.guide?.destroy();
+    this.guide = new Guide(this.root.parentElement!, 'universe', side.id, universeTour(COMMANDERS[side.id].name, side.name, () => !!(this.star || this.node), q => this.root.querySelector(q)), true);
+  }
+  private conquer(s: Star, practice: boolean, stake?: number, coin?: Coin) {
+    if (this.guide?.at('siege')) this.guide.advance();
+    this.ev.onConquer(s, practice, stake, coin);
+  }
 
   private $(sel: string) { return this.root.querySelector(sel)! as HTMLElement; }
 
@@ -208,7 +223,7 @@ export class WorldHud {
     if (box && this.star) { box.outerHTML = this.siegeBox(this.star); this.wireSiege(this.star); }
   }
   private wireSiege(s: Star) {
-    this.panel.querySelector('#u-siege')?.addEventListener('click', () => { if (!this.w.faction) this.chooseSide(); else if (canPlayOnChain(loadWallet())) this.ev.onConquer(s, false, this.stake, this.coin); else this.openWallet(s); });
+    this.panel.querySelector('#u-siege')?.addEventListener('click', () => { if (!this.w.faction) this.chooseSide(); else if (canPlayOnChain(loadWallet())) this.conquer(s, false, this.stake, this.coin); else this.openWallet(s); });
     this.panel.querySelector('[data-coin]')?.addEventListener('click', e => { this.coin = this.coin === 'XLM' ? 'USDC' : 'XLM'; (e.currentTarget as HTMLElement).textContent = this.coin; });
     this.panel.querySelectorAll<HTMLButtonElement>('[data-stake]').forEach(b => b.addEventListener('click', () => {
       this.stake = Number(b.dataset.stake);
@@ -530,16 +545,16 @@ export class WorldHud {
       pilot: `${tr('Piloto de {0}', factionOf(this.w.faction)?.name ?? 'Stellar')}`,
       battle: target ? this.atlas?.projects[target.index]?.n ?? null : null,
       onChange: () => { this.showWallet(); this.ev.onWallet(); },
-      onPlay: () => { this.closeModal(); if (target) this.ev.onConquer(target, false, this.stake, this.coin); },
+      onPlay: () => { this.closeModal(); if (target) this.conquer(target, false, this.stake, this.coin); },
       onBridge: () => this.openBridge(),
-      onPractice: () => { this.closeModal(); if (target) this.ev.onConquer(target, true); },
+      onPractice: () => { this.closeModal(); if (target) this.conquer(target, true); },
     });
   }
 
   private chooseSide() {
     const m = this.openModal(`<h2>${tr('Elige tu bando')}</h2>
       <p class="u-lead">${tr('Cada planeta es un proyecto real de Stellar. Vuela hasta uno, gana la batalla y será de tu bando.')}</p>
-      <div class="u-sides">${FACTIONS.map(f => `<button data-side="${f.id}" style="--f:${f.color}"><i></i><b>${f.name}</b><span>${f.motto}</span></button>`).join('')}</div>
+      <div class="u-sides">${FACTIONS.map(f => `<button data-side="${f.id}" style="--f:${f.color}"><img src="${COMMANDERS[f.id].img}" alt=""><b>${f.name}</b><span>${f.motto}</span></button>`).join('')}</div>
       <p class="u-note">${tr('El mapa es el mismo para todos y vive en Stellar (testnet, la red de pruebas: no usa dinero real). El reparto inicial de planetas es simulado.')}</p>`);
     m.querySelectorAll<HTMLButtonElement>('[data-side]').forEach(b => b.addEventListener('click', () => {
       const first = !this.w.faction, mine = loadWallet()?.faction;
@@ -547,7 +562,7 @@ export class WorldHud {
       this.act(chooseFaction(this.w, b.dataset.side as FactionId));
       this.closeModal();
       this.setGalaxy(this.galaxy);
-      if (first) this.toast(tr('Pulsa «Siguiente objetivo» o cualquier planeta para volar hacia él.'), 'info');
+      if (first ? !guideDone('universe') : this.guide?.active) this.startGuide();
     }));
   }
 
@@ -687,14 +702,16 @@ export class WorldHud {
         <div><b>${tr('Comercia')}</b><p>${tr('El DEX está en la Galaxia DeFi, los encargos en el Cúmulo de Pagos y el mercado de ítems en la Forja Soroban.')}</p></div>
       </div>
       <p class="u-note">${tr('Las conquistas, los duelos y los recursos de tus planetas viven en Stellar testnet. El DEX, los ítems y la Guerra total siguen siendo una simulación en este navegador. Nada tiene valor real.')}</p>
-      <div class="u-foot"><button class="u-cta" id="u-go">${tr('A volar')}</button><button class="u-btn" id="u-side">${tr('Cambiar de bando')}</button>${langButton('u-btn')}</div>`);
+      <div class="u-foot"><button class="u-cta" id="u-go">${tr('A volar')}</button><button class="u-btn" id="u-tour">${tr('Repetir tutorial')}</button><button class="u-btn" id="u-side">${tr('Cambiar de bando')}</button>${langButton('u-btn')}</div>`);
     wireLang(m);
     m.querySelector('#u-go')!.addEventListener('click', () => this.closeModal());
+    m.querySelector('#u-tour')!.addEventListener('click', () => { this.closeModal(); resetGuides(); this.startGuide(); });
     m.querySelector('#u-side')!.addEventListener('click', () => this.chooseSide());
   }
 
   destroy() {
     window.removeEventListener('keydown', this.keyHandler);
+    this.guide?.destroy();
     this.root.remove();
   }
 }

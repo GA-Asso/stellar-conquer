@@ -65,7 +65,7 @@ export class Hud {
   private buttonsKey = '';
   private toasts: HTMLDivElement;
   private lastAlert = 0;
-  private tutorial: Tutorial;
+  readonly tutorial: Tutorial;
   private tip: HTMLDivElement;
   private hoverLabel: HTMLDivElement;
   private highlight: string | undefined;
@@ -219,7 +219,7 @@ export class Hud {
     this.el['r-p'].parentElement!.classList.toggle('full', used >= cap);
     this.el.era.textContent = `${tr('Era {0}', ERAS[pl.era].name)}`;
     // postura del rival: en paz hasta que le disparas
-    const war = !s.players[this.side === 0 ? 1 : 0].holdFire;
+    const war = s.tick > 10 && !s.players[this.side === 0 ? 1 : 0].holdFire;  // el rival fija su postura en sus primeros ticks
     if (this.el.stance.dataset.war !== String(war)) {
       if (this.el.stance.dataset.war === 'false' && war) this.toast(tr('Atacaste al rival: ahora responderá con oleadas'), 'bad');
       this.el.stance.dataset.war = String(war);

@@ -611,9 +611,9 @@ plano), con las mismas reglas.
 ### Assets visuales
 
 **Portada** ([`game/src/landing/`](game/src/landing)): las imágenes y los siete videos del viaje son arte conceptual creado con
-Kling AI. Las capturas que aparecen después son del juego real.
+Kling AI, igual que los tres comandantes del tutorial. Las capturas que aparecen después son del juego real.
 
-En el juego no hay modelos ni texturas externos: todo se genera en código con Three.js (geometrías, shaders y
+Fuera de esos retratos, en el juego no hay modelos ni texturas externos: todo se genera en código con Three.js (geometrías, shaders y
 texturas de ruido pintadas en canvas). El juego pesa unos 245 KB comprimido y los datos del ecosistema se
 cargan aparte (93 KB).
 
@@ -657,7 +657,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 77 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 82 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
@@ -701,6 +701,7 @@ detalles en [docs/ECOSISTEMA.md](docs/ECOSISTEMA.md).
 game/
   src/landing/   portada: película que avanza con el scroll y capturas; el juego 3D solo se descarga al pulsar «Jugar»
   scripts/       landing-frames.mjs convierte los videos de la portada en cuadros
+  src/ui/guide.ts  tutorial hablado: el comandante de tu bando enseña cada modo la primera vez que lo juegas
   src/world/     Universo: economía, mapa, atlas de Raven, planetas, constelaciones, HUD y Observatorio
   src/conquest/  batalla rápida: simulación determinista, rival, planetas y pantalla
   src/sim/       simulación determinista de la partida (sin Three.js): mapa, combate, mercado, eventos
