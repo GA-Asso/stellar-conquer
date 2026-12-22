@@ -1,6 +1,8 @@
 // Interfaz del Universo Stellar: wallet, panel del nodo cercano (descubrimiento, DEX, mercado, puerto
 // comercial y Frontera), inventario con la carga de partida y registro de operaciones.
 import { biomeOf } from './planets';
+import deployment from '../chain/deployment.testnet.json';
+import type { ChainPlanet } from '../chain/galaxy';
 import { chooseFaction, factionOf, FACTIONS, SIEGE_STAR, type Control, type FactionId, type SiegeLevel } from './factions';
 import {
   ASSETS, ASSET_INFO, ITEMS, MAX_LOADOUT, ROYALTY, addToLoadout, bestRoute, buyFromShop, buyListing, cancelListing,
@@ -63,7 +65,7 @@ export interface WorldHudEvents {
   /** pone rumbo al planeta ajeno más cercano */
   onNextTarget(): void;
   /** quién controla un proyecto y cuánto se defiende (null si no es un proyecto) */
-  siege(s: Star): { owner: FactionId | null; level: SiegeLevel } | null;
+  siege(s: Star): { slug: string; owner: FactionId | null; level: SiegeLevel } | null;
   control(galaxy?: string): Control;
   onConquer(s: Star): void;
   setFrozen(f: boolean): void;
@@ -90,7 +92,7 @@ export class WorldHud {
         <div class="brand"><span class="logo"></span>STELLAR<b>UNIVERSO</b></div>
         <div class="u-wallet" id="u-wallet"></div>
         <div class="u-progress" id="u-progress"></div>
-        <div class="u-mode" title="Conquest, Armory y Vault ya están desplegados en testnet. El juego todavía no los usa: la economía corre en tu navegador.">Contratos en testnet</div>
+        <a class="u-mode" id="u-net" href="https://stellar.expert/explorer/testnet/contract/${deployment.contracts.galaxy}" target="_blank" rel="noopener" title="Quién controla cada planeta vive en este contrato de Stellar (red de pruebas). El mercado, el DEX y los recursos siguen siendo una simulación en tu navegador.">Conectando con Stellar…</a>
         <button class="u-btn" id="u-obs">Observatorio <kbd>O</kbd></button>
         <button class="u-btn" id="u-inv">Inventario <kbd>I</kbd></button>
         <button class="u-btn" id="u-help">Ayuda <kbd>H</kbd></button>
@@ -182,6 +184,21 @@ export class WorldHud {
     }
     el.innerHTML = `<b style="color:${g.color}">${esc(g.name)}</b><span>${esc(g.blurb)}</span>${stats}${g.id === 'frontera' || g.id === 'socios' || !this.atlas ? '' : this.controlBar(g.id)}`;
     el.classList.add('on');
+  }
+
+  /** mapa compartido leído de Stellar; undefined = cargando, null = sin conexión */
+  private map: Map<string, ChainPlanet> | null | undefined;
+  setMap(map: Map<string, ChainPlanet> | null) {
+    this.map = map;
+    this.setGalaxy(this.galaxy);
+    const el = this.$('#u-net');
+    el.classList.toggle('off', !map);
+    el.textContent = map ? `En Stellar · ${map.size} ${map.size === 1 ? 'conquista' : 'conquistas'}` : 'Sin conexión con Stellar';
+    const box = this.panel.querySelector('.u-siege');
+    if (box && this.star) { box.outerHTML = this.siegeBox(this.star); this.wireSiege(this.star); }
+  }
+  private wireSiege(s: Star) {
+    this.panel.querySelector('#u-siege')?.addEventListener('click', () => { if (this.w.faction) this.ev.onConquer(s); else this.chooseSide(); });
   }
 
   /** quién manda en la galaxia: una barra con la parte de cada bando y la que sigue libre */
@@ -438,7 +455,7 @@ export class WorldHud {
     }
     this.panel.innerHTML = html;
     this.panel.classList.add('on');
-    this.panel.querySelector('#u-siege')?.addEventListener('click', () => { if (this.w.faction) this.ev.onConquer(s); else this.chooseSide(); });
+    this.wireSiege(s);
     this.panel.querySelectorAll<HTMLButtonElement>('[data-star]').forEach(b => b.addEventListener('click', () => this.ev.onFlyToStar('project', Number(b.dataset.star))));
   }
 
@@ -448,7 +465,9 @@ export class WorldHud {
     if (!k) return '';
     const own = factionOf(k.owner), mine = !!own && own.id === this.w.faction;
     const who = `<div class="u-owner" style="--f:${own?.color ?? '#8b93ab'}"><i></i><span>${mine ? 'Es de tu bando' : own ? 'Lo controla' : 'Planeta'} <b>${mine ? own!.name : own?.name ?? 'libre'}</b></span>${mine ? '' : `<em>Defensa ${{ facil: 'baja', normal: 'media', dificil: 'alta' }[k.level]}</em>`}</div>`;
-    return `<div class="u-siege">${who}${mine ? '' : `<button class="u-cta big" id="u-siege"><span>Conquistar este planeta</span><small>+${SIEGE_STAR[k.level]} STAR</small></button>`}</div>`;
+    const last = this.map?.get(k.slug);
+    const story = last ? `<p class="u-last">Lo conquistó <a href="https://stellar.expert/explorer/testnet/account/${esc(last.player)}" target="_blank" rel="noopener">${esc(last.player.slice(0, 4))}…${esc(last.player.slice(-4))}</a> el ${new Date(last.since * 1000).toLocaleDateString('es', { day: 'numeric', month: 'long' })}${last.conquests > 1 ? ` · ha cambiado de manos ${last.conquests} veces` : ''}</p>` : '';
+    return `<div class="u-siege">${who}${story}${mine ? '' : `<button class="u-cta big" id="u-siege"><span>Conquistar este planeta</span><small>+${SIEGE_STAR[k.level]} STAR</small></button>`}</div>`;
   }
 
   /** elegir bando: lo primero que se hace en el Universo */
@@ -456,7 +475,7 @@ export class WorldHud {
     const m = this.openModal(`<h2>Elige tu bando</h2>
       <p class="u-lead">Cada planeta es un proyecto real de Stellar. Vuela hasta uno, gana la batalla y será de tu bando.</p>
       <div class="u-sides">${FACTIONS.map(f => `<button data-side="${f.id}" style="--f:${f.color}"><i></i><b>${f.name}</b><span>${f.motto}</span></button>`).join('')}</div>
-      <p class="u-note">Por ahora el mapa es solo tuyo: el reparto inicial es simulado y tus conquistas se guardan en este navegador.</p>`);
+      <p class="u-note">El mapa es el mismo para todos y vive en Stellar (testnet, la red de pruebas: no usa dinero real). El navegador crea tu cuenta de prueba. El reparto inicial de planetas es simulado.</p>`);
     m.querySelectorAll<HTMLButtonElement>('[data-side]').forEach(b => b.addEventListener('click', () => {
       const first = !this.w.faction;
       this.act(chooseFaction(this.w, b.dataset.side as FactionId));

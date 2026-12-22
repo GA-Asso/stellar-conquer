@@ -740,3 +740,9 @@ a.u-srcl:hover { background: rgba(255,255,255,0.09); border-color: rgba(255,255,
   #u-next { bottom: 24px; }
   .u-panel.on ~ #u-next { display: none; }
 }
+
+.u-top a.u-mode { text-decoration: none; white-space: nowrap; }
+.u-top .u-mode.off { color: #ffcf9a; border-color: rgba(255, 170, 80, 0.4); background: rgba(255, 170, 80, 0.07); }
+.u-top .u-mode.off::before { background: #ffab4a; box-shadow: none; }
+.u-last { margin: 0 0 9px; font-size: 12.5px; line-height: 1.4; color: #a9b0c6; }
+.u-last a { color: #dfe5f5; }

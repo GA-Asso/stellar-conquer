@@ -7,7 +7,7 @@ import { itemDef, type WorldState } from './economy';
 import { CURATED_INNER, CURATED_SLUGS, GALAXIES, NODES, galaxyOf, nodeSlug, nodeWorldPos, type Galaxy, type WorldNode } from './ecosystem';
 import { Effects } from '../conquest/fx';
 import { PLANET_SCALE, STATUS_INFO, constellationEdges, layoutAtlas, type RavenSnapshot, type Spiral, type Star } from './atlas';
-import { factionOf, initialOwner, ownerOf, siegeLevel, tally, type Control, type FactionId } from './factions';
+import { catalogEntry, factionOf, initialOwner, ownerOf, siegeLevel, tally, type Control, type FactionId } from './factions';
 import { buildDisc, type Disc } from './galaxyDisc';
 import { buildPilotShip, type PilotShip } from './pilotShip';
 import { PlanetField } from './planetField';
@@ -157,7 +157,7 @@ export class Universe {
     if (this.projects.length) {
       this.field = new PlanetField(this.projects.map(s => ({ galaxy: s.galaxy, x: s.x, z: s.z, size: s.size, seed: s.index, dim: !!atlas.projects[s.index].down })), SUN);
       this.root.add(this.field.group);
-      this.start = this.projects.map(s => { const c = galaxyOf(s.galaxy).center; return initialOwner(atlas.projects[s.index].s, s.galaxy, s.x - c[0], s.z - c[1]); });
+      this.start = this.projects.map(s => { const known = catalogEntry(atlas.projects[s.index].s); if (known) return known.initial; const c = galaxyOf(s.galaxy).center; return initialOwner(atlas.projects[s.index].s, s.galaxy, s.x - c[0], s.z - c[1]); });
       this.projects.forEach((_, i) => { this.shown[i] = this.start[i]; this.field!.setOwner(i, factionOf(this.start[i])?.color ?? null, true); });
     }
 
@@ -209,7 +209,7 @@ export class Universe {
     const i = this.rank.get(s);
     if (i === undefined) return null;
     const slug = this.atlas!.projects[s.index].s;
-    return { slug, initial: this.start[i], owner: ownerOf(this.world, slug, this.start[i]), level: siegeLevel(s.size / PLANET_SCALE) };
+    return { slug, initial: this.start[i], owner: ownerOf(this.world, slug, this.start[i]), level: catalogEntry(slug)?.level ?? siegeLevel(s.size / PLANET_SCALE) };
   }
 
   /** planetas de cada bando, en una galaxia o en todo el mapa */

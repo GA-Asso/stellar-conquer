@@ -3,7 +3,7 @@ import './conquest.css';
 import type { SpaceScene } from '../render/scene';
 import { think, type Level } from './ai';
 import { assignProjects, type Place, type Project } from './projects';
-import { apply, attackPower, canAfford, capOf, COST, createState, defensePower, ENERGY, LEDGER_TICKS, MATCH_LEDGERS, NEUTRAL, step, TICK_HZ, total, type Building, type Command, type Planet, type Special, type State } from './sim';
+import { apply, attackPower, canAfford, capOf, COST, createState, defensePower, ENERGY, LEDGER_TICKS, MATCH_LEDGERS, NEUTRAL, step, TICK_HZ, total, type Building, type Command, type LoggedCommand, type Planet, type Special, type State } from './sim';
 import { setTeamColors } from './models';
 import type { World } from './planet';
 import { ConquestView } from './view';
@@ -24,8 +24,10 @@ const isBuilding = (id: string): id is Building => id === 'mine' || id === 'yard
 export interface Siege {
   project: Project; world: World;
   me: { name: string; color: string }; foe: { name: string; color: string };
-  /** guarda la conquista y devuelve la frase que se muestra al final */
-  onWin(): string;
+  /** true si la batalla está abierta en el contrato; false = práctica, sin conexión con Stellar */
+  onChain: boolean;
+  /** guarda la conquista. En la red tarda unos segundos: el contrato repite la batalla con las órdenes del jugador */
+  onWin(log: LoggedCommand[]): Promise<{ text: string; url?: string }>;
 }
 
 export class ConquestGame {
@@ -70,6 +72,7 @@ export class ConquestGame {
         <div class="cq-actions">${OPTIONS.map(o => `<button data-id="${o.id}"><img src="${thumbs[o.id]}" alt=""><kbd>${o.key}</kbd><strong>${o.name}</strong><small>${o.what}</small><em>${COST[o.id]}</em></button>`).join('')}</div>
         <div class="cq-send" role="group" aria-label="Cuántas naves mandar"><span>Mandar</span><button data-p="50" class="on">Mitad</button><button data-p="100">Todas</button></div>
       </footer>`;
+    if (siege && !siege.onChain) this.el.insertAdjacentHTML('beforeend', '<div class="cq-practice">Sin conexión con Stellar: el planeta solo cambia en este navegador</div>');
     host.appendChild(this.el);
     const tags = this.$('.cq-tags');
     for (const p of this.state.planets) {
@@ -112,7 +115,7 @@ export class ConquestGame {
       if (b.dataset.id) this.buy(b.dataset.id as Building | Special);
       if (b.dataset.p) this.setPercent(Number(b.dataset.p) as 50 | 100);
       if (b.id === 'cq-pause') this.togglePause();
-      if (b.id === 'cq-exit') this.onExit(false, this.state.winner === ME);
+      if (b.id === 'cq-exit') this.onExit(false, this.state.winner === ME && (!this.siege || this.settled));
       if (b.id === 'cq-again') this.onExit(true, false);
     }, o);
     addEventListener('keydown', e => {
@@ -257,19 +260,39 @@ export class ConquestGame {
   private finish() {
     const s = this.state, won = s.winner === ME, tie = s.winner === NEUTRAL;
     const list = [...this.captured].map(i => this.places[i].project).filter((p): p is Project => !!p);
-    const news = won && this.siege ? this.siege.onWin() : '';
     const secs = Math.floor(s.tick / TICK_HZ), mine = s.planets.filter(p => p.owner === ME).length;
     const d = document.createElement('div');
     d.className = `cq-end ${won ? 'won' : ''}`;
     d.innerHTML = `<section><small>${s.reason === 'core' ? (won ? 'Núcleo rival conquistado' : 'Perdiste tu Núcleo') : 'Se cerró el último ledger'}</small>
       <h2>${tie ? 'Empate' : won ? 'Victoria' : 'Derrota'}</h2>
-      ${this.siege ? `<p class="cq-news">${esc(news || `${this.siege.project.n} sigue en manos de ${this.siege.foe.name}.`)}</p>` : ''}
+      ${this.siege ? `<p class="cq-news" id="cq-news" role="status">${won ? '' : esc(`${this.siege.project.n} sigue en manos de ${this.siege.foe.name}.`)}</p>` : ''}
       <div class="cq-stats"><div><b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</b><span>duración</span></div><div><b>${mine}</b><span>planetas</span></div><div><b>${s.log.filter(l => l.side === ME).length}</b><span>órdenes</span></div></div>
       ${list.length ? `<h3>Proyectos de Stellar que conociste</h3><ul>${list.slice(0, 6).map(p => `<li><a href="${esc(p.web ?? '#')}" target="_blank" rel="noopener">${esc(p.n)}</a><span>${esc(p.d)}</span></li>`).join('')}</ul>` : ''}
       <div class="cq-cta">${this.siege && won ? '' : `<button id="cq-again">${this.siege ? 'Intentar de nuevo' : 'Jugar otra vez'}</button>`}<button id="cq-exit"${this.siege && won ? '' : ' class="alt"'}>${this.siege ? 'Volver al universo' : 'Volver al menú'}</button></div></section>`;
     this.el.appendChild(d);
     this.$('#cq-guide').hidden = true;
+    if (won && this.siege) void this.settle(this.siege);
   }
+
+  /** registra la victoria y cuenta cómo va; si la red falla se puede volver a enviar sin repetir la batalla */
+  private async settle(siege: Siege) {
+    const el = this.$('#cq-news'), leave = this.$<HTMLButtonElement>('.cq-cta #cq-exit');
+    leave.disabled = true;
+    el.className = 'cq-news busy';
+    el.textContent = siege.onChain ? 'Stellar está repitiendo tu batalla para confirmar la victoria…' : 'Guardando…';
+    try {
+      const r = await siege.onWin(this.state.log);
+      this.settled = true;
+      el.className = 'cq-news ok';
+      el.innerHTML = `${esc(r.text)}${r.url ? ` <a href="${esc(r.url)}" target="_blank" rel="noopener">Ver la transacción</a>` : ''}`;
+    } catch (e) {
+      el.className = 'cq-news bad';
+      el.innerHTML = `${esc(e instanceof Error ? e.message : 'No se pudo enviar la batalla')}. <button id="cq-resend">Volver a enviar</button>`;
+      this.$('#cq-resend').addEventListener('click', () => void this.settle(siege));
+    }
+    leave.disabled = false;
+  }
+  private settled = false;
 
   dispose() { this.abort.abort(); this.view.dispose(); this.el.remove(); this.host.style.cursor = ''; }
 }

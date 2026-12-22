@@ -12,6 +12,7 @@
     "snapshot": "node scripts/raven-snapshot.mjs"
   },
   "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0",
     "three": "^0.187.0"
   },
   "devDependencies": {

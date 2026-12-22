@@ -15,7 +15,8 @@ import { LobbyScene } from './world/lobbyScene';
 import TESTNET from './chain/deployment.testnet.json';
 import { Universe } from './world/universe';
 import type { ConquestGame, Siege } from './conquest/game';
-import { claimPlanet, factionOf, FACTIONS, ownerOf, SIEGE_STAR, siegeLevel, type FactionId, type SiegeLevel } from './world/factions';
+import { encodeOrders } from './conquest/sim';
+import { catalogEntry, claimPlanet, factionIndex, factionOf, FACTIONS, ownerOf, SIEGE_STAR, siegeLevel, syncOwners, type FactionId, type SiegeLevel } from './world/factions';
 import { worldOfGalaxy } from './world/planets';
 import type { Project } from './conquest/projects';
 
@@ -144,26 +145,49 @@ const AGAIN_KEY = 'stellar-conquer.conquest';
 interface SiegeTarget { slug: string; initial: FactionId | null }
 
 /** prepara la batalla por un planeta del Universo; null si el proyecto ya no está en los datos o no hay bando */
-function buildSiege(atlas: RavenSnapshot | null, t: SiegeTarget): { siege: Siege; level: SiegeLevel } | null {
+function buildSiege(atlas: RavenSnapshot | null, t: SiegeTarget, onChain: boolean): { siege: Siege; level: SiegeLevel } | null {
   const project = atlas?.projects.find(p => p.s === t.slug), world = loadWorld(), me = factionOf(world.faction);
   if (!project || !me) return null;
-  const owner = factionOf(ownerOf(world, t.slug, t.initial)), level = siegeLevel(starSize(project));
+  const owner = factionOf(ownerOf(world, t.slug, t.initial)), level = catalogEntry(t.slug)?.level ?? siegeLevel(starSize(project));
   // un planeta libre lo defienden sus guardianes, con el color de otro bando para que se distingan
   const foe = owner && owner !== me ? owner : { name: 'sus guardianes', color: FACTIONS.find(f => f !== me)!.color };
   return { level, siege: {
     project: project as unknown as Project, world: worldOfGalaxy(galaxyForProject(project)), me, foe,
-    onWin() {
+    onChain,
+    async onWin(log) {
+      // el planeta solo cambia de dueño si el contrato, tras repetir la batalla, dice que ganaste
+      const receipt = onChain ? await (await import('./chain/galaxy')).conquer(factionIndex(me.id), encodeOrders(log)) : null;
       const w = loadWorld(), r = claimPlanet(w, t.slug, project.n, level, t.initial);
       if (r.ok) saveWorld(w);
-      return r.ok ? `${project.n} ahora es de ${me.name}. Ganaste ${SIEGE_STAR[level]} STAR.` : r.msg;
+      const text = r.ok ? `${project.n} ahora es de ${me.name}. Ganaste ${SIEGE_STAR[level]} STAR.` : r.msg;
+      return receipt ? { text: `${text} Confirmado en el ledger ${receipt.ledger.toLocaleString('es')}.`, url: `https://stellar.expert/explorer/testnet/tx/${receipt.hash}` } : { text };
     },
   } };
 }
 
+/** abre la batalla en el contrato y devuelve la semilla que sacó la red; null si no hay conexión con Stellar */
+async function openBattle(slug: string): Promise<number | null> {
+  const me = loadWorld().faction;
+  if (!me) return null;
+  const wait = document.createElement('div');
+  wait.className = 'wait-net';
+  wait.setAttribute('role', 'status');
+  wait.innerHTML = '<strong>Abriendo la batalla en Stellar</strong><span>La red elige el mapa. Tarda unos segundos; la primera vez también crea tu cuenta de prueba.</span>';
+  app.appendChild(wait);
+  const late = new Promise<never>((_, no) => setTimeout(() => no(new Error('La red tardó demasiado')), 40_000));
+  try {
+    return (await Promise.race([import('./chain/galaxy').then(c => c.startBattle(slug, factionIndex(me))), late])).seed;
+  } catch (e) {
+    console.warn('Batalla sin red:', e);
+    return null;
+  } finally { wait.remove(); }
+}
+
 async function startConquest(level: Difficulty, seed = (Math.random() * 2 ** 31) >>> 0, target: SiegeTarget | null = null) {
   leaveLobby();
-  const [{ ConquestGame }, atlas] = await Promise.all([import('./conquest/game'), loadAtlas()]);
-  const battle = target && buildSiege(atlas, target);
+  const [{ ConquestGame }, atlas, net] = await Promise.all([import('./conquest/game'), loadAtlas(), target ? openBattle(target.slug) : null]);
+  const battle = target && buildSiege(atlas, target, net !== null);
+  seed = net ?? seed;
   conquest = new ConquestGame(app, space, battle?.level ?? level, (atlas?.projects ?? []) as unknown as Project[], seed, (again, won) => {
     try {
       if (again) sessionStorage.setItem(AGAIN_KEY, JSON.stringify({ level, target }));
@@ -218,6 +242,22 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null)
   if (import.meta.env.DEV) (window as unknown as { __cosmos: Cosmos }).__cosmos = cosmos;
   if (back) universe.arrive(back.slug, back.won);
   save();
+  void syncMap(cosmos);
+}
+
+/** trae el mapa compartido de la red y lo repite cada minuto mientras se juega */
+async function syncMap(c: Cosmos) {
+  try {
+    const planets = await (await import('./chain/galaxy')).readMap();
+    if (cosmos !== c) return;
+    syncOwners(c.world, planets);
+    c.universe.refresh();
+    c.hud.setMap(planets);
+  } catch (e) {
+    console.warn('Sin mapa compartido:', e);
+    if (cosmos === c) c.hud.setMap(null);
+  }
+  setTimeout(function again() { if (cosmos !== c) return; if (document.hidden) setTimeout(again, 10_000); else void syncMap(c); }, 60_000);
 }
 
 function leaveUniverse() {

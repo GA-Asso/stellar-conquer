@@ -1,5 +1,7 @@
 // Bandos del Universo: quién controla cada planeta (cada proyecto) y cómo se gana. Lógica pura, sin Three.js.
-// El reparto inicial es simulado y sale siempre igual; las conquistas del jugador se guardan en su partida.
+// El reparto inicial sale siempre igual y queda fijado en `chain/catalog.json`, el mismo catálogo que conoce el
+// contrato Galaxy. Las conquistas se leen de la red (`syncOwners`); sin conexión se guardan solo en el navegador.
+import catalog from '../chain/catalog.json';
 import { note, round, type Result, type WorldState } from './economy';
 
 export const FACTIONS = [
@@ -33,7 +35,19 @@ export function initialOwner(slug: string, galaxy: string, dx: number, dz: numbe
   return FACTIONS[Math.floor(turn * 3) % 3].id;
 }
 
-/** dueño actual: lo que se conquistó en esta partida manda sobre el reparto inicial */
+/** defensa y dueño inicial de cada planeta, tal y como están en el contrato */
+const CATALOG = new Map((catalog.planets as [string, number, number][]).map(([slug, level, initial]) =>
+  [slug, { level: (['facil', 'normal', 'dificil'] as const)[level], initial: FACTIONS[initial]?.id ?? null }]));
+export const catalogEntry = (slug: string) => CATALOG.get(slug) ?? null;
+export const factionIndex = (id: FactionId) => FACTIONS.findIndex(f => f.id === id);
+
+/** el mapa compartido manda: sustituye los dueños guardados por los que dice la red */
+export function syncOwners(w: WorldState, chain: Iterable<[string, { faction: number }]>) {
+  w.owners = {};
+  for (const [slug, p] of chain) if (FACTIONS[p.faction]) w.owners[slug] = FACTIONS[p.faction].id;
+}
+
+/** dueño actual: lo que ya se conquistó manda sobre el reparto inicial */
 export const ownerOf = (w: Pick<WorldState, 'owners'>, slug: string, initial: FactionId | null): FactionId | null => w.owners?.[slug] ?? initial;
 
 export function chooseFaction(w: WorldState, id: FactionId): Result {
