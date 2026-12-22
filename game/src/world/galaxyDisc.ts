@@ -40,7 +40,7 @@ export function buildDisc(color: string, center: [number, number], shape: Spiral
         vec3 col = mix(uColor, uColor.brg, 0.22 * cloud) * gas * 0.34;
         col += hot * pow(max(gas, 0.0), 2.4) * 0.3 + hot * core * (0.1 + 0.1 * wisp);
         // de cerca el gas se atenúa: si no, tapa a los planetas con manchas borrosas
-        gl_FragColor = vec4(col * (0.62 + 0.38 * uFocus) * mix(0.2, 1.0, smoothstep(90.0, 620.0, vD)), 1.0);
+        gl_FragColor = vec4(col * (0.8 + 0.2 * uFocus) * mix(0.05, 0.42, smoothstep(160.0, 900.0, vD)), 1.0);
       }`,
   }));
   mesh.rotation.x = -Math.PI / 2;

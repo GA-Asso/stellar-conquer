@@ -568,9 +568,9 @@ export class Universe {
     this.placeLabels();
   }
 
-  /** al parar junto a un astro la cámara baja y se acerca; al salir vuelve al encuadre que tenías */
+  /** solo con el astro que elegiste (clic, buscador u objetivo), nunca al pasar cerca: al parar, la cámara baja y se acerca; al salir vuelve al encuadre que tenías */
   private frameVisit() {
-    const rig = this.space.rig, st = this.currentStar, still = this.shipVel.length() < 40 && !this.autopilot;
+    const rig = this.space.rig, st = this.currentStar === this.chosen ? this.chosen : null, still = this.shipVel.length() < 40 && !this.autopilot;
     if (st && still) {
       const distance = st.size * 4.4 + 26;
       if (!this.freeView) {
