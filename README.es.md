@@ -40,7 +40,9 @@ Un solo camino, de menos a más:
 | Conquista de planetas y mapa compartido | **Real en testnet**, contrato [Galaxy](https://stellar.expert/explorer/testnet/contract/CBSMPIM3K57XJ5OXI52MFLF5YMZLTRBS6ASXLMDOY7GVC6TACQR4SK4Y) |
 | Datos de los proyectos | **Reales**, instantánea de Stellar Scout |
 | Wallet del jugador | **Real en testnet**: cuenta-contrato de OpenZeppelin controlada con una passkey. Friendbot le da XLM de prueba |
-| Duelos en vivo | **Reales en testnet**, contrato Duel [`CB7U5MSB…JFHW`](https://stellar.expert/explorer/testnet/contract/CB7U5MSBF2QNIH3JXXCCR76XNOS7PCTLJHVGHTEGGDCRLBDATHDJJFHW). Se apuesta XLM de prueba, sin valor |
+| Duelos en vivo | **Reales en testnet**, contrato Duel [`CB7U5MSB…JFHW`](https://stellar.expert/explorer/testnet/contract/CB7U5MSBF2QNIH3JXXCCR76XNOS7PCTLJHVGHTEGGDCRLBDATHDJJFHW). Se apuesta XLM o USDC de prueba, sin valor. La versión en USDC es [`CAISISWW…XZIJ`](https://stellar.expert/explorer/testnet/contract/CAISISWWN2QSD7GM2MCDMRWSTH7OKFMZ3AXSMYV5EFCRUFV3JZAMXZIJ) |
+| Recursos espaciales, robots y satélites | **Tokens reales en testnet**, emitidos por [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7). Son del juego: no representan litio, satélites ni robots de verdad y nada los respalda |
+| USDC desde otras redes | **Real en redes de prueba** con CCTP de Circle. Transferencia completa probada desde Arc; ver [qué se probó](#usdc-desde-otras-redes) |
 | Comisiones de red | En testnet las paga una cuenta de gas desechable que crea el navegador. En mainnet haría falta un relayer con servidor; todavía no existe |
 | Economía del universo (DEX, mercado, inventario) y Guerra total | **Simuladas en el navegador**. Sus contratos (Conquest, Armory, Vault) están en testnet, pero el juego todavía no los llama |
 | Sin wallet o sin conexión | Se juega igual, como práctica: la conquista solo se guarda en el navegador |
@@ -66,7 +68,7 @@ Lo que lo hace distinto:
 - **Ecosistema real.** Los 897 proyectos activos de Stellar, con su financiación del SCF, su TVL y sus
   auditorías, vienen de Stellar Scout, la misma fuente que usa Raven. `pnpm snapshot` los refresca.
 - **La red hace el trabajo pesado.** STAR y los recursos son activos clásicos de Stellar: se negocian en el
-  DEX y los pools AMM nativos y se ven en cualquier wallet. Hay cinco contratos Soroban.
+  DEX y los pools AMM nativos y se ven en cualquier wallet. Hay seis contratos Soroban.
 - **Resultados verificables.** En la conquista de planetas no hay árbitro: el contrato simula la batalla
   completa. En la guerra total, demasiado larga para un contrato, el diseño prevé un verificador que firme el
   resultado y una ventana de disputa; el contrato está listo y el servicio verificador aún no existe.
@@ -342,14 +344,14 @@ Qué conviene saber:
 
 ![Duelos en vivo](docs/img/duels.jpg)
 
-Un piloto puede apostar XLM de prueba a que conquista un planeta. Los demás tienen 90 segundos para decir si gana o
+Un piloto puede apostar XLM o USDC de prueba a que conquista un planeta. Los demás tienen 90 segundos para decir si gana o
 pierde. El contrato **Duel** le pregunta el resultado a **Galaxy**, que repite la batalla entera: no hay oráculo, ni
 árbitro, ni administrador que pueda mover el dinero.
 
 | Regla | Detalle |
 |---|---|
 | Una sola firma | La passkey autoriza la apuesta y la apertura de la batalla en la misma transacción |
-| La sesión no apuesta | La llave de 24 horas solo llama a Galaxy. Mover XLM pide siempre la passkey |
+| La sesión no apuesta | La llave de 24 horas solo llama a Galaxy. Mover dinero pide siempre la passkey |
 | Reparto | Quien acierta recupera lo suyo y se reparte el lado perdedor, menos un 2 % para la tesorería |
 | Sin rivales | Se devuelve todo, sin comisión |
 | Cobrar | No pide firma: cualquiera puede llamar a `claim`, y solo paga a quien le toca |
@@ -357,6 +359,35 @@ pierde. El contrato **Duel** le pregunta el resultado a **Galaxy**, que repite l
 Límites conocidos: un piloto puede perder a propósito con un cómplice en contra, y un bot puede jugar por él. El
 contrato no lo impide; lo acota, porque cada lado acepta como máximo lo que puso el piloto. Con dinero real haría
 falta resolver esto y revisar la regulación de apuestas de cada país. Hoy es solo testnet.
+
+### Planetas que producen
+
+Cada planeta da uno de cuatro recursos: litio, helio-3, titanio o hielo. Conquistarlo entrega 25 unidades y después 10
+por hora, con almacén para 24 horas. El contrato **Mine** los emite.
+
+| Regla | Detalle |
+|---|---|
+| Robot minero | Quema 20 del recurso del planeta y duplica la producción |
+| Satélite | Quema 40 más 20 de otro recurso y triplica el almacén |
+| Si te quitan el planeta | El nuevo dueño se queda con lo construido, y lo que no extrajiste se pierde |
+| Extraer | No pide firma: los recursos solo pueden ir al dueño del planeta |
+| Emisión | Solo Mine, que no tiene administrador ni se puede actualizar. La cuenta emisora está bloqueada |
+
+Son activos del juego. No representan materiales reales: eso exigiría un emisor legal, custodia y permisos.
+
+### USDC desde otras redes
+
+Desde la wallet, el jugador conecta MetaMask, Rabby u otra wallet EIP-6963 y elige la red: Polygon Amoy; Base, Ethereum,
+Arbitrum u OP Sepolia; Avalanche Fuji o Arc. CCTP quema el USDC allá, Circle firma que lo vio y el contrato
+`CctpForwarder` emite USDC nativo en su wallet de Stellar.
+
+- **Solo USDC.** CCTP no mueve USDT.
+- **Se puede cerrar la página.** La quema queda guardada en el navegador y se termina al volver.
+- **Cuidado con los fondos.** Un destinatario mal codificado los perdería, así que las pruebas comparan cada llamada con
+  la de `cast` (Foundry) y la dirección del reenviador con la de Circle.
+- **Qué se probó.** Una transferencia completa de 20 USDC desde Arc Testnet, cerrando la página a la mitad:
+  [quema](https://explorer.testnet.arc.io/tx/0xcff96309098d2c0e86e1a36138cb57996daeed804bc5478716d94528e7a24d19) y [emisión en Stellar](https://stellar.expert/explorer/testnet/tx/214f2a6790f7296042148ec600927681715aabe5d7c852bdda7045bcbaa86ac4). En las otras seis redes, los
+  contratos reales de Circle aceptaron la misma llamada en una simulación, sin enviar fondos.
 
 ## Qué aporta a la comunidad de Stellar
 
@@ -379,13 +410,14 @@ falta resolver esto y revisar la regulación de apuestas de cada país. Hoy es s
 
 ## Contratos desplegados en testnet
 
-Cinco contratos Soroban escritos en Rust. Las direcciones están en
+Seis contratos Soroban escritos en Rust. Las direcciones están en
 [`game/src/chain/deployment.testnet.json`](game/src/chain/deployment.testnet.json).
 
 | Contrato | Para qué sirve | Dirección |
 |---|---|---|
 | **Galaxy** | Mapa compartido: abre batallas, las repite y cambia el dueño de los planetas | [`CBSMPIM3…SK4Y`](https://stellar.expert/explorer/testnet/contract/CBSMPIM3K57XJ5OXI52MFLF5YMZLTRBS6ASXLMDOY7GVC6TACQR4SK4Y) |
-| **Duel** | Pronósticos sobre batallas en curso; Galaxy decide el resultado | [`CB7U5MSB…JFHW`](https://stellar.expert/explorer/testnet/contract/CB7U5MSBF2QNIH3JXXCCR76XNOS7PCTLJHVGHTEGGDCRLBDATHDJJFHW) |
+| **Duel** | Pronósticos sobre batallas en curso; Galaxy decide el resultado. Uno por moneda | XLM [`CB7U5MSB…JFHW`](https://stellar.expert/explorer/testnet/contract/CB7U5MSBF2QNIH3JXXCCR76XNOS7PCTLJHVGHTEGGDCRLBDATHDJJFHW)<br>USDC [`CAISISWW…XZIJ`](https://stellar.expert/explorer/testnet/contract/CAISISWWN2QSD7GM2MCDMRWSTH7OKFMZ3AXSMYV5EFCRUFV3JZAMXZIJ) |
+| **Mine** | Recursos que producen los planetas, robots y satélites | [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7) |
 | **Armory** | Ítems, tienda oficial y mercado P2P con regalía | [`CBTEP7D3…3SVD`](https://stellar.expert/explorer/testnet/contract/CBTEP7D3PBXYIU5NR5MVWZ5QYYMWWJVN2CY4JPZNTS5Q4YIKNAOD3SVD) |
 | **Conquest** | Resultados verificables, disputas y recompensas en STAR | [`CDLYRDS5…MH4F`](https://stellar.expert/explorer/testnet/contract/CDLYRDS54S4JORCXDG2WEI4WQM2UHJNTWNPAWRWRM7OOYKNOH3UOMH4F) |
 | **Vault** | Sesiones de partida y liquidación de recursos | [`CDXT746J…WOR`](https://stellar.expert/explorer/testnet/contract/CDXT746JJMMTC2ILHGC7WB2QZLXPW7FUABWCUQOF665KW7BRRMWHPWOR) |
@@ -439,10 +471,18 @@ Despliegue: [26910ae0](https://stellar.expert/explorer/testnet/tx/26910ae02ed1ec
 
 | Función | Argumentos | Qué hace |
 |---|---|---|
-| `open` | `pilot, stake, faction, planet, level, initial, proof` | Abre la batalla en Galaxy y apuesta por uno mismo (1 a 500 XLM) |
+| `open` | `pilot, stake, faction, planet, level, initial, proof` | Abre la batalla en Galaxy y apuesta por uno mismo (de 1 a 500) |
 | `bet` | `bettor, pilot, id, win, amount` | Apuesta a favor o en contra durante los primeros 90 segundos |
 | `claim` | `who, pilot, id` | Paga lo que toque cuando Galaxy ya tiene resultado |
 | `duel` · `bet_of` · `recent` | — | Lecturas |
+
+### Mine
+
+| Función | Argumentos | Qué hace |
+|---|---|---|
+| `mine` | `planet` | Emite a su dueño lo que produjo el planeta |
+| `build` | `owner, planet, craft` | Quema recursos y construye un robot (0) o un satélite (1) |
+| `yields` · `kind` · `resources` | — | Lecturas: producción, recurso de un planeta y activos |
 
 ### Economía: Armory, Conquest y Vault
 
@@ -535,6 +575,9 @@ está bloqueado (`master-weight 0`), así que nadie puede emitir más STAR.
 | **MTL** | Metal de los asteroides rocosos | Igual | Solo Vault | [`CD2I5LNY…BGUF`](https://stellar.expert/explorer/testnet/contract/CD2I5LNYRKQDJZULV3RC2QBCBUPM7MRHC4APJ4CONUTXSNCAHDHTBGUF) |
 | **NRG** | Energía de los paneles solares | Igual | Solo Vault | [`CCKZMTUK…YFXZ`](https://stellar.expert/explorer/testnet/contract/CCKZMTUKMHSM5PXFJWFEGZ7SNGYRVJRBACJVMFPJNJDPDUUZ6LSKYFXZ) |
 
+Los recursos espaciales son otros cuatro activos, con su propio emisor bloqueado
+([`GATNCVKD…CTOA`](https://stellar.expert/explorer/testnet/account/GATNCVKDGZBQRSHGNKKQFPULGTF6FJSCRRPBQSP2OEEDFYEQZ5OKCTOA)) y acuñados solo por Mine: [LITHIUM](https://stellar.expert/explorer/testnet/contract/CAFNH3HPLRHON2B2LYK5OI4KR36Y7XQZRJOGJXWP32L7AWTVO5Y23RSG) · [HELIUM3](https://stellar.expert/explorer/testnet/contract/CAG6UO4BWLXPF6GGRPJS4CGYYRYOMUU6UFJXYGAIHPXGRQLX7NDOFMM3) · [TITANIUM](https://stellar.expert/explorer/testnet/contract/CBWUFF7UUVBDMRMYSM5MTETL5LVOXWMZEHX4ZISZUVBC55SJKM7635XE) · [ICE](https://stellar.expert/explorer/testnet/contract/CAI4XNFTZTBF3MGO5HT3VRRAPHEMWIDK7WVE5SX3VPN5GRDPWWJKD5XR).
+
 **Cómo circula el valor:**
 - Comprar en la tienda quema la mitad del pago, así que el suministro de STAR baja con el uso.
 - Los recursos que metes en una partida se queman.
@@ -609,7 +652,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 72 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 77 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
@@ -637,9 +680,10 @@ Para ver una base completa al instante, abre `http://localhost:5174/?vitrina`, d
 
 ```bash
 cd contracts
-cargo test                       # 32 pruebas
+cargo test                       # 39 pruebas
 stellar contract build           # WASM optimizado
 DISPUTE_WINDOW=600 ../infra/deploy.sh   # despliega la economía en testnet
+GALAXY=C... ISSUER=sc-recursos ../infra/deploy-mine.sh   # despliega Mine y sus recursos
 ```
 
 El script crea las identidades, emite los activos y sus SAC, despliega Conquest, Armory y Vault, carga el
@@ -655,11 +699,11 @@ game/
   src/sim/       simulación determinista de la partida (sin Three.js): mapa, combate, mercado, eventos
   src/render/    render 3D procedural con Three.js: modelos, miniaturas, íconos y elementos del mapa
   src/ui/        HUD, entrada, guía de objetivos y menús de la partida
-  src/chain/     wallet con passkey, sesión de juego, cliente del contrato Galaxy y direcciones de los despliegues
+  src/chain/     wallet con passkey, sesión de juego, clientes de los contratos, CCTP y direcciones de los despliegues
   src/i18n/      inglés y español
   scripts/       instantánea del ecosistema (pnpm snapshot)
   test/          pruebas
-contracts/       contratos Soroban en Rust: galaxy, duel, conquest, armory, vault
+contracts/       contratos Soroban en Rust: galaxy, duel, mine, conquest, armory, vault
 infra/           despliegue con la CLI de Stellar
 docs/            documentación del ecosistema y capturas (docs/img)
 ```
@@ -671,3 +715,7 @@ docs/            documentación del ecosistema y capturas (docs/img)
 - Servicio verificador que vuelva a simular las partidas y firme los resultados.
 - Enseñar a la IA rival a usar el Mercado Central, los agujeros de gusano y las nebulosas.
 - Auditoría de los contratos antes de mainnet.
+
+## Licencia
+
+[MIT](LICENSE). Los nombres y logos de los proyectos son de sus dueños.
