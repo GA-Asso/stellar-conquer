@@ -1,6 +1,7 @@
 // Interfaz del Universo Stellar: wallet, panel del nodo cercano (descubrimiento, DEX, mercado, puerto
 // comercial y Frontera), inventario con la carga de partida y registro de operaciones.
 import { biomeOf } from './planets';
+import { chooseFaction, factionOf, FACTIONS, SIEGE_STAR, type Control, type FactionId, type SiegeLevel } from './factions';
 import {
   ASSETS, ASSET_INFO, ITEMS, MAX_LOADOUT, ROYALTY, addToLoadout, bestRoute, buyFromShop, buyListing, cancelListing,
   discover, equipSkin, fmt, fulfillOrder, itemDef, listItem, quoteReceive, removeFromLoadout, spotPrice, swap,
@@ -59,7 +60,12 @@ const DIFF_MULT = { facil: 1, normal: 2, dificil: 3 } as const;
 export interface WorldHudEvents {
   onChange(): void;
   onLaunch(sector: Sector): void;
-  onQuickMatch(): void;
+  /** pone rumbo al planeta ajeno más cercano */
+  onNextTarget(): void;
+  /** quién controla un proyecto y cuánto se defiende (null si no es un proyecto) */
+  siege(s: Star): { owner: FactionId | null; level: SiegeLevel } | null;
+  control(galaxy?: string): Control;
+  onConquer(s: Star): void;
   setFrozen(f: boolean): void;
   onFlyToStar(kind: Star['kind'], index: number): void;
   /** índice del buscador (lo aporta el Universo, que conoce las posiciones) */
@@ -84,11 +90,10 @@ export class WorldHud {
         <div class="brand"><span class="logo"></span>STELLAR<b>UNIVERSO</b></div>
         <div class="u-wallet" id="u-wallet"></div>
         <div class="u-progress" id="u-progress"></div>
-        <div class="u-mode" title="Conquest, Armory y Vault ya están desplegados en testnet. Por ahora la economía corre en tu navegador con las mismas reglas; el siguiente paso es firmar con Freighter.">Contratos en testnet</div>
+        <div class="u-mode" title="Conquest, Armory y Vault ya están desplegados en testnet. El juego todavía no los usa: la economía corre en tu navegador.">Contratos en testnet</div>
         <button class="u-btn" id="u-obs">Observatorio <kbd>O</kbd></button>
         <button class="u-btn" id="u-inv">Inventario <kbd>I</kbd></button>
         <button class="u-btn" id="u-help">Ayuda <kbd>H</kbd></button>
-        <button class="u-btn" id="u-quick">Partida rápida</button>
       </div>
       <div class="u-search" id="u-search">
         <label><i class="u-search-ic"></i><input id="u-q" type="search" placeholder="Buscar proyecto, galaxia o nodo" autocomplete="off" spellcheck="false" aria-label="Buscar en el universo"><kbd>/</kbd></label>
@@ -97,6 +102,7 @@ export class WorldHud {
       <div class="u-route" id="u-route"></div>
       <div class="u-galaxy" id="u-galaxy"></div>
       <div class="u-panel" id="u-panel"></div>
+      <button class="u-cta" id="u-next">Siguiente objetivo</button>
       <div class="u-log" id="u-log"></div>
       <div class="u-legend" id="u-legend"></div>
       <div class="toasts"></div>
@@ -107,12 +113,10 @@ export class WorldHud {
     this.$('#u-inv').addEventListener('click', () => this.toggleInventory());
     this.$('#u-obs').addEventListener('click', () => this.toggleObservatory());
     if (atlas) {
-      this.$('#u-legend').innerHTML = `<b>Cada planeta es un proyecto · halo = estado</b>${(['L', 'P', 'D'] as const).map(k =>
-        `<span><i style="background:${STATUS_INFO[k].color}"></i>${STATUS_INFO[k].label}</span>`).join('')}
-        <span><i style="background:#5d6275"></i>web caída</span><span><i class="ring"></i>con auditoría</span><span><i class="dia"></i>socio</span><span class="u-legend-size">tamaño = financiación SCF + TVL</span>`;
+      this.$('#u-legend').innerHTML = `<b>Cada planeta es un proyecto. El halo dice quién lo controla</b>${FACTIONS.map(f => `<span><i style="background:${f.color}"></i>${f.name}</span>`).join('')}<span><i style="background:#5d6275"></i>libre</span><span><i class="ring"></i>con auditoría</span><span><i class="dia"></i>socio</span><span class="u-legend-size">más grande = más financiación</span>`;
     } else this.$('#u-obs').style.display = 'none';
     this.$('#u-help').addEventListener('click', () => this.toggleHelp());
-    this.$('#u-quick').addEventListener('click', () => this.ev.onQuickMatch());
+    this.$('#u-next').addEventListener('click', () => this.ev.onNextTarget());
     this.wireSearch();
     this.keyHandler = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
@@ -126,7 +130,7 @@ export class WorldHud {
     window.addEventListener('keydown', this.keyHandler);
     this.panel.addEventListener('pointerdown', e => e.stopPropagation());
     this.update();
-    if (!w.discovered.length && !w.log.length) this.toggleHelp();
+    if (atlas && !w.faction) this.chooseSide(); else if (!w.discovered.length && !w.log.length) this.toggleHelp();
   }
   private keyHandler: (e: KeyboardEvent) => void;
 
@@ -152,8 +156,9 @@ export class WorldHud {
   /** barra superior y registro; barato, se llama cada frame */
   update() {
     const top = ASSETS.map(a => `<span class="u-chip" title="${esc(ASSET_INFO[a].name)}: ${esc(ASSET_INFO[a].note)}"><i style="background:${ASSET_INFO[a].color}"></i>${fmt(this.w.wallet[a])} <b>${a}</b></span>`).join('');
-    const projects = this.atlas ? `Proyectos <b>${this.w.visited?.length ?? 0}/${this.atlas.projects.length}</b> · ` : '';
-    const progress = `${projects}Nodos <b>${this.w.discovered.length}/${DISCOVERABLE.length}</b> · Sectores <b>${this.w.sectors.filter(s => s.owner === 'player').length}/${this.w.sectors.length}</b>`;
+    const side = factionOf(this.w.faction);
+    const projects = side ? `<i style="background:${side.color}"></i>${side.name} · Conquistados <b>${Object.keys(this.w.owners ?? {}).length}</b> · ` : '';
+    const progress = `${projects}Nodos <b>${this.w.discovered.length}/${DISCOVERABLE.length}</b> `;
     if (top + progress !== this.lastTop) {
       this.$('#u-wallet').innerHTML = top;
       this.$('#u-progress').innerHTML = progress;
@@ -163,7 +168,9 @@ export class WorldHud {
     if (log !== this.lastLog) { this.$('#u-log').innerHTML = log; this.lastLog = log; }
   }
 
+  private galaxy: Galaxy | null = null;
   setGalaxy(g: Galaxy | null) {
+    this.galaxy = g;
     const el = this.$('#u-galaxy');
     if (!g) { el.classList.remove('on'); return; }
     let stats = '';
@@ -173,8 +180,16 @@ export class WorldHud {
         ? `<em>${st.partners} socios del ecosistema</em>`
         : `<em>${biomeOf(g.id).label} · ${st.projects} proyectos · ${st.live} en producción · SCF ${usd(st.scf)}${st.tvl ? ` · TVL ${usd(st.tvl)}` : ''} · ${st.audited} auditados</em>`;
     }
-    el.innerHTML = `<b style="color:${g.color}">${esc(g.name)}</b><span>${esc(g.blurb)}</span>${stats}`;
+    el.innerHTML = `<b style="color:${g.color}">${esc(g.name)}</b><span>${esc(g.blurb)}</span>${stats}${g.id === 'frontera' || g.id === 'socios' || !this.atlas ? '' : this.controlBar(g.id)}`;
     el.classList.add('on');
+  }
+
+  /** quién manda en la galaxia: una barra con la parte de cada bando y la que sigue libre */
+  private controlBar(galaxy: string): string {
+    const c = this.ev.control(galaxy);
+    return `<div class="u-control" role="img" aria-label="${FACTIONS.map(f => `${f.name} ${c[f.id]}`).join(', ')}, libres ${c.libre}">
+      <div>${FACTIONS.map(f => `<i style="flex:${c[f.id]};background:${f.color}"></i>`).join('')}<i style="flex:${c.libre};background:#4a5068"></i></div>
+      <p>${FACTIONS.map(f => `<em style="color:${f.color}">${f.name} ${c[f.id]}</em>`).join('')}<em>libres ${c.libre}</em></p></div>`;
   }
 
   private searchIndex: SearchTarget[] | null = null;
@@ -413,6 +428,7 @@ export class WorldHud {
         .sort((x, y) => ((y.q.scf ?? 0) + (y.q.tvl ?? 0)) - ((x.q.scf ?? 0) + (x.q.tvl ?? 0)))
         .slice(0, 4);
       html = `${cardHead(g, p.n, 'Proyecto')}
+        ${this.siegeBox(s)}
         ${this.chips(p)}${p.down ? '<div class="u-alert"><i></i>Señal perdida: la web oficial no responde</div>' : ''}
         <p class="u-desc">${esc(p.d || 'Sin descripción en el directorio.')}</p>
         ${this.projectSpec(p)}
@@ -422,7 +438,32 @@ export class WorldHud {
     }
     this.panel.innerHTML = html;
     this.panel.classList.add('on');
+    this.panel.querySelector('#u-siege')?.addEventListener('click', () => { if (this.w.faction) this.ev.onConquer(s); else this.chooseSide(); });
     this.panel.querySelectorAll<HTMLButtonElement>('[data-star]').forEach(b => b.addEventListener('click', () => this.ev.onFlyToStar('project', Number(b.dataset.star))));
+  }
+
+  /** quién tiene el planeta y el botón para conquistarlo */
+  private siegeBox(s: Star): string {
+    const k = this.ev.siege(s);
+    if (!k) return '';
+    const own = factionOf(k.owner), mine = !!own && own.id === this.w.faction;
+    const who = `<div class="u-owner" style="--f:${own?.color ?? '#8b93ab'}"><i></i><span>${mine ? 'Es de tu bando' : own ? 'Lo controla' : 'Planeta'} <b>${mine ? own!.name : own?.name ?? 'libre'}</b></span>${mine ? '' : `<em>Defensa ${{ facil: 'baja', normal: 'media', dificil: 'alta' }[k.level]}</em>`}</div>`;
+    return `<div class="u-siege">${who}${mine ? '' : `<button class="u-cta big" id="u-siege"><span>Conquistar este planeta</span><small>+${SIEGE_STAR[k.level]} STAR</small></button>`}</div>`;
+  }
+
+  /** elegir bando: lo primero que se hace en el Universo */
+  private chooseSide() {
+    const m = this.openModal(`<h2>Elige tu bando</h2>
+      <p class="u-lead">Cada planeta es un proyecto real de Stellar. Vuela hasta uno, gana la batalla y será de tu bando.</p>
+      <div class="u-sides">${FACTIONS.map(f => `<button data-side="${f.id}" style="--f:${f.color}"><i></i><b>${f.name}</b><span>${f.motto}</span></button>`).join('')}</div>
+      <p class="u-note">Por ahora el mapa es solo tuyo: el reparto inicial es simulado y tus conquistas se guardan en este navegador.</p>`);
+    m.querySelectorAll<HTMLButtonElement>('[data-side]').forEach(b => b.addEventListener('click', () => {
+      const first = !this.w.faction;
+      this.act(chooseFaction(this.w, b.dataset.side as FactionId));
+      this.closeModal();
+      this.setGalaxy(this.galaxy);
+      if (first) this.toast('Pulsa «Siguiente objetivo» o cualquier planeta para volar hacia él.', 'info');
+    }));
   }
 
   private toggleObservatory() {
@@ -552,15 +593,17 @@ export class WorldHud {
 
   private toggleHelp() {
     if (this.$('#u-modal').classList.contains('on')) { this.closeModal(); return; }
-    this.openModal(`<h2>Bienvenido al Universo Stellar</h2>
+    const m = this.openModal(`<h2>Cómo se juega</h2>
       <div class="u-help">
-        <div><i>✦</i><b>Vuela</b><p>WASD o flechas para pilotar. Clic en un nodo o en el espacio para ir en piloto automático. Arrastra para girar la cámara y usa la rueda para acercarte.</p></div>
-        <div><i>?</i><b>Descubre</b><p>Cada galaxia es un área del ecosistema Stellar. Acércate a un nodo, lee qué es y responde su pregunta para descubrirlo y cobrar la recompensa.</p></div>
-        <div><i>⇄</i><b>Comercia</b><p>En la Galaxia DeFi está el DEX; en el Cúmulo de Pagos, el Puerto Comercial con encargos; en la Forja Soroban, el mercado de ítems.</p></div>
-        <div><i>⚔</i><b>Conquista</b><p>La Frontera tiene sectores en disputa. Cada ataque es una partida de estrategia; gánala para quedarte el sector y cobrar STAR.</p></div>
+        <div><b>Vuela</b><p>Pulsa un planeta y la nave va sola. También puedes pilotar con WASD, girar arrastrando y acercarte con la rueda.</p></div>
+        <div><b>Conquista</b><p>En la ficha del planeta pulsa «Conquistar este planeta». La batalla dura de 3 a 5 minutos; si ganas, pasa a tu bando.</p></div>
+        <div><b>Descubre</b><p>Las estaciones explican cómo funciona Stellar. Responde su pregunta y cobra la recompensa.</p></div>
+        <div><b>Comercia</b><p>El DEX está en la Galaxia DeFi, los encargos en el Cúmulo de Pagos y el mercado de ítems en la Forja Soroban.</p></div>
       </div>
-      <p class="u-note">Todo corre en tu navegador con las mismas reglas que los contratos del juego. Pronto podrás firmar con Freighter en testnet.</p>
-      <button class="u-cta big" id="u-go">A volar</button>`).querySelector('#u-go')!.addEventListener('click', () => this.closeModal());
+      <p class="u-note">El mapa, las monedas y las conquistas se guardan en este navegador y no tienen valor real. Los contratos están en testnet, todavía sin conectar al juego.</p>
+      <div class="u-foot"><button class="u-cta" id="u-go">A volar</button><button class="u-btn" id="u-side">Cambiar de bando</button></div>`);
+    m.querySelector('#u-go')!.addEventListener('click', () => this.closeModal());
+    m.querySelector('#u-side')!.addEventListener('click', () => this.chooseSide());
   }
 
   destroy() {

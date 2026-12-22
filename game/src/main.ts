@@ -9,12 +9,14 @@ import { Hud } from './ui/hud';
 import { Input } from './ui/input';
 import { consumeLoadout, fmt, loadWorld, resetWorld, savedWorld, saveWorld, settleMatch, tickLedger, type MatchLoadout, type Sector, type WorldState } from './world/economy';
 import { WorldHud } from './world/hud';
-import { usd, type RavenSnapshot } from './world/atlas';
+import { galaxyForProject, starSize, usd, type RavenSnapshot } from './world/atlas';
 import { DISCOVERABLE, GALAXIES } from './world/ecosystem';
 import { LobbyScene } from './world/lobbyScene';
 import TESTNET from './chain/deployment.testnet.json';
 import { Universe } from './world/universe';
-import type { ConquestGame } from './conquest/game';
+import type { ConquestGame, Siege } from './conquest/game';
+import { claimPlanet, factionOf, FACTIONS, ownerOf, SIEGE_STAR, siegeLevel, type FactionId, type SiegeLevel } from './world/factions';
+import { worldOfGalaxy } from './world/planets';
 import type { Project } from './conquest/projects';
 
 const LOCAL: Side = 0;
@@ -138,13 +140,37 @@ function showLobby() {
 // Conquista: el juego corto. Se carga aparte para no pesar en el menú
 let conquest: ConquestGame | null = null;
 const AGAIN_KEY = 'stellar-conquer.conquest';
-async function startConquest(level: Difficulty, seed = (Math.random() * 2 ** 31) >>> 0) {
+/** batalla por un proyecto: su slug y el dueño con el que empezó el mapa */
+interface SiegeTarget { slug: string; initial: FactionId | null }
+
+/** prepara la batalla por un planeta del Universo; null si el proyecto ya no está en los datos o no hay bando */
+function buildSiege(atlas: RavenSnapshot | null, t: SiegeTarget): { siege: Siege; level: SiegeLevel } | null {
+  const project = atlas?.projects.find(p => p.s === t.slug), world = loadWorld(), me = factionOf(world.faction);
+  if (!project || !me) return null;
+  const owner = factionOf(ownerOf(world, t.slug, t.initial)), level = siegeLevel(starSize(project));
+  // un planeta libre lo defienden sus guardianes, con el color de otro bando para que se distingan
+  const foe = owner && owner !== me ? owner : { name: 'sus guardianes', color: FACTIONS.find(f => f !== me)!.color };
+  return { level, siege: {
+    project: project as unknown as Project, world: worldOfGalaxy(galaxyForProject(project)), me, foe,
+    onWin() {
+      const w = loadWorld(), r = claimPlanet(w, t.slug, project.n, level, t.initial);
+      if (r.ok) saveWorld(w);
+      return r.ok ? `${project.n} ahora es de ${me.name}. Ganaste ${SIEGE_STAR[level]} STAR.` : r.msg;
+    },
+  } };
+}
+
+async function startConquest(level: Difficulty, seed = (Math.random() * 2 ** 31) >>> 0, target: SiegeTarget | null = null) {
   leaveLobby();
   const [{ ConquestGame }, atlas] = await Promise.all([import('./conquest/game'), loadAtlas()]);
-  conquest = new ConquestGame(app, space, level, (atlas?.projects ?? []) as unknown as Project[], seed, again => {
-    try { if (again) sessionStorage.setItem(AGAIN_KEY, level); } catch { /* sin almacenamiento: vuelve al menú */ }
+  const battle = target && buildSiege(atlas, target);
+  conquest = new ConquestGame(app, space, battle?.level ?? level, (atlas?.projects ?? []) as unknown as Project[], seed, (again, won) => {
+    try {
+      if (again) sessionStorage.setItem(AGAIN_KEY, JSON.stringify({ level, target }));
+      else if (target) sessionStorage.setItem(RETURN_KEY, JSON.stringify({ slug: target.slug, won }));
+    } catch { /* sin almacenamiento: vuelve al menú */ }
     location.href = location.pathname;
-  });
+  }, battle?.siege ?? null);
   if (import.meta.env.DEV) (window as unknown as { __conquest: ConquestGame }).__conquest = conquest;
 }
 
@@ -157,7 +183,7 @@ async function loadAtlas(): Promise<RavenSnapshot | null> {
   try { return (await import('./world/data/raven.json')).default as unknown as RavenSnapshot; } catch { return null; }
 }
 
-async function enterUniverse() {
+async function enterUniverse(back: { slug: string; won: boolean } | null = null) {
   leaveLobby();
   const atlas = await loadAtlas();
   const world = loadWorld();
@@ -173,7 +199,15 @@ async function enterUniverse() {
   hud = new WorldHud(app, world, {
     onChange: () => { save(); universe.refresh(); },
     onLaunch: sector => launch(sector),
-    onQuickMatch: () => launch(null),
+    onNextTarget: () => { const s = universe.nextTarget(); if (s) universe.flyToStar(s.kind, s.index); },
+    siege: s => universe.siege(s),
+    control: g => universe.control(g),
+    onConquer: s => {
+      const k = universe.siege(s);
+      if (!k) return;
+      leaveUniverse();
+      void startConquest(k.level, undefined, { slug: k.slug, initial: k.initial });
+    },
     setFrozen: f => { universe.frozen = f; },
     onFlyToStar: (kind, index) => universe.flyToStar(kind, index),
     searchTargets: () => universe.targets(),
@@ -182,19 +216,25 @@ async function enterUniverse() {
   cosmos = { world, universe, hud, ledgerAcc: 0 };
   // solo en desarrollo: acceso desde la consola para probar (p. ej. __cosmos.universe.flyTo(...))
   if (import.meta.env.DEV) (window as unknown as { __cosmos: Cosmos }).__cosmos = cosmos;
+  if (back) universe.arrive(back.slug, back.won);
   save();
 }
 
-/** sale del universo hacia una partida; `sector` null = partida rápida contra un rival normal */
-function launch(sector: Sector | null) {
+function leaveUniverse() {
   if (!cosmos) return;
-  const { world, universe, hud } = cosmos;
-  const loadout = consumeLoadout(world);
-  saveWorld(world);
-  universe.dispose();
-  hud.destroy();
+  saveWorld(cosmos.world);
+  cosmos.universe.dispose();
+  cosmos.hud.destroy();
   cosmos = null;
-  start(sector?.difficulty ?? 'normal', { sector, loadout, world });
+}
+
+/** sale del universo hacia una partida clásica por un sector de la Frontera */
+function launch(sector: Sector) {
+  if (!cosmos) return;
+  const { world } = cosmos;
+  const loadout = consumeLoadout(world);
+  leaveUniverse();
+  start(sector.difficulty, { sector, loadout, world });
 }
 
 interface MatchContext { sector: Sector | null; loadout: MatchLoadout; world: WorldState }
@@ -333,13 +373,17 @@ function frame(now: number) {
   requestAnimationFrame(frame);
 }
 
-let returning = false;
-try { returning = sessionStorage.getItem(RETURN_KEY) === '1'; sessionStorage.removeItem(RETURN_KEY); } catch { /* sin almacenamiento */ }
-let again: string | null = null;
-try { again = sessionStorage.getItem(AGAIN_KEY); sessionStorage.removeItem(AGAIN_KEY); } catch { /* sin almacenamiento */ }
+/** lee y borra una nota que la página anterior dejó para esta */
+function takeNote<T>(key: string): T | null {
+  try { const raw = sessionStorage.getItem(key); sessionStorage.removeItem(key); return raw ? (JSON.parse(raw) as T) : null; } catch { return null; }
+}
+// 1 = viene de una partida clásica; con datos, de la batalla por ese planeta
+const back = takeNote<1 | { slug: string; won: boolean }>(RETURN_KEY);
+const again = takeNote<{ level: Difficulty; target: SiegeTarget | null }>(AGAIN_KEY);
 const query = new URLSearchParams(location.search);
 // enlace directo: ?conquista (y opcionalmente &nivel=normal&semilla=42)
-const direct = query.has('conquista') ? query.get('nivel') ?? 'facil' : again;
+const direct = query.has('conquista') ? query.get('nivel') ?? 'facil' : null;
 if (direct) void startConquest((['facil', 'normal', 'dificil'].includes(direct) ? direct : 'facil') as Difficulty, Number(query.get('semilla')) || undefined);
-else if (returning) void enterUniverse(); else showLobby();
+else if (again) void startConquest(again.level, undefined, again.target);
+else if (back) void enterUniverse(typeof back === 'object' ? back : null); else showLobby();
 requestAnimationFrame(frame);

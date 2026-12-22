@@ -504,8 +504,6 @@ button.lb-mode { cursor: pointer; }
 .u-top .u-btn { background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02)); border-radius: 8px; padding: 6px 11px; transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s; }
 .u-top .u-btn:hover { border-color: rgba(253,218,36,0.7); box-shadow: 0 0 16px rgba(253,218,36,0.18); transform: translateY(-1px); }
 .u-top .u-btn kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
-.u-top #u-quick { background: var(--stellar); color: #111; border-color: var(--stellar); font-weight: 700; }
-.u-top #u-quick:hover { box-shadow: 0 0 20px rgba(253,218,36,0.4); }
 
 /* ---------- buscador del Universo ---------- */
 .u-search { position: absolute; top: 62px; left: 50%; transform: translateX(-50%); width: min(440px, calc(100vw - 32px)); z-index: 5; }
@@ -572,7 +570,7 @@ button.lb-mode { cursor: pointer; }
 .u-top .u-chip, .u-top .u-progress, .u-top .u-mode { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.1); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12); }
 .u-top .u-btn { border-radius: 12px; background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.12); box-shadow: inset 0 1px 0 rgba(255,255,255,0.16); }
 .u-top .u-btn:hover { background: rgba(255,255,255,0.13); border-color: rgba(255,255,255,0.28); box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 6px 18px rgba(0,0,0,0.25); }
-.u-top .u-btn#u-quick { background: linear-gradient(180deg, rgba(255,236,120,0.95), rgba(240,196,20,0.95)); color: #141006; border-color: rgba(255,255,255,0.45); font-weight: 700;
+.u-top .u-btn#u-next { background: linear-gradient(180deg, rgba(255,236,120,0.95), rgba(240,196,20,0.95)); color: #141006; border-color: rgba(255,255,255,0.45); font-weight: 700;
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.7), 0 6px 20px rgba(253,218,36,0.25); }
 .u-galaxy { top: 74px; }
 
@@ -700,3 +698,45 @@ a.u-srcl:hover { background: rgba(255,255,255,0.09); border-color: rgba(255,255,
   background: radial-gradient(90% 70% at 50% 85%, color-mix(in srgb, var(--role, #2ee6ff) 30%, transparent), transparent 75%), rgba(255,255,255,0.03);
   border-bottom: 2px solid var(--role, rgba(46,230,255,0.5)); }
 .commands button.off .c-img { filter: grayscale(0.8) brightness(0.8); }
+
+/* ---------- bandos y conquista de planetas ---------- */
+.u-top .u-progress i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.u-control { margin-top: 10px; max-width: 300px; }
+.u-control div { display: flex; gap: 2px; height: 6px; }
+.u-control div i { border-radius: 2px; }
+.u-control p { display: flex; gap: 12px; margin: 6px 0 0; }
+.u-galaxy .u-control em { display: inline; margin: 0; font-family: inherit; font-size: 12px; font-weight: 600; color: #a9b0c6; }
+.u-siege { margin: 0 0 14px; }
+.u-owner { display: flex; align-items: center; gap: 9px; font-size: 13.5px; color: #c9cede; margin-bottom: 9px; }
+.u-owner i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--f); box-shadow: 0 0 9px var(--f); }
+.u-owner b { color: var(--f); }
+.u-owner em { margin-left: auto; font-style: normal; font-size: 12.5px; color: #a9b0c6; }
+.u-cta.big small { font-size: 12.5px; font-weight: 600; }
+.u-lead { margin: 0 0 18px; font-size: 15px; line-height: 1.5; color: #c9cede; max-width: 56ch; }
+.u-sides { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+.u-sides button { font: inherit; text-align: left; color: var(--ink); display: grid; gap: 6px; padding: 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.03); cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.u-sides button:hover, .u-sides button:focus-visible { border-color: var(--f); background: color-mix(in srgb, var(--f) 12%, transparent); outline: none; }
+.u-sides i { width: 44px; height: 44px; border-radius: 50%; margin-bottom: 6px; background: radial-gradient(circle at 32% 30%, #fff 0, var(--f) 32%, color-mix(in srgb, var(--f) 25%, #05060f) 78%); }
+.u-sides b { font-size: 18px; color: var(--f); }
+.u-sides span { font-size: 13.5px; line-height: 1.4; color: #c9cede; }
+.u-foot { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+@media (max-width: 760px) { .u-sides { grid-template-columns: 1fr; } .u-sides button { grid-template-columns: 44px 1fr; column-gap: 14px; padding: 12px 14px; } .u-sides i { grid-row: 1 / 3; margin: 0; } }
+
+#u-next { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); padding: 12px 26px; font-size: 15px; font-weight: 750; border-radius: 99px; box-shadow: 0 8px 30px rgba(0,0,0,0.45); }
+.u-galaxy { padding: 12px 14px; border-radius: 14px; background: rgba(7,9,20,0.84); }
+.u-galaxy b { text-shadow: none; }
+.u-galaxy span { color: #b9bfd2; }
+@media (max-width: 900px) {
+  .u-top { justify-content: flex-start; gap: 8px; }
+  .u-top .brand b, .u-top .u-wallet, .u-top .u-mode, .u-log { display: none; }
+  .u-hud .u-panel { top: auto; bottom: 12px; max-height: 46vh; }
+  .u-top .u-btn { padding: 6px 8px; font-size: 12px; }
+  .u-top .brand { font-size: 0; }
+  .u-galaxy { top: 112px; right: 16px; max-width: none; padding: 9px 12px; }
+  .u-galaxy b { font-size: 16px; }
+  .u-galaxy > span, .u-galaxy > em { display: none; }
+  .u-control { margin-top: 7px; max-width: none; }
+  .u-hud .toasts { top: 200px; width: calc(100vw - 32px); }
+  #u-next { bottom: 24px; }
+  .u-panel.on ~ #u-next { display: none; }
+}

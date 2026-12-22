@@ -12,8 +12,9 @@ const BY_TYPE: [RegExp, World][] = [
 const worldOf = (p: Project): World => BY_TYPE.find(([re]) => re.test(`${p.t.join(' ')} ${p.c}`))?.[1] ?? 'terra';
 const weight = (p: Project) => (p.scf ?? 0) + (p.tvl ?? 0);
 
-export function assignProjects(s: State, all: Project[]): Place[] {
-  const pool = all.filter(p => p.st === 'L' && p.web && !p.down).sort((a, b) => weight(b) - weight(a)).slice(0, 70);
+/** `target`: el proyecto que se está conquistando desde el Universo; su planeta es el Núcleo rival */
+export function assignProjects(s: State, all: Project[], target?: { project: Project; world: World }): Place[] {
+  const pool = all.filter(p => p.st === 'L' && p.web && !p.down && p.s !== target?.project.s).sort((a, b) => weight(b) - weight(a)).slice(0, 70);
   // baraja con la semilla: la misma partida muestra los mismos proyectos
   let h = s.seed >>> 0 || 1;
   const picked: Project[] = [];
@@ -24,6 +25,7 @@ export function assignProjects(s: State, all: Project[]): Place[] {
   picked.sort((a, b) => weight(b) - weight(a));
   const order = s.planets.filter(p => !p.core).sort((a, b) => b.size - a.size || a.id - b.id);
   return s.planets.map(p => {
+    if (p.core && p.owner !== 0 && target) return { name: target.project.n, ...target };
     if (p.core) return { name: p.owner === 0 ? 'Tu Núcleo' : 'Núcleo rival', world: p.owner === 0 ? 'terra' : 'lava', project: null };
     const project = picked[order.indexOf(p)] ?? null;
     return { name: project?.n ?? `Planeta ${p.id}`, world: project ? worldOf(project) : 'terra', project };
