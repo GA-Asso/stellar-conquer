@@ -1,0 +1,198 @@
+// Portada: un viaje que el scroll recorre (casco, universo, batalla, conquista y los tres bandos), capturas del juego
+// de verdad y las pruebas en la red. No usa Three.js ni anima nada en reposo: solo pinta cuando algo se mueve.
+import './landing.css';
+import TESTNET from '../chain/deployment.testnet.json';
+import { lang, langButton, tr, wireLang } from '../i18n';
+import { loadWorld, saveWorld } from '../world/economy';
+import { CATALOG_SLUGS, chooseFaction, FACTIONS, type FactionId } from '../world/factions';
+import helmet from './img/helmet.webp';
+import { Film } from './film';
+
+const SHOTS = import.meta.glob<string>('./img/{es,en}-*.webp', { query: '?url', import: 'default', eager: true });
+const shot = (name: string) => SHOTS[`./img/${lang}-${name}.webp`];
+const REPO = 'https://github.com/GA-Asso/stellar-conquer';
+const explorer = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
+const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 5.500l6.500 6.500-6.500 6.500"/></svg>';
+
+const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const smooth = (t: number) => t * t * (3 - 2 * t);
+/** cuánto se ha recorrido una sección fija: 0 al pegarse arriba, 1 al soltarse */
+function through(el: HTMLElement) {
+  const r = el.getBoundingClientRect(), way = r.height - innerHeight;
+  return way > 0 ? clamp(-r.top / way) : 0;
+}
+
+/** parte de cada tramo que mueve la cámara; el resto se queda quieto para poder leer */
+const TRAVEL = 0.7;
+const INTRO_MS = 2600;
+
+/** los ojos del casco (en % de la pantalla) se abren hasta ocuparla entera */
+const EYE: [number, number][] = [[-14, -9.5], [-2.500, 2], [-4.500, 10], [-10.500, 10], [-14, 3]];
+const HALF: [number, number][] = [[-50, -50], [0, -50], [0, 50], [-50, 50], [-50, 0]];
+function visor(t: number) {
+  const wide = innerWidth / innerHeight / 1.67, big = wide < 0.6 ? 1.7 : 1;  // conserva la forma en vertical
+  const l = EYE.map(([x, y], i) => [mix(x * big, HALF[i][0], t), mix(y * big * wide, HALF[i][1], t)]);
+  const at = (i: number, side: number) => `${(50 + l[i][0] * side).toFixed(2)}% ${(50 + l[i][1]).toFixed(2)}%`;
+  const mid = `50% ${(50 + l[1][1]).toFixed(2)}%`;
+  return `polygon(${[at(0, 1), at(1, 1), mid, at(1, -1), at(0, -1), at(4, -1), at(3, -1), at(2, -1), at(1, -1), mid, at(1, 1), at(2, 1), at(3, 1), at(4, 1)].join(',')})`;
+}
+
+export function showLanding(play: () => Promise<void>) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const words = (text: string) => text.split(' ').map(w => `<span>${w}</span>`).join(' ');
+  const side = (id: FactionId) => {
+    const f = FACTIONS.find(x => x.id === id)!;
+    return `<div class="lp-cue lp-side" style="--side:${f.color}"><h2>${f.name}</h2><div><p>${f.motto}</p><button class="lp-btn" data-side="${id}">${tr('Luchar con {0}', f.name)}${ARROW}</button></div></div>`;
+  };
+  const tour: [string, string, string][] = [
+    ['universe', tr('Vuela entre proyectos reales'), tr('Cada planeta abre la ficha del proyecto: qué hace, su web y quién lo controla.')],
+    ['wallet', tr('Entra con tu huella'), tr('Tu wallet se crea con una passkey. Sin frase secreta y sin instalar nada.')],
+    ['duels', tr('Apuesta por quien va a ganar'), tr('Las batallas en vivo se pronostican en XLM o USDC de prueba y el contrato paga a quien acierta.')],
+    ['bridge', tr('Trae USDC desde otras redes'), tr('Conecta MetaMask y pasa USDC de prueba desde Polygon Amoy y otras seis redes.')],
+  ];
+  const c = TESTNET.contracts;
+  const proofs: [string, string, string][] = [
+    ['Galaxy', tr('Sortea el mapa, repite tu batalla entera y solo entonces cambia el dueño del planeta.'), c.galaxy],
+    ['Duel', tr('Guarda los pronósticos y paga según lo que dice Galaxy. Nadie decide el resultado.'), c.duel],
+    ['Mine', tr('Emite litio, helio-3, titanio e hielo solo a quien controla el planeta.'), c.mine],
+  ];
+  const d = document.createElement('div');
+  d.className = 'lp';
+  d.innerHTML = `
+    <header class="lp-top"><a class="lp-brand" href="#" aria-label="Stellar Conquer"><i class="lp-logo"></i><b>Stellar Conquer</b></a><nav>${langButton('lp-lang')}<button class="lp-btn small" data-play>${tr('Jugar')}</button></nav></header>
+    <main>
+      <section class="lp-film" aria-label="${tr('Presentación')}"><div class="lp-stage">
+        <div class="lp-cam"><canvas aria-hidden="true"></canvas></div>
+        <div class="lp-cue lp-hero"><h1><span>Stellar</span> <span>Conquer</span></h1>
+          <div class="lp-pitch"><div><p>${tr('El juego de estrategia donde cada planeta es un proyecto real de Stellar y cada victoria queda en la red.')}</p><p aria-hidden="true">${tr('Baja para entrar')}</p></div><button class="lp-btn" data-play>${tr('Jugar gratis')}${ARROW}</button></div></div>
+        <div class="lp-cue lp-at-tl"><h2>${tr('{0} planetas por conquistar', CATALOG_SLUGS.length)}</h2><p>${tr('Todos existen: wallets, exchanges, pagos y herramientas que se construyeron sobre Stellar.')}</p></div>
+        <div class="lp-cue lp-at-bl"><h2>${tr('Rompe el escudo en cinco minutos')}</h2><p>${tr('Batallas cortas, contra una defensa que crece con el tamaño del proyecto.')}</p></div>
+        <div class="lp-cue lp-at-tl lp-narrow"><h2>${tr('La red comprueba tu victoria')}</h2><p>${tr('El contrato repite tu batalla jugada por jugada. Si ganaste, el planeta es de tu bando para todos.')}</p></div>
+        ${side('nova')}${side('pulsar')}${side('quasar')}
+        <div class="lp-rail" aria-hidden="true"><i></i></div>
+      </div></section>
+      <section class="lp-words"><div class="lp-stage"><p>${words(tr('Cada planeta tiene dueño. Cada victoria es una transacción. Cada recurso se gana jugando.'))}</p></div></section>
+      <section class="lp-visor"><div class="lp-stage"><div class="lp-glow"><img src="${shot('battle')}" alt="${tr('Batalla por un planeta dentro del juego')}" loading="lazy"></div><div class="lp-visor-t"><h2>${tr('Así se ve de verdad')}</h2><p>${tr('Captura de una batalla en el navegador, sin retoques.')}</p></div></div></section>
+      <section class="lp-tour"><div class="lp-stage"><div class="lp-track">${tour.map(([img, t, p]) => `<figure><img src="${shot(img)}" alt="" loading="lazy" width="1280" height="764"><figcaption><h3>${t}</h3><p>${p}</p></figcaption></figure>`).join('')}</div></div></section>
+      <section class="lp-proof"><h2>${tr('Compruébalo tú')}</h2><p class="lp-lead">${tr('Los contratos están publicados en Stellar testnet y el código es abierto.')}</p>
+        <ul>${proofs.map(([n, t, id]) => `<li><a href="${explorer(id)}" target="_blank" rel="noopener"><strong>${n}</strong><span>${t}</span><code>${id.slice(0, 6)}…${id.slice(-6)}</code>${ARROW}</a></li>`).join('')}</ul>
+        <p class="lp-note">${tr('Es una red de prueba: nada tiene valor real. El DEX, el mercado de ítems y la Guerra total todavía son una simulación en tu navegador.')}</p></section>
+      <section class="lp-end"><img src="${helmet}" alt="" loading="lazy" width="1100" height="1100"><div><h2>${tr('Tu bando te espera')}</h2><button class="lp-btn big" data-play>${tr('Jugar ahora')}${ARROW}</button></div></section>
+    </main>
+    <footer class="lp-foot"><span>${tr('Hecho para Stellar Hacks: Full Orbit')}</span><a href="${REPO}" target="_blank" rel="noopener">GitHub</a><span>${tr('Imágenes y videos del viaje creados con Kling AI')}</span></footer>`;
+  document.documentElement.classList.add('lp-on');
+  document.body.appendChild(d);
+  wireLang(d);
+
+  const $ = <T extends HTMLElement>(q: string) => d.querySelector<T>(q)!;
+  const canvas = $<HTMLCanvasElement>('canvas'), cam = $('.lp-cam'), film$ = $('.lp-film'), rail = $('.lp-rail i');
+  const cues = [...d.querySelectorAll<HTMLElement>('.lp-cue')];
+  const word$ = $('.lp-words'), spans = [...word$.querySelectorAll('span')];
+  const visor$ = $('.lp-visor'), glow = $('.lp-glow'), pic = glow.querySelector('img')!, visorText = $('.lp-visor-t');
+  const tour$ = $('.lp-tour'), track = $('.lp-track'), end = $('.lp-end img');
+
+  let film: Film | null = null, tall: boolean | null = null, raf = 0, live = true;
+  let intro = calm || scrollY > 40 ? 1 : 0, introAt = 0, scroll = 0, px = 0, py = 0, tx = 0, ty = 0;
+  const ask = () => { if (!raf && live) raf = requestAnimationFrame(tick); };
+
+  const size = () => {
+    const vertical = innerWidth / innerHeight < 0.85;
+    if (vertical !== tall) { film?.destroy(); tall = vertical; film = new Film(canvas, vertical ? 'm' : 'd', ask); }
+    const dpr = Math.min(devicePixelRatio || 1, vertical ? 2 : 1.25), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+    if (w !== canvas.width || h !== canvas.height) { canvas.width = w; canvas.height = h; }
+    ask();
+  };
+
+  function journey() {
+    const r = film$.getBoundingClientRect();
+    if (r.bottom < 0) return;
+    // el primer tramo (los ojos que se encienden) corre solo al llegar; los demás los mueve el scroll
+    const legs = film!.acts - 1, p = scroll * legs, leg = Math.min(legs - 1, Math.floor(p)), local = p - leg;
+    const move = calm ? Math.round(clamp(local / TRAVEL)) : smooth(clamp(local / TRAVEL));
+    film!.draw(p <= 0.0001 ? smooth(intro) * 0.9999 : Math.min(film!.acts - 0.0001, 1 + leg + Math.min(move, 0.9999)));
+    const drift = p <= 0 ? 0 : clamp((local - TRAVEL) / (1 - TRAVEL));
+    cam.style.transform = `translate3d(${px.toFixed(2)}px,${py.toFixed(2)}px,0) scale(${(1.03 + drift * 0.02).toFixed(4)})`;
+    cues.forEach((el, k) => {
+      // el texto `k` pertenece al final del tramo `k`: entra al llegar y se va al arrancar el siguiente
+      const enter = k ? clamp((p - (k - 1 + TRAVEL * 0.72)) / 0.16) : 1, leave = k === cues.length - 1 ? 0 : clamp((p - k - 0.02) / 0.16);
+      const on = enter * (1 - leave);
+      el.style.opacity = on.toFixed(3);
+      el.style.visibility = on > 0.01 ? 'visible' : 'hidden';
+      el.style.setProperty('--in', (1 - enter).toFixed(3));
+      el.style.setProperty('--out', leave.toFixed(3));
+    });
+    rail.style.transform = `scaleY(${scroll.toFixed(4)})`;
+  }
+
+  function sections() {
+    const near = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; };
+    if (near(word$)) { const t = calm ? spans.length : (through(word$) / 0.82) * spans.length; spans.forEach((s, i) => { s.style.opacity = (0.14 + 0.86 * clamp(t - i)).toFixed(3); }); }
+    if (near(visor$)) {
+      const t = through(visor$), open = calm ? 1 : smooth(clamp((t - 0.08) / 0.62));
+      pic.style.clipPath = open >= 1 ? 'none' : visor(open);
+      pic.style.transform = `scale(${mix(1.6, 1.14, open).toFixed(4)})`;
+      glow.classList.toggle('on', open < 0.35);
+      visorText.style.opacity = clamp((t - 0.7) / 0.12).toFixed(3);
+    }
+    if (near(tour$)) track.style.transform = tall || innerWidth < 900 ? '' : `translate3d(${(-through(tour$) * (track.scrollWidth - innerWidth)).toFixed(1)}px,0,0)`;
+    if (near(end)) { const r = end.getBoundingClientRect(); end.style.transform = calm ? '' : `translate3d(0,${((r.top + r.height / 2 - innerHeight / 2) * 0.06).toFixed(1)}px,0)`; }
+  }
+
+  function tick(now: number) {
+    raf = 0;
+    const goal = through(film$);
+    // la cámara alcanza al scroll con un poco de inercia
+    scroll = calm || Math.abs(goal - scroll) < 0.0002 ? goal : scroll + (goal - scroll) * 0.16;
+    if (intro < 1 && canvas.dataset.on) { introAt ||= now; intro = goal > 0.01 ? 1 : clamp((now - introAt) / INTRO_MS); }
+    px += (tx - px) * 0.08; py += (ty - py) * 0.08;
+    journey();
+    sections();
+    if (scroll !== goal || (intro < 1 && canvas.dataset.on) || Math.abs(tx - px) + Math.abs(ty - py) > 0.1) ask();
+  }
+
+  const go = async (button: HTMLButtonElement, faction?: FactionId) => {
+    if (d.classList.contains('leaving')) return;
+    d.classList.add('leaving');
+    if (faction) {
+      const w = loadWorld();
+      chooseFaction(w, faction);
+      saveWorld(w);
+      // con bando elegido se entra directo al universo, sin pasar por el menú
+      try { sessionStorage.setItem('stellar-conquer.return', '1'); } catch { /* sin almacenamiento: abre el menú */ }
+    }
+    const gate = document.createElement('div');
+    gate.className = 'lp-gate';
+    gate.setAttribute('role', 'status');
+    gate.innerHTML = `<i class="lp-logo"></i><strong>${tr('Preparando la flota')}</strong>`;
+    document.body.appendChild(gate);
+    try {
+      await Promise.all([play(), new Promise(ok => setTimeout(ok, 500))]);
+      live = false;
+      cancelAnimationFrame(raf);
+      film?.destroy();
+      watch.disconnect();
+      removeEventListener('scroll', ask); removeEventListener('pointermove', aim);
+      document.documentElement.classList.remove('lp-on');
+      scrollTo(0, 0);
+      d.remove();
+      gate.classList.add('off');
+      setTimeout(() => gate.remove(), 600);
+    } catch (e) {
+      console.error('No se pudo abrir el juego:', e);
+      d.classList.remove('leaving');
+      gate.remove();
+      button.textContent = tr('No cargó. Reintentar');
+    }
+  };
+  d.querySelectorAll<HTMLButtonElement>('[data-play]').forEach(b => b.addEventListener('click', () => void go(b)));
+  d.querySelectorAll<HTMLButtonElement>('[data-side]').forEach(b => b.addEventListener('click', () => void go(b, b.dataset.side as FactionId)));
+  $('.lp-brand').addEventListener('click', e => { e.preventDefault(); scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); });
+
+  const aim = (e: PointerEvent) => { if (e.pointerType !== 'mouse' || calm || film$.getBoundingClientRect().bottom < 0) return; tx = (0.5 - e.clientX / innerWidth) * 18; ty = (0.5 - e.clientY / innerHeight) * 10; ask(); };
+  addEventListener('scroll', ask, { passive: true });
+  addEventListener('pointermove', aim, { passive: true });
+  const watch = new ResizeObserver(size);
+  watch.observe(canvas);
+  size();
+}

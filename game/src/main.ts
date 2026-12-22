@@ -75,6 +75,7 @@ function showLobby() {
       </div></details>
       <footer class="mn-foot">
         <a href="https://stellar.expert/explorer/testnet/contract/${TESTNET.contracts.galaxy}" target="_blank" rel="noopener">${tr('Contrato en Stellar testnet')}</a>
+        <a href="${location.pathname}">${tr('Ver la portada')}</a>
         <span id="mn-data">${tr('Datos: Stellar Scout vía Raven')}</span>
         ${saved ? `<span><button class="mn-link" id="mn-reset">${tr('Empezar de cero')}</button><span id="mn-sure" hidden>${tr('¿Borrar tu progreso?')} <button class="mn-link danger" id="mn-yes">${tr('Sí, borrar')}</button> <button class="mn-link" id="mn-no">${tr('Cancelar')}</button></span></span>` : ''}
       </footer>
@@ -185,7 +186,8 @@ async function startConquest(level: Difficulty, seed = (Math.random() * 2 ** 31)
       if (again) sessionStorage.setItem(AGAIN_KEY, JSON.stringify({ level, target: target && { ...target, duel: undefined } }));
       else if (target) sessionStorage.setItem(RETURN_KEY, JSON.stringify({ slug: target.slug, won }));
     } catch { /* sin almacenamiento: vuelve al menú */ }
-    location.href = location.pathname;
+    history.replaceState(null, '', `${location.pathname}#jugar`);  // sin ?conquista y directo al juego, no a la portada
+    location.reload();
   }, battle?.siege ?? null);
   if (import.meta.env.DEV) (window as unknown as { __conquest: ConquestGame }).__conquest = conquest;
 }
