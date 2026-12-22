@@ -43,8 +43,8 @@ export const ITEMS: ItemDef[] = [
 ];
 export const itemDef = (id: string) => ITEMS.find(i => i.id === id)!;
 
-export interface Listing { id: number; item: string; price: number; seller: string; mine: boolean; listedAt: number }
-export interface Order { id: number; station: string; want: Asset; amount: number; pay: Asset; reward: number; expires: number }
+export interface Listing { id: number; item: string; price: number; /** índice en NPCS: se guarda el número, no el nombre, para no fijar el idioma */ seller: number; mine: boolean; listedAt: number }
+export interface Order { id: number; /** índice en STATIONS */ station: number; want: Asset; amount: number; pay: Asset; reward: number; expires: number }
 export interface Sector { id: string; name: string; difficulty: 'facil' | 'normal' | 'dificil'; owner: 'player' | 'rival' }
 
 export interface WorldState {
@@ -72,6 +72,8 @@ export interface WorldState {
 
 const NPCS = [tr('Vega-7'), tr('Orión'), tr('Lyra'), tr('Kepler'), tr('Altair'), tr('Nova-3'), tr('Sirio')];
 const STATIONS = [tr('Estación Vega'), tr('Puerto Andrómeda'), tr('Astillero Kepler'), tr('Colonia Lyra'), tr('Refinería Altair')];
+export const sellerName = (l: Pick<Listing, 'seller' | 'mine'>) => (l.mine ? tr('Tú') : NPCS[l.seller % NPCS.length]);
+export const stationName = (o: Pick<Order, 'station'>) => STATIONS[o.station % STATIONS.length];
 
 /** sectores de la Frontera. El `id` se guarda en la partida: nunca se traduce */
 const newSectors = (): Sector[] => [
@@ -239,8 +241,8 @@ export function buyListing(w: WorldState, listingId: number): Result {
   w.stats.treasury += l.price * ROYALTY;
   w.inventory[l.item] = (w.inventory[l.item] ?? 0) + 1;
   w.listings = w.listings.filter(x => x !== l);
-  note(w, `${tr('Compraste {0} a {1} por {2} STAR', itemDef(l.item).name, l.seller, l.price)}`);
-  return { ok: true, msg: `${tr('Compraste {0} a {1}.', itemDef(l.item).name, l.seller)}` };
+  note(w, `${tr('Compraste {0} a {1} por {2} STAR', itemDef(l.item).name, sellerName(l), l.price)}`);
+  return { ok: true, msg: `${tr('Compraste {0} a {1}.', itemDef(l.item).name, sellerName(l))}` };
 }
 
 /** pone un ítem propio en custodia del mercado; un comprador lo puede tomar en ledgers posteriores */
@@ -248,7 +250,7 @@ export function listItem(w: WorldState, id: string, price: number): Result {
   if (!((w.inventory[id] ?? 0) > 0)) return { ok: false, msg: tr('No tienes ese ítem') };
   if (!(price > 0)) return { ok: false, msg: tr('Pon un precio') };
   takeItem(w, id);
-  w.listings.push({ id: w.nextId++, item: id, price: round(price, 2), seller: tr('Tú'), mine: true, listedAt: w.ledger });
+  w.listings.push({ id: w.nextId++, item: id, price: round(price, 2), seller: 0, mine: true, listedAt: w.ledger });
   note(w, `${tr('Publicaste {0} a {1} STAR', itemDef(id).name, price)}`);
   return { ok: true, msg: tr('Publicado. El ítem queda en custodia hasta que se venda o lo retires.') };
 }
@@ -297,7 +299,7 @@ function npcListing(w: WorldState) {
   const def = ITEMS[r.int(0, ITEMS.length - 1)];
   w.listings.push({
     id: w.nextId++, item: def.id, price: round(def.price * r.range(0.7, 1.15), 1),
-    seller: NPCS[r.int(0, NPCS.length - 1)], mine: false, listedAt: w.ledger,
+    seller: r.int(0, NPCS.length - 1), mine: false, listedAt: w.ledger,
   });
   done();
 }
@@ -312,7 +314,7 @@ function newOrder(w: WorldState) {
   // paga un 15–35 % por encima del valor de mercado: el margen es el negocio del comerciante
   const value = spotPrice(w, want, pay) * amount;
   w.orders.push({
-    id: w.nextId++, station: STATIONS[r.int(0, STATIONS.length - 1)], want, amount, pay,
+    id: w.nextId++, station: r.int(0, STATIONS.length - 1), want, amount, pay,
     reward: round(value * r.range(1.15, 1.35), 2), expires: w.ledger + r.int(60, 140),
   });
   done();
@@ -326,8 +328,8 @@ export function fulfillOrder(w: WorldState, orderId: number): Result {
   w.wallet[o.pay] = round(w.wallet[o.pay] + o.reward);
   w.orders = w.orders.filter(x => x !== o);
   w.stats.orders++;
-  note(w, `${tr('Entregaste {0} {1} a {2} por {3} {4}', o.amount, o.want, o.station, fmt(o.reward), o.pay)}`);
-  return { ok: true, msg: `${tr('{0} te pagó {1} {2}.', o.station, fmt(o.reward), o.pay)}` };
+  note(w, `${tr('Entregaste {0} {1} a {2} por {3} {4}', o.amount, o.want, stationName(o), fmt(o.reward), o.pay)}`);
+  return { ok: true, msg: `${tr('{0} te pagó {1} {2}.', stationName(o), fmt(o.reward), o.pay)}` };
 }
 
 // ---------- Paso del mundo (un ledger ≈ 5 s) ----------
@@ -428,6 +430,9 @@ const KEY = 'stellar-conquer.world.v1';
 export function repair(w: WorldState): WorldState {
   const old = new Map((w.sectors ?? []).map(s => [['vorágine', 'maelstrom'].includes(s.id) ? 'voragine' : s.id, s.owner]));
   w.sectors = newSectors().map(s => ({ ...s, owner: old.get(s.id) ?? s.owner }));
+  // las partidas viejas guardaron estos nombres ya traducidos: se cambian por un número
+  for (const l of w.listings) if (typeof l.seller !== 'number') l.seller = l.id;
+  for (const o of w.orders) if (typeof o.station !== 'number') o.station = o.id;
   return w;
 }
 

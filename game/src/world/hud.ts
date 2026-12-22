@@ -17,8 +17,8 @@ import type { ChainPlanet } from '../chain/galaxy';
 import { chooseFaction, factionOf, FACTIONS, SIEGE_STAR, type Control, type FactionId, type SiegeLevel } from './factions';
 import {
   ASSETS, ASSET_INFO, ITEMS, MAX_LOADOUT, ROYALTY, addToLoadout, bestRoute, buyFromShop, buyListing, cancelListing,
-  discover, equipSkin, fmt, fulfillOrder, itemDef, listItem, quoteReceive, removeFromLoadout, spotPrice, swap,
-  visitProject, VISIT_XLM, type Asset, type Result, type Sector, type WorldState,
+  discover, equipSkin, fmt, fulfillOrder, itemDef, listItem, quoteReceive, removeFromLoadout, sellerName, spotPrice, stationName, swap,
+  visitProject, VISIT_XLM, type Asset, type ItemCategory, type Result, type Sector, type WorldState,
 } from './economy';
 import { DISCOVERABLE, galaxyOf, nodeSlug, type Galaxy, type WorldNode } from './ecosystem';
 import { STATUS_INFO, galaxyForProject, galaxyStats, projectUrl, usd, type RavenProject, type RavenSnapshot, type Star } from './atlas';
@@ -29,7 +29,7 @@ const KIND_ES: Record<SearchTarget['kind'], string> = { galaxy: tr('Galaxia'), n
 
 const TYPE_ES: Record<string, string> = {
   Wallet: tr('Wallet'), DEX: 'DEX', Lending: tr('Préstamos'), Bridge: tr('Puente'), Infrastructure: tr('Infraestructura'), Payments: tr('Pagos'),
-  Anchor: tr('Ancla'), SDK: 'SDK', Indexer: tr('Indexador'), Explorer: tr('Explorador'), Analytics: tr('Analítica'), AI: 'IA', Gaming: tr('Juegos'),
+  Anchor: tr('Ancla'), SDK: 'SDK', Indexer: tr('Indexador'), Explorer: tr('Explorador'), Analytics: tr('Analítica'), AI: tr('IA'), Gaming: tr('Juegos'),
   Education: tr('Educación'), Security: tr('Seguridad'), NFT: 'NFT', RWA: tr('Activos reales'), Stablecoin: tr('Stablecoin'),
   'Social Impact': tr('Impacto social'), RPC: 'RPC', Faucet: tr('Faucet'), 'Card Issuing': tr('Tarjetas'), Exchange: tr('Exchange'),
   Oracle: tr('Oráculo'), Yield: tr('Rendimiento'), Derivatives: tr('Derivados'),
@@ -90,6 +90,7 @@ export interface WorldHudEvents {
   onNavigate(t: SearchTarget): void;
 }
 
+const ITEM_KIND: Record<ItemCategory, string> = { skin: tr('casco'), squadron: tr('escuadra'), blueprint: tr('plano') };
 const COIN = Object.fromEntries(ASSETS.map(a => [a, ASSET_INFO[a].color]));
 
 export class WorldHud {
@@ -367,7 +368,7 @@ export class WorldHud {
       const ls = this.w.listings;
       return tabs + (ls.length ? ls.map(l => {
         const d = itemDef(l.item);
-        return `<div class="u-row"><div><b>${esc(d.name)}</b><small>${esc(l.seller)} · ${d.category}</small></div>
+        return `<div class="u-row"><div><b>${esc(d.name)}</b><small>${esc(sellerName(l))} · ${ITEM_KIND[d.category]}</small></div>
           <span class="u-price">${tr('{0} STAR', fmt(l.price))}</span>
           ${l.mine ? `<button data-cancel="${l.id}">${tr('Retirar')}</button>` : `<button data-buyl="${l.id}">${tr('Comprar')}</button>`}</div>`;
       }).join('') : `<p class="u-note">${tr('No hay ofertas ahora mismo.')}</p>`) +
@@ -389,7 +390,7 @@ export class WorldHud {
     return this.w.orders.map(o => {
       const have = this.w.wallet[o.want];
       const left = o.expires - this.w.ledger;
-      return `<div class="u-order"><div><b>${esc(o.station)}</b> ${tr('pide')} <b>${o.amount} ${o.want}</b><small>${tr('paga {0} {1} · caduca en {2} ledgers · tienes {3}', fmt(o.reward), o.pay, left, fmt(have))}</small></div>
+      return `<div class="u-order"><div><b>${esc(stationName(o))}</b> ${tr('pide')} <b>${o.amount} ${o.want}</b><small>${tr('paga {0} {1} · caduca en {2} ledgers · tienes {3}', fmt(o.reward), o.pay, left, fmt(have))}</small></div>
         <div class="u-btns">${have >= o.amount ? `<button class="u-cta" data-fill="${o.id}">${tr('Entregar')}</button>` : `<button data-source="${o.id}">${tr('Conseguir en el DEX')}</button>`}</div></div>`;
     }).join('') + `<p class="u-note">${tr('"Conseguir en el DEX" hace un path payment: paga con el activo que más te sobra y la red busca la ruta.')}</p>`;
   }

@@ -1155,5 +1155,10 @@
  "Alcance": "Range",
  "Velocidad": "Speed",
  "Conquístalo con robots en su órbita (paga Lumens cada ledger) o bombardéalo: al romperse da botín y deja escombros ricos.": "Conquer it with robots in its orbit (it pays Lumens every ledger) or bombard it: when it breaks it drops loot and leaves rich debris.",
- "Quedarte solo con este tipo": "Keep only this type"
+ "Quedarte solo con este tipo": "Keep only this type",
+ "IA": "AI",
+ "casco": "skin",
+ "escuadra": "squadron",
+ "plano": "blueprint",
+ "0,30 %": "0.30%"
 }

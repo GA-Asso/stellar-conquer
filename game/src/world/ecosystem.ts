@@ -109,7 +109,7 @@ export const NODES: WorldNode[] = [
   { id: 'sdex', galaxy: 'defi', name: tr('DEX nativo de Stellar'), kind: 'dex', at: [0, 0],
     desc: tr('Stellar trae un exchange en el propio protocolo: libros de órdenes y pools de liquidez sin desplegar contratos. Cambia aquí XLM, USDC, STAR y los recursos del juego. Los path payments encadenan varios mercados en una sola operación.'),
     url: 'https://developers.stellar.org/docs/learn/fundamentals/liquidity-on-stellar-sdex-liquidity-pools',
-    quiz: { q: tr('¿Qué comisión cobran los pools de liquidez nativos de Stellar?'), options: ['0,30 %', '3 %', tr('No cobran nada')], answer: 0 },
+    quiz: { q: tr('¿Qué comisión cobran los pools de liquidez nativos de Stellar?'), options: [tr('0,30 %'), '3 %', tr('No cobran nada')], answer: 0 },
     reward: { asset: 'STAR', amount: 5 } },
   { id: 'soroswap', galaxy: 'defi', name: tr('Soroswap'), kind: 'info', at: [-100, 60],
     desc: tr('Protocolo AMM de código abierto y agregador de rutas sobre Soroban para aportar liquidez y cambiar activos de Stellar.'),

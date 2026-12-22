@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   bestRoute, buyFromShop, buyListing, consumeLoadout, createWorld, discover, fulfillOrder, hopOut, listItem,
-  removeFromLoadout, repair,
+  removeFromLoadout, repair, sellerName, stationName,
   poolOf, quoteReceive, settleMatch, swap, tickLedger, addToLoadout, MAX_LOADOUT, POOL_FEE,
 } from '../src/world/economy';
 import { NODES } from '../src/world/ecosystem';
@@ -133,5 +133,22 @@ describe('partidas guardadas', () => {
       expect(repair(w).sectors.find(x => x.id === 'voragine')?.owner).toBe('player');
       expect(w.sectors).toHaveLength(5);
     }
+  });
+});
+
+describe('idioma de la partida guardada', () => {
+  it('no guarda nombres traducidos de estaciones ni vendedores', () => {
+    const w = createWorld(3);
+    expect(w.orders.every(o => typeof o.station === 'number')).toBe(true);
+    expect(w.listings.every(l => typeof l.seller === 'number')).toBe(true);
+  });
+  it('una partida vieja con nombres en español se abre en el idioma actual', () => {
+    const w = createWorld(3);
+    (w.orders[0] as unknown as { station: string }).station = 'Puerto Andrómeda';
+    (w.listings[0] as unknown as { seller: string }).seller = 'Orión';
+    repair(w);
+    expect(typeof w.orders[0].station).toBe('number');
+    expect(stationName(w.orders[0])).toBeTruthy();
+    expect(sellerName(w.listings[0])).toBeTruthy();
   });
 });
