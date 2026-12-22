@@ -99,7 +99,7 @@ export function showLanding(play: () => Promise<void>) {
   const size = () => {
     const vertical = innerWidth / innerHeight < 0.85;
     if (vertical !== tall) { film?.destroy(); tall = vertical; film = new Film(canvas, vertical ? 'm' : 'd', ask); }
-    const dpr = Math.min(devicePixelRatio || 1, vertical ? 2 : 1.25), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+    const dpr = Math.min(devicePixelRatio || 1, 2, 2560 / canvas.clientWidth), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
     if (w !== canvas.width || h !== canvas.height) { canvas.width = w; canvas.height = h; }
     ask();
   };

@@ -27,16 +27,19 @@ html.lp-on #app { visibility: hidden; }  /* sin display:none: el juego mide la p
 .lp-cam canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.7s; } .lp-cam canvas[data-on] { opacity: 1; }
 .lp-film .lp-stage::after { content: ''; position: absolute; inset: auto 0 0; height: 16vh; background: linear-gradient(transparent, #05070f); pointer-events: none; }
 .lp-cue { position: absolute; z-index: 2; text-shadow: 0 2px 26px rgba(3, 6, 16, 0.75); }
-.lp-cue h2 { font-size: clamp(52px, 7.2vw, 128px); } .lp-cue p { font-size: clamp(17px, 1.35vw, 22px); line-height: 1.45; color: #dfe6f6; max-width: 34ch; }
+.lp-cue h2 { font-size: clamp(52px, 7.2vw, 128px); } .lp-cue p { font-size: clamp(17px, 1.35vw, 22px); line-height: 1.45; font-weight: 500; color: #fff; max-width: 34ch; text-wrap: pretty; }
 .lp-cue .lp-btn { text-shadow: none; }
 .lp-cue > * { transform: translateY(calc((var(--in, 0) - var(--out, 0)) * 46px)); }
 .lp-hero { inset: 0; }
 .lp-hero h1 { position: absolute; inset: 41% var(--edge) auto; display: flex; justify-content: space-between; transform: none; font-size: clamp(66px, 8.7vw, 176px); }
 .lp-hero h1 span:first-child { transform: translateX(calc(var(--out, 0) * -30vw)); } .lp-hero h1 span:last-child { color: var(--gold); transform: translateX(calc(var(--out, 0) * 30vw)); }
 .lp-pitch { position: absolute; inset: auto var(--edge) 7vh; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
-.lp-at-tl { left: var(--edge); top: 15vh; width: min(46vw, 760px); display: grid; gap: 20px; } .lp-narrow { width: min(29vw, 520px); } .lp-narrow h2 { font-size: clamp(46px, 5.6vw, 100px); } .lp-narrow p { max-width: min(20vw, 30ch); }
+.lp-at-tl { left: var(--edge); top: 15vh; width: min(46vw, 760px); display: grid; gap: 20px; } .lp-narrow { top: 13vh; width: 36vw; gap: 16px; } .lp-narrow h2 { font-size: clamp(42px, 5vw, 92px); } .lp-narrow p { max-width: min(21.5vw, 32ch); }
+/* sombra bajo el texto: la escena se ve entera, pero ninguna línea compite con las letras */
+.lp-at-tl::before, .lp-pitch::before { content: ''; position: absolute; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgba(3, 7, 16, 0.86), rgba(3, 7, 16, 0.6) 55%, transparent); }
+.lp-at-tl::before { inset: -30% -6% -34% -34%; } .lp-pitch::before { width: 54vw; height: 58vh; left: -24vw; bottom: -30vh; }
 .lp-at-bl { left: var(--edge); bottom: 9vh; width: min(56vw, 900px); display: grid; gap: 18px; }
-.lp-at-bl::before { content: ''; position: absolute; z-index: -1; inset: -90px -160px -30vh calc(var(--edge) * -1); background: radial-gradient(closest-side, rgba(3, 8, 18, 0.82), transparent); transform: none; }
+.lp-at-bl::before { content: ''; position: absolute; z-index: -1; inset: -90px -160px -30vh calc(var(--edge) * -1); background: radial-gradient(closest-side, rgba(3, 7, 16, 0.9), rgba(3, 7, 16, 0.62) 55%, transparent); transform: none; }
 .lp-side { inset: 0; display: block; }
 .lp-side h2 { position: absolute; left: var(--edge); top: 50%; margin-top: -0.5em; font-size: clamp(80px, 10.8vw, 220px); color: var(--side); transform: translateX(calc((var(--out, 0) - var(--in, 0)) * 22vw)); }
 .lp-side > div { position: absolute; right: var(--edge); top: 50%; width: min(26vw, 380px); display: grid; gap: 24px; justify-items: start; translate: 0 -50%; } .lp-side p { font-size: clamp(20px, 1.8vw, 30px); line-height: 1.3; color: #fff; }
@@ -93,7 +96,7 @@ html.lp-on #app { visibility: hidden; }  /* sin display:none: el juego mide la p
 @media (max-aspect-ratio: 85/100) {
   .lp-cam { inset: 0 0 auto; height: min(74svh, 134vw); } .lp-cam::after { content: ''; position: absolute; inset: auto -4% -2px; height: 34%; background: linear-gradient(transparent, #05070f 92%); }
   .lp-film .lp-stage::after { display: none; }
-  .lp-cue { inset: auto var(--edge) 6svh !important; width: auto; display: grid; gap: 14px; } .lp-cue h2, .lp-narrow h2 { font-size: clamp(46px, 14vw, 96px); } .lp-narrow p { max-width: 34ch; } .lp-at-bl::before { display: none; }
+  .lp-cue { inset: auto var(--edge) 6svh !important; width: auto; display: grid; gap: 14px; } .lp-cue h2, .lp-narrow h2 { font-size: clamp(46px, 14vw, 96px); } .lp-narrow p { max-width: 34ch; } :is(.lp-at-bl, .lp-at-tl, .lp-pitch)::before { display: none; }
   .lp-hero h1 { position: static; display: block; font-size: min(25vw, 15svh); } .lp-hero h1 span { display: block; } .lp-pitch { position: static; display: grid; justify-items: start; gap: 18px; }
   .lp-side h2 { position: static; margin: 0; font-size: min(26vw, 16svh); } .lp-side > div { position: static; width: auto; translate: none; gap: 16px; }
   .lp-pitch p:first-child { max-width: 34ch; } .lp-pitch p + p { display: none; } .lp-rail { right: 6px; } .lp-brand b { display: none; }
