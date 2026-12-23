@@ -49,8 +49,8 @@ Un solo camino, de menos a más:
 | Recursos espaciales, robots y satélites | **Tokens reales en testnet**, emitidos por [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7). Son del juego: no representan litio, satélites ni robots de verdad y nada los respalda |
 | USDC desde otras redes | **Real en redes de prueba** con CCTP de Circle. Transferencia completa probada desde Arc; ver [qué se probó](#usdc-desde-otras-redes) |
 | Comisiones de red | En testnet las paga una cuenta de gas desechable que crea el navegador. En mainnet haría falta un relayer con servidor; todavía no existe |
-| DEX, modo Real | **Real en testnet**: cambios en Soroswap firmados con la passkey. Ver [los mercados](#un-dex-real) |
-| DEX en modo Práctica, tienda, encargos, fabricación y Guerra total | **Simuladas en el navegador**. Sus contratos (Conquest, Armory, Vault) están en testnet, pero el juego todavía no los llama |
+| DEX | **Real en testnet**: cambios en Soroswap firmados con la passkey. Ver [los mercados](#un-dex-real) |
+| Tienda, encargos, fabricación y Guerra total | **Simuladas en el navegador**. Sus contratos (Conquest, Armory, Vault) están en testnet, pero el juego todavía no los llama |
 | Sin wallet o sin conexión | Se juega igual, como práctica: la conquista solo se guarda en el navegador |
 
 | Vista | |
@@ -86,6 +86,10 @@ Lo que lo hace distinto:
 
 ![Vista general del universo](docs/img/universo.jpg)
 
+![Entrada del comandante](docs/img/comandante.jpg)
+
+Al elegir bando, tu comandante hace su entrada: Zenit, Magnar o Aurum. Dura unos segundos y se puede saltar.
+
 ![Salida del hangar](docs/img/salida.jpg)
 
 Vuelas en una nave nodriza que sale del hangar del Observatorio: enciende motores, se abren las compuertas y empieza el
@@ -108,7 +112,7 @@ galaxia. Por las rutas circulan cargueros, y entre los nodos de cada galaxia via
   cruzarse con otras: cada galaxia dibuja una figura propia y no se mezcla con las de al lado.
 - **Territorio.** El anillo de color marca el borde de cada galaxia, y el de la galaxia en la que estás se
   ilumina.
-- **Diamantes.** Son los socios del ecosistema: anclas, rampas, infraestructura y auditores.
+- **Estaciones en punta.** Son los socios del ecosistema: anclas, rampas, infraestructura y auditores.
 - **Construcciones.** Cada nodo es una estructura que dice qué hace: el DEX es una estación de anillo
   giratorio; el mercado, un bazar orbital con contenedores; el comercio, un puerto de carga; el Observatorio,
   un radiotelescopio; cada sector de la Frontera, una ciudadela con escudo.
@@ -135,8 +139,8 @@ Cifras de la instantánea del 27 de noviembre de 2026.
 
 | | |
 |---|---|
-| ![Estación del DEX](docs/img/estacion-dex.jpg) **Estación del DEX nativo.** Anillo habitable que gira, con tráfico de cargueros. | ![Panel del DEX](docs/img/panel-dex.jpg) **Cambiar en el DEX (tecla M o en la estación).** Real en testnet o de práctica: ves la ruta, la comisión y el mínimo antes de aceptar. Pools AMM con comisión del 0,30 % y path payments de hasta 3 saltos. |
-| ![Mercado de la Armería](docs/img/panel-mercado.jpg) **Mercado de la Armería.** La tienda quema la mitad de cada pago; el mercado P2P cobra un 5 % de regalía. | ![Ficha de proyecto](docs/img/ficha-proyecto.jpg) **Ficha de proyecto.** Estado, tipos, SCF, TVL, auditorías y proyectos parecidos. Visitarlo da 0,2 XLM. |
+| ![Estación del DEX](docs/img/estacion-dex.jpg) **Estación del DEX nativo.** Anillo habitable que gira, con tráfico de cargueros. | ![Panel del DEX](docs/img/panel-dex.jpg) **DEX (tecla X, el botón del mapa o la estación).** Los mercados de Soroswap en testnet, con lo que guarda cada uno y su precio. Ves el camino, la comisión y el mínimo antes de firmar. |
+| ![Mercado de la Armería](docs/img/panel-mercado.jpg) **Mercado de la Armería.** La tienda quema la mitad de cada pago; el mercado P2P cobra un 5 % de regalía. | ![Ficha de proyecto](docs/img/ficha-proyecto.jpg) **Ficha de proyecto.** Estado, tipos, SCF, TVL, auditorías y proyectos parecidos. Visitarlo da 0,2 STAR del juego. |
 | ![Observatorio Raven](docs/img/observatorio.jpg) **Observatorio Raven (tecla O).** Indicadores y gráficos del ecosistema: SCF, TVL, stablecoins, RWA, auditorías, actividad y hackathons. | **Preguntas de descubrimiento.** Cada nodo tiene una pregunta sobre el proyecto real (por ejemplo, qué comisión cobran los pools del DEX). Acertar da STAR. |
 
 ## Conquistar un planeta
@@ -433,10 +437,8 @@ Son activos del juego. No representan materiales reales: eso exigiría un emisor
 
 ### Un DEX real
 
-![Panel del DEX](docs/img/panel-dex.jpg)
-
-Pulsa **M**, abre **Cambiar** y elige **Real**. El juego cambia en [Soroswap](https://soroswap.finance), un exchange de
-terceros que ya funciona en Stellar testnet, desde la wallet con passkey del jugador.
+Pulsa **X** o el botón **DEX** del mapa. El juego cambia en [Soroswap](https://soroswap.finance), un exchange de
+terceros que ya funciona en Stellar testnet, desde la wallet con passkey del jugador. Los precios se ven sin wallet.
 
 1. El juego lee de la red cuánto hay en cada mercado y enseña la ruta, la comisión y el mínimo que vas a recibir.
 2. Firmas una vez con tu huella. Esa firma vale solo para ese cambio; la sesión de juego de 24 horas no puede cambiar.
@@ -451,13 +453,17 @@ terceros que ya funciona en Stellar testnet, desde la wallet con passkey del jug
 | MTL / XLM | [`CDA44KJM…GKLY`](https://stellar.expert/explorer/testnet/contract/CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY) | La tesorería del juego: 10.000 MTL y 1.500 XLM |
 | NRG / XLM | [`CDJUBKLH…6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | La tesorería del juego: 6.000 NRG y 1.500 XLM |
 
+**De dónde salen los precios.** Cada pool guarda dos monedas y el precio es una reserva dividida entre la otra. Las
+cantidades de la tabla fijaron el primer precio de nuestros cuatro mercados (por ejemplo, 1 STAR = 1 XLM). Desde entonces
+solo lo mueven los cambios, con la regla x·y=k y una comisión del 0,30 %. Son monedas de prueba: no dicen nada de un valor real.
+
 Solo el DEX necesita estos fondos. Las apuestas no: quien acierta cobra de lo que puso el lado perdedor.
 
 Dos monedas sin mercado directo pasan por XLM en la misma transacción. Probado con una wallet con passkey:
 [50 XLM por STAR](https://stellar.expert/explorer/testnet/tx/7dba41bb2758840bd0cc2b93b5525e53b5d9abc834f355bb17ac06ddd107170e) y [20 STAR por LMN, pasando por XLM](https://stellar.expert/explorer/testnet/tx/2369bca02541b2a3bea3d24ab8a806fffa0c82cf07423cecc1ec99f8212eff08). Los mercados se abren con `infra/seed-dex.sh`.
 
 **Lo que todavía no hace.** Lo que compras aquí se queda en tu wallet: la tienda, los encargos y la Guerra total siguen
-usando el saldo simulado de la partida. El modo **Práctica** tiene las mismas reglas, corre en el navegador y no pide wallet.
+usando el saldo simulado de la partida.
 Quién emite cada moneda está en [Activos on-chain](#activos-on-chain).
 
 ### USDC desde otras redes
@@ -791,9 +797,9 @@ cargan aparte (93 KB).
 | Puerto de carga | Puerto Comercial | Plataforma hexagonal, brazos de atraque con luces de pista y fragatas amarradas |
 | Radiotelescopio | Observatorio Raven | Antena principal que barre el cielo y antenas menores |
 | Ciudadela | Sectores de la Frontera | Muralla hexagonal, torres con luces y escudo del color del dueño |
-| Satélites | Nodos de información | Validador, bóveda, reactor, forja y repetidor según la galaxia ([`spacecraft.ts`](game/src/world/spacecraft.ts)) |
+| Satélites | Nodos de información | Validador, bóveda, reactor, forja y repetidor según la galaxia ([`stations.ts`](game/src/world/stations.ts)) |
 | Puerta de salto y tráfico | Rutas entre galaxias | Anillo segmentado con portal; cargueros y lanzaderas instanciados con toberas |
-| Diamantes | 43 socios | Diamantes metálicos instanciados |
+| Estaciones de socios | 43 socios | Aguja con anillo y paneles solares, dibujadas en una sola pasada |
 
 **Partida RTS** ([`game/src/render/`](game/src/render))
 
@@ -819,7 +825,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 108 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 109 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
@@ -829,7 +835,7 @@ Para ver una base completa al instante, abre `http://localhost:5174/?vitrina`, d
 **En el teléfono:** arrastra la palanca para volar (cuanto más la empujas, más rápido) y pellizca para acercarte. En la Guerra total, toca una unidad
 y luego su destino; con dos dedos mueves el mapa.
 
-**Controles del universo:** WASD o clic para volar · rueda o trackpad para el zoom · **M** Monedas (saldos, cambiar y fabricar) · **O** Observatorio ·
+**Controles del universo:** WASD o clic para volar · rueda o trackpad para el zoom · **X** DEX · **M** Monedas (saldos y fabricar) · **O** Observatorio ·
 **I** Inventario · **H** Ayuda · **/** buscar.
 
 **Controles de la partida:**

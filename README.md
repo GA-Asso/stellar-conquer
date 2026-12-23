@@ -22,11 +22,12 @@ Soroban contract replays, move by move, before changing its owner on a map share
 | | |
 |---|---|
 | ![Universe](docs/img/universe-en.jpg) **The universe.** Every planet is a Stellar project; the halo shows who controls it. Your mothership sends scouts to find targets and launches its squadrons when you attack. | ![Battle](docs/img/battle-en.jpg) **A battle for a planet.** The contract replays it before changing the owner. |
-| ![Victory](docs/img/victory-en.jpg) **Win or lose, you see it.** The Core falls, your commander speaks and the camera circles the planet. | ![Replay](docs/img/replay-en.jpg) **No blank wait.** While Stellar verifies a win, you watch the same battle in fast forward. |
+| ![Victory](docs/img/victory-en.jpg) **Win or lose, you see it.** The Core falls, your commander speaks and the camera circles the planet. To continue, you open the website of each Stellar project you met in the battle. | ![Replay](docs/img/replay-en.jpg) **No blank wait.** While Stellar verifies a win, you watch the same battle in fast forward. |
 | ![Attack](docs/img/attack-en.jpg) **The attack.** While Stellar opens the battle, your mothership breaks the planet's shield. | ![Launch](docs/img/launch-en.jpg) **Launch.** You enter the universe from the Observatory's hangar: engines on, gates open. You can skip it. Then press **E** for scouts: they scan the nearest planets you don't hold and report their owner, defense and reward. |
 | ![Wallet](docs/img/wallet-en.jpg) **Your wallet.** One passkey, no extension. | ![Observatory](docs/img/observatory-en.jpg) **Observatory.** SCF funding, TVL and audits. |
 | ![All-out war](docs/img/war-en.jpg) **All-out war.** Robots take a planet by orbiting it. Everything in production sits at the top left with its time bar; click to cancel. Double-click a building to select all of its type, marked in gold. A notice counts your idle drones; click it to select them. | **Leave whenever you want.** Battles and wars are saved in your browser: going back asks first, and the menu lets you continue where you left off. |
-| ![Coins](docs/img/coins-en.jpg) **Coins (M).** Your testnet wallet and the simulated in-game coins, side by side and labeled. [Swap for real](#a-real-dex) or craft squadrons. | ![Orders](docs/img/orders-en.jpg) **Orders.** Stations pay more than the simulated DEX; you see the route and the profit before accepting. |
+| ![Coins](docs/img/coins-en.jpg) **Coins (M).** One row per coin: what your testnet wallet holds and what you earned by playing. | ![Orders](docs/img/orders-en.jpg) **Orders.** Stations pay above the usual price, always in STAR; you see the profit before accepting. |
+| ![DEX](docs/img/dex-en.jpg) **DEX (X).** One button on the map opens the [real markets](#a-real-dex), with their reserves and prices. | ![Commander](docs/img/commander-en.jpg) **Your commander.** Each faction has its own entrance when you choose it. You can skip it. |
 | ![Leaderboard](docs/img/leaderboard-en.jpg) **Leaderboard.** Wins the Galaxy contract verified and planets each player holds, read live from testnet. Several of the wallets are our own tests. | ![Profile](docs/img/profile-en.jpg) **Profile (P).** Your name, short bio, rank, planets, resources and items. Publish it with your fingerprint and everyone sees your name on the leaderboard. |
 
 ## Explore the whole ecosystem
@@ -70,8 +71,8 @@ audits, developer activity and hackathons. The data is a snapshot from Stellar S
 | Landing page journey and tutorial commanders | **Concept art**: images and clips generated with Kling AI. The screenshots below the journey are real captures of the game |
 | Project data | **Real** snapshot from Stellar Scout |
 | Initial owner of each planet | Simulated distribution |
-| DEX, Real mode | **Real on testnet**: swaps on Soroswap, signed with the passkey. See [the markets](#a-real-dex) |
-| DEX Practice mode, item shop, orders, crafting, and the long All-out war mode | **Simulated in the browser**. Their contracts (Conquest, Armory, Vault) are deployed, but the game doesn't call them yet |
+| DEX | **Real on testnet**: swaps on Soroswap, signed with the passkey. See [the markets](#a-real-dex) |
+| Item shop, orders, crafting, and the long All-out war mode | **Simulated in the browser**. Their contracts (Conquest, Armory, Vault) are deployed, but the game doesn't call them yet |
 
 ## How it works
 
@@ -162,10 +163,8 @@ Each planet yields one of four resources: lithium, helium-3, titanium or ice. Co
 
 ### A real DEX
 
-![Real swap](docs/img/dex-en.jpg)
-
-Press **M**, open **Swap** and choose **Real**. The game trades on [Soroswap](https://soroswap.finance), a third-party
-exchange already running on Stellar testnet, from the player's passkey wallet.
+Press **X** or the **DEX** button on the map. The game trades on [Soroswap](https://soroswap.finance), a third-party
+exchange already running on Stellar testnet, from the player's passkey wallet. Prices and reserves are visible without a wallet.
 
 1. The game reads the market reserves from the network and shows the route, the fee and the minimum the player will get.
 2. The player signs once with their fingerprint. That signature covers this swap only; the 24-hour game session can't trade.
@@ -180,13 +179,17 @@ exchange already running on Stellar testnet, from the player's passkey wallet.
 | MTL / XLM | [`CDA44KJM…GKLY`](https://stellar.expert/explorer/testnet/contract/CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY) | The game treasury: 10,000 MTL and 1,500 XLM |
 | NRG / XLM | [`CDJUBKLH…6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | The game treasury: 6,000 NRG and 1,500 XLM |
 
+**Where the prices come from.** Each pool holds two coins and the price is one reserve divided by the other. The amounts in
+the table set the first price of our four markets (1 STAR = 1 XLM, for example). Since then only swaps move it, by the
+usual x·y=k rule with a 0.30% fee. These are test coins: the prices say nothing about real value.
+
 Only the DEX needs these pools. Bets don't: the winners are paid with what the losing side staked.
 
 Coins without a direct market go through XLM in the same transaction. Tested with a passkey wallet:
 [50 XLM for STAR](https://stellar.expert/explorer/testnet/tx/7dba41bb2758840bd0cc2b93b5525e53b5d9abc834f355bb17ac06ddd107170e) and [20 STAR for LMN, through XLM](https://stellar.expert/explorer/testnet/tx/2369bca02541b2a3bea3d24ab8a806fffa0c82cf07423cecc1ec99f8212eff08).
 
 **What it doesn't do yet.** Coins bought here stay in your wallet: the shop, the orders and the All-out war still use the
-simulated in-game balance. **Practice** mode has the same rules, runs in the browser and needs no wallet.
+simulated in-game balance.
 
 ### Who issues each coin
 
@@ -330,7 +333,7 @@ Node 22.12 or later, pnpm, and Rust with the Stellar CLI for the contracts.
 ```bash
 cd game && pnpm install
 pnpm dev      # open http://localhost:5174 (passkeys don't work on 127.0.0.1)
-pnpm test     # 108 tests
+pnpm test     # 109 tests
 pnpm build
 
 cd ../contracts
@@ -344,7 +347,7 @@ The game is in English and Spanish; the switch is in the menu and in Help.
 |---|---|
 | Fly | Click a planet, or use WASD. Wheel or trackpad to zoom |
 | On a phone | Drag the stick to fly: the farther you push, the faster you go. Pinch to zoom. In All-out war, tap a unit and then its destination; use two fingers to move the map |
-| Coins | Press M to see balances, swap and craft |
+| Coins | **X** DEX · **M** balances and crafting |
 | Panels | **O** Observatory · **I** Inventory · **H** Help · **/** search |
 | Battle | Drag from your planets to a target |
 
