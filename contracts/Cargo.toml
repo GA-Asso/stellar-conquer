@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["conquest", "armory", "vault", "galaxy", "duel", "mine", "forecast", "profile", "rewards"]
+members = ["conquest", "armory", "vault", "galaxy", "duel", "mine", "forecast", "profile", "rewards", "anchor"]
 
 [workspace.dependencies]
 soroban-sdk = "25.3.2"

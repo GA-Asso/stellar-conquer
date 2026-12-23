@@ -62,6 +62,7 @@ function poolHtml(p: Pool): string {
 const HOW = () => `<details class="c-how"><summary>${tr('¿Quién decide los precios?')}</summary>
   <p>${tr('Nadie los escribe a mano. Cada mercado guarda dos monedas y el precio es una división: con 100 XLM y 100 STAR, 1 STAR vale 1 XLM. Si alguien compra STAR, quedan menos y suben.')}</p>
   <p>${tr('Los mercados viven en Soroswap, un exchange que ya existía en Stellar. Nosotros abrimos los de STAR, LMN, MTL y NRG, y lo que pusimos al inicio fijó su primer precio. El de USDC no es nuestro.')}</p>
+  ${'anchor' in deployment.contracts ? `<p>${tr('Para que no se dispare ni se hunda, un contrato nuestro con reserva propia lo devuelve a su valor cuando se aleja más de 2 %: 1 XLM por STAR, 0,10 por LMN, 0,15 por MTL y 0,25 por NRG. El valor es en XLM, no en dólares, y aguanta mientras dure la reserva.')}</p>` : ''}
   <p>${tr('Cada mercado cobra 0,30 %. Si el precio empeora más de 1 % mientras firmas, el cambio se cancela y no pierdes nada. Todo es dinero de prueba: no vale nada fuera del juego.')}</p></details>`;
 
 /** marca los mercados por los que pasa el cambio y mantiene al día los números */
@@ -111,7 +112,7 @@ function wireSwap(root: HTMLElement, m: Market, f: SwapForm, act: (path: Asset[]
 
 /** el cambio y los mercados. Los precios se ven sin wallet; para cambiar hace falta una con fondos */
 export function dexBox(root: HTMLElement, f: SwapForm, o: DexOptions) {
-  let last = '';
+  let last = '', busy = false;
   const draw = async () => {
     const wallet = loadWallet(), ready = !!wallet?.funded;
     if (!root.firstElementChild) root.innerHTML = `<p class="u-note">${tr('Leyendo los precios en Stellar…')}</p>`;
@@ -124,9 +125,12 @@ export function dexBox(root: HTMLElement, f: SwapForm, o: DexOptions) {
     }
     root.innerHTML = `<div class="dx"><section class="c-swap">${swapHtml(f)}${last}</section>
       <section class="dx-pools"><h4>${tr('Mercados')}</h4><ul>${market.pools.map(poolHtml).join('')}</ul>${HOW()}</section></div>`;
+    // un precio que se alejó del suyo se corrige mientras el jugador mira; si no está cambiando nada, se vuelve a dibujar
+    void import('../chain/anchor').then(x => x.steady(market.pools)).then(moved => { if (moved && !busy && root.isConnected) void draw(); });
     const go = root.querySelector<HTMLButtonElement>('#dx-go')!;
     wireSwap(root, market, f, async (path, amount, min) => {
       root.querySelectorAll<HTMLButtonElement>('button, input, select').forEach(b => { b.disabled = true; });
+      busy = true;
       go.textContent = tr('Confirma con tu huella…');
       root.querySelector('.c-done, .u-warn')?.remove();
       try {
@@ -134,6 +138,7 @@ export function dexBox(root: HTMLElement, f: SwapForm, o: DexOptions) {
         last = `<p class="c-done">${tr('Recibiste {0}', `<b>${fmt(r.received)} ${path.at(-1)}</b>`)} · <a href="${EXPERT}/tx/${r.hash}" target="_blank" rel="noopener">${tr('Ver en Stellar')}</a></p>`;
         o.onFunds();
       } catch (e) { last = `<p class="u-warn">${(e as Error).message}</p>`; }
+      busy = false;
       if (root.isConnected) void draw();
     });
     if (ready) return;
