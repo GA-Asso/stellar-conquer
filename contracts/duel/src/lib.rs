@@ -2,7 +2,8 @@
 //! primeros 90 segundos, los demás pueden apoyarlo o ir en su contra.
 //!
 //! - **Sin oráculo.** El resultado lo da Galaxy, que repite la batalla entera antes de aceptar una victoria.
-//! - **Sin administrador.** No se puede actualizar ni pausar, y nadie puede mover los fondos fuera de estas reglas.
+//! - **Sin administrador.** No se puede actualizar ni pausar, y nadie puede mover los fondos fuera de estas reglas. Sí
+//!   depende de Galaxy, que se puede actualizar con 24 h de aviso: más que cualquier duelo abierto.
 //! - **Bote compartido.** Los que aciertan recuperan lo suyo y se reparten el lado perdedor, menos un 2 % que va a la
 //!   tesorería. Si un lado queda vacío se devuelve todo, sin comisión.
 //! - **Riesgo acotado.** Un piloto puede dejarse ganar y tener un cómplice en contra. El contrato no lo puede evitar:
@@ -189,7 +190,8 @@ impl Market {
         let (amount, fee) = payout(&d, b.win, b.lose);
         let (here, m) = (env.current_contract_address(), money(&env));
         if first {
-            if fee > 0 { m.transfer(&here, address(&env, Key::Treasury), &fee); }
+            // si la tesorería no puede recibir, la comisión se queda aquí: no puede impedir que cobren los jugadores
+            if fee > 0 { let _ = m.try_transfer(&here, address(&env, Key::Treasury), &fee); }
             Settled { pilot, id, won: d.result == Outcome::Won, fee }.publish(&env);
         }
         if amount > 0 { m.transfer(&here, &who, &amount); }

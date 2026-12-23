@@ -131,3 +131,39 @@ fn recent_keeps_the_last_ten() {
     let r = t.m.recent();
     assert_eq!((r.len(), r.get(0).unwrap().id, r.get(9).unwrap().id, r.get(0).unwrap().result), (10, 12, 3, Outcome::Won));
 }
+
+/// si la tesorería no puede recibir (cuenta sin trustline o bloqueada), los jugadores cobran igual
+#[test]
+fn a_broken_treasury_does_not_freeze_the_pot() {
+    let t = setup();
+    let s = t.open(100 * X);
+    t.m.bet(&t.a, &t.pilot, &s, &false, &(100 * X));
+    t.g.finish(&s, &Outcome::Won);
+    let coin = t.coin.address.clone();
+    t.env.as_contract(&t.m.address, || t.env.storage().instance().set(&Key::Treasury, &no_trustline(&t.env)));
+    assert_eq!(t.m.claim(&t.pilot, &t.pilot, &s), 198 * X);
+    assert_eq!(token::TokenClient::new(&t.env, &coin).balance(&t.m.address), 2 * X);
+}
+/// una cuenta clásica que no existe: el SAC rechaza la transferencia
+fn no_trustline(env: &Env) -> Address { Address::from_str(env, "GDK6HLHUELT65WKHUZAZAN5IRNKJZDZP2TSNB4B2I644ZZ4KHUSMICCD") }
+
+/// 3.000 duelos al azar: siempre se paga menos o igual que el bote, y lo que sobra es polvo
+#[test]
+fn the_pot_always_balances() {
+    let env = Env::default();
+    let mut n = 0x9e37_79b9_u64;
+    let mut any = |max: i128| { n ^= n << 13; n ^= n >> 7; n ^= n << 17; (n as i128) % max };
+    for i in 0..3_000 {
+        let stake = MIN + any(MAX_STAKE - MIN);
+        let (b1, b2, c1, c2) = (any(stake / 2 + 1), any(stake / 2 + 1), any(stake / 2 + 1), any(stake / 2 + 1));
+        let d = Duel {
+            pilot: Address::generate(&env), id: 1, seed: 1, planet: String::from_str(&env, "x"), faction: 0, level: 0, opened: 0,
+            stake, backed: b1 + b2, against: c1 + c2, result: if i % 2 == 0 { Outcome::Won } else { Outcome::Lost }, pilot_paid: false,
+        };
+        let pot = stake + b1 + b2 + c1 + c2;
+        let fee = payout(&d, stake, 0).1;
+        // uno de los apostadores puso en los dos lados
+        let paid: i128 = [(stake, 0), (b1, c1), (b2, 0), (0, c2)].iter().map(|&(w, l)| payout(&d, w, l).0).sum();
+        assert!((0..=4).contains(&(pot - fee - paid)), "sobran {} de {pot}", pot - fee - paid);
+    }
+}
