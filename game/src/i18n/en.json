@@ -1318,5 +1318,19 @@
  "Hecho": "Done",
  "Salir de la ruta": "Leave the tour",
  "Mercado de este planeta": "Market for this planet",
- "Ruta de prueba": "Test tour"
+ "Ruta de prueba": "Test tour",
+ "¡El Núcleo es nuestro! Buen trabajo, piloto.": "The Core is ours! Good work, pilot.",
+ "Así se conquista un planeta. Que lo vea toda la galaxia.": "That is how you take a planet. Let the whole galaxy see it.",
+ "Ninguna defensa aguanta una flota bien mandada.": "No defense holds against a well-led fleet.",
+ "Hoy cayó nuestro Núcleo. Mañana caerá el suyo.": "Today our Core fell. Tomorrow theirs will.",
+ "Retirada. Ya sabemos cómo pelean: la próxima es nuestra.": "Fall back. We know how they fight now: the next one is ours.",
+ "Una batalla no es la guerra. Prepara otra flota.": "One battle is not the war. Ready another fleet.",
+ "Nadie cedió. Esto se decide en la próxima.": "Nobody gave way. We settle this next time.",
+ "Stellar repite tu batalla": "Stellar is replaying your battle",
+ "El contrato la juega entera con tus {0} órdenes. Aquí la ves a cámara rápida.": "The contract plays all of it with your {0} orders. Here it is in fast forward.",
+ "{0} s de {1}": "{0} s of {1}",
+ "Esperando a que se cierre el ledger…": "Waiting for the ledger to close…",
+ "Confirmado": "Confirmed",
+ "Ledger {0} de Stellar": "Stellar ledger {0}",
+ "Victoria confirmada en el ledger {0}. Recogiendo el botín…": "Victory confirmed in ledger {0}. Collecting the loot…"
 }

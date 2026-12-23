@@ -136,9 +136,10 @@ function buildSiege(atlas: RavenSnapshot | null, t: SiegeTarget, onChain: boolea
   return { level, siege: {
     project: project as unknown as Project, world: worldOfGalaxy(galaxyForProject(project)), me, foe,
     onChain,
-    async onWin(log) {
+    async onWin(log, confirmed) {
       // el planeta solo cambia de dueño si el contrato, tras repetir la batalla, dice que ganaste
       const receipt = onChain ? await (await import('./chain/galaxy')).conquer(encodeOrders(log)) : null;
+      if (receipt) confirmed(receipt.ledger);
       const paid = t.duel ? await import('./chain/duel').then(c => c.claim(t.duel!.coin, loadWallet()!.id, t.duel!.id)).catch(() => null) : null;
       // el botín del planeta: si falla, queda esperando en «Mis planetas»
       const loot = receipt ? await import('./chain/mine').then(c => receipt.planet.player === loadWallet()?.id ? c.extract(t.slug) : null).catch(() => null) : null;

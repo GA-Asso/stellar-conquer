@@ -13,6 +13,8 @@ const KINDS = ['fighters', 'bombers', 'flagships'] as const;
 const LIMIT = { fighters: 700, bombers: 90, flagships: 40 };
 export const colorOf = (o: Owner) => (o === NEUTRAL ? NEUTRAL_COLOR : TEAM[o as Side]);
 
+export interface Shot { x: number; z: number; yaw: number; pitch: number; distance: number }
+
 /** el mismo modelo dibujado muchas veces: una malla instanciada por material */
 class Swarm {
   private meshes: THREE.InstancedMesh[] = [];
@@ -97,15 +99,23 @@ export class ConquestView {
   private onResize = () => this.frameCamera(true);
   dispose() { removeEventListener('resize', this.onResize); this.root.removeFromParent(); }
 
+  /** encuadre actual de la cámara, para que el final arranque desde él */
+  get shot(): Shot { const r = this.space.rig; return { x: r.target.x, z: r.target.z, yaw: r.yaw, pitch: r.pitch, distance: r.distance }; }
+  /** pone la cámara en un encuadre, sin transición: la lleva quien llama */
+  shoot(s: Shot) { this.space.rig.lookAt(s.x, s.z); this.space.rig.frame(s.yaw, s.pitch, s.distance, true); }
+  /** encuadre del mapa completo */
+  wideShot(): Shot {
+    const cam = this.space.camera, portrait = cam.aspect < 0.9, w = (portrait ? MAP.z : MAP.x) + 11, h = portrait ? MAP.x + 52 : MAP.z + 18;
+    const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+    // en vertical, tu núcleo queda abajo, cerca del pulgar
+    return { x: portrait ? -17 : 0, z: portrait ? 0 : 18, yaw: portrait ? -Math.PI / 2 : 0, pitch: PITCH, distance: Math.max(w / (tan * cam.aspect), (h * Math.sin(PITCH)) / tan) + h * Math.cos(PITCH) * 0.62 };
+  }
   /** encuadra el mapa completo; en vertical (celular) lo gira para aprovechar la pantalla */
   frameCamera(instant = false) {
-    const cam = this.space.camera, portrait = cam.aspect < 0.9;
-    this.yaw = portrait ? -Math.PI / 2 : 0; // en vertical, tu núcleo queda abajo, cerca del pulgar
-    const w = (portrait ? MAP.z : MAP.x) + 11, h = portrait ? MAP.x + 52 : MAP.z + 18;
-    const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    const dist = Math.max(w / (tan * cam.aspect), (h * Math.sin(PITCH)) / tan) + h * Math.cos(PITCH) * 0.62;
-    this.space.rig.lookAt(portrait ? -17 : 0, portrait ? 0 : 18);
-    this.space.rig.frame(this.yaw, PITCH, dist, instant);
+    const shot = this.wideShot();
+    this.yaw = shot.yaw;
+    this.space.rig.lookAt(shot.x, shot.z);
+    this.space.rig.frame(shot.yaw, shot.pitch, shot.distance, instant);
     const n = new THREE.Vector3(Math.sin(this.yaw) * 0.62, 0.78, Math.cos(this.yaw) * 0.62).normalize();
     for (const s of this.sites) { s.mount.quaternion.setFromUnitVectors(this.up, n); s.mount.position.copy(n).multiplyScalar(s.r * 0.97); }
   }
