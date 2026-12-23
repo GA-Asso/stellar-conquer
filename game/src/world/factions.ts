@@ -17,7 +17,8 @@ export const factionOf = (id: FactionId | null | undefined): Faction | null => F
 export type SiegeLevel = 'facil' | 'normal' | 'dificil';
 /** los proyectos con más financiación y TVL están mejor defendidos. `size` es el radio de `starSize` (1.4–6.6) */
 export const siegeLevel = (size: number): SiegeLevel => (size < 2.4 ? 'facil' : size < 3.6 ? 'normal' : 'dificil');
-export const SIEGE_STAR: Record<SiegeLevel, number> = { facil: 5, normal: 10, dificil: 20 };
+/** STAR por conquistar: lo mismo que paga `win` en el contrato Rewards, que además da LMN, MTL y NRG */
+export const SIEGE_STAR = 10;
 
 function hash(text: string): number {
   let h = 2166136261;
@@ -60,13 +61,13 @@ export function chooseFaction(w: WorldState, id: FactionId): Result {
 }
 
 /** el planeta pasa al bando del jugador y paga STAR; conquistar uno que ya es de tu bando no paga */
-export function claimPlanet(w: WorldState, slug: string, name: string, level: SiegeLevel, initial: FactionId | null): Result {
+export function claimPlanet(w: WorldState, slug: string, name: string, initial: FactionId | null, /** el premio ya fue a la wallet: aquí solo cambia el dueño */ paid = false): Result {
   if (!w.faction) return { ok: false, msg: tr('Elige un bando antes de conquistar') };
   if (ownerOf(w, slug, initial) === w.faction) return { ok: false, msg: `${tr('{0} ya es de tu bando', name)}` };
   (w.owners ??= {})[slug] = w.faction;
-  w.wallet.STAR = round(w.wallet.STAR + SIEGE_STAR[level]);
+  if (!paid) w.wallet.STAR = round(w.wallet.STAR + SIEGE_STAR);
   w.stats.wins++;
-  const msg = `${tr('{0} es de {1}: +{2} STAR', name, factionOf(w.faction)!.name, SIEGE_STAR[level])}`;
+  const msg = `${tr('{0} es de {1}: +{2} STAR', name, factionOf(w.faction)!.name, SIEGE_STAR)}`;
   note(w, msg);
   return { ok: true, msg };
 }

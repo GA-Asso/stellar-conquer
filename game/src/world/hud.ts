@@ -24,9 +24,9 @@ import deployment from '../chain/deployment.testnet.json';
 import type { ChainPlanet } from '../chain/galaxy';
 import { CATALOG_SLUGS, catalogEntry, chooseFaction, factionOf, FACTIONS, ownerOf, SIEGE_STAR, type Control, type FactionId, type SiegeLevel } from './factions';
 import {
-  ASSETS, ASSET_INFO, GAME_ASSETS, ITEMS, MAX_LOADOUT, ROYALTY, addToLoadout, buyFromShop, buyListing, cancelListing,
-  discover, equipSkin, fmt, fulfillOrder, itemDef, listItem, premium, removeFromLoadout, sellerName, sourceAndFulfill, sourceOrder, stationName,
-  visitProject, VISIT_STAR, type ItemCategory, type Order, type Result, type Sector, type WorldState,
+  ASSETS, ASSET_INFO, GAME_ASSETS, ITEMS, MAX_LOADOUT, RECIPES, ROYALTY, addToLoadout, buyFromShop, buyListing, cancelListing,
+  craft, discover, equipSkin, fmt, fulfillOrder, shortfall, itemDef, listItem, premium, removeFromLoadout, round, sellerName, sourceAndFulfill, sourceOrder, stationName,
+  visitProject, VISIT_STAR, type Asset, type ItemCategory, type Order, type Result, type Sector, type WorldState,
 } from './economy';
 import './hud.css';
 import { DISCOVERABLE, galaxyOf, nodeSlug, type Galaxy, type WorldNode } from './ecosystem';
@@ -238,6 +238,29 @@ export class WorldHud {
 
   toast(msg: string, kind: 'good' | 'bad' | 'info' = 'info') { notice(this.toasts, msg, kind, COIN); }
 
+  /** lo que hay para gastar: lo de la wallet más lo ganado que aún no se cobró */
+  private purse = (a: Asset): number => this.w.wallet[a] + (this.funds?.id === loadWallet()?.id ? this.funds?.coins[a] ?? 0 : 0);
+  private paying = false;
+  /** gasta primero lo que está en el juego; lo que falte lo paga la wallet, con la huella */
+  private async pay(item: string, cost: Partial<Record<Asset, number>>, done: () => Result): Promise<boolean> {
+    const short = shortfall(this.w, cost), need = Object.entries(short) as [Asset, number][];
+    if (!need.length || need.some(([a]) => this.purse(a) < cost[a]!)) return this.act(done());
+    if (this.paying) return false;
+    this.paying = true;
+    this.toast(tr('Confirma con tu huella: {0} salen de tu wallet', need.map(([a, n]) => `${fmt(n)} ${a}`).join(' + ')));
+    try {
+      await (await import('../chain/rewards')).spend(item, short);
+      for (const [a, n] of need) this.w.wallet[a] = round(this.w.wallet[a] + n);
+      const ok = this.act(done());
+      this.ev.onChange(); // lo pagado no se pierde aunque la oferta ya no estuviera
+      void this.readFunds();
+      return ok;
+    } catch (e) {
+      this.toast(e instanceof Error ? e.message : tr('No se pudo completar'), 'bad');
+      return false;
+    } finally { this.paying = false; }
+  }
+
   private act(r: Result) {
     this.toast(r.msg, r.ok ? 'good' : 'bad');
     if (r.ok) this.ev.onChange();
@@ -253,7 +276,7 @@ export class WorldHud {
     if (html !== this.lastTop) this.$('#u-progress').innerHTML = this.lastTop = html;
     // con wallet mandan sus saldos en Stellar; lo ganado que aún no está allí va debajo
     const real = this.funds && this.funds.id === loadWallet()?.id ? this.funds.coins : null, have = real ?? this.w.wallet;
-    const coins = `<b>${GAME_ASSETS.map(a => `<span><i style="background:${ASSET_INFO[a].color}"></i>${fmt(have[a])} <em>${a}</em></span>`).join('')}</b><small>${real ? `${tr('En tu wallet')} · ${tr('{0} STAR más en el juego', fmt(this.w.wallet.STAR))}` : tr('Ganado jugando')}</small>`;
+    const coins = `<b>${GAME_ASSETS.map(a => `<span><i style="background:${ASSET_INFO[a].color}"></i>${fmt(have[a])} <em>${a}</em></span>`).join('')}</b><small>${real ? `${tr('En tu wallet')} · ${tr('{0} STAR por cobrar', fmt(this.w.wallet.STAR))}` : tr('Ganado jugando')}</small>`;
     if (coins !== this.lastCoins) this.$('#u-coins').innerHTML = this.lastCoins = coins;
   }
 
@@ -330,7 +353,7 @@ export class WorldHud {
     el.innerHTML = `<header><h3>${tr('Exploradores')}</h3><button data-close aria-label="${tr('Cerrar')}">✕</button></header>
       ${this.reports.map((s, i) => {
         const k = this.ev.siege(s)!, own = factionOf(k.owner);
-        return `<button class="u-find" data-go="${i}" style="--f:${own?.color ?? '#8b93ab'}"><i></i><span><b>${esc(this.atlas!.projects[s.index].n)}</b><small>${own?.name ?? tr('libre')} · ${tr('Defensa {0}', DEFENSE[k.level])}</small></span><em>${tr('+{0} STAR', SIEGE_STAR[k.level])}</em></button>`;
+        return `<button class="u-find" data-go="${i}" style="--f:${own?.color ?? '#8b93ab'}"><i></i><span><b>${esc(this.atlas!.projects[s.index].n)}</b><small>${own?.name ?? tr('libre')} · ${tr('Defensa {0}', DEFENSE[k.level])}</small></span><em>${tr('+{0} STAR', SIEGE_STAR)}</em></button>`;
       }).join('')}
       ${left ? `<p>${left === 1 ? tr('Falta 1 informe') : tr('Faltan {0} informes', left)}</p>` : ''}`;
     el.querySelector('[data-close]')!.addEventListener('click', () => { this.scoutsOut = 0; this.drawScouts(); });
@@ -474,7 +497,7 @@ export class WorldHud {
   };
 
   private marketBody(): string {
-    const tabs = this.tabs(['tienda', 'mercado', 'vender'], [tr('Tienda'), tr('Mercado'), tr('Vender')]) + amounts(this.w, ['STAR']);
+    const tabs = this.tabs(['tienda', 'mercado', 'vender'], [tr('Tienda'), tr('Mercado'), tr('Vender')]) + amounts(this.purse, ['STAR']);
     if (this.tab === 'mercado') {
       const ls = this.w.listings;
       return tabs + (ls.length ? ls.map(l => {
@@ -500,8 +523,8 @@ export class WorldHud {
   private quoting: number | null = null;
   private tradeBody(): string {
     if (!this.w.orders.length) return `<p class="u-note">${tr('No hay encargos ahora. Vuelve en unos ledgers.')}</p>`;
-    return amounts(this.w) + this.w.orders.map(o => {
-      const have = this.w.wallet[o.want], ready = have >= o.amount, more = Math.round(premium(this.w, o) * 100);
+    return amounts(this.purse) + this.w.orders.map(o => {
+      const have = this.purse(o.want), ready = have >= o.amount, more = Math.round(premium(this.w, o) * 100);
       const secs = (o.expires - this.w.ledger) * 5, time = secs < 90 ? tr('{0} s', secs) : tr('{0} min', Math.round(secs / 60));
       return `<div class="u-job"><header><b>${esc(stationName(o))}</b><small>${tr('caduca en {0}', time)}</small></header>
         <p class="u-deal"><span><small>${tr('Entregas')}</small><b>${o.amount} ${o.want}</b></span><i>→</i><span><small>${tr('Te pagan')}</small><b class="ok">${fmt(o.reward)} ${o.pay}</b></span></p>
@@ -624,7 +647,7 @@ export class WorldHud {
     const last = this.map?.get(k.slug);
     const story = last ? `<p class="u-last">${tr('Lo conquistó')} <a href="https://stellar.expert/explorer/testnet/${last.player.startsWith('C') ? 'contract' : 'account'}/${esc(last.player)}" target="_blank" rel="noopener">${esc(last.player.slice(0, 4))}…${esc(last.player.slice(-4))}</a> ${tr('el {0}', new Date(last.since * 1000).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }))}${last.conquests > 1 ? ` ${tr('· ha cambiado de manos {0} veces', last.conquests)}` : ''}</p>` : '';
     void kindOf(k.slug).then(n => { const el = this.panel.querySelector(`[data-kind="${k.slug}"]`); if (el) el.innerHTML = `${gem(n, 18)} ${tr('Produce {0}', RESOURCES[n].name)}`; });
-    return `<div class="u-siege">${who}<p class="r-kind" data-kind="${esc(k.slug)}"></p>${story}${mine ? '' : `<button class="u-cta big" id="u-siege"><span>${tr('Conquistar este planeta')}</span><small>${tr('+{0} STAR', SIEGE_STAR[k.level])}</small></button>${this.stakeRow()}`}${MARKET ? `<button class="u-btn f-link" data-market>${tr('Mercado de este planeta')}</button>` : ''}</div>`;
+    return `<div class="u-siege">${who}<p class="r-kind" data-kind="${esc(k.slug)}"></p>${story}${mine ? '' : `<button class="u-cta big" id="u-siege"><span>${tr('Conquistar este planeta')}</span><small>${tr('+{0} STAR', SIEGE_STAR)}</small></button>${this.stakeRow()}`}${MARKET ? `<button class="u-btn f-link" data-market>${tr('Mercado de este planeta')}</button>` : ''}</div>`;
   }
 
   /** monedas de prueba que el piloto se juega por sí mismo; 0 = batalla normal */
@@ -699,7 +722,8 @@ export class WorldHud {
   private openCoins() {
     const card = this.openModal('<div class="c-panel"></div>');
     coinsPanel(card.querySelector<HTMLElement>('.c-panel')!, this.w, {
-      act: r => this.act(r), onWallet: this.dexOptions.onWallet,
+      purse: this.purse, make: id => this.pay(id, RECIPES[id], () => craft(this.w, id)),
+      onCash: () => { this.ev.onChange(); this.update(); return this.readFunds(); }, onWallet: this.dexOptions.onWallet,
       funds: () => this.funds?.id === loadWallet()?.id ? this.funds : null,
       onMine: () => { this.closeModal(); this.openMine(); },
       onDex: () => { this.closeModal(); this.openDex(); },
@@ -719,6 +743,8 @@ export class WorldHud {
     this.stopPanel = bridgePanel(card.querySelector<HTMLElement>('.b-panel')!, { onBack: () => { this.closeModal(); this.openWallet(); }, onDone: () => this.toast(tr('Tu USDC ya está en Stellar'), 'good') });
   }
   private stopPanel: (() => void) | null = null;
+  /** llegaron a la wallet premios que habían quedado pendientes */
+  prized(text: string) { this.toast(text, 'good'); void this.readFunds(); }
   warn(text: string) { this.toast(text, 'bad'); }
 
   private funds: Funds | null = null;
@@ -801,14 +827,14 @@ export class WorldHud {
     }));
     const box = p.querySelector<HTMLElement>('#dx-box');
     if (box) dexBox(box, this.swap, this.dexOptions);
-    p.querySelectorAll<HTMLButtonElement>('[data-shop]').forEach(b => b.addEventListener('click', () => this.act(buyFromShop(this.w, b.dataset.shop!))));
-    p.querySelectorAll<HTMLButtonElement>('[data-buyl]').forEach(b => b.addEventListener('click', () => this.act(buyListing(this.w, Number(b.dataset.buyl)))));
+    p.querySelectorAll<HTMLButtonElement>('[data-shop]').forEach(b => b.addEventListener('click', () => void this.pay(b.dataset.shop!, { STAR: itemDef(b.dataset.shop!).price }, () => buyFromShop(this.w, b.dataset.shop!))));
+    p.querySelectorAll<HTMLButtonElement>('[data-buyl]').forEach(b => b.addEventListener('click', () => { const l = this.w.listings.find(x => x.id === Number(b.dataset.buyl)); if (l) void this.pay(l.item, { STAR: l.price }, () => buyListing(this.w, l.id)); }));
     p.querySelectorAll<HTMLButtonElement>('[data-cancel]').forEach(b => b.addEventListener('click', () => this.act(cancelListing(this.w, Number(b.dataset.cancel)))));
     p.querySelectorAll<HTMLButtonElement>('[data-list]').forEach(b => b.addEventListener('click', () => {
       const price = Number(p.querySelector<HTMLInputElement>(`[data-price="${b.dataset.list}"]`)!.value);
       this.act(listItem(this.w, b.dataset.list!, price));
     }));
-    p.querySelectorAll<HTMLButtonElement>('[data-fill]').forEach(b => b.addEventListener('click', () => this.act(fulfillOrder(this.w, Number(b.dataset.fill)))));
+    p.querySelectorAll<HTMLButtonElement>('[data-fill]').forEach(b => b.addEventListener('click', () => { const o = this.w.orders.find(x => x.id === Number(b.dataset.fill)); if (o) void this.pay('encargo', { [o.want]: o.amount }, () => fulfillOrder(this.w, o.id)); }));
     p.querySelectorAll<HTMLButtonElement>('[data-source]').forEach(b => b.addEventListener('click', () => { if (this.act(sourceAndFulfill(this.w, Number(b.dataset.source)))) this.quoting = null; }));
     p.querySelectorAll<HTMLButtonElement>('[data-quote]').forEach(b => b.addEventListener('click', () => { this.quoting = b.dataset.quote ? Number(b.dataset.quote) : null; this.renderPanel(); }));
     p.querySelector('#u-launch')?.addEventListener('click', () => this.ev.onLaunch(this.w.sectors.find(x => x.id === n.sector)!));
@@ -847,7 +873,7 @@ export class WorldHud {
       const id = this.w.loadout[i];
       return `<div class="u-slot ${id ? 'full' : ''}">${id ? `${esc(itemDef(id).name)}<button data-unload="${i}">×</button>` : tr('vacío')}</div>`;
     }).join('');
-    const m = this.openModal(`<h2>${tr('Inventario')}</h2>${amounts(this.w, GAME_ASSETS)}
+    const m = this.openModal(`<h2>${tr('Inventario')}</h2>${amounts(this.purse)}
       <h4>${tr('Carga de la próxima partida')} <small>${tr('(se quema al despegar, como Vault.open)')}</small></h4><div class="u-slots">${slots}</div>
       <h4>${tr('Tus ítems')}</h4>${owned.length ? owned.map(([id, n]) => {
         const d = itemDef(id);
@@ -874,7 +900,7 @@ export class WorldHud {
         <div><b>${tr('Explora el ecosistema')}</b><p>${tr('Busca cualquier proyecto con la tecla / y abre el Observatorio Raven con la O: financiación, auditorías, stablecoins y hackathons de Stellar.')}</p></div>
         <div><b>${tr('Comercia')}</b><p>${tr('Con la tecla X abres el DEX y con la M ves tus monedas y fabricas escuadras. En el Puerto Comercial, del Cúmulo de Pagos, las estaciones pagan de más por tus recursos.')}</p></div>
       </div>
-      <p class="u-note">${tr('Las conquistas, los duelos, los cambios del DEX y los recursos de tus planetas viven en Stellar testnet. Los ítems, los encargos y la Guerra total siguen siendo una simulación en este navegador. Nada tiene valor real.')}</p>
+      <p class="u-note">${tr('Las conquistas y sus premios, los duelos, el DEX, las compras con tu wallet y los recursos de tus planetas viven en Stellar testnet. Los ítems, los encargos y la Guerra total se juegan en este navegador. Nada tiene valor real.')}</p>
       <div class="u-foot"><button class="u-cta" id="u-go">${tr('A volar')}</button><button class="u-btn" id="u-tour">${tr('Repetir tutorial')}</button>${MARKET ? `<button class="u-btn" id="u-route-go">${tr('Ruta de prueba')}</button>` : ''}<button class="u-btn" id="u-side">${tr('Cambiar de bando')}</button>${langButton('u-btn')}</div>`);
     wireLang(m);
     m.querySelector('#u-go')!.addEventListener('click', () => this.closeModal());

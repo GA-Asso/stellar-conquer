@@ -38,7 +38,7 @@ export interface Siege {
   /** true si la batalla está abierta en el contrato; false = práctica, sin conexión con Stellar */
   onChain: boolean;
   /** guarda la conquista. En la red tarda unos segundos: el contrato repite la batalla con las órdenes del jugador */
-  onWin(log: LoggedCommand[], /** el contrato ya dio la victoria; falta cobrar y extraer */ confirmed: (ledger: number) => void): Promise<{ text: string; url?: string }>;
+  onWin(log: LoggedCommand[], seed: number, /** el contrato ya dio la victoria; falta cobrar y extraer */ confirmed: (ledger: number) => void): Promise<{ text: string; url?: string }>;
 }
 
 export class ConquestGame {
@@ -339,7 +339,7 @@ export class ConquestGame {
   private async settle(siege: Siege) {
     this.report('busy', siege.onChain ? tr('Stellar está repitiendo tu batalla para confirmar la victoria…') : tr('Guardando…'));
     try {
-      const r = await siege.onWin(this.state.log, ledger => {
+      const r = await siege.onWin(this.state.log, this.state.seed, ledger => {
         this.report('busy', tr('Victoria confirmada en el ledger {0}. Recogiendo el botín…', ledger.toLocaleString(LOCALE)));
         this.finale?.answer(ledger);
       });

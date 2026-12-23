@@ -28,18 +28,18 @@ describe('bandos', () => {
 
   it('conquistar cambia el dueño y paga una sola vez', () => {
     const w = createWorld(1);
-    expect(claimPlanet(w, 'blend', 'Blend', 'normal', 'pulsar').ok).toBe(false); // sin bando no se puede
+    expect(claimPlanet(w, 'blend', 'Blend', 'pulsar').ok).toBe(false); // sin bando no se puede
     chooseFaction(w, 'nova');
-    expect(claimPlanet(w, 'blend', 'Blend', 'normal', 'pulsar').ok).toBe(true);
+    expect(claimPlanet(w, 'blend', 'Blend', 'pulsar').ok).toBe(true);
     expect(ownerOf(w, 'blend', 'pulsar')).toBe('nova');
-    expect(w.wallet.STAR).toBe(START_STAR + SIEGE_STAR.normal);
-    expect(claimPlanet(w, 'blend', 'Blend', 'normal', 'pulsar').ok).toBe(false);
-    expect(w.wallet.STAR).toBe(START_STAR + SIEGE_STAR.normal);
+    expect(w.wallet.STAR).toBe(START_STAR + SIEGE_STAR);
+    expect(claimPlanet(w, 'blend', 'Blend', 'pulsar').ok).toBe(false);
+    expect(w.wallet.STAR).toBe(START_STAR + SIEGE_STAR);
   });
 
   it('lo conquistado sobrevive a guardar y cargar', () => {
     const w = createWorld(1);
-    chooseFaction(w, 'quasar'); claimPlanet(w, 'aquarius', 'Aquarius', 'dificil', null);
+    chooseFaction(w, 'quasar'); claimPlanet(w, 'aquarius', 'Aquarius', null);
     const back = JSON.parse(JSON.stringify(w)) as typeof w;
     expect(back.faction).toBe('quasar');
     expect(ownerOf(back, 'aquarius', null)).toBe('quasar');

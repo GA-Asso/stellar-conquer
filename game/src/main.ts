@@ -136,17 +136,20 @@ function buildSiege(atlas: RavenSnapshot | null, t: SiegeTarget, onChain: boolea
   return { level, siege: {
     project: project as unknown as Project, world: worldOfGalaxy(galaxyForProject(project)), me, foe,
     onChain,
-    async onWin(log, confirmed) {
+    async onWin(log, seed, confirmed) {
       // el planeta solo cambia de dueño si el contrato, tras repetir la batalla, dice que ganaste
       const receipt = onChain ? await (await import('./chain/galaxy')).conquer(encodeOrders(log)) : null;
       if (receipt) confirmed(receipt.ledger);
       const paid = t.duel ? await import('./chain/duel').then(c => c.claim(t.duel!.coin, loadWallet()!.id, t.duel!.id)).catch(() => null) : null;
       // el botín del planeta: si falla, queda esperando en «Mis planetas»
       const loot = receipt ? await import('./chain/mine').then(c => receipt.planet.player === loadWallet()?.id ? c.extract(t.slug) : null).catch(() => null) : null;
-      const w = loadWorld(), r = claimPlanet(w, t.slug, project.n, level, t.initial);
+      // el premio va directo a la wallet; si la red falla se cobra solo al volver al Universo
+      const prize = receipt ? await import('./chain/rewards').then(c => c.claimWin(seed)).then(p => p.paid, e => { console.warn('Premio pendiente:', e); return null; }) : null;
+      const w = loadWorld(), r = claimPlanet(w, t.slug, project.n, t.initial, !!receipt);
       if (r.ok) saveWorld(w);
-      let text = r.ok ? tr('{0} ahora es de {1}. Ganaste {2} STAR.', project.n, me.name, SIEGE_STAR[level]) : r.msg;
+      let text = r.ok ? (receipt ? tr('{0} ahora es de {1}.', project.n, me.name) : tr('{0} ahora es de {1}. Ganaste {2} STAR.', project.n, me.name, SIEGE_STAR)) : r.msg;
       if (receipt && receipt.planet.player !== loadWallet()?.id) text = tr('Ganaste, pero un aliado conquistó {0} antes que tú: ya es de {1} y lo conserva él.', project.n, me.name);
+      if (receipt) text += ` ${prize ? tr('Llegó a tu wallet: {0}.', Object.entries(prize).map(([a, n]) => `${n} ${a}`).join(', ')) : tr('Tu premio llegará a la wallet cuando vuelvas al Universo.')}`;
       if (t.duel) text += ` ${paid === null ? tr('Cobra tu apuesta en «Duelos en vivo».') : tr('Cobraste {0} de tu apuesta.', `${paid.toLocaleString(LOCALE, { maximumFractionDigits: 2 })} ${t.duel.coin}`)}`;
       if (loot) text += ` ${tr('Extrajiste {0} de {1}.', loot.toLocaleString(LOCALE, { maximumFractionDigits: 2 }), RESOURCES[await kindOf(t.slug)].name)}`;
       return receipt ? { text: `${tr('{0} Confirmado en el ledger {1}.', text, receipt.ledger.toLocaleString(LOCALE))}`, url: `https://stellar.expert/explorer/testnet/tx/${receipt.hash}` } : { text };
@@ -309,6 +312,7 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null)
   if (back) universe.arrive(back.slug, back.won); else void universe.launch();
   save();
   mapRead = syncMap(cosmos);
+  void collectPrizes(cosmos);
 }
 
 /** trae el mapa compartido de la red y lo repite cada minuto mientras se juega */
@@ -338,6 +342,12 @@ async function syncMap(c: Cosmos) {
     if (cosmos === c) c.hud.setMap(null);
   }
   setTimeout(function again() { if (cosmos !== c) return; if (document.hidden) setTimeout(again, 10_000); else void syncMap(c); }, 60_000);
+}
+
+/** premios de victorias confirmadas que no llegaron porque la red falló en ese momento */
+async function collectPrizes(c: Cosmos) {
+  const got = await import('./chain/rewards').then(r => r.collectOwed()).catch(() => ({})), list = Object.entries(got);
+  if (list.length && cosmos === c) c.hud.prized(tr('Llegó a tu wallet: {0}.', list.map(([a, n]) => `${n} ${a}`).join(', ')));
 }
 
 function leaveUniverse() {

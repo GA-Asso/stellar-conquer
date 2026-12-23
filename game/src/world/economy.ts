@@ -205,6 +205,11 @@ export function spotPrice(w: Market, x: Asset, y: Asset): number {
   return r ? r.out / 1e-6 : 0;
 }
 
+/** lo que falta en la partida para pagar algo; sale de la wallet si alcanza */
+export function shortfall(w: WorldState, cost: Partial<Record<Asset, number>>): Partial<Record<Asset, number>> {
+  return Object.fromEntries((Object.entries(cost) as [Asset, number][]).map(([a, n]) => [a, round(Math.max(0, n - w.wallet[a]), 7)] as const).filter(([, n]) => n > 0));
+}
+
 export type Result = { ok: true; msg: string } | { ok: false; msg: string };
 
 /** ejecuta un swap (path payment strict-send) con protección de deslizamiento `minOut` */
