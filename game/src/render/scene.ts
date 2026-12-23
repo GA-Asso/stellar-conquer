@@ -232,6 +232,13 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.6, 0.35, 1.0);
+  // Un solo punto inválido (NaN o infinito) en la escena se extendería con el resplandor a toda la pantalla y la dejaría
+  // negra. Aquí se descarta mirando sus bits: comparar o acotar no basta, porque el compilador puede dar por hecho que no existe
+  const high = bloom.materialHighPassFilter;
+  high.fragmentShader = high.fragmentShader.replace('float v = luminance', `uvec3 bits = floatBitsToUint(texel.rgb) & 0x7f800000u;
+			if (any(equal(bits, uvec3(0x7f800000u)))) texel = vec4(0.0, 0.0, 0.0, 1.0);
+			float v = luminance`);
+  high.needsUpdate = true;
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const finish = new ShaderPass(FinishShader);
