@@ -50,9 +50,9 @@ export const CURATED_INNER: Record<string, number> = { nucleo: 165, wallets: 165
 
 export const NODES: WorldNode[] = [
   // ---------- Núcleo de Consenso ----------
-  { id: 'observatorio', galaxy: 'nucleo', name: tr('Observatorio Raven'), kind: 'atlas', at: [0, 130],
+  { id: 'observatorio', galaxy: 'nucleo', name: tr('Observatorio Raven'), kind: 'atlas', at: [0, 0],
     desc: tr('Todo lo que Raven sabe del ecosistema, en gráficos: proyectos por categoría, financiación del SCF, TVL, stablecoins, activos reales, auditorías, actividad de desarrolladores y hackathons. Cada estrella del universo es uno de estos proyectos.') },
-  { id: 'scp', galaxy: 'nucleo', name: tr('Stellar Consensus Protocol'), kind: 'info', at: [0, 0],
+  { id: 'scp', galaxy: 'nucleo', name: tr('Stellar Consensus Protocol'), kind: 'info', at: [-125, -15],
     desc: tr('Stellar no se mina. Cada validador elige en qué otros validadores confía (su quórum) y la red llega a acuerdo cuando esos quórums se solapan. Así cierra un ledger cada pocos segundos con un coste mínimo.'),
     url: 'https://developers.stellar.org/docs/learn/fundamentals/stellar-consensus-protocol',
     quiz: { q: tr('¿Cómo llega Stellar a consenso?'), options: [tr('Con minería de prueba de trabajo'), tr('Cada validador elige en quién confía y los quórums se solapan'), tr('Un servidor central aprueba cada transacción')], answer: 1 },
@@ -62,7 +62,7 @@ export const NODES: WorldNode[] = [
     url: 'https://developers.stellar.org/docs/learn/fundamentals/stellar-data-structures/ledgers',
     quiz: { q: tr('¿Cada cuánto cierra un ledger en Stellar, aproximadamente?'), options: [tr('Cada 5 segundos'), tr('Cada 10 minutos'), tr('Cada hora')], answer: 0 },
     reward: { asset: 'XLM', amount: 5 } },
-  { id: 'rpc', galaxy: 'nucleo', name: tr('Stellar RPC'), kind: 'info', at: [85, 60],
+  { id: 'rpc', galaxy: 'nucleo', name: tr('Stellar RPC'), kind: 'info', at: [128, -10],
     desc: tr('La puerta de entrada a los contratos Soroban: simula transacciones para calcular tarifas y recursos, las envía y lee eventos y estado de contratos.'),
     url: 'https://developers.stellar.org/docs/build/guides/rpc',
     quiz: { q: tr('¿Qué servicio usas para simular e invocar contratos Soroban?'), options: [tr('Stellar RPC'), tr('Un nodo de Bitcoin'), tr('El correo del validador')], answer: 0 },

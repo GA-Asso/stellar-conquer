@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import type { SpaceScene } from '../render/scene';
 import { itemDef, type WorldState } from './economy';
 import { CURATED_INNER, CURATED_SLUGS, GALAXIES, NODES, galaxyOf, nodeSlug, nodeWorldPos, type Galaxy, type WorldNode } from './ecosystem';
+import { buildBeacon } from './beacon';
 import { Effects } from '../conquest/fx';
 import { PLANET_SCALE, STATUS_INFO, constellationEdges, layoutAtlas, type RavenSnapshot, type Spiral, type Star } from './atlas';
 import { catalogEntry, factionOf, FACTIONS, initialOwner, ownerOf, siegeLevel, tally, type Control, type FactionId } from './factions';
@@ -20,6 +21,8 @@ import { COMMANDERS } from '../ui/guide';
 
 const SHIP_SPEED = 170;
 const ARRIVE = 22;
+/** a qué distancia se considera que la nave llegó: el Observatorio es mucho más grande que el resto */
+const reach = (n: WorldNode) => (n.kind === 'atlas' ? 66 : ARRIVE);
 const WORLD_HALF = 1500;
 const NEAR_LABELS = 6;
 /** dirección del sol, la misma para planetas, naves y estaciones */
@@ -27,6 +30,8 @@ const SUN = new THREE.Vector3(-0.58, 0.6, 0.55).normalize();
 
 export interface UniverseEvents {
   onNode(n: WorldNode | null): void;
+  /** tocó el cartel del Observatorio Raven */
+  onObservatory?(): void;
   onGalaxy(g: Galaxy | null): void;
   /** la nave llegó a un astro del atlas (o se alejó: null) */
   onStar(s: Star | null): void;
@@ -75,7 +80,10 @@ export class Universe {
   private currentStar: Star | null = null;
   /** astro al que el jugador decidió ir: manda sobre otro que quede más cerca */
   private chosen: Star | null = null;
+  /** eligió ir al Observatorio: al llegar, la cámara lo encuadra entero */
+  private toObservatory = false;
   private scenery: Scenery;
+  private beacon: ReturnType<typeof buildBeacon> | null = null;
   private trail = new Trail();
   private warp = 0;
   frozen = false;
@@ -125,12 +133,14 @@ export class Universe {
       this.root.add(v.obj);
       const label = document.createElement('div');
       label.className = 'u-label k-' + n.kind;
+      if (n.kind === 'atlas') label.addEventListener('click', () => this.ev.onObservatory?.());
       this.labels.appendChild(label);
       this.nodes.push({ node: n, ...v, label, pos: v.obj.position.clone() });
     }
 
     this.scenery = new Scenery(GALAXIES, NODES);
     this.root.add(this.scenery.group);
+    if (atlas) { this.beacon = buildBeacon(GALAXIES, nodeWorldPos(NODES.find(n => n.kind === 'atlas')!)); this.root.add(this.beacon.group); }
     this.buildStars();
     this.hoverLabel = document.createElement('div');
     this.hoverLabel.className = 'u-hover';
@@ -145,14 +155,17 @@ export class Universe {
     this.pilot = buildMothership();
     this.ship = this.pilot.group;
     this.ship.scale.setScalar(0.6);
-    this.ship.position.set(0, 4, 90);
+    // se empieza frente al Observatorio, con él al centro de la pantalla
+    const yaw = space.rig.yaw;
+    this.ship.position.set(Math.sin(yaw) * 80, 4, Math.cos(yaw) * 80);
+    this.ship.rotation.y = yaw + Math.PI;
     this.root.add(this.ship, this.fx.group);
     this.trail.reset(this.ship.position);
     this.root.add(this.trail.points);
     this.refresh();
 
-    space.rig.lookAt(0, 90);
-    space.rig.frame(space.rig.yaw, 0.58, 170);
+    space.rig.lookAt(this.ship.position.x, this.ship.position.z);
+    space.rig.frame(space.rig.yaw, 0.5, 235);
     this.bindInput();
   }
 
@@ -310,7 +323,7 @@ export class Universe {
     for (const n of NODES) {
       const [x, z] = nodeWorldPos(n);
       const g = galaxyOf(n.galaxy);
-      out.push({ kind: 'node', ref: n.id, label: n.name, sub: g.name, tags: n.kind, x, z, standoff: ARRIVE * 0.6, color: g.color });
+      out.push({ kind: 'node', ref: n.id, label: n.name, sub: g.name, tags: n.kind, x, z, standoff: n.kind === 'atlas' ? reach(n) - 6 : ARRIVE * 0.6, color: g.color });
     }
     const a = this.atlas;
     if (a) for (const st of this.stars) {
@@ -330,6 +343,7 @@ export class Universe {
   navigate(t: SearchTarget) {
     this.clearRoute();
     this.chosen = this.stars.find(s => s.kind === t.kind && s.index === t.ref) ?? null;
+    this.toObservatory = t.kind === 'node' && NODES.find(n => n.id === t.ref)?.kind === 'atlas';
     const from = this.ship.position;
     const dx = t.x - from.x, dz = t.z - from.z, d = Math.hypot(dx, dz) || 1;
     // se detiene a `standoff` del objetivo, del lado por el que llega
@@ -403,7 +417,10 @@ export class Universe {
         (v.ring.material as THREE.MeshBasicMaterial).opacity = found ? 0.9 : 0.25;
         tag = found ? ' ✓' : ' ?';
       }
-      v.label.textContent = n.name + tag;
+      if (n.kind === 'atlas' && this.atlas) {
+        const t = this.atlas.totals;
+        v.label.innerHTML = `<b>${n.name}</b><span>${tr('{0} proyectos · {1} auditorías · {2} hackathons', t.projects, t.audits, t.hackathons)}</span>`;
+      } else v.label.textContent = n.name + tag;
       v.label.classList.toggle('found', found);
     }
     const skin = this.world.skin ? itemDef(this.world.skin).color : null;
@@ -516,16 +533,16 @@ export class Universe {
 
   private click(e: PointerEvent) {
     this.setRay(e);
-    const hits = this.raycaster.intersectObjects(this.nodes.map(v => v.core), false);
-    if (hits.length) {
-      const v = this.nodes.find(x => x.core === hits[0].object)!;
+    // del Observatorio vale cualquier parte; del resto, su núcleo
+    const v = this.nodes.find(x => this.raycaster.intersectObject(x.node.kind === 'atlas' ? x.obj : x.core).length);
+    if (v) {
       this.flyTo(v.node);
       return;
     }
     const star = this.pickStar();
     if (star) { this.flyToStar(star.kind, star.index); return; }
     const p = new THREE.Vector3();
-    if (this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -4), p)) { this.clearRoute(); this.chosen = null; this.autopilot = p; }
+    if (this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -4), p)) { this.clearRoute(); this.chosen = null; this.toObservatory = false; this.autopilot = p; }
   }
 
   /** la nave está quieta y no hay ninguna animación importante en marcha */
@@ -540,7 +557,7 @@ export class Universe {
     const want = new THREE.Vector3();
     if (!this.frozen && (f || r)) {
       this.autopilot = null;
-      this.chosen = null;
+      this.chosen = null; this.toObservatory = false;
       if (this.route) this.clearRoute();
       want.set(Math.cos(rig.yaw) * r - Math.sin(rig.yaw) * f, 0, -Math.sin(rig.yaw) * r - Math.cos(rig.yaw) * f).normalize().multiplyScalar(SHIP_SPEED);
     } else if (this.autopilot) {
@@ -580,6 +597,7 @@ export class Universe {
     }
     for (const v of this.nodes) v.tick(this.t);
     this.scenery.update(dt, this.t);
+    this.beacon?.update(this.t);
     this.field?.update(this.t, dt);
     this.celebrate(dt);
     this.fx.update(dt);
@@ -594,10 +612,10 @@ export class Universe {
     this.space.setWarp(this.warp);
 
     // nodo y galaxia donde está la nave
-    let near: NodeView | null = null, best = ARRIVE;
+    let near: NodeView | null = null, best = Infinity;
     for (const v of this.nodes) {
       const d = Math.hypot(v.pos.x - this.ship.position.x, v.pos.z - this.ship.position.z);
-      if (d < best) { best = d; near = v; }
+      if (d < best && d < reach(v.node)) { best = d; near = v; }
     }
     const node = near?.node ?? null;
     if (node !== this.current) { this.current = node; this.ev.onNode(node); }
@@ -620,7 +638,8 @@ export class Universe {
 
   /** solo con el astro que elegiste (clic, buscador u objetivo), nunca al pasar cerca: al parar, la cámara baja y se acerca; al salir vuelve al encuadre que tenías */
   private frameVisit() {
-    const rig = this.space.rig, st = this.currentStar === this.chosen ? this.chosen : null, still = this.shipVel.length() < 40 && !this.autopilot;
+    const rig = this.space.rig, dish = this.toObservatory && this.current?.kind === 'atlas' ? nodeWorldPos(this.current) : null;
+    const st = dish ? { x: dish[0], z: dish[1], size: 56 } : this.currentStar === this.chosen ? this.chosen : null, still = this.shipVel.length() < 40 && !this.autopilot;
     if (st && still) {
       const distance = st.size * 4.4 + 26;
       if (!this.freeView) {
@@ -644,19 +663,20 @@ export class Universe {
     const cam = this.space.camera;
     const w = this.space.renderer.domElement.clientWidth, h = this.space.renderer.domElement.clientHeight;
     const p = new THREE.Vector3();
-    const put = (el: HTMLDivElement, pos: THREE.Vector3, yOff: number, maxDist: number) => {
+    const put = (el: HTMLDivElement, pos: THREE.Vector3, yOff: number, maxDist: number, top = 0) => {
       p.copy(pos);
       p.y += yOff;
       const dist = p.distanceTo(cam.position);
       p.project(cam);
-      const visible = p.z < 1 && dist < maxDist && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1;
+      const visible = p.z < 1 && dist < maxDist && Math.abs(p.x) < 1.1 && Math.abs(p.y) < (top ? 2.2 : 1.1);
       el.style.display = visible ? '' : 'none';
-      if (visible) el.style.transform = `translate(-50%, -100%) translate(${(p.x * 0.5 + 0.5) * w}px, ${(-p.y * 0.5 + 0.5) * h}px)`;
+      const x = (p.x * 0.5 + 0.5) * w;
+      if (visible) el.style.transform = `translate(-50%, -100%) translate(${top ? THREE.MathUtils.clamp(x, 135, w - 135) : x}px, ${Math.max(top, (-p.y * 0.5 + 0.5) * h)}px)`;
     };
     for (const v of this.nodes) {
       const service = v.node.kind !== 'info';
       if (this.freeView) { v.label.style.display = 'none'; continue; }
-      put(v.label, v.pos, service ? 20 : 12, service ? 700 : 260);
+      if (v.node.kind === 'atlas') put(v.label, v.pos, 74, 3200, w > 760 ? 192 : 250); else put(v.label, v.pos, service ? 20 : 12, service ? 700 : 260);
       v.label.classList.toggle('here', v.node === this.current);
     }
     for (const { g, el } of this.galaxyLabels) {

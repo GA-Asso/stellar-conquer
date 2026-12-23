@@ -12,6 +12,6 @@ export const universeTour = (commander: string, side: string, visiting: () => bo
     target: () => find('#u-siege'), done: () => false, lost: () => !find('#u-siege') },
   { say: tr('Así se pelea por un planeta. Los que ganes en Stellar producen recursos: recógelos en «Mis planetas».'), target: () => find('#u-mine') },
   { say: tr('¿Muy seguro de ti? En las batallas cortas puedes apostar monedas de prueba a que ganas. Es opcional: puedes saltarlo y jugar gratis siempre.'), target: () => find('#u-duels') },
-  { say: tr('Y si te gana la curiosidad, el Observatorio Raven reúne todo el ecosistema de Stellar: proyectos, financiación, auditorías y más.'), target: () => find('#u-obs') },
+  { say: tr('La antena gigante del centro del mapa es el Observatorio Raven: reúne todo el ecosistema de Stellar, con proyectos, financiación, auditorías y más.'), target: () => find('.u-label.k-atlas') },
   { say: tr('Y cuando quieras una batalla enorme, entra a «Guerra total». Si te pierdes, en Ayuda puedes llamarme otra vez. ¡A conquistar!'), target: () => find('#u-war') },
 ];

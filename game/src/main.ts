@@ -246,6 +246,7 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null)
   let hud: WorldHud | null = null;
   const universe = new Universe(space, world, app, {
     onNode: n => hud?.setNode(n),
+    onObservatory: () => hud?.toggleObservatory(),
     onGalaxy: g => hud?.setGalaxy(g),
     onStar: st => hud?.setStar(st),
     onRoute: r => hud?.setRoute(r),

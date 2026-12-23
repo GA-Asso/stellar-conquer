@@ -121,7 +121,7 @@ export class WorldHud {
         <button class="ut-cell ut-coins" id="u-coins" title="${tr('Tus monedas: para qué sirven, cambiar y fabricar')}"></button>
         <div class="ut-stats" id="u-progress"></div>
         <a class="ut-cell" id="u-net" href="https://stellar.expert/explorer/testnet/contract/${deployment.contracts.galaxy}" target="_blank" rel="noopener" title="${tr('Quién controla cada planeta vive en este contrato de Stellar (red de pruebas). El mercado de ítems y la Guerra total siguen siendo una simulación en tu navegador.')}"><b>…</b><small>${tr('Conectando con Stellar…')}</small></a>
-        <button class="u-btn" id="u-obs">${tr('Observatorio')} <kbd>O</kbd></button>
+        <button class="u-btn" id="u-obs"><i></i>${tr('Observatorio')} <span>Raven</span> <kbd>O</kbd></button>
         <button class="u-btn" id="u-inv">${tr('Inventario')} <kbd>I</kbd></button>
         <button class="u-btn" id="u-help">${tr('Ayuda')} <kbd>H</kbd></button>
       </div>
@@ -673,7 +673,7 @@ export class WorldHud {
     }));
   }
 
-  private toggleObservatory() {
+  toggleObservatory() {
     if (!this.atlas) return;
     const m = this.$('#u-modal');
     if (m.classList.contains('on')) { this.closeModal(); return; }

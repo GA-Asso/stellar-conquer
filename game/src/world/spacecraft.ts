@@ -340,7 +340,8 @@ export function buildStructure(n: WorldNode, color: string): Structure {
   }
   const [x, z] = nodeWorldPos(n);
   s.obj.position.set(x, 0, z);
-  s.obj.scale.setScalar(service ? 1.4 : 1.25);
+  // el Observatorio es el centro del mapa y se reconoce desde lejos
+  s.obj.scale.setScalar(n.kind === 'atlas' ? 3.1 : service ? 1.4 : 1.25);
   return s;
 }
 

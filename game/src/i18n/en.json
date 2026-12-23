@@ -1269,9 +1269,10 @@
  "Busca cualquier proyecto con la tecla / y abre el Observatorio Raven con la O: financiación, auditorías, stablecoins y hackathons de Stellar.": "Press / to find any project and O to open the Raven Observatory: funding, audits, stablecoins and hackathons on Stellar.",
  "De 3 a 5 minutos, sin wallet": "3 to 5 minutes, no wallet",
  "¿Muy seguro de ti? En las batallas cortas puedes apostar monedas de prueba a que ganas. Es opcional: puedes saltarlo y jugar gratis siempre.": "Feeling confident? In short battles you can bet test coins on yourself. It's optional: you can skip it and always play for free.",
- "Y si te gana la curiosidad, el Observatorio Raven reúne todo el ecosistema de Stellar: proyectos, financiación, auditorías y más.": "And if you're curious, the Raven Observatory gathers the whole Stellar ecosystem: projects, funding, audits and more.",
  "Jugar es gratis y no necesitas dinero.": "Playing is free and you don't need money.",
  "La wallet guarda tus conquistas en Stellar y te deja apostar con monedas de prueba, si quieres.": "The wallet saves your conquests on Stellar and lets you bet with test coins, if you want.",
  "Saltar y jugar sin wallet": "Skip and play without a wallet",
- "Ahora no, seguir jugando": "Not now, keep playing"
+ "Ahora no, seguir jugando": "Not now, keep playing",
+ "{0} proyectos · {1} auditorías · {2} hackathons": "{0} projects · {1} audits · {2} hackathons",
+ "La antena gigante del centro del mapa es el Observatorio Raven: reúne todo el ecosistema de Stellar, con proyectos, financiación, auditorías y más.": "The giant dish at the center of the map is the Raven Observatory. It gathers the whole Stellar ecosystem: projects, funding, audits and more."
 }
