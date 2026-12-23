@@ -30,6 +30,12 @@ Soroban contract replays, move by move, before changing its owner on a map share
 | ![DEX](docs/img/dex-en.jpg) **DEX (X).** One button on the map opens the [real markets](#a-real-dex), with their reserves and prices. | ![Commander](docs/img/commander-en.jpg) **Your commander.** Each faction has its own entrance when you choose it. You can skip it. |
 | ![Leaderboard](docs/img/leaderboard-en.jpg) **Leaderboard.** Wins the Galaxy contract verified and planets each player holds, read live from testnet. Several of the wallets are our own tests. | ![Profile](docs/img/profile-en.jpg) **Profile (P).** Your name, short bio, rank, planets, resources and items. Publish it with your fingerprint and everyone sees your name on the leaderboard. |
 
+**Six battlefields.** Each battle picks one from its seed. Crystal planets give extra energy, fortresses have walls and
+linked gates let a fleet cross the map in a second. The Galaxy contract source replays the same six maps; until its
+public 24-hour upgrade is applied, battles recorded on Stellar use the first one.
+
+![The six battle maps](docs/img/maps-en.jpg)
+
 ## Explore the whole ecosystem
 
 The map is also a way to discover Stellar. It places **897 projects and 43 partners** in galaxies by type. Fly to any of
@@ -333,7 +339,7 @@ Node 22.12 or later, pnpm, and Rust with the Stellar CLI for the contracts.
 ```bash
 cd game && pnpm install
 pnpm dev      # open http://localhost:5174 (passkeys don't work on 127.0.0.1)
-pnpm test     # 109 tests
+pnpm test     # 114 tests
 pnpm build
 
 cd ../contracts

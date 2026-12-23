@@ -147,6 +147,12 @@ Cifras de la instantánea del 27 de noviembre de 2026.
 
 ![Batalla por un planeta](docs/img/conquista.jpg)
 
+**Seis campos de batalla.** Cada batalla saca el suyo de la semilla. Los planetas de cristal dan más energía, las
+fortalezas tienen muros y dos portales unidos dejan cruzar el mapa en un segundo. El código del contrato Galaxy repite
+esos mismos mapas; mientras no se aplique su actualización pública de 24 horas, las batallas en Stellar usan el primero.
+
+![Los seis mapas](docs/img/mapas.jpg)
+
 Arrastra de planeta a planeta para mandar naves, levanta un edificio en cada uno (mina, astillero o
 escudo), lanza bombarderos o tu nave insignia y toma el Núcleo rival antes de que se acabe el tiempo. Ganar te da el proyecto, y también STAR de
 juego según su defensa.
@@ -825,7 +831,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 109 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 114 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
