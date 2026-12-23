@@ -11,6 +11,8 @@ export interface WalletPanelOptions {
   onChange(): void;
   onPlay(): void;
   onPractice(): void;
+  /** cerrar y seguir jugando sin wallet */
+  onSkip(): void;
   onBridge(): void;
 }
 
@@ -40,6 +42,7 @@ export function walletPanel(root: HTMLElement, o: WalletPanelOptions) {
     root.innerHTML = `
       <div class="w-id"><img src="${logo}" alt="" width="64" height="64"><div><h2>${now === 3 ? tr('Listo para conquistar') : tr('Tu wallet de piloto')}</h2>
         ${w ? `<p><a href="https://stellar.expert/explorer/testnet/contract/${w.id}" target="_blank" rel="noopener">${short(w.id)}</a>${funds !== null ? ` <b>${tr('{0} XLM', funds.toLocaleString(LOCALE, { maximumFractionDigits: 2 }))}</b>${usdc !== null ? ` <b>${usdc.toLocaleString(LOCALE, { maximumFractionDigits: 2 })} USDC</b>` : ''} ${tr('de prueba')}` : ''}</p>` : `<p>${tr('Con ella firmas tus conquistas en Stellar testnet.')}</p>`}</div></div>
+      ${now < 3 ? `<p class="w-free"><b>${tr('Jugar es gratis y no necesitas dinero.')}</b> ${tr('La wallet guarda tus conquistas en Stellar y te deja apostar con monedas de prueba, si quieres.')}</p>` : ''}
       <ol class="w-steps">${STEPS.map((s, i) => `<li class="${i < now ? 'done' : i === now ? 'now' : ''}"><i>${i < now ? '✓' : i + 1}</i><div><strong>${s.title}</strong><span>${i === now && busy ? s.busy : s.text}</span></div>
         ${i === now ? `<button class="u-cta" id="w-go" ${busy || (!here && i !== 1) ? 'disabled' : ''}>${busy ? '<em class="w-spin"></em>' : s.cta}</button>` : ''}</li>`).join('')}</ol>
       ${error ? `<p class="w-error" role="alert">${error}</p>` : ''}
@@ -47,7 +50,7 @@ export function walletPanel(root: HTMLElement, o: WalletPanelOptions) {
       <div class="u-foot">${now === 3 ? `<button class="u-cta" id="w-play">${o.battle ? `${tr('Conquistar {0}', o.battle)}` : tr('Volver al universo')}</button>` : ''}
         ${!w ? `<button class="u-btn" id="w-find" ${busy || !here ? 'disabled' : ''}>${tr('Ya tengo wallet')}</button>` : ''}
         ${w?.funded && !o.battle ? `<button class="u-btn" id="w-bridge">${tr('Agregar USDC desde otra red')}</button>` : ''}
-        ${o.battle && now < 3 ? `<button class="u-btn" id="w-practice">${tr('Practicar sin wallet')}</button>` : ''}
+        ${now < 3 ? `<button class="u-btn" id="${o.battle ? 'w-practice' : 'w-skip'}">${o.battle ? tr('Saltar y jugar sin wallet') : tr('Ahora no, seguir jugando')}</button>` : ''}
         ${w && !o.battle ? `<button class="u-btn" id="w-out">${tr('Salir en este navegador')}</button>` : ''}</div>`;
     const on = (id: string, f: () => void) => root.querySelector(id)?.addEventListener('click', f);
     on('#w-go', () => void run(c => now === 0 ? c.createWallet(o.pilot) : now === 1 ? c.claimFunds() : c.openSession()));
@@ -55,6 +58,7 @@ export function walletPanel(root: HTMLElement, o: WalletPanelOptions) {
     on('#w-play', () => { if (canPlayOnChain(loadWallet())) o.onPlay(); else draw(); });
     on('#w-bridge', () => o.onBridge());
     on('#w-practice', () => o.onPractice());
+    on('#w-skip', () => o.onSkip());
     on('#w-out', () => { forgetWallet(); funds = usdc = null; o.onChange(); draw(); });
   }
   draw();

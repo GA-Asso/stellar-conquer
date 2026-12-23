@@ -122,3 +122,10 @@ button.ut-cell { cursor: pointer; } :is(button, a).ut-cell:hover small { color: 
 .c-gate { margin-top: 16px; } .c-gate p { margin: 0 0 14px; font-size: 15px; line-height: 1.45; } .c-gate .u-cta { justify-content: center; }
 .c-done { margin: 14px 0 0; padding: 11px 14px; background: rgba(111, 227, 165, 0.12); font-size: 15px; } .c-done a { color: #fff; } .c-mode ~ .u-warn { margin-top: 14px; }
 .c-real .u-cta { margin-top: 14px; }
+
+/* ---------- lo opcional, dicho claro ---------- */
+.w-free { margin: 16px 0 0; padding: 12px 15px; background: rgba(111, 227, 165, 0.1); font-size: 15px; line-height: 1.45; color: #dbe3f4; } .w-free b { color: #fff; }
+.u-odds { margin: 8px 0 0; font-size: 14px; line-height: 1.4; color: var(--soft); } .u-odds b { color: var(--stellar); }
+.d-how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 16px 0; padding: 0; list-style: none; counter-reset: d; font-size: 14px; line-height: 1.4; color: var(--soft); } .d-how li { counter-increment: d; } .d-how b { display: block; margin-bottom: 3px; font-size: 16px; color: #fff; } .d-how b::before { content: counter(d) '. '; color: var(--stellar); }
+@media (max-width: 640px) { .d-how { grid-template-columns: 1fr; gap: 10px; } }
+.d-panel #d-self { margin-bottom: 18px; }

@@ -68,7 +68,7 @@ function wireSwap(root: HTMLElement, w: Market, f: SwapForm, act: (path: Asset[]
     el('#dx-quote').innerHTML = `<div class="c-path">${routeHtml(r.path)}<small>${hops === 1 ? tr('Mercado directo') : tr('Pasa por {0} mercados en una sola operación', hops)}</small></div>
       <dl class="u-spec"><div><dt>${tr('Precio')}</dt><dd>1 ${f.from} = ${fmt(r.out / x)} ${f.to}</dd></div>
       <div><dt>${tr('Comisión')}</dt><dd>${fmt(x * fee)} ${f.from}</dd></div>
-      ${impact > 0.005 ? `<div><dt>${tr('Tu cambio mueve el precio')}</dt><dd class="warn">${(impact * 100).toFixed(1)} %</dd></div>` : ''}
+      ${impact > 0.005 ? `<div><dt>${tr('Tu cambio mueve el precio')}</dt><dd class="warn">${(impact * 100).toLocaleString(LOCALE, { maximumFractionDigits: 1 })} %</dd></div>` : ''}
       <div><dt>${tr('Mínimo garantizado')}</dt><dd>${fmt(r.out * (1 - TOLERANCE))} ${f.to}</dd></div></dl>`;
   };
   // elegir la misma moneda en los dos lados las intercambia, en vez de dar un error
@@ -112,7 +112,7 @@ export function swapBox(root: HTMLElement, w: WorldState, desk: Desk, o: SwapOpt
     }
     const wallet = loadWallet();
     if (!wallet?.funded) {
-      frame(`<div class="c-gate"><p>${wallet ? tr('Reclama tus XLM de prueba y podrás cambiarlos por las demás monedas.') : tr('Para cambiar de verdad necesitas una wallet. Es gratis, se crea con tu huella y trae XLM de prueba.')}</p><button class="u-cta big" data-go>${wallet ? tr('Abrir wallet') : tr('Crear wallet')}</button></div>`);
+      frame(`<div class="c-gate"><p>${wallet ? tr('Reclama tus XLM de prueba y podrás cambiarlos por las demás monedas.') : tr('Para cambiar de verdad necesitas una wallet. Es gratis, se crea con tu huella y trae XLM de prueba.')}</p><button class="u-cta big" data-go>${wallet ? tr('Abrir wallet') : tr('Crear wallet')}</button><p class="u-note">${tr('No es necesario para jugar. También puedes saltarlo y usar el modo Práctica.')}</p></div>`);
       root.querySelector('[data-go]')!.addEventListener('click', o.onWallet);
       return;
     }

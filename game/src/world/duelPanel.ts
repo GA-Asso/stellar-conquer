@@ -5,7 +5,7 @@ import { LOCALE, tr } from '../i18n';
 import { FACTIONS } from './factions';
 import { payout } from './payout';
 
-export interface DuelPanelOptions { planet(slug: string): string; onWallet(): void }
+export interface DuelPanelOptions { planet(slug: string): string; onWallet(): void; /** elegir un planeta para apostar por uno mismo */ onBet(): void }
 const num = (n: number) => n.toLocaleString(LOCALE, { maximumFractionDigits: 2 });
 const money = (n: number, coin: Coin) => `${num(n)} ${coin}`;
 const AMOUNTS = [5, 10, 25];
@@ -50,11 +50,14 @@ export function duelPanel(root: HTMLElement, o: DuelPanelOptions): () => void {
 
   function draw() {
     root.innerHTML = `<h2>${tr('Duelos en vivo')}</h2>
-      <p class="u-lead">${tr('Un piloto apuesta XLM o USDC de prueba a que conquista un planeta. Tienes 90 segundos para decir si gana o pierde.')}</p>
+      <p class="u-lead">${tr('Apuesta con monedas de prueba en las batallas cortas. Es opcional: para jugar no hace falta.')}</p>
+      <ol class="d-how"><li><b>${tr('Apuesta por ti')}</b>${tr('Elige un planeta, decide cuántos XLM o USDC pones y ataca.')}</li><li><b>${tr('O por otro piloto')}</b>${tr('Durante 90 segundos puedes decir si gana o pierde.')}</li><li><b>${tr('Cobra')}</b>${tr('Al terminar la batalla, el contrato reparte lo que puso el lado perdedor.')}</li></ol>
+      <button class="u-cta" id="d-self">${tr('Elegir un planeta y apostar por mí')}</button>
       <div class="d-amt" role="group" aria-label="${tr('Cuánto apostar')}"><span>${tr('Cuánto apostar')}</span>${AMOUNTS.map(a => `<button data-amt="${a}" class="${a === amount ? 'on' : ''}" aria-pressed="${a === amount}">${num(a)}</button>`).join('')}</div>
       ${note ? `<p class="${good ? 'd-ok' : 'w-error'}" role="status">${note}</p>` : ''}
       ${list?.length ? `<ul class="d-list">${list.map(row).join('')}</ul>` : `<p class="d-empty">${failed ? tr('No se pudieron leer los duelos') : list ? tr('Todavía no hay duelos. Abre el primero: elige un planeta y apuesta por ti.') : tr('Leyendo los duelos en Stellar…')}</p>`}
       <p class="u-note">${tr('El resultado lo decide el contrato Galaxy al repetir la batalla. Quien acierta se reparte el lado perdedor, menos un 2 %. Si nadie va en contra, se devuelve todo. Un piloto puede perder a propósito: por eso cada lado acepta como máximo lo que él puso.')}</p>`;
+    root.querySelector('#d-self')!.addEventListener('click', () => o.onBet());
     const find = (id?: string) => list?.find(d => key(d) === id);
     root.querySelectorAll<HTMLElement>('[data-amt]').forEach(b => b.addEventListener('click', () => { amount = Number(b.dataset.amt); draw(); }));
     root.querySelectorAll<HTMLElement>('[data-bet]').forEach(b => b.addEventListener('click', () => {

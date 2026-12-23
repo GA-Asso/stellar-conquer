@@ -11,6 +11,7 @@ import { amounts, coinsPanel, newDesk, routeHtml, swapBox, type CoinsTab, type S
 import { duelPanel } from './duelPanel';
 import { minePanel } from './minePanel';
 import { gem, kindOf, RESOURCES } from './resources';
+import { payout } from './payout';
 import { walletPanel } from './walletPanel';
 import { notice } from '../ui/notice';
 import { biomeOf } from './planets';
@@ -159,6 +160,7 @@ export class WorldHud {
     this.wireSearch();
     this.keyHandler = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
+      if (e.key === 'Escape') { this.closeModal(); return; }
       if (tag === 'INPUT' || tag === 'SELECT') return;
       if (e.key === '/' || (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey))) { e.preventDefault(); (this.$('#u-q') as HTMLInputElement).focus(); return; }
       if (e.key === 'i' || e.key === 'I') this.toggleInventory();
@@ -166,7 +168,6 @@ export class WorldHud {
       if (e.key === 'h' || e.key === 'H') this.toggleHelp();
       if (e.key === 'o' || e.key === 'O') this.toggleObservatory();
       if ((e.key === 'e' || e.key === 'E') && !e.metaKey && !e.ctrlKey) this.sendScouts();
-      if (e.key === 'Escape') this.closeModal();
     };
     window.addEventListener('keydown', this.keyHandler);
     this.panel.addEventListener('pointerdown', e => e.stopPropagation());
@@ -249,9 +250,10 @@ export class WorldHud {
   }
   private wireSiege(s: Star) {
     this.panel.querySelector('#u-siege')?.addEventListener('click', () => { if (!this.w.faction) this.chooseSide(); else if (canPlayOnChain(loadWallet())) this.conquer(s, false, this.stake, this.coin); else this.openWallet(s); });
-    this.panel.querySelector('[data-coin]')?.addEventListener('click', e => { this.coin = this.coin === 'XLM' ? 'USDC' : 'XLM'; (e.currentTarget as HTMLElement).textContent = this.coin; });
+    this.panel.querySelector('[data-coin]')?.addEventListener('click', e => { this.coin = this.coin === 'XLM' ? 'USDC' : 'XLM'; (e.currentTarget as HTMLElement).textContent = this.coin; this.panel.querySelector('.u-odds')!.innerHTML = this.odds(); });
     this.panel.querySelectorAll<HTMLButtonElement>('[data-stake]').forEach(b => b.addEventListener('click', () => {
       this.stake = Number(b.dataset.stake);
+      this.panel.querySelector('.u-odds')!.innerHTML = this.odds();
       this.panel.querySelectorAll<HTMLButtonElement>('[data-stake]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
     }));
   }
@@ -574,13 +576,19 @@ export class WorldHud {
   private stake = 0;
   private coin: Coin = 'XLM';
   private stakeRow(): string {
-    return `<div class="u-stake" role="group" aria-label="${tr('Apostar por ti')}"><span>${tr('Apostar por ti')} <button data-coin title="${tr('Cambiar de moneda')}">${this.coin}</button></span>${[0, 5, 25, 100].map(n => `<button data-stake="${n}" class="${n === this.stake ? 'on' : ''}" aria-pressed="${n === this.stake}">${n || tr('Nada')}</button>`).join('')}</div>`;
+    return `<div class="u-stake" role="group" aria-label="${tr('Apostar por ti')}"><span>${tr('Apostar por ti')} <button data-coin title="${tr('Cambiar de moneda')}">${this.coin}</button></span>${[0, 5, 25, 100].map(n => `<button data-stake="${n}" class="${n === this.stake ? 'on' : ''}" aria-pressed="${n === this.stake}">${n || tr('Nada')}</button>`).join('')}</div><p class="u-odds">${this.odds()}</p>`;
+  }
+  /** qué se juega el piloto, dicho antes de empezar */
+  private odds(): string {
+    const n = this.stake, best = payout({ stake: n, backed: 0, against: n }, { win: n, lose: 0 }, true);
+    return n ? tr('Si ganas, cobras hasta {0}. Si pierdes, pierdes lo apostado. Si nadie va en tu contra, se devuelve.', `<b>${fmt(best)} ${this.coin}</b>`) : tr('Es opcional: con «Nada» juegas gratis.');
   }
   private openDuels() {
     const card = this.openModal('<div class="d-panel"></div>');
     this.stopPanel = duelPanel(card.querySelector<HTMLElement>('.d-panel')!, {
       planet: slug => esc(this.atlas?.projects.find(p => p.s === slug)?.n ?? slug),
       onWallet: () => { this.closeModal(); this.openWallet(); },
+      onBet: () => { this.closeModal(); if (!this.stake) this.stake = 5; this.ev.onNextTarget(); },
     });
   }
   private openMine() {
@@ -645,6 +653,7 @@ export class WorldHud {
       onChange: () => { this.showWallet(); void this.readFunds(); this.ev.onWallet(); },
       onPlay: () => { this.closeModal(); if (target) this.conquer(target, false, this.stake, this.coin); },
       onBridge: () => this.openBridge(),
+      onSkip: () => this.closeModal(),
       onPractice: () => { this.closeModal(); if (target) this.conquer(target, true); },
     });
   }
@@ -757,6 +766,8 @@ export class WorldHud {
         <div><b>${tr('Vuela')}</b><p>${tr('Pulsa un planeta y la nave va sola. También puedes pilotar con WASD, girar arrastrando y acercarte con la rueda. Con la tecla E sueltas exploradores que encuentran planetas por conquistar.')}</p></div>
         <div><b>${tr('Conquista')}</b><p>${tr('En la ficha del planeta pulsa «Conquistar este planeta». La batalla dura de 3 a 5 minutos; si ganas, pasa a tu bando.')}</p></div>
         <div><b>${tr('Descubre')}</b><p>${tr('Las estaciones explican cómo funciona Stellar. Responde su pregunta y cobra la recompensa.')}</p></div>
+        <div><b>${tr('Apuesta, si quieres')}</b><p>${tr('En las batallas cortas puedes jugarte XLM o USDC de prueba a que ganas, o pronosticar las de otros en «Duelos en vivo». No hace falta para jugar.')}</p></div>
+        <div><b>${tr('Explora el ecosistema')}</b><p>${tr('Busca cualquier proyecto con la tecla / y abre el Observatorio Raven con la O: financiación, auditorías, stablecoins y hackathons de Stellar.')}</p></div>
         <div><b>${tr('Comercia')}</b><p>${tr('Con la tecla M ves tus monedas, las cambias entre sí y fabricas escuadras. En el Puerto Comercial, del Cúmulo de Pagos, las estaciones pagan de más por tus recursos.')}</p></div>
       </div>
       <p class="u-note">${tr('Las conquistas, los duelos, los cambios reales y los recursos de tus planetas viven en Stellar testnet. El DEX tiene un modo real en testnet y otro de práctica. Los ítems, los encargos y la Guerra total siguen siendo una simulación en este navegador. Nada tiene valor real.')}</p>
