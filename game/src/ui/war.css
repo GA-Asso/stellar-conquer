@@ -145,3 +145,5 @@ button.pd-now .pd-art { position: relative; } button.pd-now:hover .pd-art::after
 }
 
 @media (prefers-reduced-motion: reduce) { .commands button.hl { animation: none; } }
+/* con el dedo no hay «pasar por encima»: la descripción se quedaba pegada tapando el mapa */
+@media (pointer: coarse) { .war-hud .tip { display: none !important; } }

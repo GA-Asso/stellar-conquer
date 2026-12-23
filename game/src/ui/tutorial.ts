@@ -119,6 +119,7 @@ export class Tutorial {
     return [
       { say: tr('Esto es la Guerra total: aquí levantas una base, fabricas un ejército y destruyes el Núcleo rival.'), hold: true },
       { say: tr('Tranquilo, el rival está en paz: no atacará hasta que le dispares. Crece a tu ritmo y yo te digo qué hacer.'), hold: true },
+      ...(matchMedia('(pointer: coarse)').matches ? [{ say: tr('Con el dedo: toca una unidad para elegirla, o arrastra para elegir varias. Luego toca el destino: ese toque es el clic derecho. Con dos dedos mueves y acercas el mapa.'), hold: true }] : []),
       ...tasks,
       { say: STEPS[STEPS.length - 1].how },
     ];

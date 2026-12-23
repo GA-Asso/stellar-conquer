@@ -40,6 +40,7 @@ export class Input {
     el.addEventListener('pointerdown', e => this.onDown(e));
     window.addEventListener('pointermove', e => this.onMove(e));
     window.addEventListener('pointerup', e => this.onUp(e));
+    window.addEventListener('pointercancel', e => { this.fingers.delete(e.pointerId); this.down = null; this.ui.dragRect = null; });
     el.addEventListener('pointerenter', () => { this.mouse.inside = true; });
     el.addEventListener('pointerleave', () => { this.mouse.inside = false; });
     el.addEventListener('wheel', e => this.onWheel(e), { passive: false });
@@ -74,7 +75,7 @@ export class Input {
     for (const e of s.entities.values()) {
       const sp = this.toScreen(this.view.worldPoint(e));
       if (!sp.visible) continue;
-      const rad = Math.max(10, radiusOf(e) * sp.scale * 1.1);
+      const rad = Math.max(matchMedia('(pointer: coarse)').matches ? 20 : 10, radiusOf(e) * sp.scale * 1.1);
       const d = Math.hypot(sp.x - x, sp.y - y);
       // las unidades ganan frente a módulos y planetas grandes
       const bias = e.kind === 'unit' ? 0 : e.kind === 'module' ? 6 : 12;
@@ -83,10 +84,41 @@ export class Input {
     return best;
   }
 
+  // ---------- dedos ----------
+
+  /** dedos sobre el mapa: uno elige y manda, dos mueven y acercan la cámara */
+  private fingers = new Map<number, { x: number; y: number }>();
+  /** hubo un segundo dedo: al levantarlos no se elige ni se ordena nada */
+  private gesture = false;
+  private twoFingers(e: PointerEvent) {
+    const f = this.fingers.get(e.pointerId);
+    if (!f || this.fingers.size !== 2) return;
+    const [a, b] = [...this.fingers.values()], gap = () => Math.hypot(a.x - b.x, a.y - b.y) || 1, before = gap();
+    const dx = e.clientX - f.x, dy = e.clientY - f.y;
+    f.x = e.clientX; f.y = e.clientY;
+    this.space.rig.zoom(before / gap());
+    // cada dedo aporta la mitad; el mapa sigue a la mano
+    const k = 190 / window.innerHeight;
+    this.space.rig.pan(-dx * k / 2, dy * k / 2);
+  }
+  /** toque: sin clic derecho, tocar otra cosa con unidades propias elegidas es darles la orden */
+  private tap(x: number, y: number) {
+    const e = this.pick(x, y), own = e && e.kind !== 'asteroid' && e.kind !== 'planet' && e.side === this.side;
+    const fix = own && e.kind === 'module' && (e.built < 1 || e.hp < e.maxHp) && this.selectedUnits().some(u => u.type === 'drone');
+    if (this.selectedUnits().length && (!own || fix)) this.command(x, y, false); else this.clickSelect(x, y, false);
+  }
+
   // ---------- ratón ----------
 
   private onDown(e: PointerEvent) {
     this.mouse.x = e.clientX; this.mouse.y = e.clientY;
+    if (e.pointerType === 'touch') {
+      this.fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.fingers.size > 1) { this.gesture = true; this.down = null; this.ui.dragRect = null; return; }
+      this.gesture = false;
+      this.down = { x: e.clientX, y: e.clientY, button: 0, alt: false };
+      return;
+    }
     if (e.button === 1 || (e.button === 0 && e.altKey)) {
       e.preventDefault();
       this.down = { x: e.clientX, y: e.clientY, button: 1, alt: true };
@@ -104,9 +136,11 @@ export class Input {
   }
 
   private onMove(e: PointerEvent) {
+    if (this.gesture && e.pointerType === 'touch') { this.twoFingers(e); return; }
     const dx = e.clientX - this.mouse.x, dy = e.clientY - this.mouse.y;
     this.mouse.x = e.clientX; this.mouse.y = e.clientY;
-    this.mouse.moved = true;
+    // el dedo no se queda en el borde como un ratón: no desplaza el mapa
+    this.mouse.moved = e.pointerType !== 'touch';
     this.mouse.inside = e.target === this.space.renderer.domElement;
     if (this.down?.button === 1) {
       this.space.rig.rotate(-dx * 0.006, dy * 0.004);
@@ -114,11 +148,13 @@ export class Input {
     }
     if (this.down?.button === 0) {
       const moved = Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y);
-      if (moved > 6) this.ui.dragRect = { x0: this.down.x, y0: this.down.y, x1: e.clientX, y1: e.clientY };
+      if (moved > (e.pointerType === 'touch' ? 14 : 6) && !(e.pointerType === 'touch' && this.ui.buildMode)) this.ui.dragRect = { x0: this.down.x, y0: this.down.y, x1: e.clientX, y1: e.clientY };
     }
   }
 
   private onUp(e: PointerEvent) {
+    this.fingers.delete(e.pointerId);
+    if (this.gesture && e.pointerType === 'touch') return;
     const d = this.down;
     this.down = null;
     if (!d || d.button !== 0 || e.button !== 0) return;
@@ -127,7 +163,9 @@ export class Input {
       this.ui.dragRect = null;
       return;
     }
-    this.clickSelect(e.clientX, e.clientY, e.shiftKey);
+    if (e.pointerType !== 'touch') { this.clickSelect(e.clientX, e.clientY, e.shiftKey); return; }
+    // con el dedo se arrastra el plano hasta su sitio y se coloca al soltar
+    if (this.ui.buildMode) this.placeModule(false); else this.tap(e.clientX, e.clientY);
   }
 
   private onWheel(e: WheelEvent) {
