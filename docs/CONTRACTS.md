@@ -16,6 +16,8 @@ flowchart LR
   W -->|build| M[Mine]
   W -->|cash · spend| Q[Rewards]
   W -->|set · clear| N[Profile]
+  B([Anyone]) -->|settle| K[Anchor]
+  K <-->|sells or buys| L[(Soroswap markets)]
   D -->|start · outcome| G
   F -->|planet| G
   M -->|planet| G
@@ -40,6 +42,7 @@ the game doesn't call it yet.
 | Forecast | Yes: prizes and bets | No | No | Galaxy, the token |
 | Mine | No, but it is the only minter | No | No | Galaxy |
 | Rewards | Yes: the prize pot | No | No | Galaxy, the tokens. `cash` also trusts the browser, up to a daily limit |
+| Anchor | Yes: the price reserve | No | No | Soroswap, the tokens |
 | Profile | No | No | No | Nobody |
 | Conquest | Yes: STAR rewards and bonds | Yes | Yes | An off-chain verifier's signature |
 | Armory | Items on sale | Yes | Yes | Its admin |
@@ -167,6 +170,23 @@ WASM hash: `32de9e4dbde5d2870d4e816c068c74de86e30e36cf4b8c6963e8662e73f0b238`.
 - Checked on testnet with `game/scripts/e2e-rewards.mjs`: [a prize](https://stellar.expert/explorer/testnet/tx/03a58e8fe74e5fc8460ce7a11d78d6f3f15be3c0e4ef4542f2fb7157d488e0c0), [80 STAR requested and 50 paid](https://stellar.expert/explorer/testnet/tx/6991e9a9141f577a11ae91b93f4045e8c75647b60c5e36e9518a6f43dec5a868) because of the
   daily limit, and [a purchase](https://stellar.expert/explorer/testnet/tx/a2b8a1beb4125082bb53924433430b5a999ab85d28bd9907934664d56def71f6). Collecting the same win twice, or without a win, was rejected.
 
+## Anchor
+
+Keeps the STAR, LMN, MTL and NRG markets close to their price. Address: [`CCPHHNU3GZGMZYWGORTFD65EYLKSHRANBBJS6YW7PMMP4DFCOJ4OTP36`](https://stellar.expert/explorer/testnet/contract/CCPHHNU3GZGMZYWGORTFD65EYLKSHRANBBJS6YW7PMMP4DFCOJ4OTP36).
+WASM hash: `a85038d4a09fc779881c883558d6b1a4b8b6fd83f182ddc21706d20d61f42756`.
+
+| Function | Who signs | What it does |
+|---|---|---|
+| `settle` | Nobody | If a market is more than 2% away from its price, sells the coin when it is expensive or buys it when it is cheap, just enough to bring it back |
+| `market` | Nobody | Reads the market and price of a coin |
+
+- Prices, fixed at deployment: STAR 1, LMN 0.10, MTL 0.15 and NRG 0.25 XLM. **They are in XLM, not dollars.**
+- It never trades at a worse price than the target, so pushing the market on purpose to profit from it costs whoever does it.
+- It started with 50,000 STAR, 100,000 LMN, 100,000 MTL, 100,000 NRG and 1,500 XLM. The price holds while that reserve lasts.
+- It has no admin and can't be upgraded: nobody, including us, can withdraw the reserve or change the prices.
+- The game calls it when someone opens the DEX and finds a price out of place. Anyone else can do it too.
+- First use on testnet: it sold 1,178.88 STAR for 2,863.29 XLM and 816.49 LMN for 86.10 XLM, and both markets returned to their price.
+
 ## Conquest, Armory and Vault
 
 - **Conquest** pays STAR for All-out war matches. A verifier signs the result (`report`), anyone can `dispute` it with a
@@ -208,7 +228,9 @@ We also checked that the testnet bytecode matched the repository and that both i
 
 ## Risks we know and accept on testnet
 
-- **Rewards is newer than this review.** It was written on 23 December 2026 and has 5 tests.
+- **Rewards and Anchor are newer than this review.** They were written on 23 December 2026 and have 5 tests each.
+- **Anchor's reserve can run out.** If many people sell the same coin, its XLM ends and the price moves freely again. Nobody can take
+  back what is left in it either.
 - **`cash` can be abused.** Someone who has won one battle can collect the daily limit without earning it, and repeat it with
   several accounts until the shared daily limit. The coins are worth nothing, but at that pace the pot would last at least 20 days in STAR
   and 10 in the others. When it runs out, prizes stop until someone sends more coins.

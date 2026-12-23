@@ -481,7 +481,7 @@ terceros que ya funciona en Stellar testnet, desde la wallet con passkey del jug
 
 **De dónde salen los precios.** Cada pool guarda dos monedas y el precio es una reserva dividida entre la otra. Las
 cantidades de la tabla fijaron el primer precio de nuestros cuatro mercados (por ejemplo, 1 STAR = 1 XLM). Desde entonces
-solo lo mueven los cambios, con la regla x·y=k y una comisión del 0,30 %. Son monedas de prueba: no dicen nada de un valor real.
+lo mueven los cambios, con la regla x·y=k y una comisión del 0,30 %, y el [contrato Anchor](docs/CONTRATOS.md#anchor) lo devuelve a su sitio cuando se aleja más de un 2 %. Son monedas de prueba: no dicen nada de un valor real.
 
 Solo el DEX necesita estos fondos. Las apuestas no: quien acierta cobra de lo que puso el lado perdedor.
 
@@ -585,7 +585,7 @@ El juego sigue en testnet: mover dinero real exige antes una auditoría independ
 
 ## Contratos desplegados en testnet
 
-Ocho contratos Soroban escritos en Rust. Las direcciones están en
+Nueve contratos Soroban escritos en Rust. Las direcciones están en
 [`game/src/chain/deployment.testnet.json`](game/src/chain/deployment.testnet.json).
 
 | Contrato | Para qué sirve | Dirección |
@@ -596,6 +596,7 @@ Ocho contratos Soroban escritos en Rust. Las direcciones están en
 | **Mine** | Recursos que producen los planetas, robots y satélites | [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7) |
 | **Rewards** | Paga los premios a la wallet del jugador y cobra las compras. Sin administrador | [`CAZFCGUV…WNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7) |
 | **Profile** | Nombre y bio corta que cada jugador decide publicar | [`CDFRCGCZ…YLVP`](https://stellar.expert/explorer/testnet/contract/CDFRCGCZMWF3DD7BEPIAE6UXVDXLEHTRAB54RFEP2CC24Q2RTYJRYLVP) |
+| **Anchor** | Devuelve las cuatro monedas del juego a su precio con una reserva propia. Sin administrador | [`CCPHHNU3…TP36`](https://stellar.expert/explorer/testnet/contract/CCPHHNU3GZGMZYWGORTFD65EYLKSHRANBBJS6YW7PMMP4DFCOJ4OTP36) |
 | **Armory** | Ítems, tienda oficial y mercado P2P con regalía | [`CBTEP7D3…3SVD`](https://stellar.expert/explorer/testnet/contract/CBTEP7D3PBXYIU5NR5MVWZ5QYYMWWJVN2CY4JPZNTS5Q4YIKNAOD3SVD) |
 | **Conquest** | Resultados verificables, disputas y recompensas en STAR | [`CDLYRDS5…MH4F`](https://stellar.expert/explorer/testnet/contract/CDLYRDS54S4JORCXDG2WEI4WQM2UHJNTWNPAWRWRM7OOYKNOH3UOMH4F) |
 | **Vault** | Sesiones de partida y liquidación de recursos | [`CDXT746J…WOR`](https://stellar.expert/explorer/testnet/contract/CDXT746JJMMTC2ILHGC7WB2QZLXPW7FUABWCUQOF665KW7BRRMWHPWOR) |

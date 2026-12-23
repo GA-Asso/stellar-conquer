@@ -8,7 +8,7 @@ import { submit } from './net';
 /** XLM por moneda; los mismos precios que se le dan al contrato al desplegarlo (infra/deploy-anchor.sh) */
 export const PEG: Partial<Record<Asset, number>> = { STAR: 1, LMN: 0.1, MTL: 0.15, NRG: 0.25 };
 const BAND = 0.02, WAIT = 60_000;
-const id = (deployment.contracts as Record<string, string>).anchor, last = new Map<Asset, number>();
+const id = deployment.contracts.anchor, last = new Map<Asset, number>();
 
 /** monedas cuyo mercado se alejó de su precio más de lo que el contrato deja pasar */
 export const astray = (pools: Pool[]): Asset[] => pools.map(p => p.a === 'XLM' ? { a: p.b, price: p.ra / p.rb } : { a: p.a, price: p.rb / p.ra })
@@ -16,7 +16,6 @@ export const astray = (pools: Pool[]): Asset[] => pools.map(p => p.a === 'XLM' ?
 
 /** pide que vuelvan a su precio; responde si alguno se movió. Un fallo no molesta al jugador: el precio se queda como estaba */
 export async function steady(pools: Pool[]): Promise<boolean> {
-  if (!id) return false;
   let moved = false;
   // de una en una: comparten la cuenta que paga
   for (const a of astray(pools)) {

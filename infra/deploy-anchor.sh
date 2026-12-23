@@ -31,5 +31,6 @@ for line in "${POT[@]}"; do
 done
 for line in "${PEG[@]}"; do
   read -r code _ <<<"$line"
-  echo "$code $(stellar contract invoke --id "$anchor" --source sc-admin "${net[@]}" -- settle --coin "$(jq -r ".assets.$code" "$D")" 2>&1 | tail -1)"
+  said=$(stellar contract invoke --id "$anchor" --source sc-admin "${net[@]}" -- settle --coin "$(jq -r ".assets.$code" "$D")" 2>&1) || true
+  if [[ $said == *'Error(Contract, #2)'* ]]; then echo "$code ya está en su precio"; else echo "$code $(tail -1 <<<"$said")"; fi
 done

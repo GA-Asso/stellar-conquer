@@ -207,8 +207,8 @@ exchange already running on Stellar testnet, from the player's passkey wallet. P
 | NRG / XLM | [`CDJUBKLH…6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | The game treasury: 6,000 NRG and 1,500 XLM |
 
 **Where the prices come from.** Each pool holds two coins and the price is one reserve divided by the other. The amounts in
-the table set the first price of our four markets (1 STAR = 1 XLM, for example). Since then only swaps move it, by the
-usual x·y=k rule with a 0.30% fee. These are test coins: the prices say nothing about real value.
+the table set the first price of our four markets (1 STAR = 1 XLM, for example). Since then swaps move it, by the
+usual x·y=k rule with a 0.30% fee, and the [Anchor contract](docs/CONTRACTS.md#anchor) brings it back when it drifts more than 2%. These are test coins: the prices say nothing about real value.
 
 Only the DEX needs these pools. Bets don't: the winners are paid with what the losing side staked.
 
@@ -323,6 +323,7 @@ How each one works, how they fit together and what our review found: **[Contract
 | **Mine** | Resources produced by conquered planets, robots and satellites | [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7) |
 | **Rewards** | Pays prizes to the player's wallet and charges purchases. No admin | [`CAZFCGUV…WNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7) |
 | **Profile** | Name and short bio each player chooses to publish | [`CDFRCGCZ…YLVP`](https://stellar.expert/explorer/testnet/contract/CDFRCGCZMWF3DD7BEPIAE6UXVDXLEHTRAB54RFEP2CC24Q2RTYJRYLVP) |
+| **Anchor** | Brings the four game coins back to their price with its own reserve. No admin | [`CCPHHNU3…TP36`](https://stellar.expert/explorer/testnet/contract/CCPHHNU3GZGMZYWGORTFD65EYLKSHRANBBJS6YW7PMMP4DFCOJ4OTP36) |
 | **Conquest** | Verifiable results, disputes and STAR rewards | [`CDLYRDS5…MH4F`](https://stellar.expert/explorer/testnet/contract/CDLYRDS54S4JORCXDG2WEI4WQM2UHJNTWNPAWRWRM7OOYKNOH3UOMH4F) |
 | **Armory** | Items, shop and player market | [`CBTEP7D3…3SVD`](https://stellar.expert/explorer/testnet/contract/CBTEP7D3PBXYIU5NR5MVWZ5QYYMWWJVN2CY4JPZNTS5Q4YIKNAOD3SVD) |
 | **Vault** | Match sessions and resource settlement | [`CDXT746J…WOR`](https://stellar.expert/explorer/testnet/contract/CDXT746JJMMTC2ILHGC7WB2QZLXPW7FUABWCUQOF665KW7BRRMWHPWOR) |
@@ -352,6 +353,7 @@ Resource assets: [LITHIUM](https://stellar.expert/explorer/testnet/contract/CAFN
 | Mine | `mine` mints what a planet produced for its owner, `build` burns resources for a robot or satellite, `yields` reads production |
 | Rewards | `win` pays a win proven by Galaxy, `cash` pays other earnings up to a daily limit, `spend` charges a purchase and burns half the STAR, `left` reads what you can still collect today |
 | Profile | `set` publishes or changes your own profile, `clear` removes it, `get` reads one |
+| Anchor | `settle` brings a market back to its price, `market` reads the target |
 
 Example: [a planet conquered with a passkey wallet and its session key](https://stellar.expert/explorer/testnet/tx/4b5d5a7cdfe4a9b17801f26de5c1fbe37d0b955d97db9d280a8c0596ca6df6fc).
 

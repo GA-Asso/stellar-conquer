@@ -16,6 +16,8 @@ flowchart LR
   W -->|build| M[Mine]
   W -->|cash · spend| Q[Rewards]
   W -->|set · clear| N[Profile]
+  B([Cualquiera]) -->|settle| K[Anchor]
+  K <-->|vende o compra| L[(Mercados de Soroswap)]
   D -->|start · outcome| G
   F -->|planet| G
   M -->|planet| G
@@ -40,6 +42,7 @@ el juego todavía no lo llama.
 | Forecast | Sí: premios y apuestas | No | No | Galaxy y el token |
 | Mine | No, pero es el único emisor | No | No | Galaxy |
 | Rewards | Sí: el fondo de premios | No | No | Galaxy y los tokens. `cash` también confía en el navegador, hasta un tope diario |
+| Anchor | Sí: la reserva del precio | No | No | Soroswap y los tokens |
 | Profile | No | No | No | Nadie |
 | Conquest | Sí: recompensas en STAR y fianzas | Sí | Sí | La firma de un verificador externo |
 | Armory | Los ítems a la venta | Sí | Sí | Su administrador |
@@ -166,6 +169,23 @@ Hash del WASM: `32de9e4dbde5d2870d4e816c068c74de86e30e36cf4b8c6963e8662e73f0b238
 - Comprobado en testnet con `game/scripts/e2e-rewards.mjs`: [un premio](https://stellar.expert/explorer/testnet/tx/03a58e8fe74e5fc8460ce7a11d78d6f3f15be3c0e4ef4542f2fb7157d488e0c0), [80 STAR pedidos y 50 pagados](https://stellar.expert/explorer/testnet/tx/6991e9a9141f577a11ae91b93f4045e8c75647b60c5e36e9518a6f43dec5a868) por el tope
   diario y [una compra](https://stellar.expert/explorer/testnet/tx/a2b8a1beb4125082bb53924433430b5a999ab85d28bd9907934664d56def71f6). Cobrar dos veces la misma victoria, o sin haber ganado, fue rechazado.
 
+## Anchor
+
+Mantiene cerca de su precio los mercados de STAR, LMN, MTL y NRG. Dirección: [`CCPHHNU3GZGMZYWGORTFD65EYLKSHRANBBJS6YW7PMMP4DFCOJ4OTP36`](https://stellar.expert/explorer/testnet/contract/CCPHHNU3GZGMZYWGORTFD65EYLKSHRANBBJS6YW7PMMP4DFCOJ4OTP36).
+Hash del WASM: `a85038d4a09fc779881c883558d6b1a4b8b6fd83f182ddc21706d20d61f42756`.
+
+| Función | Quién firma | Qué hace |
+|---|---|---|
+| `settle` | Nadie | Si un mercado se aleja más de un 2 % de su precio, vende la moneda cuando está cara o la compra cuando está barata, lo justo para devolverlo |
+| `market` | Nadie | Lee el mercado y el precio de una moneda |
+
+- Precios, fijados al desplegarlo: STAR 1, LMN 0,10, MTL 0,15 y NRG 0,25 XLM. **Son en XLM, no en dólares.**
+- Nunca opera a peor precio que el objetivo: mover el mercado a propósito para aprovecharse le cuesta a quien lo hace.
+- Empezó con 50.000 STAR, 100.000 LMN, 100.000 MTL, 100.000 NRG y 1.500 XLM. El precio aguanta mientras dure esa reserva.
+- No tiene administrador ni se puede actualizar: nadie, tampoco nosotros, puede sacar la reserva ni cambiar los precios.
+- El juego lo llama cuando alguien abre el DEX y encuentra un precio fuera de sitio. También puede hacerlo cualquiera.
+- Primer uso en testnet: vendió 1.178,88 STAR por 2.863,29 XLM y 816,49 LMN por 86,10 XLM, y los dos mercados volvieron a su precio.
+
 ## Conquest, Armory y Vault
 
 - **Conquest** paga STAR por partidas de Guerra total. Un verificador firma el resultado (`report`), cualquiera puede
@@ -208,7 +228,9 @@ dos cuentas emisoras estaban bloqueadas.
 
 ## Riesgos conocidos que aceptamos en testnet
 
-- **Rewards es posterior a esta revisión.** Se escribió el 23 de diciembre de 2026 y tiene 5 pruebas.
+- **Rewards y Anchor son posteriores a esta revisión.** Se escribieron el 23 de diciembre de 2026 y tienen 5 pruebas cada uno.
+- **La reserva de Anchor se puede acabar.** Si mucha gente vende la misma moneda, se queda sin XLM y el precio vuelve a moverse libre.
+  Tampoco puede nadie recuperar lo que quede dentro.
 - **De `cash` se puede abusar.** Quien ya ganó una batalla puede cobrar el tope diario sin haberlo ganado, y repetirlo con varias
   cuentas hasta el tope común del día. Las monedas no valen nada, y a ese ritmo el fondo duraría al menos 20 días en STAR y 10 en las demás. Cuando se acabe, no habrá
   premios hasta que alguien envíe más monedas.
