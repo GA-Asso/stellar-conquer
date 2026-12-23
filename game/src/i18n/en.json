@@ -1408,7 +1408,6 @@
  "Abrir el DEX": "Open the DEX",
  "La moneda de Stellar. Sirve para apostar y para cambiar por las demás.": "Stellar's coin. Use it to bet and to swap for the others.",
  "Al crear tu wallet te llegan gratis.": "You get some free when you create your wallet.",
- "Dólar digital. Sirve para apostar.": "Digital dollar. Use it to bet.",
  "Cámbialo en el DEX o tráelo de otra red.": "Swap for it on the DEX or bring it from another network.",
  "Necesitas {0} STAR. Conquista planetas o entrega encargos.": "You need {0} STAR. Conquer planets or deliver orders.",
  "Tus monedas: para qué sirven y qué fabricar con ellas": "Your coins: what they're for and what you can craft",
@@ -1461,5 +1460,10 @@
  "Confirma con tu huella: {0} salen de tu wallet": "Confirm with your fingerprint: {0} will leave your wallet",
  "{0} STAR por cobrar": "{0} STAR to collect",
  "Las conquistas y sus premios, los duelos, el DEX, las compras con tu wallet y los recursos de tus planetas viven en Stellar testnet. Los ítems, los encargos y la Guerra total se juegan en este navegador. Nada tiene valor real.": "Conquests and their prizes, duels, the DEX, purchases from your wallet and your planets' resources live on Stellar testnet. Items, orders and the All-out war run in this browser. Nothing has real value.",
- "Tienes por cobrar {0}": "You have {0} to collect"
+ "Tienes por cobrar {0}": "You have {0} to collect",
+ "Dólar digital. Sirve para comprar STAR y para apostar.": "Digital dollar. Use it to buy STAR and to bet.",
+ "Compra STAR con USDC": "Buy STAR with USDC",
+ "Tienes {0} USDC en tu wallet": "You have {0} USDC in your wallet",
+ "Tráelo desde otra red y llega como USDC nativo": "Bring it from another network; it arrives as native USDC",
+ "Comprar STAR con este USDC": "Buy STAR with this USDC"
 }

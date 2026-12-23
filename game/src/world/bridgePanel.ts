@@ -12,9 +12,9 @@ const STEPS: { id: Step; text: string }[] = [
 const usd = (n: bigint) => (Number(n) / 1e6).toLocaleString(LOCALE, { maximumFractionDigits: 2 });
 const safe = (s: string) => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 
-export function bridgePanel(root: HTMLElement, o: { onBack(): void; onDone(): void }): () => void {
+export function bridgePanel(root: HTMLElement, o: { onBack(): void; onDone(): void; /** ya con USDC: comprar STAR por ese monto */ onBuy(usdc: number): void }): () => void {
   const bridge = import('../chain/bridge');
-  let chain: Chain = CHAINS[0], amount = '5', wallets: EvmWallet[] | null = null, step: Step | null = null, error = '', done = '', from = '', funds: bigint | null = null, pending: Pending | null = null, alive = true;
+  let chain: Chain = CHAINS[0], amount = '5', wallets: EvmWallet[] | null = null, step: Step | null = null, error = '', done = '', got = 0, from = '', funds: bigint | null = null, pending: Pending | null = null, alive = true;
   let used: EvmWallet | null = null;
   void bridge.then(async b => { pending = b.loadPending(); wallets = await b.evmWallets(); if (alive) draw(); if (pending) void finish(pending); }, () => { error = tr('No se pudo completar. Inténtalo de nuevo'); draw(); });
   const go = (s: Step) => { step = s; if (alive) draw(); };
@@ -25,7 +25,7 @@ export function bridgePanel(root: HTMLElement, o: { onBack(): void; onDone(): vo
     try {
       const hash = await b.receive(t, go, () => alive);
       done = `${tr('Llegaron {0} USDC a tu wallet de Stellar.', usd(BigInt(t.amount)))}${hash ? ` <a href="https://stellar.expert/explorer/testnet/tx/${hash}" target="_blank" rel="noopener">${tr('Ver la transacción')}</a>` : ''}`;
-      pending = null;
+      got = Number(t.amount) / 1e6; pending = null;
       o.onDone();
     } catch (e) { error = b.why(e, chain); }
     step = null; if (alive) draw();
@@ -54,7 +54,7 @@ export function bridgePanel(root: HTMLElement, o: { onBack(): void; onDone(): vo
     const w = loadWallet(), at = STEPS.findIndex(s => s.id === step), first = pending ? 2 : 0;
     root.innerHTML = `<h2>${tr('Agregar USDC')}</h2>
       <p class="u-lead">${tr('Tráelo desde Polygon y otras redes con la wallet que ya usas. Llega a tu wallet {0} como USDC nativo.', w ? `<b>${short(w.id)}</b>` : '')}</p>
-      ${done ? `<p class="d-ok" role="status">${done}</p>` : ''}
+      ${done ? `<p class="d-ok" role="status">${done}</p><button class="u-cta big" id="b-buy">${tr('Comprar STAR con este USDC')}</button>` : ''}
       ${step || pending ? `<ol class="w-steps b-steps">${STEPS.map((s, i) => { const past = i < at || (at < 0 && i < first), cur = i === at; return `<li class="${past ? 'done' : cur ? 'now' : ''}"><i>${past ? '✓' : i + 1}</i><div><strong>${s.text}</strong>${cur && s.id === 'attest' ? `<span>${tr('Tarda de segundos a unos minutos, según la red. Si cierras, se termina al volver.')}</span>` : ''}</div>${cur ? '<em class="b-spin"></em>' : ''}</li>`; }).join('')}</ol>`
       : `<div class="b-form"><label>${tr('Red de origen')}<select id="b-chain">${CHAINS.map(c => `<option value="${c.id}" ${c === chain ? 'selected' : ''}>${c.name}</option>`).join('')}</select></label>
         <label>${tr('Monto en USDC')}<input id="b-amount" inputmode="decimal" autocomplete="off" value="${safe(amount)}"></label></div>
@@ -69,6 +69,7 @@ export function bridgePanel(root: HTMLElement, o: { onBack(): void; onDone(): vo
     on('#b-amount', 'input', e => { amount = (e.target as HTMLInputElement).value; });
     on('#b-go', 'click', () => void start());
     on('#b-retry', 'click', () => { if (pending) void finish(pending); });
+    on('#b-buy', 'click', () => o.onBuy(got));
     on('#b-back', 'click', () => o.onBack());
     root.querySelectorAll<HTMLElement>('[data-w]').forEach(b => b.addEventListener('click', () => void link(wallets![Number(b.dataset.w)])));
   }

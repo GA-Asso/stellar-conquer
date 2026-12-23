@@ -16,7 +16,7 @@ export const ASSET_INFO: Record<Asset, { name: string; color: string; use: strin
   MTL: { name: tr('Metal'), color: '#c98a62', use: tr('Fabrica escuadras. Las estaciones lo compran.'), get: tr('Lo que te sobra en la Guerra total.') },
   NRG: { name: tr('Energía'), color: '#5cc8ff', use: tr('Fabrica escuadras. Las estaciones la compran.'), get: tr('Lo que te sobra en la Guerra total.') },
   XLM: { name: tr('Lumen (XLM)'), color: '#e8e8f0', use: tr('La moneda de Stellar. Sirve para apostar y para cambiar por las demás.'), get: tr('Al crear tu wallet te llegan gratis.') },
-  USDC: { name: tr('USD Coin'), color: '#4d96e0', use: tr('Dólar digital. Sirve para apostar.'), get: tr('Cámbialo en el DEX o tráelo de otra red.') },
+  USDC: { name: tr('USD Coin'), color: '#4d96e0', use: tr('Dólar digital. Sirve para comprar STAR y para apostar.'), get: tr('Cámbialo en el DEX o tráelo de otra red.') },
 };
 /** lo que se gana y se gasta jugando. XLM y USDC solo existen en la wallet: aquí quedan como referencia de precio */
 export const GAME_ASSETS: Asset[] = ['STAR', 'LMN', 'MTL', 'NRG'];

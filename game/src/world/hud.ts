@@ -514,7 +514,10 @@ export class WorldHud {
         <input type="number" min="0.1" step="0.1" value="${itemDef(id).price}" data-price="${id}"><button data-list="${id}">${tr('Publicar')}</button></div>`).join('')
         : `<p class="u-note">${tr('No tienes ítems. Cómpralos en la tienda o en el mercado.')}</p>`);
     }
-    return tabs + ITEMS.map(d => `<div class="u-row"><div><b>${d.color ? `<i class="u-sw" style="background:${d.color}"></i>` : ''}${esc(d.name)}</b><small>${esc(d.desc)}</small></div>
+    const usdc = this.funds?.id === loadWallet()?.id ? this.funds?.coins.USDC ?? 0 : 0;
+    const packs = `<div class="u-packs"><div><b>${tr('Compra STAR con USDC')}</b><small>${usdc > 0 ? tr('Tienes {0} USDC en tu wallet', fmt(usdc)) : tr('Tráelo desde otra red y llega como USDC nativo')}</small></div>
+      ${usdc > 0 ? [5, 10, 25].map(n => `<button class="u-btn" data-pack="${n}">${coin('USDC', 20)}${n} USDC</button>`).join('') : ''}<button class="${usdc > 0 ? 'u-btn' : 'u-cta'}" data-bring>${tr('Agregar USDC')}</button></div>`;
+    return tabs + packs + ITEMS.map(d => `<div class="u-row"><div><b>${d.color ? `<i class="u-sw" style="background:${d.color}"></i>` : ''}${esc(d.name)}</b><small>${esc(d.desc)}</small></div>
       <span class="u-price">${tr('{0} STAR', d.price)}</span><button data-shop="${d.id}">${tr('Comprar')}</button></div>`).join('') +
       `<p class="u-note">${tr('La mitad de cada compra en la tienda se quema: el suministro de STAR baja con el uso. Quemados hasta ahora: {0} STAR.', fmt(this.w.stats.burned))}</p>`;
   }
@@ -733,6 +736,11 @@ export class WorldHud {
     if (this.$('#u-modal').classList.contains('on')) { this.closeModal(); return; }
     this.openDex();
   }
+  /** paquetes de STAR en USDC: abre el DEX con el cambio ya escrito, a precio de mercado */
+  private buyStar(usdc: number) {
+    Object.assign(this.swap, { from: 'USDC', to: 'STAR', amount: String(usdc) });
+    this.closeModal(); this.openDex();
+  }
   private openDex() {
     const card = this.openModal(`<div class="dx-panel"><h2>DEX</h2><p class="u-lead">${tr('Cambia monedas en Stellar testnet, en los mercados de Soroswap. Lo firmas con tu huella.')}</p><div data-box></div></div>`);
     dexBox(card.querySelector<HTMLElement>('[data-box]')!, this.swap, this.dexOptions);
@@ -740,7 +748,7 @@ export class WorldHud {
   private openBridge() {
     this.closeModal();
     const card = this.openModal('<div class="w-panel b-panel"></div>');
-    this.stopPanel = bridgePanel(card.querySelector<HTMLElement>('.b-panel')!, { onBack: () => { this.closeModal(); this.openWallet(); }, onDone: () => this.toast(tr('Tu USDC ya está en Stellar'), 'good') });
+    this.stopPanel = bridgePanel(card.querySelector<HTMLElement>('.b-panel')!, { onBack: () => { this.closeModal(); this.openWallet(); }, onBuy: usdc => this.buyStar(usdc), onDone: () => this.toast(tr('Tu USDC ya está en Stellar'), 'good') });
   }
   private stopPanel: (() => void) | null = null;
   /** llegaron a la wallet premios que habían quedado pendientes */
@@ -828,6 +836,8 @@ export class WorldHud {
     const box = p.querySelector<HTMLElement>('#dx-box');
     if (box) dexBox(box, this.swap, this.dexOptions);
     p.querySelectorAll<HTMLButtonElement>('[data-shop]').forEach(b => b.addEventListener('click', () => void this.pay(b.dataset.shop!, { STAR: itemDef(b.dataset.shop!).price }, () => buyFromShop(this.w, b.dataset.shop!))));
+    p.querySelectorAll<HTMLButtonElement>('[data-pack]').forEach(b => b.addEventListener('click', () => this.buyStar(Number(b.dataset.pack))));
+    p.querySelector('[data-bring]')?.addEventListener('click', () => { if (loadWallet()?.funded) this.openBridge(); else this.openWallet(); });
     p.querySelectorAll<HTMLButtonElement>('[data-buyl]').forEach(b => b.addEventListener('click', () => { const l = this.w.listings.find(x => x.id === Number(b.dataset.buyl)); if (l) void this.pay(l.item, { STAR: l.price }, () => buyListing(this.w, l.id)); }));
     p.querySelectorAll<HTMLButtonElement>('[data-cancel]').forEach(b => b.addEventListener('click', () => this.act(cancelListing(this.w, Number(b.dataset.cancel)))));
     p.querySelectorAll<HTMLButtonElement>('[data-list]').forEach(b => b.addEventListener('click', () => {
