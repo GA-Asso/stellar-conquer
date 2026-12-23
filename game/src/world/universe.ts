@@ -8,12 +8,15 @@ import { itemDef, type WorldState } from './economy';
 import { CURATED_INNER, CURATED_SLUGS, GALAXIES, NODES, galaxyOf, nodeSlug, nodeWorldPos, type Galaxy, type WorldNode } from './ecosystem';
 import { Effects } from '../conquest/fx';
 import { PLANET_SCALE, STATUS_INFO, constellationEdges, layoutAtlas, type RavenSnapshot, type Spiral, type Star } from './atlas';
-import { catalogEntry, factionOf, initialOwner, ownerOf, siegeLevel, tally, type Control, type FactionId } from './factions';
+import { catalogEntry, factionOf, FACTIONS, initialOwner, ownerOf, siegeLevel, tally, type Control, type FactionId } from './factions';
 import { buildDisc, type Disc } from './galaxyDisc';
-import { buildPilotShip, type PilotShip } from './pilotShip';
+import { Assault } from './assault';
+import { buildMothership, type Mothership } from './mothership';
+import { Scouts } from './scouts';
 import { PlanetField } from './planetField';
 import { Scenery, Trail, buildStructure } from './spacecraft';
 import type { SearchTarget } from './search';
+import { COMMANDERS } from '../ui/guide';
 
 const SHIP_SPEED = 170;
 const ARRIVE = 22;
@@ -28,6 +31,8 @@ export interface UniverseEvents {
   /** la nave llegó a un astro del atlas (o se alejó: null) */
   onStar(s: Star | null): void;
   /** rumbo activo hacia un destino buscado: nombre, distancia restante y segundos estimados (null = sin rumbo) */
+  /** un explorador terminó de escanear un planeta */
+  onScout?(s: Star): void;
   onRoute?(r: { label: string; dist: number; eta: number; color: string } | null): void;
 }
 
@@ -36,7 +41,7 @@ interface NodeView { node: WorldNode; obj: THREE.Group; core: THREE.Mesh; ring: 
 export class Universe {
   private root = new THREE.Group();
   private ship: THREE.Group;
-  private pilot: PilotShip;
+  private pilot: Mothership;
   private tailWorld = new THREE.Vector3();
   private shipVel = new THREE.Vector3();
   private autopilot: THREE.Vector3 | null = null;
@@ -74,8 +79,10 @@ export class Universe {
   private trail = new Trail();
   private warp = 0;
   frozen = false;
+  private scouts: Scouts | null = null;
+  private strike: Assault | null = null;
 
-  constructor(private space: SpaceScene, private world: WorldState, host: HTMLElement, private ev: UniverseEvents, private atlas: RavenSnapshot | null = null) {
+  constructor(private space: SpaceScene, private world: WorldState, private host: HTMLElement, private ev: UniverseEvents, private atlas: RavenSnapshot | null = null) {
     space.scene.add(this.root);
     this.prevBound = space.rig.bound;
     space.rig.bound = WORLD_HALF + 50;
@@ -135,7 +142,7 @@ export class Universe {
       this.nearLabels.push(el);
     }
 
-    this.pilot = buildPilotShip();
+    this.pilot = buildMothership();
     this.ship = this.pilot.group;
     this.ship.scale.setScalar(0.6);
     this.ship.position.set(0, 4, 90);
@@ -220,15 +227,40 @@ export class Universe {
 
   /** objetivo sugerido: el planeta ajeno más cercano, prefiriendo los fáciles */
   nextTarget(): Star | null {
-    let best: Star | null = null, score = Infinity;
-    const extra = { facil: 0, normal: 90, dificil: 220 };
+    return this.prey(1)[0] ?? null;
+  }
+  private prey(count: number): Star[] {
+    const extra = { facil: 0, normal: 90, dificil: 220 }, from = this.ship.position, ranked: { s: Star; d: number }[] = [];
     for (const s of this.projects) {
       const k = this.siege(s)!;
-      if (s === this.currentStar || k.owner === this.world.faction) continue;
-      const d = Math.hypot(s.x - this.ship.position.x, s.z - this.ship.position.z) + extra[k.level];
-      if (d < score) { score = d; best = s; }
+      if (s !== this.currentStar && k.owner !== this.world.faction) ranked.push({ s, d: Math.hypot(s.x - from.x, s.z - from.z) + extra[k.level] });
     }
-    return best;
+    return ranked.sort((a, b) => a.d - b.d).slice(0, count).map(x => x.s);
+  }
+
+  /** suelta exploradores hacia los planetas ajenos más cercanos; devuelve cuántos salieron (0 = siguen fuera) */
+  deployScouts(): number {
+    if (this.scouts || this.strike) return 0;
+    const list = this.prey(4);
+    this.scouts = new Scouts(this.root, this.pilot, this.fx, this.sideColor(), list, s => this.ev.onScout?.(s));
+    return list.length;
+  }
+  private sideColor() { return new THREE.Color(factionOf(this.world.faction)?.color ?? '#9fe0ff'); }
+
+  /** la nodriza ataca el planeta; termina cuando hay que pasar a la batalla */
+  assault(s: Star): Promise<void> {
+    const me = factionOf(this.world.faction), owner = factionOf(this.siege(s)?.owner);
+    if (!me || this.strike) return Promise.resolve();
+    this.clearRoute();
+    this.autopilot = null; this.shipVel.set(0, 0, 0); this.keys.clear();
+    this.frozen = true;
+    this.hoverLabel.style.display = 'none';
+    const foe = owner && owner !== me ? owner : { name: tr('sus guardianes'), color: FACTIONS.find(f => f !== me)!.color };
+    this.strike = new Assault({
+      host: this.host, root: this.root, rig: this.space.rig, fx: this.fx, ship: this.pilot, planet: new THREE.Vector3(s.x, 0, s.z), size: s.size,
+      me: { name: me.name, color: me.color, commander: COMMANDERS[me.id].name }, foe, target: this.starName(s),
+    });
+    return this.strike.done;
   }
 
   /** pone rumbo al sector de la Frontera más cercano que siga en manos del rival */
@@ -244,7 +276,7 @@ export class Universe {
     const i = this.projects.findIndex(s => this.atlas!.projects[s.index].s === slug), s = this.projects[i];
     if (!s) return;
     // a la izquierda del planeta según la cámara, para no taparlo, y con la proa hacia él
-    const yaw = this.space.rig.aim.yaw, d = s.size * 1.35 + 7;
+    const yaw = this.space.rig.aim.yaw, d = s.size * 1.35 + 13;
     this.ship.position.set(s.x - Math.cos(yaw) * d, 4, s.z + Math.sin(yaw) * d);
     this.ship.rotation.y = Math.atan2(s.x - this.ship.position.x, s.z - this.ship.position.z);
     this.trail.reset(this.ship.position);
@@ -285,10 +317,10 @@ export class Universe {
       const g = galaxyOf(st.galaxy);
       if (st.kind === 'project') {
         const p = a.projects[st.index];
-        out.push({ kind: 'project', ref: st.index, label: p.n, sub: `${g.name} · ${p.down ? tr('web caída') : STATUS_INFO[p.st].label}`, tags: `${p.t.join(' ')} ${p.c} ${p.by ?? ''}`, x: st.x, z: st.z, standoff: st.size * 1.5 + 7, color: g.color });
+        out.push({ kind: 'project', ref: st.index, label: p.n, sub: `${g.name} · ${p.down ? tr('web caída') : STATUS_INFO[p.st].label}`, tags: `${p.t.join(' ')} ${p.c} ${p.by ?? ''}`, x: st.x, z: st.z, standoff: st.size * 1.5 + 15, color: g.color });
       } else {
         const p = a.partners[st.index];
-        out.push({ kind: 'partner', ref: st.index, label: p.n, sub: `${tr('{0} · socio', g.name)}`, tags: `${p.type} ${p.regions.join(' ')}`, x: st.x, z: st.z, standoff: st.size * 1.5 + 7, color: g.color });
+        out.push({ kind: 'partner', ref: st.index, label: p.n, sub: `${tr('{0} · socio', g.name)}`, tags: `${p.type} ${p.regions.join(' ')}`, x: st.x, z: st.z, standoff: st.size * 1.5 + 15, color: g.color });
       }
     }
     return out;
@@ -409,7 +441,7 @@ export class Universe {
       if (!down) { if (e.target === el && !this.frozen) this.hover(e); else this.hoverLabel.style.display = 'none'; return; }
       const dx = e.clientX - down.x, dy = e.clientY - down.y;
       if (Math.abs(dx) + Math.abs(dy) > 4) down.moved = true;
-      if (down.moved) {
+      if (down.moved && !this.strike) {
         this.space.rig.rotate(-dx * 0.005, dy * 0.004);
         down.x = e.clientX; down.y = e.clientY;
       }
@@ -418,7 +450,7 @@ export class Universe {
       if (down && !down.moved && down.button === 0 && !this.frozen) this.click(e);
       down = null;
     };
-    const onWheel = (e: WheelEvent) => { this.space.rig.zoom(e.deltaY > 0 ? 1.1 : 0.9); e.preventDefault(); };
+    const onWheel = (e: WheelEvent) => { if (!this.strike) this.space.rig.zoom(e.deltaY > 0 ? 1.1 : 0.9); e.preventDefault(); };
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'SELECT') return;
@@ -468,7 +500,7 @@ export class Universe {
     if (!star) { this.hoverLabel.style.display = 'none'; return; }
     const rect = this.space.renderer.domElement.getBoundingClientRect();
     const own = factionOf(this.siege(star)?.owner);
-    this.hoverLabel.textContent = this.starName(star) + (star.kind === 'partner' ? ' ' + tr('· socio') : ` · ${own?.name ?? 'libre'}`);
+    this.hoverLabel.textContent = this.starName(star) + (star.kind === 'partner' ? ' ' + tr('· socio') : ` · ${own?.name ?? tr('libre')}`);
     this.hoverLabel.style.borderColor = own?.color ?? '';
     this.hoverLabel.style.display = '';
     this.hoverLabel.style.transform = `translate(${e.clientX - rect.left + 14}px, ${e.clientY - rect.top - 10}px)`;
@@ -489,7 +521,7 @@ export class Universe {
   }
 
   /** la nave está quieta y no hay ninguna animación importante en marcha */
-  get resting() { return !this.autopilot && !this.party && this.shipVel.lengthSq() < 4; }
+  get resting() { return !this.autopilot && !this.party && !this.scouts && !this.strike && this.shipVel.lengthSq() < 4; }
 
   update(dt: number) {
     this.t += dt;
@@ -519,7 +551,8 @@ export class Universe {
       const yaw = Math.atan2(this.shipVel.x, this.shipVel.z);
       this.ship.rotation.y += (Math.atan2(Math.sin(yaw - this.ship.rotation.y), Math.cos(yaw - this.ship.rotation.y))) * Math.min(1, dt * 6);
     }
-    this.frameVisit();
+    if (this.strike) this.strike.update(dt); else this.frameVisit();
+    if (this.scouts) { this.scouts.update(dt); if (this.scouts.done) { this.scouts.dispose(); this.scouts = null; } }
     if (this.route) {
       const { target, marker, line } = this.route;
       marker.rotation.y = this.t * 0.6;
@@ -542,7 +575,7 @@ export class Universe {
     this.field?.update(this.t, dt);
     this.celebrate(dt);
     this.fx.update(dt);
-    this.pilot.tick(this.t, Math.min(1, this.shipVel.length() / SHIP_SPEED));
+    this.pilot.tick(this.t, Math.min(1, this.shipVel.length() / SHIP_SPEED), Math.max(this.strike?.alert ?? 0, this.scouts?.alert ?? 0));
     this.trail.update(dt, this.ship.localToWorld(this.tailWorld.copy(this.pilot.tail)), this.shipVel.length());
     // sensación de velocidad: el campo de visión se abre y los bordes se oscurecen al acelerar
     const k = THREE.MathUtils.smoothstep(this.shipVel.length() / SHIP_SPEED, 0.45, 1);
@@ -567,7 +600,7 @@ export class Universe {
       let bd = Infinity;
       for (const st of this.stars) {
         const d = Math.hypot(st.x - this.ship.position.x, st.z - this.ship.position.z);
-        if (d < st.size * 1.5 + 10 && (d < bd || st === this.chosen)) { bd = st === this.chosen ? 0 : d; star = st; }
+        if (d < st.size * 1.5 + 19 && (d < bd || st === this.chosen)) { bd = st === this.chosen ? 0 : d; star = st; }
       }
     }
     if (star !== this.currentStar) { this.currentStar = star; this.ev.onStar(star); }
@@ -650,6 +683,8 @@ export class Universe {
   }
 
   dispose() {
+    this.strike?.dispose();
+    this.scouts?.dispose();
     this.clearRoute();
     this.cleanup.forEach(f => f());
     this.space.scene.remove(this.root);

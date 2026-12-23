@@ -21,7 +21,8 @@ Soroban contract replays, move by move, before changing its owner on a map share
 
 | | |
 |---|---|
-| ![Universe](docs/img/universe-en.jpg) **The universe.** Every planet is a Stellar project; the halo shows who controls it. | ![Battle](docs/img/battle-en.jpg) **A battle for a planet.** The contract replays it before changing the owner. |
+| ![Universe](docs/img/universe-en.jpg) **The universe.** Every planet is a Stellar project; the halo shows who controls it. Your mothership sends scouts to find targets and launches its squadrons when you attack. | ![Battle](docs/img/battle-en.jpg) **A battle for a planet.** The contract replays it before changing the owner. |
+| ![Attack](docs/img/attack-en.jpg) **The attack.** While Stellar opens the battle, your mothership breaks the planet's shield. | **Scouts.** Press E: they scan the nearest planets you don't hold and report their owner, defense and reward. |
 | ![Wallet](docs/img/wallet-en.jpg) **Your wallet.** One passkey, no extension. | ![Observatory](docs/img/observatory-en.jpg) **Observatory.** SCF funding, TVL and audits. |
 | ![All-out war](docs/img/war-en.jpg) **All-out war.** Robots take a planet by orbiting it. | **Leave whenever you want.** Battles and wars are saved in your browser: going back asks first, and the menu lets you continue where you left off. |
 
@@ -177,7 +178,7 @@ Node 22.12 or later, pnpm, and Rust with the Stellar CLI for the contracts.
 ```bash
 cd game && pnpm install
 pnpm dev      # open http://localhost:5174 (passkeys don't work on 127.0.0.1)
-pnpm test     # 88 tests
+pnpm test     # 89 tests
 pnpm build
 
 cd ../contracts

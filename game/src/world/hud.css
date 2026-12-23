@@ -36,6 +36,15 @@ button.ut-cell { cursor: pointer; } :is(button, a).ut-cell:hover small { color: 
 /* la ficha se lee como texto normal, no como una consola */
 .u-hud :is(.u-crumb, .u-src h5, .u-card h4) { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 600; }
 
+/* ---------- exploradores ---------- */
+.u-scouts { position: absolute; left: 16px; top: 278px; width: 340px; display: none; background: var(--slab); border: 1px solid var(--edge); box-shadow: 0 14px 36px rgba(0,0,0,0.4); } .u-scouts.on { display: block; }
+.u-scouts header { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 0 14px; } .u-scouts h3 { margin: 0; font: 800 24px/1 var(--display); text-transform: uppercase; }
+.u-scouts header button { width: 38px; height: 38px; border: 0; background: none; color: var(--soft); font-size: 15px; cursor: pointer; } .u-scouts header button:hover { color: #fff; }
+.u-scouts p { margin: 0; padding: 10px 14px 13px; font-size: 14px; color: var(--soft); }
+.u-find { width: 100%; min-height: 52px; padding: 7px 14px; display: grid; grid-template-columns: 11px minmax(0, 1fr) auto; align-items: center; gap: 12px; border: 0; border-top: 1px solid var(--edge); background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; animation: u-find 0.35s both; } .u-find:hover { background: rgba(150,175,230,0.14); }
+@keyframes u-find { from { opacity: 0; transform: translateX(-12px); } }
+.u-find i { width: 11px; height: 11px; border-radius: 50%; background: var(--f); } .u-find b { display: block; font-size: 15px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .u-find small { font-size: 13.5px; color: var(--soft); } .u-find em { font-style: normal; font-size: 14px; font-weight: 650; color: var(--stellar); }
+
 /* ---------- botones ---------- */
 .u-hud .u-cta { --cut: 9px; border: 0; border-radius: 0; background: #fccf2f; box-shadow: none; clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
 .u-hud .u-cta, .u-hud .u-order .u-cta { color: #171200; }
@@ -43,7 +52,7 @@ button.ut-cell { cursor: pointer; } :is(button, a).ut-cell:hover small { color: 
 .u-hud .u-cta:focus-visible { outline: 0; box-shadow: inset 0 0 0 3px #171200; }
 .u-hud .u-btn { border-radius: 2px; }
 .u-hud .u-goals { gap: 0; background: var(--slab); border: 1px solid var(--edge); box-shadow: 0 14px 36px rgba(0,0,0,0.45); }
-.u-hud .u-goals :is(#u-war, #u-mine, #u-duels) { min-height: 50px; padding: 0 22px; border: 0; border-left: 1px solid var(--edge); border-radius: 0; background: none; font-size: 15.5px; } .u-hud .u-goals :is(#u-war, #u-mine, #u-duels):hover { background: rgba(150,175,230,0.14); }
+.u-hud .u-goals :is(#u-scout, #u-war, #u-mine, #u-duels) { min-height: 50px; padding: 0 22px; border: 0; border-left: 1px solid var(--edge); border-radius: 0; background: none; font-size: 15.5px; font-weight: 650; } .u-hud .u-goals :is(#u-scout, #u-war, #u-mine, #u-duels):hover { background: rgba(150,175,230,0.14); }
 .u-hud .u-goals #u-next { min-height: 50px; padding: 0 26px; border-radius: 0; clip-path: none; font-size: 15.5px; }
 
 @media (max-width: 1280px) { .u-top .brand { font-size: 0; margin-right: 8px; } .ut-cell { padding: 0 14px; } .u-top .u-btn { padding: 0 9px; } }
@@ -53,4 +62,7 @@ button.ut-cell { cursor: pointer; } :is(button, a).ut-cell:hover small { color: 
   .ut-cell { padding: 0 10px; } .ut-cell b { font-size: 21px; } .ut-wal { border-left: 0; margin-right: auto; } .u-top #u-obs { border: 0; padding-left: 7px; } .u-top .u-btn { padding: 0 7px; font-size: 13.5px; }
   .u-hud .u-search { top: 66px; } .u-hud .u-panel { top: auto; } .u-hud .u-galaxy { top: 118px; } .u-hud .u-galaxy b { font-size: 24px; }
 }
-@media (max-width: 560px) { .u-top #u-obs { display: none; } .u-hud .u-goals :is(#u-war, #u-mine, #u-duels) { border-top: 1px solid var(--edge); } }
+@media (max-width: 560px) { .u-top #u-obs { display: none; } .u-hud .u-goals :is(#u-scout, #u-war, #u-mine, #u-duels) { border-top: 1px solid var(--edge); } }
+@media (max-width: 900px) { .u-scouts { top: auto; bottom: 178px; left: 12px; right: 12px; width: auto; max-height: 40vh; overflow-y: auto; } .u-panel.on ~ .u-scouts, .u-hud:has(.u-panel.on) .u-scouts { display: none; } }
+@media (max-width: 560px) { .u-hud .u-goals #u-next { grid-column: 1 / 3; } }
+@media (prefers-reduced-motion: reduce) { .u-find { animation: none; } }

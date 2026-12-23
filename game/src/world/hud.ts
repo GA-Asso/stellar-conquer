@@ -75,6 +75,8 @@ export interface WorldHudEvents {
   onChange(): void;
   onLaunch(sector: Sector): void;
   /** pone rumbo al planeta ajeno más cercano */
+  /** suelta los exploradores; devuelve cuántos salieron */
+  onScouts(): number;
   onNextTarget(): void;
   /** quién controla un proyecto y cuánto se defiende (null si no es un proyecto) */
   /** pone rumbo a la Frontera, donde se juega la guerra total */
@@ -91,6 +93,7 @@ export interface WorldHudEvents {
   onNavigate(t: SearchTarget): void;
 }
 
+const DEFENSE: Record<SiegeLevel, string> = { facil: tr('baja'), normal: tr('media'), dificil: tr('alta') };
 const ITEM_KIND: Record<ItemCategory, string> = { skin: tr('casco'), squadron: tr('escuadra'), blueprint: tr('plano') };
 const COIN = Object.fromEntries(ASSETS.map(a => [a, ASSET_INFO[a].color]));
 
@@ -121,8 +124,9 @@ export class WorldHud {
       </div>
       <div class="u-route" id="u-route"></div>
       <div class="u-galaxy" id="u-galaxy"></div>
+      <section class="u-scouts" id="u-scouts" aria-live="polite"></section>
       <div class="u-panel" id="u-panel"></div>
-      <div class="u-goals"><button class="u-cta" id="u-next">${tr('Siguiente objetivo')}</button><button class="u-btn" id="u-war" title="${tr('Partida larga: levanta una base y destruye el Núcleo rival')}">${tr('Guerra total')}</button><button class="u-btn" id="u-mine">${tr('Mis planetas')}</button><button class="u-btn" id="u-duels">${tr('Duelos en vivo')}</button></div>
+      <div class="u-goals"><button class="u-cta" id="u-next">${tr('Siguiente objetivo')}</button><button class="u-btn" id="u-scout" title="${tr('Exploradores que buscan y escanean los planetas ajenos más cercanos')}">${tr('Enviar exploradores')}</button><button class="u-btn" id="u-war" title="${tr('Partida larga: levanta una base y destruye el Núcleo rival')}">${tr('Guerra total')}</button><button class="u-btn" id="u-mine">${tr('Mis planetas')}</button><button class="u-btn" id="u-duels">${tr('Duelos en vivo')}</button></div>
       <div class="u-legend" id="u-legend"></div>
       <div class="toasts"></div>
       <div class="u-modal" id="u-modal"></div>`;
@@ -142,6 +146,7 @@ export class WorldHud {
     void this.readFunds();
     this.$('#u-war').addEventListener('click', () => this.ev.onWar());
     this.$('#u-next').addEventListener('click', () => this.ev.onNextTarget());
+    this.$('#u-scout').addEventListener('click', () => this.sendScouts());
     this.wireSearch();
     this.keyHandler = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
@@ -150,6 +155,7 @@ export class WorldHud {
       if (e.key === 'i' || e.key === 'I') this.toggleInventory();
       if (e.key === 'h' || e.key === 'H') this.toggleHelp();
       if (e.key === 'o' || e.key === 'O') this.toggleObservatory();
+      if ((e.key === 'e' || e.key === 'E') && !e.metaKey && !e.ctrlKey) this.sendScouts();
       if (e.key === 'Escape') this.closeModal();
     };
     window.addEventListener('keydown', this.keyHandler);
@@ -240,6 +246,34 @@ export class WorldHud {
       this.stake = Number(b.dataset.stake);
       this.panel.querySelectorAll<HTMLButtonElement>('[data-stake]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
     }));
+  }
+
+  // ---------- exploradores ----------
+
+  private reports: Star[] = [];
+  private scoutsOut = 0;
+  private sendScouts() {
+    if (this.root.parentElement?.classList.contains('cinema')) return;
+    if (!this.w.faction) { this.chooseSide(); return; }
+    const n = this.ev.onScouts();
+    if (!n) { this.toast(tr('Tus exploradores siguen fuera'), 'info'); return; }
+    this.reports = []; this.scoutsOut = n;
+    this.drawScouts();
+  }
+  /** un explorador terminó su escaneo */
+  scouted(s: Star) { this.reports.push(s); this.drawScouts(); }
+  private drawScouts() {
+    const el = this.$('#u-scouts'), left = this.scoutsOut - this.reports.length;
+    el.classList.toggle('on', this.scoutsOut > 0);
+    if (!this.scoutsOut) return;
+    el.innerHTML = `<header><h3>${tr('Exploradores')}</h3><button data-close aria-label="${tr('Cerrar')}">✕</button></header>
+      ${this.reports.map((s, i) => {
+        const k = this.ev.siege(s)!, own = factionOf(k.owner);
+        return `<button class="u-find" data-go="${i}" style="--f:${own?.color ?? '#8b93ab'}"><i></i><span><b>${esc(this.atlas!.projects[s.index].n)}</b><small>${own?.name ?? tr('libre')} · ${tr('Defensa {0}', DEFENSE[k.level])}</small></span><em>${tr('+{0} STAR', SIEGE_STAR[k.level])}</em></button>`;
+      }).join('')}
+      ${left ? `<p>${left === 1 ? tr('Falta 1 informe') : tr('Faltan {0} informes', left)}</p>` : ''}`;
+    el.querySelector('[data-close]')!.addEventListener('click', () => { this.scoutsOut = 0; this.drawScouts(); });
+    el.querySelectorAll<HTMLElement>('[data-go]').forEach(b => b.addEventListener('click', () => { const s = this.reports[Number(b.dataset.go)]; this.ev.onFlyToStar(s.kind, s.index); }));
   }
 
   /** quién manda en la galaxia: una barra con la parte de cada bando y la que sigue libre */
@@ -506,7 +540,7 @@ export class WorldHud {
     const k = this.ev.siege(s);
     if (!k) return '';
     const own = factionOf(k.owner), mine = !!own && own.id === this.w.faction;
-    const who = `<div class="u-owner" style="--f:${own?.color ?? '#8b93ab'}"><i></i><span>${mine ? tr('Es de tu bando') : own ? tr('Lo controla') : tr('Planeta')} <b>${mine ? own!.name : own?.name ?? tr('libre')}</b></span>${mine ? '' : `<em>${tr('Defensa {0}', { facil: tr('baja'), normal: tr('media'), dificil: tr('alta') }[k.level])}</em>`}</div>`;
+    const who = `<div class="u-owner" style="--f:${own?.color ?? '#8b93ab'}"><i></i><span>${mine ? tr('Es de tu bando') : own ? tr('Lo controla') : tr('Planeta')} <b>${mine ? own!.name : own?.name ?? tr('libre')}</b></span>${mine ? '' : `<em>${tr('Defensa {0}', DEFENSE[k.level])}</em>`}</div>`;
     const last = this.map?.get(k.slug);
     const story = last ? `<p class="u-last">${tr('Lo conquistó')} <a href="https://stellar.expert/explorer/testnet/${last.player.startsWith('C') ? 'contract' : 'account'}/${esc(last.player)}" target="_blank" rel="noopener">${esc(last.player.slice(0, 4))}…${esc(last.player.slice(-4))}</a> ${tr('el {0}', new Date(last.since * 1000).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }))}${last.conquests > 1 ? ` ${tr('· ha cambiado de manos {0} veces', last.conquests)}` : ''}</p>` : '';
     void kindOf(k.slug).then(n => { const el = this.panel.querySelector(`[data-kind="${k.slug}"]`); if (el) el.innerHTML = `${gem(n, 18)} ${tr('Produce {0}', RESOURCES[n].name)}`; });
@@ -726,7 +760,7 @@ export class WorldHud {
     if (this.$('#u-modal').classList.contains('on')) { this.closeModal(); return; }
     const m = this.openModal(`<h2>${tr('Cómo se juega')}</h2>
       <div class="u-help">
-        <div><b>${tr('Vuela')}</b><p>${tr('Pulsa un planeta y la nave va sola. También puedes pilotar con WASD, girar arrastrando y acercarte con la rueda.')}</p></div>
+        <div><b>${tr('Vuela')}</b><p>${tr('Pulsa un planeta y la nave va sola. También puedes pilotar con WASD, girar arrastrando y acercarte con la rueda. Con la tecla E sueltas exploradores que encuentran planetas por conquistar.')}</p></div>
         <div><b>${tr('Conquista')}</b><p>${tr('En la ficha del planeta pulsa «Conquistar este planeta». La batalla dura de 3 a 5 minutos; si ganas, pasa a tu bando.')}</p></div>
         <div><b>${tr('Descubre')}</b><p>${tr('Las estaciones explican cómo funciona Stellar. Responde su pregunta y cobra la recompensa.')}</p></div>
         <div><b>${tr('Comercia')}</b><p>${tr('El DEX está en la Galaxia DeFi, los encargos en el Cúmulo de Pagos y el mercado de ítems en la Forja Soroban.')}</p></div>

@@ -153,18 +153,20 @@ function buildSiege(atlas: RavenSnapshot | null, t: SiegeTarget, onChain: boolea
 }
 
 /** abre la batalla en el contrato y devuelve la semilla que sacó la red; null si no hay conexión con Stellar */
-async function openBattle({ slug, practice }: SiegeTarget): Promise<number | null> {
+async function openBattle({ slug, practice }: SiegeTarget, show: Promise<void> = Promise.resolve()): Promise<number | null> {
   if (practice || !canPlayOnChain(loadWallet())) return null;
   const me = loadWorld().faction;
   if (!me) return null;
-  const wait = showLoader(app, tr('Abriendo la batalla en Stellar'), tr('La red sortea el mapa para que nadie pueda elegirlo.'), [tr('Preparar tu wallet'), tr('Firmar y sortear el mapa en la red')]);
+  // con la animación de ataque en pantalla, la espera solo se enseña si la red tarda más que ella
+  let wait: ReturnType<typeof showLoader> | null = null, now = 0, ready = false;
+  void show.then(() => { if (ready) return; wait = showLoader(app, tr('Abriendo la batalla en Stellar'), tr('La red sortea el mapa para que nadie pueda elegirlo.'), [tr('Preparar tu wallet'), tr('Firmar y sortear el mapa en la red')]); wait.step(now); });
   const late = new Promise<never>((_, no) => setTimeout(() => no(new Error(tr('La red tardó demasiado'))), 40_000));
   try {
-    return (await Promise.race([import('./chain/galaxy').then(c => c.startBattle(slug, factionIndex(me), () => wait.step(1))), late])).seed;
+    return (await Promise.race([import('./chain/galaxy').then(c => c.startBattle(slug, factionIndex(me), () => { now = 1; wait?.step(1); })), late])).seed;
   } catch (e) {
     console.warn('Batalla sin red:', e);
     return null;
-  } finally { wait.remove(); }
+  } finally { ready = true; (wait as ReturnType<typeof showLoader> | null)?.remove(); }
 }
 
 /** abre la batalla y apuesta por ti con la misma firma; si algo falla no se juega, para no apostar a ciegas */
@@ -183,9 +185,9 @@ async function giveUp() {
   wait.remove();
 }
 
-async function startConquest(level: Difficulty, seed = (Math.random() * 2 ** 31) >>> 0, target: SiegeTarget | null = null, saved: BattleSave<BattleState, SiegeTarget> | null = null) {
+async function startConquest(level: Difficulty, seed = (Math.random() * 2 ** 31) >>> 0, target: SiegeTarget | null = null, saved: BattleSave<BattleState, SiegeTarget> | null = null, /** semilla si la batalla ya se abrió en la red */ ready?: number | null) {
   leaveLobby();
-  const [{ ConquestGame }, atlas, net] = await Promise.all([import('./conquest/game'), loadAtlas(), saved ? null : target?.duel ? target.duel.seed : target ? openBattle(target) : null]);
+  const [{ ConquestGame }, atlas, net] = await Promise.all([import('./conquest/game'), loadAtlas(), saved ? null : target?.duel ? target.duel.seed : ready !== undefined ? ready : target ? openBattle(target) : null]);
   const onChain = saved ? saved.onChain : net !== null, battle = target && buildSiege(atlas, target, onChain);
   const real = battle?.level ?? level;
   const quit = async (again: boolean, won: boolean) => {
@@ -246,6 +248,7 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null)
     onGalaxy: g => hud?.setGalaxy(g),
     onStar: st => hud?.setStar(st),
     onRoute: r => hud?.setRoute(r),
+    onScout: s => hud?.scouted(s),
   }, atlas);
   wait.remove();
   hud = new WorldHud(app, world, {
@@ -258,6 +261,7 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null)
       const s = universe.nextTarget();
       if (s && cosmos?.universe === universe) universe.flyToStar(s.kind, s.index);
     },
+    onScouts: () => universe.deployScouts(),
     siege: s => universe.siege(s),
     control: g => universe.control(g),
     onWallet: () => void joinSide(world),
@@ -274,8 +278,12 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null)
       if (stake) {
         try { duel = await openStake(k.slug, stake, coin); } catch (e) { hud?.warn(e instanceof Error ? e.message : tr('No se pudo completar')); return; }
       }
+      // el ataque se ve mientras la red abre la batalla y se descarga el juego
+      const target: SiegeTarget = { slug: k.slug, initial: k.initial, practice, duel }, show = universe.assault(s);
+      const [seed] = await Promise.all([duel ? duel.seed : openBattle(target, show), show, import('./conquest/game')]);
+      if (cosmos?.universe !== universe) return;
       leaveUniverse();
-      void startConquest(k.level, undefined, { slug: k.slug, initial: k.initial, practice, duel });
+      void startConquest(k.level, undefined, target, null, seed);
     },
     setFrozen: f => { universe.frozen = f; },
     onFlyToStar: (kind, index) => universe.flyToStar(kind, index),

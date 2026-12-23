@@ -1,0 +1,18 @@
+/* Comienzo de una conquista: franjas de cine, la orden del comandante y el anuncio. */
+.cinema :is(.u-hud, .u-labels, .gd, .gd-ring, .gd-hand) { opacity: 0; pointer-events: none !important; transition: opacity 0.3s; } .cinema :is(.u-hud, .gd) * { pointer-events: none !important; }
+.as { --display: 'Saira Extra Condensed', 'Arial Narrow', sans-serif; position: absolute; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; color: #fff; }
+.as::before, .as::after { content: ''; position: absolute; left: 0; right: 0; height: 9vh; background: #03050b; animation: as-bar 0.6s cubic-bezier(.2,.8,.2,1) both; }
+.as::before { top: 0; } .as::after { bottom: 0; --from: 100%; } @keyframes as-bar { from { transform: translateY(var(--from, -100%)); } }
+.as-order { position: absolute; z-index: 1; left: 0; right: 0; bottom: calc(9vh + 26px); margin: 0; padding: 0 20px; text-align: center; font-size: clamp(17px, 1.7vw, 23px); font-weight: 600; text-shadow: 0 2px 14px #000; animation: as-in 0.4s 0.35s both; transition: opacity 0.3s; }
+.as-order b { color: var(--me); margin-right: 6px; } @keyframes as-in { from { opacity: 0; transform: translateY(10px); } } .as.on .as-order { opacity: 0; animation: none; }
+.as-skip { position: absolute; z-index: 3; right: 24px; bottom: calc((9vh - 44px) / 2); min-height: 44px; padding: 0 16px; font: inherit; font-size: 15px; font-weight: 600; color: #d5def0; background: none; border: 0; cursor: pointer; pointer-events: auto; }
+.as-skip:hover { color: #fff; text-decoration: underline; text-underline-offset: 5px; } .as-skip:focus-visible { outline: 2px solid #fccf2f; }
+.as-war { position: absolute; z-index: 1; inset: 0; display: grid; align-content: end; justify-items: center; gap: 10px; padding: 0 16px calc(9vh + 26px); text-align: center; opacity: 0; background: linear-gradient(0deg, rgba(3,5,12,0.88) 12%, transparent 58%); }
+.as.on .as-war { opacity: 1; }
+.as-war strong { font: 800 clamp(64px, min(12vw, 25vh), 210px)/0.84 var(--display); text-transform: uppercase; text-wrap: balance; text-shadow: 0 6px 60px rgba(3,5,12,0.8); animation: as-slam 0.5s cubic-bezier(.15,.9,.25,1) both; }
+@keyframes as-slam { from { opacity: 0; transform: scale(1.9); filter: blur(12px); } }
+.as-war span { font: 800 clamp(26px, 3.6vw, 56px)/1 var(--display); text-transform: uppercase; animation: as-in 0.4s 0.35s both; } .as-war span b { color: var(--me); } .as-war span em { font-style: normal; color: var(--foe); }
+.as-war small { font-size: clamp(16px, 1.5vw, 21px); font-weight: 600; color: #e3e9f7; animation: as-in 0.4s 0.5s both; }
+.as-flash { position: absolute; z-index: 2; inset: 0; opacity: 0; background: radial-gradient(circle, #fff, color-mix(in srgb, var(--me) 70%, #fff)); transition: opacity 0.36s ease-in; } .as.out .as-flash { opacity: 1; }
+@media (max-width: 560px) { .as-war strong { font-size: 25vw; } }
+@media (prefers-reduced-motion: reduce) { .as, .as *, .as::before, .as::after { animation: none !important; } }

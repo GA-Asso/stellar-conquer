@@ -81,6 +81,11 @@ Lo que lo hace distinto:
 
 ![Vista general del universo](docs/img/universo.jpg)
 
+Vuelas en una nave nodriza. Con **Enviar exploradores** (tecla E) salen cuatro naves que escanean planetas ajenos cercanos y te
+dicen quién los controla, su defensa y su recompensa. Al conquistar, sus escuadrones atacan mientras Stellar abre la batalla.
+
+![Ataque a un planeta](docs/img/ataque.jpg)
+
 El Núcleo de Consenso está en el centro, y una ruta comercial con una puerta de salto lo une con cada
 galaxia. Por las rutas circulan cargueros, y entre los nodos de cada galaxia viajan lanzaderas.
 
@@ -660,7 +665,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 88 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 89 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```

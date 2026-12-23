@@ -821,7 +821,6 @@
  "Swaps: {0} · Encargos: {1} · Victorias: {2} · Derrotas: {3} · STAR quemados: {4}": "Swaps: {0} · Orders: {1} · Wins: {2} · Losses: {3} · STAR burned: {4}",
  "Cómo se juega": "How to play",
  "Vuela": "Fly",
- "Pulsa un planeta y la nave va sola. También puedes pilotar con WASD, girar arrastrando y acercarte con la rueda.": "Click a planet and the ship flies there on its own. You can also pilot with WASD, drag to turn and zoom with the wheel.",
  "Conquista": "Conquer",
  "En la ficha del planeta pulsa «Conquistar este planeta». La batalla dura de 3 a 5 minutos; si ganas, pasa a tu bando.": "In the planet's panel press “Conquer this planet”. The battle lasts 3 to 5 minutes; if you win, it joins your faction.",
  "Descubre": "Discover",
@@ -1154,5 +1153,17 @@
  "Conquista proyectos reales de Stellar para tu bando.": "Conquer real Stellar projects for your side.",
  "Libres": "Free",
  "Pierdes tu bando, tus visitas y tu inventario de este navegador. Tu wallet y tus planetas en Stellar se quedan.": "You lose your side, your visits and your inventory in this browser. Your wallet and your planets on Stellar stay.",
- "0,30 %": "0.30%"
+ "0,30 %": "0.30%",
+ "Todos los escuadrones, ¡al ataque!": "All squadrons, attack!",
+ "Saltar": "Skip",
+ "¡Empezó la guerra!": "The war begins!",
+ "contra": "vs",
+ "La batalla por {0}": "The battle for {0}",
+ "Exploradores que buscan y escanean los planetas ajenos más cercanos": "Scouts that find and scan the nearest planets you don't hold",
+ "Enviar exploradores": "Send scouts",
+ "Tus exploradores siguen fuera": "Your scouts are still out",
+ "Exploradores": "Scouts",
+ "Falta 1 informe": "1 report to go",
+ "Faltan {0} informes": "{0} reports to go",
+ "Pulsa un planeta y la nave va sola. También puedes pilotar con WASD, girar arrastrando y acercarte con la rueda. Con la tecla E sueltas exploradores que encuentran planetas por conquistar.": "Click a planet and the ship flies there on its own. You can also pilot with WASD, drag to turn and zoom with the wheel. Press E to send scouts that find planets to conquer."
 }
