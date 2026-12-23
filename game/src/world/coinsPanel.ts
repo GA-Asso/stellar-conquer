@@ -85,7 +85,7 @@ function wireSwap(root: HTMLElement, m: Market, f: SwapForm, act: (path: Asset[]
       <div><dt>${tr('Camino')}</dt><dd>${r.path.join(' → ')}</dd></div>
       <div><dt>${tr('Comisión')}</dt><dd>${fmt(x * fee)} ${f.from}</dd></div>
       ${impact > 0.005 ? `<div><dt>${tr('Tu cambio mueve el precio')}</dt><dd class="warn">${(impact * 100).toLocaleString(LOCALE, { maximumFractionDigits: 1 })} %</dd></div>` : ''}
-      <div><dt>${tr('Mínimo garantizado')}</dt><dd>${fmt(r.out * (1 - TOLERANCE))} ${f.to}</dd></div></dl>`;
+      <div><dt>${tr('Mínimo garantizado')}</dt><dd>${fmt(r.out * (1 - TOLERANCE))} ${f.to}</dd></div></dl>${impact > 0.05 ? `<p class="dx-big">${tr('Es mucho para este mercado: recibes un {0} % menos que con un cambio pequeño. Prueba con una cantidad menor.', Math.round(impact * 100))}</p>` : ''}`;
   };
   // elegir la misma moneda en los dos lados las intercambia, en vez de dar un error
   const pick = (s: 'from' | 'to', a: Asset) => {

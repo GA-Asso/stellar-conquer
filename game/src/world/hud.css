@@ -217,3 +217,4 @@ button.ut-cell { cursor: pointer; } :is(button, a).ut-cell:hover small { color: 
 .cinema .u-dex { display: none; } .u-panel.on ~ .u-dex { bottom: 126px; } @media (max-width: 1080px) { .u-dex { bottom: 126px; } }
 @media (max-width: 760px), (pointer: coarse) { .u-dex, .u-panel.on ~ .u-dex { left: auto; right: 10px; bottom: calc(86px + env(safe-area-inset-bottom)); } .u-dex kbd { display: none; } .u-hud:is(.sheet, .more, :has(.u-modal.on)) .u-dex { display: none; } }
 @media (max-width: 560px) { .c-table td { padding-left: 12px; font-size: 23px; } .c-table td:first-child { align-items: start; } .c-table td span { display: none; } }
+.dx-big { margin: 10px 0 0; padding: 10px 12px; border-left: 3px solid #ff8a5c; background: rgba(255, 110, 70, 0.14); font-size: 14.5px; line-height: 1.4; color: #ffe1d6; }

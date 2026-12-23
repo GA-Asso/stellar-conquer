@@ -1445,5 +1445,6 @@
  "Fortaleza": "Fortress",
  "sus muros aguantan como {0} cazas más": "its walls hold like {0} extra fighters",
  "Portal": "Gate",
- "unido al otro portal: se cruza en un segundo": "linked to the other gate: crossing takes a second"
+ "unido al otro portal: se cruza en un segundo": "linked to the other gate: crossing takes a second",
+ "Es mucho para este mercado: recibes un {0} % menos que con un cambio pequeño. Prueba con una cantidad menor.": "This is a lot for this market: you get {0}% less than with a small swap. Try a smaller amount."
 }
