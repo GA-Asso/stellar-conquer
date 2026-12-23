@@ -86,7 +86,10 @@ Lo que lo hace distinto:
 
 ![Vista general del universo](docs/img/universo.jpg)
 
-Vuelas en una nave nodriza. Con **Enviar exploradores** (tecla E) salen cuatro naves que escanean planetas ajenos cercanos y te
+![Salida del hangar](docs/img/salida.jpg)
+
+Vuelas en una nave nodriza que sale del hangar del Observatorio: enciende motores, se abren las compuertas y empieza el
+viaje (se puede saltar). Visitar un proyecto por primera vez da 0.2 STAR, moneda del juego que vive en tu navegador. Con **Enviar exploradores** (tecla E) salen cuatro naves que escanean planetas ajenos cercanos y te
 dicen quién los controla, su defensa y su recompensa. Al conquistar, sus escuadrones atacan mientras Stellar abre la batalla.
 
 ![Ataque a un planeta](docs/img/ataque.jpg)
@@ -816,7 +819,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 107 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 108 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
