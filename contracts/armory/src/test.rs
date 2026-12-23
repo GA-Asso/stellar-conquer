@@ -79,3 +79,12 @@ fn consume_needs_vault() {
     assert_eq!(c.balance(&a, &2), 0);
     assert_eq!(c.try_transfer(&a, &Address::generate(&env), &2, &1), Err(Ok(Error::Insufficient)));
 }
+
+/// quien compró una pieza de 3 no puede ver cómo salen 300
+#[test]
+fn a_limited_edition_stays_limited() {
+    let (env, c, ..) = setup();
+    let set = |max: u32| c.try_define_item(&2, &String::from_str(&env, "Escuadra Nova"), &Category::Squadron, &2, &max, &(10 * STAR));
+    assert_eq!((set(300), set(0)), (Err(Ok(Error::BadSupply)), Err(Ok(Error::BadSupply))));
+    assert!(set(3).is_ok() && set(2).is_ok()); // cambiar el precio o recortarla sí
+}

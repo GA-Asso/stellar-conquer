@@ -207,3 +207,35 @@ fn budget_halves_each_year() {
     advance(&t, 365 * DAY);
     assert_eq!(c.daily_budget(), 27_397 * STAR);
 }
+
+/// cobrar en nombre de otro cuando el fondo está seco le dejaría la partida pagada con cero
+#[test]
+fn only_the_winner_decides_when_to_claim() {
+    let t = setup();
+    let c = ConquestClient::new(&t.env, &t.id);
+    let a = Address::generate(&t.env);
+    let r = result(&t, 1, &a, None);
+    c.report(&r, &sign(&t, &r));
+    advance(&t, 601);
+    t.env.set_auths(&[]);
+    assert!(c.try_claim(&r.match_id).is_err());
+}
+
+/// las fianzas en custodia no son recompensas
+#[test]
+fn rewards_never_spend_the_bonds() {
+    let t = setup();
+    let c = ConquestClient::new(&t.env, &t.id);
+    let star = TokenClient::new(&t.env, &t.star);
+    let (a, b, ch) = (Address::generate(&t.env), Address::generate(&t.env), Address::generate(&t.env));
+    star.transfer(&t.id, &b, &star.balance(&t.id)); // fondo vacío
+    fund(&t, &ch, 100 * STAR);
+    let (bad, good) = (result(&t, 1, &a, Some(b.clone())), result(&t, 2, &b, Some(a.clone())));
+    c.report(&bad, &sign(&t, &bad));
+    c.report(&good, &sign(&t, &good));
+    c.dispute(&ch, &bad.match_id);
+    advance(&t, 601);
+    assert_eq!(c.claim(&good.match_id), 0);
+    c.resolve(&bad.match_id, &false);
+    assert_eq!(star.balance(&ch), 100 * STAR);
+}

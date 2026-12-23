@@ -89,6 +89,8 @@ pub struct Stats {
 enum Key {
     Config,
     Genesis,
+    /// suma de las fianzas en custodia: no son recompensas
+    Bonds,
     Match(BytesN<32>),
     Stats(Address),
     Spent(u64),
@@ -169,6 +171,8 @@ pub fn factor_bps(n: u32) -> i128 {
     }
 }
 
+fn bonds(env: &Env) -> i128 { env.storage().instance().get(&Key::Bonds).unwrap_or(0) }
+
 fn budget_for(env: &Env, c: &Config, day: u64) -> i128 {
     let genesis: u64 = env.storage().instance().get(&Key::Genesis).unwrap_or(day);
     let year = day.saturating_sub(genesis) / 365;
@@ -188,7 +192,7 @@ fn quote_inner(env: &Env, c: &Config, player: &Address, base: i128, vs_ai: bool)
         amt = amt.min(c.ai_daily_budget - spent_ai);
     }
     let bal = token::TokenClient::new(env, &c.token).balance(&env.current_contract_address());
-    (amt.min(bal).max(0), count, paid, day)
+    (amt.min(bal - bonds(env)).max(0), count, paid, day)
 }
 
 #[contractimpl]
@@ -231,6 +235,7 @@ impl Conquest {
         }
         if c.dispute_bond > 0 {
             token::TokenClient::new(&env, &c.token).transfer(&challenger, &env.current_contract_address(), &c.dispute_bond);
+            env.storage().instance().set(&Key::Bonds, &(bonds(&env) + c.dispute_bond));
         }
         m.status = Status::Disputed;
         m.challenger = Some(challenger.clone());
@@ -248,6 +253,7 @@ impl Conquest {
         if m.status != Status::Disputed {
             return Err(Error::BadStatus);
         }
+        env.storage().instance().set(&Key::Bonds, &(bonds(&env) - c.dispute_bond));
         if valid {
             m.status = Status::Pending;
             m.ready_at = env.ledger().timestamp();
@@ -261,7 +267,8 @@ impl Conquest {
         Ok(())
     }
 
-    /// Pasada la ventana, registra victoria/derrota y paga al ganador desde el fondo.
+    /// Pasada la ventana, registra victoria/derrota y paga al ganador desde el fondo. La firma el ganador: el monto depende
+    /// del día, y otro podría cobrar por él cuando el presupuesto está agotado.
     pub fn claim(env: Env, match_id: BytesN<32>) -> Result<i128, Error> {
         let c = cfg(&env);
         let mut m = load(&env, &match_id)?;
@@ -272,6 +279,7 @@ impl Conquest {
             return Err(Error::WindowOpen);
         }
         let r = &m.result;
+        r.winner.require_auth();
         let mut base = if r.loser.is_some() { c.base_pvp } else { c.base_ai };
 
         // en 1 contra 1, una sola recompensa al día por pareja de rivales (evita granjear con una cuenta propia)

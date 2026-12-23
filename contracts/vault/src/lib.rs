@@ -160,6 +160,7 @@ fn owned(env: &Env, id: &BytesN<32>, player: &Address) -> Result<Session, Error>
 #[contractimpl]
 impl Vault {
     pub fn __constructor(env: Env, config: Config) {
+        assert!(config.assets.len() == RESOURCES);
         env.storage().instance().set(&Key::Config, &config);
     }
 

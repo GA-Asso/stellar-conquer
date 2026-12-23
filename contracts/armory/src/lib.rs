@@ -83,6 +83,8 @@ pub enum Error {
     ZeroAmount = 7,
     NoVault = 8,
     BadPrice = 9,
+    /// una edición limitada no se puede ampliar
+    BadSupply = 10,
 }
 
 #[contractevent]
@@ -161,6 +163,7 @@ fn give(env: &Env, who: &Address, id: u32, n: u32) {
 #[contractimpl]
 impl Armory {
     pub fn __constructor(env: Env, config: Config) {
+        assert!(config.royalty_bps <= 10_000);
         env.storage().instance().set(&Key::Config, &config);
         env.storage().instance().set(&Key::NextListing, &1u64);
     }
@@ -176,7 +179,11 @@ impl Armory {
         if price < 0 {
             return Err(Error::BadPrice);
         }
-        let minted = item(&env, id).map(|i| i.minted).unwrap_or(0);
+        let old = item(&env, id).ok();
+        if old.as_ref().is_some_and(|i| i.max_supply > 0 && (max_supply == 0 || max_supply > i.max_supply)) {
+            return Err(Error::BadSupply);
+        }
+        let minted = old.map_or(0, |i| i.minted);
         let k = Key::Item(id);
         env.storage().persistent().set(&k, &Item { name, category, rarity, max_supply, minted, price });
         env.storage().persistent().extend_ttl(&k, TTL / 2, TTL);
