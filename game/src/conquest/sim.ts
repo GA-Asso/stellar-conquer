@@ -13,6 +13,8 @@ export const TICK_HZ = 10;
 export const LEDGER_TICKS = 50; // un ledger de Stellar: 5 s
 export const MATCH_LEDGERS = 60; // 5 minutos
 export const MAX_TICKS = LEDGER_TICKS * MATCH_LEDGERS;
+/** órdenes del jugador que admite Galaxy en una batalla */
+export const MAX_ORDERS = 600;
 export const MAP = { x: 80, z: 36 };
 export const NEUTRAL: Owner = -1;
 
@@ -129,6 +131,8 @@ export const canAfford = (s: State, side: Side, what: Building | Special) => s.e
 /** aplica un comando; devuelve false (sin cambiar nada) si no es válido */
 export function apply(s: State, side: Side, cmd: Command): boolean {
   if (s.winner !== null) return false;
+  // el contrato no acepta más: pasarse dejaría una victoria sin poder registrarse
+  if (side === 0 && s.log.length >= MAX_ORDERS && s.log.filter(l => l.side === 0).length >= MAX_ORDERS) return false;
   if (cmd.kind === 'send') {
     const a = s.planets[cmd.from], b = s.planets[cmd.to];
     if (!a || !b || a === b || a.owner !== side) return false;
@@ -238,7 +242,7 @@ export function fingerprint(s: State): string {
   return h.toString(16).padStart(8, '0');
 }
 
-/** órdenes del jugador para el contrato, 4 bytes cada una: tick (2), tipo y planetas (origen << 4 | destino) */
+/** órdenes del jugador para el contrato (como mucho `MAX_ORDERS`), 4 bytes cada una: tick (2), tipo y planetas (origen << 4 | destino) */
 export function encodeOrders(log: LoggedCommand[]): Uint8Array {
   const mine = log.filter(l => l.side === 0), out = new Uint8Array(mine.length * 4);
   const buy = { mine: 2, yard: 3, shield: 4, bomber: 5, flagship: 6 };

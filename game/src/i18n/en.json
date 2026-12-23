@@ -1165,5 +1165,6 @@
  "Exploradores": "Scouts",
  "Falta 1 informe": "1 report to go",
  "Faltan {0} informes": "{0} reports to go",
- "Pulsa un planeta y la nave va sola. También puedes pilotar con WASD, girar arrastrando y acercarte con la rueda. Con la tecla E sueltas exploradores que encuentran planetas por conquistar.": "Click a planet and the ship flies there on its own. You can also pilot with WASD, drag to turn and zoom with the wheel. Press E to send scouts that find planets to conquer."
+ "Pulsa un planeta y la nave va sola. También puedes pilotar con WASD, girar arrastrando y acercarte con la rueda. Con la tecla E sueltas exploradores que encuentran planetas por conquistar.": "Click a planet and the ship flies there on its own. You can also pilot with WASD, drag to turn and zoom with the wheel. Press E to send scouts that find planets to conquer.",
+"Ganaste, pero un aliado conquistó {0} antes que tú: ya es de {1} y lo conserva él.": "You won, but an ally conquered {0} before you did: {1} already holds it and your ally keeps it."
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { think } from '../src/conquest/ai';
-import { apply, attackPower, COST, createState, ENERGY, fingerprint, isqrt, MAX_TICKS, NEUTRAL, replay, step, total, travelTicks, type State } from '../src/conquest/sim';
+import { apply, attackPower, COST, createState, ENERGY, fingerprint, isqrt, MAX_ORDERS, MAX_TICKS, NEUTRAL, replay, step, total, travelTicks, type State } from '../src/conquest/sim';
 
 const run = (s: State, ticks: number) => { for (let i = 0; i < ticks; i++) step(s); };
 function match(seed: number, a: 'facil' | 'normal' | 'dificil', b: 'facil' | 'normal' | 'dificil') {
@@ -83,4 +83,14 @@ describe('conquista', () => {
     run(s, MAX_TICKS);
     expect(s.winner).toBe(NEUTRAL);
   });
+});
+
+it('nadie da más órdenes de las que admite el contrato', () => {
+  const s = createState(7);
+  let sent = 0;
+  for (let i = 0; i < 2000 && s.winner === null; i++) {
+    s.planets[0].fighters = 5; s.energy[0] = 1e6;
+    if (apply(s, 0, { kind: 'train', planet: 0, unit: 'bomber' })) sent++;
+  }
+  expect(sent).toBe(MAX_ORDERS);
 });

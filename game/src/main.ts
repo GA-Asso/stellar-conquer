@@ -141,10 +141,11 @@ function buildSiege(atlas: RavenSnapshot | null, t: SiegeTarget, onChain: boolea
       const receipt = onChain ? await (await import('./chain/galaxy')).conquer(encodeOrders(log)) : null;
       const paid = t.duel ? await import('./chain/duel').then(c => c.claim(t.duel!.coin, loadWallet()!.id, t.duel!.id)).catch(() => null) : null;
       // el botín del planeta: si falla, queda esperando en «Mis planetas»
-      const loot = receipt ? await import('./chain/mine').then(c => c.extract(t.slug)).catch(() => null) : null;
+      const loot = receipt ? await import('./chain/mine').then(c => receipt.planet.player === loadWallet()?.id ? c.extract(t.slug) : null).catch(() => null) : null;
       const w = loadWorld(), r = claimPlanet(w, t.slug, project.n, level, t.initial);
       if (r.ok) saveWorld(w);
       let text = r.ok ? tr('{0} ahora es de {1}. Ganaste {2} STAR.', project.n, me.name, SIEGE_STAR[level]) : r.msg;
+      if (receipt && receipt.planet.player !== loadWallet()?.id) text = tr('Ganaste, pero un aliado conquistó {0} antes que tú: ya es de {1} y lo conserva él.', project.n, me.name);
       if (t.duel) text += ` ${paid === null ? tr('Cobra tu apuesta en «Duelos en vivo».') : tr('Cobraste {0} de tu apuesta.', `${paid.toLocaleString(LOCALE, { maximumFractionDigits: 2 })} ${t.duel.coin}`)}`;
       if (loot) text += ` ${tr('Extrajiste {0} de {1}.', loot.toLocaleString(LOCALE, { maximumFractionDigits: 2 }), RESOURCES[await kindOf(t.slug)].name)}`;
       return receipt ? { text: `${tr('{0} Confirmado en el ledger {1}.', text, receipt.ledger.toLocaleString(LOCALE))}`, url: `https://stellar.expert/explorer/testnet/tx/${receipt.hash}` } : { text };
