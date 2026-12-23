@@ -816,12 +816,15 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 106 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 107 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
 
 Para ver una base completa al instante, abre `http://localhost:5174/?vitrina`, despliega **Entrenar una batalla suelta** y pulsa **Guerra total**.
+
+**En el teléfono:** arrastra la palanca para volar (cuanto más la empujas, más rápido) y pellizca para acercarte. En la Guerra total, toca una unidad
+y luego su destino; con dos dedos mueves el mapa.
 
 **Controles del universo:** WASD o clic para volar · rueda o trackpad para el zoom · **M** Monedas (saldos, cambiar y fabricar) · **O** Observatorio ·
 **I** Inventario · **H** Ayuda · **/** buscar.

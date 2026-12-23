@@ -330,7 +330,7 @@ Node 22.12 or later, pnpm, and Rust with the Stellar CLI for the contracts.
 ```bash
 cd game && pnpm install
 pnpm dev      # open http://localhost:5174 (passkeys don't work on 127.0.0.1)
-pnpm test     # 106 tests
+pnpm test     # 107 tests
 pnpm build
 
 cd ../contracts
@@ -343,6 +343,7 @@ The game is in English and Spanish; the switch is in the menu and in Help.
 | Controls | |
 |---|---|
 | Fly | Click a planet, or use WASD. Wheel or trackpad to zoom |
+| On a phone | Drag the stick to fly: the farther you push, the faster you go. Pinch to zoom. In All-out war, tap a unit and then its destination; use two fingers to move the map |
 | Coins | Press M to see balances, swap and craft |
 | Panels | **O** Observatory · **I** Inventory · **H** Help · **/** search |
 | Battle | Drag from your planets to a target |
