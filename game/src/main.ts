@@ -210,7 +210,7 @@ async function startConquest(level: Difficulty, seed = (Math.random() * 2 ** 31)
     if (!conquest || conquest.over) { void quit(false, false); return; }
     const ok = store();
     const pick = await askLeave(tr('¿Salir de la batalla?'), onChain ? tr('Está guardada. Tienes una hora desde que empezó para terminarla y que cuente en Stellar.') : tr('Está guardada en este navegador. Puedes continuarla desde el menú.'), [
-      ...(ok ? [{ id: 'save', label: tr('Guardar y salir') }] : []), { id: 'drop', label: tr('Abandonar la batalla'), note: target?.duel ? tr('Pierdes lo que apostaste') : undefined, kind: 'danger' },
+      ...(ok ? [{ id: 'save', label: tr('Guardar y salir') }] : []), { id: 'drop', label: tr('Abandonar la batalla'), note: target?.duel ? tr('Pierdes lo apostado si alguien fue en tu contra') : undefined, kind: 'danger' },
     ]);
     if (pick === 'drop') void quit(false, false);
     else if (pick === 'save') { store(); if (target) try { sessionStorage.setItem(RETURN_KEY, '1'); } catch { /* vuelve al menú */ } home(); }

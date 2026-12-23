@@ -928,7 +928,6 @@
  "Cuánto apostar": "Bet amount",
  "Todavía no hay duelos. Abre el primero: elige un planeta y apuesta por ti.": "No duels yet. Open the first one: pick a planet and bet on yourself.",
  "Leyendo los duelos en Stellar…": "Reading the duels on Stellar…",
- "El resultado lo decide el contrato Galaxy al repetir la batalla. Quien acierta se reparte el lado perdedor, menos un 2 %. Si nadie va en contra, se devuelve todo. Un piloto puede perder a propósito: por eso cada lado acepta como máximo lo que él puso.": "The Galaxy contract decides the result by replaying the battle. Those who are right share the losing side, minus 2%. If nobody bets against, everything is returned. A pilot can lose on purpose: that is why each side accepts at most what the pilot staked.",
  "Apuesta registrada en Stellar: {0}": "Bet recorded on Stellar: {0}",
  "Cobraste {0}": "You collected {0}",
  "Cobra tu apuesta en «Duelos en vivo».": "Collect your bet in “Live duels”.",
@@ -1090,7 +1089,6 @@
  "Está guardada. Tienes una hora desde que empezó para terminarla y que cuente en Stellar.": "It is saved. You have one hour from the start to finish it so it counts on Stellar.",
  "Está guardada en este navegador. Puedes continuarla desde el menú.": "It is saved in this browser. You can continue it from the menu.",
  "Abandonar la batalla": "Abandon the battle",
- "Pierdes lo que apostaste": "You lose your stake",
  "Esta batalla está a medias": "This battle is in progress",
  "Llevas {0}. ¿La continúas?": "You are {0} into it. Continue?",
  "Empezar de nuevo": "Start over",
@@ -1261,7 +1259,6 @@
  "Cobra": "Collect",
  "Al terminar la batalla, el contrato reparte lo que puso el lado perdedor.": "When the battle ends, the contract splits what the losing side staked.",
  "Elegir un planeta y apostar por mí": "Pick a planet and bet on myself",
- "Si ganas, cobras hasta {0}. Si pierdes, pierdes lo apostado. Si nadie va en tu contra, se devuelve.": "Win and you collect up to {0}. Lose and you lose your stake. If nobody bets against you, it's returned.",
  "Es opcional: con «Nada» juegas gratis.": "It's optional: choose None to play for free.",
  "Apuesta, si quieres": "Bet, if you want",
  "En las batallas cortas puedes jugarte XLM o USDC de prueba a que ganas, o pronosticar las de otros en «Duelos en vivo». No hace falta para jugar.": "In short battles you can stake test XLM or USDC on yourself, or predict other pilots' battles in Live duels. You don't need it to play.",
@@ -1332,5 +1329,9 @@
  "Esperando a que se cierre el ledger…": "Waiting for the ledger to close…",
  "Confirmado": "Confirmed",
  "Ledger {0} de Stellar": "Stellar ledger {0}",
- "Victoria confirmada en el ledger {0}. Recogiendo el botín…": "Victory confirmed in ledger {0}. Collecting the loot…"
+ "Victoria confirmada en el ledger {0}. Recogiendo el botín…": "Victory confirmed in ledger {0}. Collecting the loot…",
+ "Lo que ganas lo ponen quienes apuestan en tu contra: puedes cobrar hasta {0}. Si nadie lo hace, ganes o pierdas, se te devuelve todo.": "Your winnings come from those who bet against you: you can collect up to {0}. If nobody does, win or lose, you get everything back.",
+ "Pierdes lo apostado si alguien fue en tu contra": "You lose your stake if someone bet against you",
+ "El resultado lo decide el contrato Galaxy al repetir la batalla. El dinero sale siempre de los jugadores: quien acierta se reparte lo que puso el lado perdedor, menos un 2 % que va a la tesorería del juego. Si nadie va en contra, se devuelve todo. Un piloto puede perder a propósito: por eso cada lado acepta como máximo lo que él puso.": "The Galaxy contract decides the result by replaying the battle. The money always comes from players: those who are right share what the losing side put in, minus 2% that goes to the game treasury. If nobody bets against, everything is refunded. A pilot can lose on purpose: that is why each side accepts at most what they put in.",
+ "Guarda premios y apuestas sobre qué bando tendrá un planeta. Lee el dueño en Galaxy.": "Holds prizes and bets on which side will own a planet. It reads the owner from Galaxy."
 }

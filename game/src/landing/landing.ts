@@ -64,6 +64,7 @@ export function showLanding(play: () => Promise<void>) {
   const proofs: [string, string, string][] = [
     ['Galaxy', tr('Sortea el mapa, repite tu batalla entera y solo entonces cambia el dueño del planeta.'), c.galaxy],
     ['Duel', tr('Guarda los pronósticos y paga según lo que dice Galaxy. Nadie decide el resultado.'), c.duel],
+    ['Forecast', tr('Guarda premios y apuestas sobre qué bando tendrá un planeta. Lee el dueño en Galaxy.'), c.forecast],
     ['Mine', tr('Emite litio, helio-3, titanio e hielo solo a quien controla el planeta.'), c.mine],
   ];
   const d = document.createElement('div');

@@ -56,7 +56,7 @@ export function duelPanel(root: HTMLElement, o: DuelPanelOptions): () => void {
       <div class="d-amt" role="group" aria-label="${tr('Cuánto apostar')}"><span>${tr('Cuánto apostar')}</span>${AMOUNTS.map(a => `<button data-amt="${a}" class="${a === amount ? 'on' : ''}" aria-pressed="${a === amount}">${num(a)}</button>`).join('')}</div>
       ${note ? `<p class="${good ? 'd-ok' : 'w-error'}" role="status">${note}</p>` : ''}
       ${list?.length ? `<ul class="d-list">${list.map(row).join('')}</ul>` : `<p class="d-empty">${failed ? tr('No se pudieron leer los duelos') : list ? tr('Todavía no hay duelos. Abre el primero: elige un planeta y apuesta por ti.') : tr('Leyendo los duelos en Stellar…')}</p>`}
-      <p class="u-note">${tr('El resultado lo decide el contrato Galaxy al repetir la batalla. Quien acierta se reparte el lado perdedor, menos un 2 %. Si nadie va en contra, se devuelve todo. Un piloto puede perder a propósito: por eso cada lado acepta como máximo lo que él puso.')}</p>`;
+      <p class="u-note">${tr('El resultado lo decide el contrato Galaxy al repetir la batalla. El dinero sale siempre de los jugadores: quien acierta se reparte lo que puso el lado perdedor, menos un 2 % que va a la tesorería del juego. Si nadie va en contra, se devuelve todo. Un piloto puede perder a propósito: por eso cada lado acepta como máximo lo que él puso.')}</p>`;
     root.querySelector('#d-self')!.addEventListener('click', () => o.onBet());
     const find = (id?: string) => list?.find(d => key(d) === id);
     root.querySelectorAll<HTMLElement>('[data-amt]').forEach(b => b.addEventListener('click', () => { amount = Number(b.dataset.amt); draw(); }));

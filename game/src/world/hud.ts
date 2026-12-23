@@ -590,7 +590,7 @@ export class WorldHud {
   /** qué se juega el piloto, dicho antes de empezar */
   private odds(): string {
     const n = this.stake, best = payout({ stake: n, backed: 0, against: n }, { win: n, lose: 0 }, true);
-    return n ? tr('Si ganas, cobras hasta {0}. Si pierdes, pierdes lo apostado. Si nadie va en tu contra, se devuelve.', `<b>${fmt(best)} ${this.coin}</b>`) : tr('Es opcional: con «Nada» juegas gratis.');
+    return n ? tr('Lo que ganas lo ponen quienes apuestan en tu contra: puedes cobrar hasta {0}. Si nadie lo hace, ganes o pierdas, se te devuelve todo.', `<b>${fmt(best)} ${this.coin}</b>`) : tr('Es opcional: con «Nada» juegas gratis.');
   }
   private openDuels() {
     const card = this.openModal('<div class="d-panel"></div>');
