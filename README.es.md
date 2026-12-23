@@ -168,6 +168,8 @@ Empiezas con un Núcleo Estelar y cuatro drones. Recolectas, acoplas módulos al
 de era, armas tu flota y ganas de una de dos formas: **derribando el Núcleo rival** o **levantando el Faro
 de la Victoria y defendiéndolo 30 ledgers**.
 
+- **Producción a la vista.** Arriba a la izquierda está todo lo que se fabrica, con su barra de tiempo. Un clic lo cancela y
+  devuelve su costo.
 - **El tiempo son ledgers.** Como en la red, un ledger se cierra cada 5 segundos. Los planetas pagan, los
   precios del mercado se recuperan y los cometas llegan al ritmo de los ledgers.
 - **Tres recursos.** Lumens (cristales dorados), metal (rocas cobrizas) y energía (cristales violeta). Se
@@ -798,7 +800,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 101 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 103 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```

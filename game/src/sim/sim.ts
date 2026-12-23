@@ -382,8 +382,11 @@ export function applyCommand(s: SimState, side: Side, cmd: Command) {
         s.entities.delete(m.id);
         return;
       }
-      const q = m.queue.pop();
-      if (!q) return;
+      if (cmd.building) return; // se terminó justo antes de cancelar
+      const at = cmd.index ?? m.queue.length - 1, q = m.queue[at];
+      // la cola pudo avanzar entre el clic y la orden: no se quita otra cosa
+      if (!q || (cmd.item && q.item !== cmd.item)) return;
+      m.queue.splice(at, 1);
       if (q.item === 'era') refund(pl.res, ERA_UP[(pl.era + 1) as 2 | 3 | 4].cost);
       else refund(pl.res, UNITS[q.item].cost);
       break;
@@ -518,17 +521,20 @@ function stepEnergy(s: SimState) {
   }
 }
 
+/** lo que recibe un bando en cada cierre: planetas y módulos que cobran por ledger */
+export function ledgerIncome(s: SimState, side: Side): Res {
+  const out: Res = { lumens: planets(s).filter(p => p.owner === side).length * PLANET.incomePerLedger, metal: 0, energy: 0 };
+  for (const m of modules(s, side)) if (m.built >= 1 && MODULES[m.type].perLedger) refund(out, MODULES[m.type].perLedger!);
+  return out;
+}
+
 function closeLedger(s: SimState) {
   s.ledger++;
   s.events.push({ kind: 'ledger', seq: s.ledger });
-  for (const p of planets(s)) if (p.owner !== -1) s.players[p.owner].res.lumens += PLANET.incomePerLedger;
+  for (const pl of s.players) refund(pl.res, ledgerIncome(s, pl.side));
   if (s.ledger % ANOMALY.everyLedgers === 0) spawnAnomaly(s);
   for (const k of ['lumens', 'metal', 'energy'] as const) s.market.price[k] += (MARKET.base[k] - s.market.price[k]) * MARKET.relax;
   if (s.ledger % COMET.everyLedgers === COMET.offsetLedgers && !s.comet) launchComet(s);
-  for (const m of modules(s)) {
-    const inc = MODULES[m.type].perLedger;
-    if (inc && m.built >= 1) refund(s.players[m.side].res, inc);
-  }
   for (const pl of s.players) {
     const beacon = modules(s, pl.side).find(m => m.type === 'beacon' && m.built >= 1);
     pl.beaconLedgers = beacon ? pl.beaconLedgers + 1 : 0;
@@ -800,7 +806,7 @@ function shieldAt(s: SimState, side: Side, pos: Vec, size = 0): number {
 }
 
 // bono global de un tipo de módulo en pie (el mayor, no se suman copias)
-function globalBonus(s: SimState, side: Side, key: 'gatherBonus' | 'trainSpeed'): number {
+export function globalBonus(s: SimState, side: Side, key: 'gatherBonus' | 'trainSpeed'): number {
   let b = 0;
   for (const m of modules(s, side)) if (m.built >= 1) b = Math.max(b, MODULES[m.type][key] ?? 0);
   return b;

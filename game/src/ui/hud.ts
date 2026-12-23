@@ -2,7 +2,7 @@
 import { LOCALE, tr } from '../i18n';
 import { Vector3 } from 'three';
 import { DEPOSITS, ERA_UP, ERAS, LEDGER_TICKS, MAP_HALF, MARKET, MODULES, QUEUE_MAX, TICK_HZ, UNITS } from '../sim/defs';
-import { canAfford, cometHead, coreOf, hasBuilt, hiddenFrom, marketAccess, marketQuote, popCap, popUsed } from '../sim/sim';
+import { canAfford, cometHead, coreOf, hasBuilt, hiddenFrom, ledgerIncome, marketAccess, marketQuote, popCap, popUsed } from '../sim/sim';
 import type { Command, Entity, Module, ModuleType, Owner, Res, ResKey, Side, SimState, Unit, UnitType } from '../sim/types';
 import { notice } from './notice';
 import './war.css';
@@ -13,6 +13,7 @@ import type { Input } from './input';
 import { MODULE_GLYPH, MODULE_ROLE, ROLE_INFO, svgIcon, UNIT_GLYPH } from '../render/icons';
 import { WORMHOLE_COLORS } from '../render/wormhole';
 import { moduleThumb, planetThumb, rockThumb, unitThumb } from '../render/thumbs';
+import { paintTimes, ProductionBoard, queueHtml, wireCancel } from './production';
 import { Tutorial } from './tutorial';
 
 // explicación larga de cada botón: para qué sirve y cuándo conviene
@@ -79,6 +80,7 @@ export class Hud {
   private toasts: HTMLDivElement;
   private lastAlert = 0;
   readonly tutorial: Tutorial;
+  private production: ProductionBoard;
   private tip: HTMLDivElement;
   private hoverLabel: HTMLDivElement;
   private highlight: string | undefined;
@@ -110,7 +112,7 @@ export class Hud {
         <div class="slab wb-state">
           <div class="wb-era"><b id="era"></b><span id="pips"></span></div>
           <div class="wb-stance" id="stance"></div>
-          <div class="wb-time" data-tip="${tr('Cada ledger cierran tus ingresos de planetas y cambian los precios del mercado')}"><i class="wb-ring" id="ring"></i><div><b id="clock"></b><small id="ledger"></small></div></div>
+          <div class="wb-time" id="time"><i class="wb-ring" id="ring"></i><div><b id="clock"></b><small id="ledger"></small></div></div>
           <div class="wb-btns">
             <button id="b-pause" aria-label="${tr('Pausar')}"></button>
             <details class="wb-help"><summary aria-label="${tr('Controles')}" title="${tr('Controles')}">${ICON.help}</summary><dl class="slab">
@@ -129,6 +131,7 @@ export class Hud {
           </div>
         </div>
       </div>
+      <div class="wb-left"></div>
       <button class="slab wb-paused" id="paused" hidden>${tr('En pausa')}<span>${tr('Reanudar')}</span></button>
       <div class="wb-low">
         <div class="slab wb-map"><canvas width="400" height="400" title="${tr('Clic: mover la cámara · clic derecho: enviar la selección')}"></canvas></div>
@@ -141,13 +144,16 @@ export class Hud {
       <div class="slab placing" id="placing"></div>
     `;
     host.appendChild(this.root);
-    for (const id of ['r-l', 'r-m', 'r-e', 'r-p', 'i-l', 'i-m', 'i-e', 'era', 'pips', 'ledger', 'ring', 'stance', 'clock', 'sel', 'cmds', 'placing', 'paused', 'b-pause', 'b-leave']) {
+    for (const id of ['r-l', 'r-m', 'r-e', 'r-p', 'i-l', 'i-m', 'i-e', 'era', 'pips', 'ledger', 'ring', 'time', 'stance', 'clock', 'sel', 'cmds', 'placing', 'paused', 'b-pause', 'b-leave']) {
       this.el[id] = this.root.querySelector('#' + id)!;
     }
     this.toasts = this.root.querySelector('.toasts')!;
     this.tip = this.root.querySelector('#tip')!;
     this.hoverLabel = this.root.querySelector('#hover')!;
-    this.tutorial = new Tutorial(this.root);
+    const left = this.root.querySelector<HTMLElement>('.wb-left')!;
+    this.production = new ProductionBoard(left, side, send);
+    this.tutorial = new Tutorial(left);
+    wireCancel(this.el.sel, send);
     for (const id of ['b-pause', 'paused']) this.el[id].addEventListener('click', () => { this.actions.pause(); (document.activeElement as HTMLElement | null)?.blur(); });
     this.el['b-leave'].addEventListener('click', () => this.actions.leave());
     // con pointerdown: la ficha se redibuja con cada golpe y un clic podría perderse a la mitad
@@ -284,7 +290,7 @@ export class Hud {
       this.el.stance.title = war ? tr('El rival fue atacado y contraataca con oleadas.') : tr('El rival no atacará hasta que le dispares. Crece a tu ritmo.');
     }
     const fresh = performance.now() - this.savedAt < 1800;
-    this.el.ledger.textContent = fresh ? tr('Guardada') : `${tr('Ledger')} ${s.ledger.toLocaleString(LOCALE)}`;
+    this.el.ledger.textContent = fresh ? tr('Guardada') : this.ledgerText(s);
     this.el.ledger.classList.toggle('ok', fresh);
     this.el.ring.style.setProperty('--k', String((s.tick % LEDGER_TICKS) / LEDGER_TICKS));
     const secs = Math.floor(s.tick / TICK_HZ);
@@ -301,11 +307,21 @@ export class Hud {
       : '';
     this.el.placing.classList.toggle('show', !!this.input.ui.buildMode);
     this.highlight = this.tutorial.update(s, this.side, this.input.ui.selected);
+    this.production.update(s);
     this.updateSelection(s);
     this.updateButtons(s);
     this.updateHover(s);
     this.drawMinimap(s);
     this.drawOverlay(s);
+  }
+
+  /** el ledger es el día de paga: cuánto falta y qué entra cuando se cierre */
+  private ledgerText(s: SimState): string {
+    const inc = ledgerIncome(s, this.side), left = Math.ceil((LEDGER_TICKS - (s.tick % LEDGER_TICKS)) / TICK_HZ);
+    const pay = [inc.lumens ? tr('{0} Lumens', inc.lumens) : '', inc.metal ? tr('{0} de metal', inc.metal) : '', inc.energy ? tr('{0} de energía', inc.energy) : ''].filter(Boolean).join(' + ');
+    const tip = `${tr('Ledger {0}. Se cierra uno cada 5 segundos, como en Stellar.', s.ledger.toLocaleString(LOCALE))} ${pay ? tr('En cada cierre recibes {0}.', pay) : tr('Conquista planetas o construye una Antena de Señales para cobrar en cada cierre.')}`;
+    if (this.el.time.dataset.tip !== tip) this.el.time.dataset.tip = tip;
+    return pay ? tr('Cobras en {0} s', left) : tr('Ledger en {0} s', left);
   }
 
   private selection(s: SimState): Entity[] {
@@ -340,18 +356,7 @@ export class Hud {
         const d = MODULES[e.type];
         let extra = '';
         if (e.built < 1) extra = `<div class="progress"><i style="width:${e.built * 100}%"></i><span>${tr('Ensamblaje {0} %', Math.floor(e.built * 100))}</span></div>`;
-        else if (e.queue.length) {
-          const q = e.queue[0];
-          // cola en casillas: la primera se rellena con el progreso, el resto espera (hasta QUEUE_MAX)
-          const slots = Array.from({ length: QUEUE_MAX }, (_, i) => {
-            const it = e.queue[i];
-            if (!it) return '<span class="slot void"></span>';
-            const name = it.item === 'era' ? tr('Avance de era') : UNITS[it.item].name;
-            return `<span class="slot${i === 0 ? ' now' : ''}" title="${name}">${i === 0 ? `<i style="height:${Math.round((it.progress / it.total) * 38)}px"></i>` : ''}${it.item === 'era' ? svgIcon('era') : `<img src="${unitThumb(it.item, e.side)}" alt="${name}">`}</span>`;
-          }).join('');
-          const nowName = q.item === 'era' ? tr('Avance de era') : UNITS[q.item].name;
-          extra = `<div class="queue">${slots}<span class="q-now"><b>${nowName}</b>${q.progress >= q.total ? tr('falta población') : `${Math.ceil(q.total - q.progress)} s`}</span></div>`;
-        }
+        else if (e.side === this.side) extra = queueHtml(e);
         if (e.type === 'beacon' && e.built >= 1) extra += `<div class="stats"><span>${tr('Quórum: {0}/30 ledgers', s.players[e.side].beaconLedgers)}</span></div>`;
         const hint = e.queue.length && e.side === this.side ? '' // la cola ocupa su lugar: el panel no debe tener scroll
           : e.side !== this.side ? tr('Módulo enemigo: los robots le hacen el doble de daño.')
@@ -380,6 +385,7 @@ export class Hud {
           : tr('Clic derecho: mover o atacar · Ctrl+clic derecho: avanzar atacando · Ctrl+1…9: guardar este grupo.')}</div></div>`;
     }
     if (this.selHtml !== html) { this.selHtml = html; this.el.sel.innerHTML = html; }
+    paintTimes(this.el.sel, s);
   }
 
   // ---------- Mercado Central ----------

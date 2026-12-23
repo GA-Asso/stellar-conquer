@@ -144,7 +144,8 @@ export type Command =
   | { kind: 'repair'; units: number[]; target: number }
   | { kind: 'train'; module: number; unit: UnitType }
   | { kind: 'era'; module: number }
-  | { kind: 'cancel'; module: number }
+  // `index` e `item`: qué puesto de la cola quitar (sin ellos, el último). `building`: solo si sigue en ensamblaje
+  | { kind: 'cancel'; module: number; index?: number; item?: QueueItem['item']; building?: true }
   | { kind: 'rally'; module: number; to: Vec }
   | { kind: 'trade'; give: ResKey; get: ResKey };
 

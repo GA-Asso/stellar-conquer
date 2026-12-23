@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LEDGER_TICKS, MODULES, PLANET, TICK_HZ } from '../src/sim/defs';
 import { hexDist, hexNeighbors, hexToWorld, worldToHex } from '../src/sim/hex';
 import { asteroids, canPlace, coreOf, createSim, dist, freePorts, planets, popCap, step, units } from '../src/sim/sim';
+import { waiting } from '../src/ui/production';
 import type { SimState } from '../src/sim/types';
 
 const run = (s: SimState, seconds: number) => { for (let i = 0; i < seconds * TICK_HZ; i++) step(s); };
@@ -320,5 +321,28 @@ describe('drones constructores', () => {
     const c = coreOf(s, 0)!;
     for (let i = 0; i < 20; i++) applyCommand(s, 0, { kind: 'train', module: c.id, unit: 'drone' });
     expect(c.queue.length).toBe(QUEUE_MAX);
+  });
+});
+
+describe('producción', () => {
+  it('quita de la cola justo lo que se pulsa y devuelve su costo', () => {
+    const s = createSim(5), core = coreOf(s, 0)!;
+    s.players[0].res = { lumens: 1000, metal: 1000, energy: 1000 };
+    step(s, [0, 1, 2].map(() => ({ side: 0 as const, cmd: { kind: 'train' as const, module: core.id, unit: 'drone' as const } })));
+    core.queue.push({ item: 'era', progress: 0, total: 40 });
+    run(s, 2);
+    const running = core.queue[0].progress, lumens = s.players[0].res.lumens;
+    step(s, [{ side: 0, cmd: { kind: 'cancel', module: core.id, index: 1, item: 'drone' } }]);
+    expect(core.queue.map(q => q.item)).toEqual(['drone', 'drone', 'era']);
+    expect(core.queue[0].progress).toBeGreaterThan(running);
+    expect(s.players[0].res.lumens).toBeGreaterThan(lumens);
+    // la cola avanzó y en ese puesto hay otra cosa: no se quita nada
+    step(s, [{ side: 0, cmd: { kind: 'cancel', module: core.id, index: 2, item: 'drone' } }, { side: 0, cmd: { kind: 'cancel', module: core.id, building: true } }]);
+    expect(core.queue).toHaveLength(3);
+  });
+
+  it('agrupa los iguales que esperan', () => {
+    const q = (item: 'drone' | 'era') => ({ item, progress: 0, total: 5 });
+    expect(waiting([q('drone'), q('drone'), q('drone'), q('era'), q('drone')])).toEqual([{ item: 'drone', n: 2, last: 2 }, { item: 'era', n: 1, last: 3 }, { item: 'drone', n: 1, last: 4 }]);
   });
 });
