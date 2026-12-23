@@ -12,7 +12,7 @@ export const ASSETS: Asset[] = ['XLM', 'USDC', 'STAR', 'LMN', 'MTL', 'NRG'];
 /** `use` y `get` son lo que el jugador necesita saber: para qué le sirve y cómo se consigue */
 export const ASSET_INFO: Record<Asset, { name: string; color: string; use: string; get: string }> = {
   STAR: { name: tr('Star'), color: '#fdda24', use: tr('Compra cascos, escuadras y planos.'), get: tr('Conquista planetas o gana la Guerra total.') },
-  LMN: { name: tr('Lumen dorado'), color: '#ff9d3d', use: tr('Fabrica planos. Las estaciones lo compran.'), get: tr('Lo que te sobra en la Guerra total.') },
+  LMN: { name: tr('Oro estelar'), color: '#ff9d3d', use: tr('Fabrica planos. Las estaciones lo compran.'), get: tr('Lo que te sobra en la Guerra total.') },
   MTL: { name: tr('Metal'), color: '#c98a62', use: tr('Fabrica escuadras. Las estaciones lo compran.'), get: tr('Lo que te sobra en la Guerra total.') },
   NRG: { name: tr('Energía'), color: '#5cc8ff', use: tr('Fabrica escuadras. Las estaciones la compran.'), get: tr('Lo que te sobra en la Guerra total.') },
   XLM: { name: tr('Lumen (XLM)'), color: '#e8e8f0', use: tr('El puente: casi todos los cambios pasan por él.'), get: tr('Visita proyectos y responde en las estaciones.') },
@@ -44,7 +44,7 @@ export const ITEMS: ItemDef[] = [
   { id: 'casco-cian', name: tr('Casco Cian'), category: 'skin', price: 15, desc: tr('El clásico de los pilotos de la Frontera.'), color: '#2ee6ff' },
   { id: 'escuadra-interceptores', name: tr('Escuadra de Interceptores'), category: 'squadron', price: 30, desc: tr('Empiezas la partida con 3 interceptores. Se consume al despegar.') },
   { id: 'escuadra-mechas', name: tr('Escuadra de Mechas'), category: 'squadron', price: 45, desc: tr('Empiezas con 2 mechas que ya pueden conquistar planetas. Se consume.') },
-  { id: 'plano-reservas', name: tr('Plano de Reservas'), category: 'blueprint', price: 20, desc: tr('Empiezas con +300 Lumens y +200 de metal. Se consume.') },
+  { id: 'plano-reservas', name: tr('Plano de Reservas'), category: 'blueprint', price: 20, desc: tr('Empiezas con +300 de oro y +200 de metal. Se consume.') },
 ];
 /** lo que cuesta fabricar un ítem con los recursos que sobran de la Guerra total: algo menos que en la tienda */
 export const RECIPES: Record<string, Partial<Record<Asset, number>>> = {

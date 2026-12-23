@@ -56,6 +56,9 @@ export function queueHtml(m: Module): string {
   return MODULES[m.type].replicate ? `<div class="pd-card">${auto(m, tr('Sale solo, sin costo'))}</div>` : '';
 }
 
+/** varios edificios del mismo tipo: lo que fabrica cada uno */
+export const groupHtml = (ms: Module[]) => `<div class="pd-many">${ms.map(m => m.queue.length ? now(m, tr('{0} de {1} en cola', m.queue.length, QUEUE_MAX)) : `<div class="pd-now auto idle">${tr('Libre')}</div>`).join('')}</div>`;
+
 /** mueve las barras y los segundos sin rehacer el HTML */
 export function paintTimes(root: HTMLElement, s: SimState) {
   for (const el of root.querySelectorAll<HTMLElement>('[data-time]')) {

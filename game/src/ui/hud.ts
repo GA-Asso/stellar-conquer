@@ -13,7 +13,7 @@ import type { Input } from './input';
 import { MODULE_GLYPH, MODULE_ROLE, ROLE_INFO, svgIcon, UNIT_GLYPH } from '../render/icons';
 import { WORMHOLE_COLORS } from '../render/wormhole';
 import { moduleThumb, planetThumb, rockThumb, unitThumb } from '../render/thumbs';
-import { paintTimes, ProductionBoard, queueHtml, wireCancel } from './production';
+import { groupHtml, paintTimes, ProductionBoard, queueHtml, wireCancel } from './production';
 import { Tutorial } from './tutorial';
 
 // explicación larga de cada botón: para qué sirve y cuándo conviene
@@ -27,7 +27,7 @@ const MODULE_HELP: Record<ModuleType, string> = {
   lab: tr('Laboratorio de Eras: necesario para avanzar de era desde el Núcleo. Además, tus drones minan un 20 % más rápido.'),
   turret: tr('Defensa automática que dispara a las unidades enemigas cercanas. Ponla en el lado que mira al rival.'),
   beacon: tr('La maravilla. Si resiste 30 ledgers (~2,5 min) ganas la partida. El rival intentará destruirlo.'),
-  seti: tr('Inspirada en la búsqueda de señales extraterrestres: cada ledger capta una señal que suma 10 Lumens y 6 de energía. Barata y útil desde el principio.'),
+  seti: tr('Inspirada en la búsqueda de señales extraterrestres: cada ledger capta una señal que suma 10 de oro y 6 de energía. Barata y útil desde el principio.'),
   replicator: tr('Una sonda de Von Neumann: máquina que se fabrica a sí misma. Cada 30 s sale un dron gratis que se pone a minar (si tienes población libre).'),
   shield: tr('Proyecta una cúpula de fuerza: todo lo tuyo en un radio de 42 recibe 35 % menos daño. Ponlo en el centro de la estación.'),
   dyson: tr('Enjambre de colectores alrededor de una estrella artificial, la megaestructura más famosa de las tecnofirmas. Genera +3 de energía por segundo.'),
@@ -42,7 +42,7 @@ const UNIT_HELP: Record<UnitType, string> = {
   dreadnought: tr('Nave insignia, enorme y muy resistente. Ideal para el asalto final.'),
 };
 
-interface Button { key: string; label: string; sub: string; cost?: Res; enabled: boolean; why?: string; run: () => void; glyph?: string; tint?: string; help?: string; module?: ModuleType; img?: string }
+interface Button { key: string; label: string; sub: string; cost?: Res; enabled: boolean; why?: string; run: () => void; glyph?: string; tint?: string; help?: string; module?: ModuleType; img?: string; /** cuántas se fabrican con un clic */ count?: number }
 
 /** mandos de la partida que viven fuera del tablero */
 export interface HudActions { leave: () => void; pause: () => void; paused: () => boolean }
@@ -104,7 +104,7 @@ export class Hud {
     this.root.innerHTML = `
       <div class="wb-top">
         <div class="slab wb-res"><span class="logo"></span>
-          <div class="rs" data-tip="${tr('Lumens (XLM): se minan en asteroides con cristales dorados')}">${resIcon('l')}<b id="r-l"></b><small id="i-l"></small></div>
+          <div class="rs" data-tip="${tr('Oro: se mina en asteroides con cristales dorados. Es un recurso de esta partida, no dinero real')}">${resIcon('l')}<b id="r-l"></b><small id="i-l"></small></div>
           <div class="rs" data-tip="${tr('Metal: se mina en asteroides cobrizos')}">${resIcon('m')}<b id="r-m"></b><small id="i-m"></small></div>
           <div class="rs" data-tip="${tr('Energía: la generan los paneles solares y se mina en cristales violetas')}">${resIcon('e')}<b id="r-e"></b><small id="i-e"></small></div>
           <div class="rs" data-tip="${tr('Población: tus unidades y el máximo que caben. Construye Hábitats para subirlo')}">${resIcon('p')}<b id="r-p"></b><small>${tr('Población')}</small></div>
@@ -245,13 +245,13 @@ export class Hud {
         this.toast(ev.phase === 'warn' ? tr('¡Cometa a la vista! Aparta tus tropas de la franja marcada: daña lo que toca')
           : tr('El cometa dejó cristales de energía helada en su estela (mira el minimapa)'), ev.phase === 'warn' ? 'bad' : 'good');
       } else if (ev.kind === 'planetDestroyed') {
-        const loot = `${tr('+{0} Lumens, +{1} metal, +{2} energía', ev.loot.lumens, ev.loot.metal, ev.loot.energy)}`;
+        const loot = `${tr('+{0} oro, +{1} metal, +{2} energía', ev.loot.lumens, ev.loot.metal, ev.loot.energy)}`;
         this.toast(ev.side === this.side ? `${tr('¡Rompiste {0}! Botín: {1}. Sus escombros son ricos en recursos', ev.name, loot)}`
           : ev.side === -1 ? `${tr('{0} se ha roto', ev.name)}` : `${tr('El rival rompió {0} y se llevó su botín', ev.name)}`, ev.side === this.side ? 'good' : 'bad');
       } else if (ev.kind === 'captured') {
         const p = s.entities.get(ev.planet);
         const name = p && p.kind === 'planet' ? p.name : tr('un planeta');
-        this.toast(ev.side === this.side ? `${tr('Conquistaste {0}: +Lumens cada ledger', name)}` : `${tr('El rival conquistó {0}', name)}`, ev.side === this.side ? 'good' : 'bad');
+        this.toast(ev.side === this.side ? `${tr('Conquistaste {0}: te da oro en cada ledger', name)}` : `${tr('El rival conquistó {0}', name)}`, ev.side === this.side ? 'good' : 'bad');
       } else if (ev.kind === 'built' && ev.side === this.side) {
         const m = s.entities.get(ev.id);
         if (m && m.kind === 'module') this.toast(`${tr('{0} acoplado', MODULES[m.type].name)}`, 'info');
@@ -318,10 +318,10 @@ export class Hud {
   /** el ledger es el día de paga: cuánto falta y qué entra cuando se cierre */
   private ledgerText(s: SimState): string {
     const inc = ledgerIncome(s, this.side), left = Math.ceil((LEDGER_TICKS - (s.tick % LEDGER_TICKS)) / TICK_HZ);
-    const pay = [inc.lumens ? tr('{0} Lumens', inc.lumens) : '', inc.metal ? tr('{0} de metal', inc.metal) : '', inc.energy ? tr('{0} de energía', inc.energy) : ''].filter(Boolean).join(' + ');
-    const tip = `${tr('Ledger {0}. Se cierra uno cada 5 segundos, como en Stellar.', s.ledger.toLocaleString(LOCALE))} ${pay ? tr('En cada cierre recibes {0}.', pay) : tr('Conquista planetas o construye una Antena de Señales para cobrar en cada cierre.')}`;
+    const pay = [inc.lumens ? tr('{0} de oro', inc.lumens) : '', inc.metal ? tr('{0} de metal', inc.metal) : '', inc.energy ? tr('{0} de energía', inc.energy) : ''].filter(Boolean).join(' + ');
+    const tip = `${tr('Ledger {0}. Se cierra uno cada 5 segundos, como en Stellar.', s.ledger.toLocaleString(LOCALE))} ${pay ? tr('En cada cierre tu base recibe {0}: recursos de esta partida, no dinero real.', pay) : tr('Conquista planetas o construye una Antena de Señales para recibir recursos en cada cierre.')}`;
     if (this.el.time.dataset.tip !== tip) this.el.time.dataset.tip = tip;
-    return pay ? tr('Cobras en {0} s', left) : tr('Ledger en {0} s', left);
+    return pay ? tr('Ingreso en {0} s', left) : tr('Ledger en {0} s', left);
   }
 
   private selection(s: SimState): Entity[] {
@@ -361,7 +361,7 @@ export class Hud {
         const hint = e.queue.length && e.side === this.side ? '' // la cola ocupa su lugar: el panel no debe tener scroll
           : e.side !== this.side ? tr('Módulo enemigo: los robots le hacen el doble de daño.')
           : e.built < 1 ? tr('En ensamblaje: selecciona drones y haz clic derecho aquí para acelerarlo.')
-          : MODULES[e.type].trains.length ? tr('Pulsa un botón de la derecha para fabricar. Clic derecho en el mapa fija el punto de reunión de lo que salga.')
+          : MODULES[e.type].trains.length ? tr('Doble clic: elegir todos los edificios de este tipo. Clic derecho en el mapa: a dónde irán las unidades nuevas.')
           : e.type === 'lab' ? tr('Ya puedes avanzar de era: selecciona el Núcleo y pulsa «Avanzar».') : MODULE_HELP[e.type];
         extra = `<div class="gains" style="--role:${ROLE_INFO[MODULE_ROLE[e.type]].color}">${d.benefits.map(b => `<span>${b}</span>`).join('')}</div>` + extra;
         html = this.card(d.name, d.desc, e.hp, e.maxHp, e.side, extra, hint, moduleThumb(e.type, e.side));
@@ -369,9 +369,13 @@ export class Hud {
         html = this.card(DEPOSITS[e.res].name, `${tr('Quedan {0} unidades.', Math.floor(e.amount))}`, 0, 0, -1, '',
           tr('Selecciona drones y haz clic derecho sobre él para minarlo.'), rockThumb(e.res));
       } else {
-        html = this.card(`${tr('Planeta {0}', e.name)}`, tr('Conquístalo con robots en su órbita (paga Lumens cada ledger) o bombardéalo: al romperse da botín y deja escombros ricos.'), e.hp, e.maxHp, e.owner, `
+        html = this.card(`${tr('Planeta {0}', e.name)}`, tr('Conquístalo con robots en su órbita (da oro en cada ledger) o bombardéalo: al romperse da botín y deja escombros ricos.'), e.hp, e.maxHp, e.owner, `
           <div class="progress cap"><i style="width:${Math.abs(e.capture) * 100}%; background:${e.capture >= 0 ? 'var(--ally)' : 'var(--enemy)'}"></i><span>${tr('Control {0} %', Math.round(Math.abs(e.capture) * 100))}</span></div>`, '', planetThumb(e.slot));
       }
+    } else if (sel.every(e => e.kind === 'module')) {
+      const ms = sel as Module[], d = MODULES[ms[0].type], sum = (f: (m: Module) => number) => ms.reduce((n, m) => n + f(m), 0);
+      html = this.card(`${d.name} ×${ms.length}`, d.trains.length ? tr('Cada clic fabrica una en cada edificio, empezando por el que tiene menos cola. Clic derecho en el mapa: todas irán ahí.') : d.desc, sum(m => m.hp), sum(m => m.maxHp), ms[0].side, d.trains.length ? groupHtml(ms) : '',
+        '', moduleThumb(ms[0].type, ms[0].side));
     } else {
       const groups = new Map<UnitType, { n: number; hp: number; max: number }>();
       for (const e of sel) if (e.kind === 'unit') {
@@ -409,7 +413,7 @@ export class Hud {
     this.hadAccess = access;
     const pl = s.players[this.side];
     const keys: ResKey[] = ['lumens', 'metal', 'energy'];
-    const NAME: Record<ResKey, string> = { lumens: tr('Lumens'), metal: 'metal', energy: tr('energía') };
+    const NAME: Record<ResKey, string> = { lumens: tr('oro'), metal: 'metal', energy: tr('energía') };
     const CLS: Record<ResKey, string> = { lumens: 'c-l', metal: 'c-m', energy: 'c-e' };
     const pairs = keys.flatMap(g => keys.filter(x => x !== g).map(x => [g, x] as const));
     const quotes = pairs.map(([g, x]) => marketQuote(s, g, x));
@@ -457,16 +461,21 @@ export class Hud {
         });
       }
     }
-    if (mod && mod.built >= 1) {
+    // varios edificios del mismo tipo: cada orden se reparte, una por edificio
+    const mods = this.input.selectedModules().filter(m => m.built >= 1).sort((a, b) => a.queue.length - b.queue.length);
+    if (mods.length && mods.length === sel.length || mod && mod.built >= 1) {
+      const mod = mods[0];
       for (const t of MODULES[mod.type].trains) {
         const d = UNITS[t as UnitType];
         const eraOk = pl.era >= d.era;
         const afford = canAfford(pl.res, d.cost);
+        const open = mods.filter(m => m.queue.length < QUEUE_MAX), n = Math.max(1, open.length);
+        const all = { lumens: d.cost.lumens * n, metal: d.cost.metal * n, energy: d.cost.energy * n };
         buttons.push({
-          key: d.hotkey, label: d.name, sub: costText(d.cost, pl.res), enabled: eraOk && afford && mod.queue.length < QUEUE_MAX,
+          key: d.hotkey, label: d.name, count: n, sub: costText(all, pl.res), enabled: eraOk && afford && open.length > 0,
           glyph: UNIT_GLYPH[t as UnitType], help: UNIT_HELP[t as UnitType], img: unitThumb(t as UnitType, this.side),
-          why: !eraOk ? `${tr('Era {0}', ERAS[d.era].name)}` : mod.queue.length >= QUEUE_MAX ? `${tr('Cola llena ({0})', QUEUE_MAX)}` : !afford ? tr('Faltan recursos') : '',
-          run: () => this.send({ kind: 'train', module: mod.id, unit: t }),
+          why: !eraOk ? `${tr('Era {0}', ERAS[d.era].name)}` : !open.length ? `${tr('Cola llena ({0})', QUEUE_MAX)}` : !afford ? tr('Faltan recursos') : '',
+          run: () => { for (const m of open) this.send({ kind: 'train', module: m.id, unit: t }); },
         });
       }
       if (mod.type === 'core' && pl.era < 4) {
@@ -482,19 +491,20 @@ export class Hud {
           run: () => this.send({ kind: 'era', module: mod.id }),
         });
       }
-      if (mod.queue.length) buttons.push({ key: 'Backspace', label: tr('Cancelar'), sub: tr('último en cola'), enabled: true, run: () => this.send({ kind: 'cancel', module: mod.id }) });
+      const queued = mods.filter(m => m.queue.length);
+      if (queued.length) buttons.push({ key: 'Backspace', label: tr('Cancelar'), sub: mods.length > 1 ? tr('uno por edificio') : tr('último en cola'), enabled: true, run: () => { for (const m of queued) this.send({ kind: 'cancel', module: m.id }); } });
     }
     if (mod && mod.built < 1) buttons.push({ key: 'Backspace', label: tr('Cancelar ensamblaje'), sub: tr('devuelve 75 %'), enabled: true, run: () => this.send({ kind: 'cancel', module: mod.id }) });
 
     this.buttons = buttons;
-    const key = buttons.map(b => `${b.key}${b.label}${b.enabled}${b.why}${b.sub}`).join('|') + (this.highlight ?? '');
+    const key = buttons.map(b => `${b.key}${b.label}${b.count}${b.enabled}${b.why}${b.sub}`).join('|') + (this.highlight ?? '');
     if (key === this.buttonsKey) return;
     this.buttonsKey = key;
     this.el.cmds.style.setProperty('--cols', String(buttons.length > 7 ? Math.ceil(buttons.length / 2) : buttons.length));
     // lo que impide pulsarlo va en lugar del costo, salvo la falta de recursos: ahí basta el costo en rojo
     this.el.cmds.innerHTML = buttons.map((b, i) => {
       const block = b.why && b.why !== tr('Faltan recursos') ? `<em>${b.why}</em>` : `<small>${b.sub}</small>`;
-      return `<button data-i="${i}" class="${b.enabled ? '' : 'off'} ${b.key === this.highlight ? 'hl' : ''}"><kbd>${b.key === 'Backspace' ? '⌫' : b.key}</kbd>${b.img ? `<img class="c-img" src="${b.img}" alt=""${b.tint ? ` style="--role:${b.tint}"` : ''}>` : b.glyph ? `<i class="g">${b.glyph}</i>` : ''}<b>${b.label}</b>${block}</button>`;
+      return `<button data-i="${i}" class="${b.enabled ? '' : 'off'} ${b.key === this.highlight ? 'hl' : ''}"><kbd>${b.key === 'Backspace' ? '⌫' : b.key}</kbd>${b.count && b.count > 1 ? `<u>×${b.count}</u>` : ''}${b.img ? `<img class="c-img" src="${b.img}" alt=""${b.tint ? ` style="--role:${b.tint}"` : ''}>` : b.glyph ? `<i class="g">${b.glyph}</i>` : ''}<b>${b.label}</b>${block}</button>`;
     }).join('');
   }
 
@@ -517,7 +527,7 @@ export class Hud {
       const hasRobots = this.input.selectedUnits().some(u => UNITS[u.type].cls === 'robot');
       const pct = Math.ceil((e.hp / e.maxHp) * 100);
       name += pct < 100 ? ` ${tr('· {0} % de integridad', pct)}` : '';
-      act = e.owner === this.side ? tr('Te paga Lumens cada ledger')
+      act = e.owner === this.side ? tr('Te da oro en cada ledger')
         : !hasArmy ? tr('Conquístalo con robots o bombardéalo hasta romperlo')
         : hasRobots ? tr('Clic derecho: conquistar · Ctrl + clic derecho: bombardear')
         : tr('Clic derecho: bombardear (al romperse suelta botín y escombros ricos)');
@@ -551,7 +561,7 @@ export class Hud {
     const z = ((e.clientY - r.top) / r.height - 0.5) * MAP_HALF * 2;
     if (e.button === 2) {
       const ids = [...this.input.ui.selected];
-      if (ids.length) this.send({ kind: 'move', units: ids, to: { x, z } });
+      if (!this.input.rally({ x, z }) && ids.length) this.send({ kind: 'move', units: ids, to: { x, z } });
       return;
     }
     this.space.rig.lookAt(x, z);
@@ -668,6 +678,7 @@ export class Hud {
         if (this.input.ui.selected.has(e.id)) { c.strokeStyle = '#ffffff'; c.lineWidth = 1.2; c.stroke(); }
       }
     }
+    for (const to of this.rallies()) { const p = this.toMini(to.x, to.z); c.fillStyle = '#fdda24'; this.star(c, p.x, p.y, 11, 0); }
     // vista de la cámara: trapecio según el giro
     const rig = this.space.rig;
     const t = this.toMini(rig.target.x, rig.target.z);
@@ -685,6 +696,44 @@ export class Hud {
   }
 
   // ---------- capa 2D sobre el 3D: barras de vida, recuadro y marcador de orden ----------
+
+  /** puntos de reunión de los edificios seleccionados, sin repetir */
+  private rallies() {
+    const out = new Map<string, { x: number; z: number; from: Module[] }>();
+    for (const m of this.input.selectedModules()) if (m.rally) {
+      const key = `${m.rally.x}|${m.rally.z}`, r = out.get(key) ?? { ...m.rally, from: [] };
+      r.from.push(m); out.set(key, r);
+    }
+    return [...out.values()];
+  }
+  private star(c: CanvasRenderingContext2D, x: number, y: number, r: number, turn: number, flat = 1) {
+    c.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + turn + (i * Math.PI) / 5, k = i % 2 ? r * 0.44 : r; c.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k * flat); }
+    c.closePath(); c.fill();
+  }
+  /** estrella que marca a dónde irán las unidades nuevas, unida a sus edificios */
+  private drawRally(c: CanvasRenderingContext2D) {
+    const t = performance.now() / 1000, still = this.calm;
+    for (const to of this.rallies()) {
+      const p = this.input.toScreen(new Vector3(to.x, 0.5, to.z));
+      if (!p.visible) continue;
+      c.strokeStyle = 'rgba(253,218,36,0.6)'; c.lineWidth = 2; c.setLineDash([9, 8]); c.lineDashOffset = still ? 0 : -t * 26;
+      for (const m of to.from) {
+        const a = this.input.toScreen(new Vector3(m.pos.x, 0.5, m.pos.z));
+        if (a.visible) { c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(p.x, p.y); c.stroke(); }
+      }
+      c.setLineDash([]);
+      // onda en el suelo y estrella flotando encima
+      const k = still ? 0.4 : (t * 0.7) % 1;
+      c.strokeStyle = `rgba(253,218,36,${0.8 * (1 - k)})`; c.beginPath(); c.ellipse(p.x, p.y, 8 + k * 24, (8 + k * 24) * 0.5, 0, 0, Math.PI * 2); c.stroke();
+      const y = p.y - 24 - (still ? 0 : Math.sin(t * 3) * 3);
+      c.fillStyle = 'rgba(5,8,18,0.75)'; this.star(c, p.x, y + 1.5, 18, 0);
+      c.fillStyle = '#fdda24'; this.star(c, p.x, y, 14, 0);
+      c.font = "650 13px 'Inter Tight', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'top';
+      c.lineWidth = 3; c.strokeStyle = 'rgba(5,8,18,0.85)'; c.strokeText(tr('Punto de reunión'), p.x, p.y + 12); c.fillStyle = '#fff'; c.fillText(tr('Punto de reunión'), p.x, p.y + 12);
+    }
+  }
+  private calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   private drawOverlay(s: SimState) {
     const c = this.octx, dpr = devicePixelRatio;
@@ -707,6 +756,7 @@ export class Hud {
       c.fillStyle = k > 0.6 ? '#4ade80' : k > 0.3 ? '#fdda24' : '#ff5468';
       c.fillRect(sp.x - w / 2, sp.y, w * k, 3);
     }
+    this.drawRally(c);
     const r = this.input.ui.dragRect;
     if (r) {
       c.strokeStyle = 'rgba(253,218,36,0.9)';

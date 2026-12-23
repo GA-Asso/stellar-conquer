@@ -70,6 +70,7 @@
 .pd-text { flex: 1; min-width: 0; display: grid; gap: 2px; } .pd-text :is(b, small) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; } .pd-text b { font-size: 13px; font-weight: 650; } .pd-text small { font-size: 11.5px; color: var(--soft); }
 .pd-now em { flex: none; font-style: normal; font-size: 13px; font-weight: 650; } .pd-now em.full { font-size: 12px; color: #ff8a98; }
 .pd-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(158,182,232,0.2); } .pd-bar i { display: block; height: 100%; background: var(--gold); transform-origin: left; transform: scaleX(0); }
+.pd-many { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; max-height: 97px; overflow-y: auto; } .pd-now.idle { padding-left: 14px; font-size: 13px; color: var(--soft); }
 .pd-wait { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
 .pd-tile { position: relative; flex: none; width: 40px; height: 36px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 7px; color: #dbe2f3; background: rgba(158,182,232,0.12); cursor: pointer; } .pd-tile img { width: 36px; height: 34px; object-fit: contain; } .pd-tile .vi { width: 19px; height: 19px; }
 .pd-tile b { position: absolute; right: 3px; bottom: 1px; font-size: 12px; line-height: 1.1; color: #fff; text-shadow: 0 0 3px #000, 0 1px 3px #000; }
@@ -100,6 +101,8 @@ button.pd-now .pd-art { position: relative; } button.pd-now:hover .pd-art::after
 .commands small:has(span:nth-child(3)) span::before { display: none; } .commands small:has(span:nth-child(3)) { word-spacing: 3px; }
 .commands em { font-size: 10.5px; line-height: 1; font-style: normal; color: #ffa3af; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .commands kbd { position: absolute; left: 5px; top: 5px; z-index: 1; min-width: 16px; font: 700 11px/16px 'Inter Tight', sans-serif; border-radius: 4px; background: rgba(5,8,18,0.78); color: #dbe2f3; }
+.commands u { position: absolute; right: 5px; top: 5px; z-index: 1; padding: 0 5px; font-size: 12px; font-weight: 700; line-height: 17px; text-decoration: none; border-radius: 4px; background: var(--gold); color: #141006; }
+.commands button:has(u) small { font-size: 10.5px; white-space: normal; line-height: 1.1; } .commands button:has(u) small span::before { display: none; }
 .commands button.off { cursor: not-allowed; color: #98a2bc; background: rgba(158,182,232,0.04); } .commands button.off .c-img { filter: grayscale(0.85) brightness(0.62); }
 .commands button.hl { box-shadow: inset 0 0 0 2px var(--gold); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { box-shadow: inset 0 0 0 2px var(--gold), 0 0 20px rgba(253,218,36,0.55); } }

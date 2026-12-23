@@ -53,7 +53,7 @@ Otras optimizaciones:
 | Código | Qué es | Suministro |
 |---|---|---|
 | `STAR` | moneda de la economía: recompensas, tienda y mercado | 100 M fijos |
-| `LMN` | Lumen dorado del juego (no es XLM) | lo acuña la bóveda al liquidar partidas |
+| `LMN` | Oro estelar del juego (no es XLM) | lo acuña la bóveda al liquidar partidas |
 | `MTL` | metal | igual |
 | `NRG` | energía | igual |
 

@@ -40,12 +40,12 @@ export interface UnitDef {
 
 export const UNITS: Record<UnitType, UnitDef> = {
   drone: {
-    name: tr('Dron Ancla'), desc: tr('Recolecta Lumens, metal y cristales de energía, y ensambla módulos.'),
+    name: tr('Dron Ancla'), desc: tr('Recolecta oro, metal y cristales de energía, y ensambla módulos.'),
     cls: 'worker', cost: cost(50), pop: 1, hp: 45, speed: 16, damage: 2, range: 5, cooldown: 1.2, sight: 40,
     trainTime: 10, era: 1, radius: 1.6, vsModule: 1, vsShip: 1, weapon: 'laser', hotkey: 'Q',
   },
   interceptor: {
-    name: tr('Interceptor Lumen'), desc: tr('Caza rápido y barato. Bueno contra drones y robots.'),
+    name: tr('Interceptor Estelar'), desc: tr('Caza rápido y barato. Bueno contra drones y robots.'),
     cls: 'ship', cost: cost(60, 30), pop: 1, hp: 90, speed: 24, damage: 7, range: 22, cooldown: 0.9, sight: 55,
     trainTime: 12, era: 1, radius: 2.2, vsModule: 0.5, vsShip: 1, weapon: 'laser', hotkey: 'W',
   },
@@ -146,7 +146,7 @@ export const MODULES: Record<ModuleType, ModuleDef> = {
   },
   // tecnología de civilizaciones avanzadas: ideas reales de la búsqueda de tecnofirmas, con nombre de juego
   seti: {
-    name: tr('Antena de Señales'), desc: tr('Escucha el cosmos y capta señales con recursos.'), benefits: [tr('+10 Lumens por ledger'), tr('+6 energía por ledger')], cost: cost(60, 80),
+    name: tr('Antena de Señales'), desc: tr('Escucha el cosmos y capta señales con recursos.'), benefits: [tr('+10 de oro por ledger'), tr('+6 energía por ledger')], cost: cost(60, 80),
     hp: 450, buildTime: 18, era: 1, pop: 0, energy: 0, trains: [], dropsite: false, freePlacement: false, sight: 90, radius: 7,
     hotkey: 'L', perLedger: cost(10, 0, 6),
   },
@@ -197,7 +197,7 @@ export const GATHER = {
 
 // recursos minables: qué casilla del almacén llenan, cómo se llaman y cuánto trae cada roca
 export const DEPOSITS: Record<AsteroidKind, { key: ResKey; name: string; short: string; amount: number; color: string }> = {
-  lumen: { key: 'lumens', name: tr('Asteroide de Lumen'), short: tr('Lumens'), amount: 600, color: '#c9a91c' },
+  lumen: { key: 'lumens', name: tr('Asteroide de oro'), short: tr('oro'), amount: 600, color: '#c9a91c' },
   metal: { key: 'metal', name: tr('Asteroide metálico'), short: 'metal', amount: 650, color: '#8a5a3a' },
   energy: { key: 'energy', name: tr('Cristal de energía'), short: tr('energía'), amount: 320, color: '#7d5cff' },
 };

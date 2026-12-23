@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { MODULES, UNITS } from '../sim/defs';
 import { worldToHex } from '../sim/hex';
 import { canPlace, coreOf, dist, freePorts, radiusOf } from '../sim/sim';
-import type { Command, Entity, Hex, ModuleType, Side, SimState, Unit, Vec } from '../sim/types';
+import type { Command, Entity, Hex, Module, ModuleType, Side, SimState, Unit, Vec } from '../sim/types';
 import type { GameView } from '../render/view';
 import type { SpaceScene } from '../render/scene';
 
@@ -141,16 +141,20 @@ export class Input {
   // ---------- selección ----------
 
   private clickSelect(x: number, y: number, add: boolean) {
-    const e = this.pick(x, y);
+    const e = this.pick(x, y), s = this.getSim();
     const sel = this.ui.selected;
     if (!e) { if (!add) sel.clear(); return; }
     const now = performance.now();
-    if (now - this.lastClick.t < 320 && this.lastClick.id === e.id && e.kind === 'unit' && e.side === this.side) {
-      this.selectSameTypeOnScreen(e);
+    if (now - this.lastClick.t < 320 && this.lastClick.id === e.id && (e.kind === 'unit' || e.kind === 'module') && e.side === this.side) {
+      // tropas: las que se ven en pantalla; edificios: todos los de ese tipo, estén donde estén
+      if (e.kind === 'unit') this.selectSameTypeOnScreen(e);
+      else this.ui.selected = new Set([...s.entities.values()].filter(m => m.kind === 'module' && m.side === this.side && m.type === e.type && m.built >= 1).map(m => m.id).concat(e.id));
       return;
     }
     this.lastClick = { t: now, id: e.id };
-    if (add && e.kind === 'unit' && e.side === this.side) {
+    const mods = this.selectedModules();
+    const joins = e.kind === 'unit' ? e.side === this.side && !mods.length : e.kind === 'module' && e.side === this.side && mods.length > 0 && mods.every(m => m.type === e.type);
+    if (add && joins) {
       if (sel.has(e.id)) sel.delete(e.id); else sel.add(e.id);
       return;
     }
@@ -195,6 +199,20 @@ export class Input {
     return out;
   }
 
+  /** edificios propios seleccionados */
+  selectedModules(): Module[] {
+    const s = this.getSim();
+    return [...this.ui.selected].map(id => s.entities.get(id)).filter((e): e is Module => e?.kind === 'module' && e.side === this.side);
+  }
+
+  /** a dónde irán las unidades nuevas de los edificios seleccionados; false si ninguno fabrica */
+  rally(to: Vec): boolean {
+    const ms = this.selectedModules().filter(m => MODULES[m.type].trains.length);
+    for (const m of ms) this.send({ kind: 'rally', module: m.id, to });
+    if (ms.length) this.ui.ping = { pos: to, age: 0, kind: 'move' };
+    return ms.length > 0;
+  }
+
   prune() {
     const s = this.getSim();
     for (const id of [...this.ui.selected]) if (!s.entities.has(id)) this.ui.selected.delete(id);
@@ -203,18 +221,12 @@ export class Input {
   // ---------- órdenes ----------
 
   private command(x: number, y: number, attackMove: boolean) {
-    const s = this.getSim();
     const target = this.pick(x, y);
     const us = this.selectedUnits();
     if (us.length === 0) {
-      // un módulo propio seleccionado: clic derecho fija el punto de reunión
-      const [id] = [...this.ui.selected];
-      const m = id !== undefined ? s.entities.get(id) : undefined;
-      const g = this.ground(x, y);
-      if (m && m.kind === 'module' && m.side === this.side && g) {
-        this.send({ kind: 'rally', module: m.id, to: target?.kind === 'asteroid' ? target.pos : g });
-        this.ui.ping = { pos: g, age: 0, kind: 'move' };
-      }
+      // edificios propios seleccionados: clic derecho fija el punto de reunión
+      const g = target?.kind === 'asteroid' ? target.pos : this.ground(x, y);
+      if (g) this.rally(g);
       return;
     }
     const ids = us.map(u => u.id);

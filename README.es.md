@@ -169,11 +169,12 @@ de era, armas tu flota y ganas de una de dos formas: **derribando el Núcleo riv
 de la Victoria y defendiéndolo 30 ledgers**.
 
 - **Producción a la vista.** Arriba a la izquierda está todo lo que se fabrica, con su barra de tiempo. Un clic lo cancela y
-  devuelve su costo.
-- **El tiempo son ledgers.** Como en la red, un ledger se cierra cada 5 segundos. Los planetas pagan, los
+  devuelve su costo. Doble clic en un edificio elige todos los de su tipo: cada orden fabrica una unidad en cada uno. Clic
+  derecho en el mapa pone una estrella: ahí irán las unidades nuevas.
+- **El tiempo son ledgers.** Como en la red, un ledger se cierra cada 5 segundos. Los planetas dan recursos, los
   precios del mercado se recuperan y los cometas llegan al ritmo de los ledgers.
-- **Tres recursos.** Lumens (cristales dorados), metal (rocas cobrizas) y energía (cristales violeta). Se
-  empieza con 250 Lumens, 200 de metal y 50 de energía.
+- **Tres recursos.** Oro (cristales dorados), metal (rocas cobrizas) y energía (cristales violeta). Se
+  empieza con 250 de oro, 200 de metal y 50 de energía.
 - **Estación modular.** Los módulos se acoplan en los puertos hexagonales alrededor del Núcleo, unidos por
   conectores. El Núcleo es una ciudadela grande y dorada que siempre se distingue, y cada módulo lleva una
   base del color de su función, así que la estación se lee por zonas aunque crezca mucho.
@@ -192,9 +193,9 @@ Sus nombres siguen la historia de la red.
 | Era | Lema | Coste para llegar | Qué desbloquea |
 |---|---|---|---|
 | **Génesis** | El primer ledger | — | Lo básico: vivienda, energía, hangar, forja, laboratorio, antena |
-| **Consenso** | El protocolo SCP une a la flota | 300 Lumens + 200 metal · 30 s | Torreta Láser, Fábrica de Drones, Proyector de Escudo, Fragata |
-| **Soroban** | Contratos inteligentes en órbita | 600 Lumens + 450 metal + 120 energía · 45 s | Planta Dyson, Titán |
-| **Galáctica** | Pagos sin fronteras entre estrellas | 1.000 Lumens + 800 metal + 300 energía · 60 s | Centro de Cómputo, Faro de la Victoria, Acorazado |
+| **Consenso** | El protocolo SCP une a la flota | 300 oro + 200 metal · 30 s | Torreta Láser, Fábrica de Drones, Proyector de Escudo, Fragata |
+| **Soroban** | Contratos inteligentes en órbita | 600 oro + 450 metal + 120 energía · 45 s | Planta Dyson, Titán |
+| **Galáctica** | Pagos sin fronteras entre estrellas | 1.000 oro + 800 metal + 300 energía · 60 s | Centro de Cómputo, Faro de la Victoria, Acorazado |
 
 ### Tarjeta de construcción
 
@@ -216,27 +217,27 @@ uno tiene una silueta propia para que no se confundan entre sí. El color indica
 | <img src="docs/img/edificios/habitat.jpg" width="150"> | 🟢 **Hábitat** | +8 de población. | 50 metal · Génesis | Torre de viviendas: la comunidad que sostiene la red. |
 | <img src="docs/img/edificios/solar.jpg" width="150"> | 🟠 **Panel Solar** | +0,9 de energía por segundo, sin drones. | 45 metal · Génesis | La energía que mueve las operaciones de la estación. |
 | <img src="docs/img/edificios/anchor.jpg" width="150"> | 🟠 **Puesto de Descarga** | Se coloca donde quieras, junto a los recursos: los drones viajan menos y ganas un nuevo punto de acople. | 100 metal · Génesis | Funciona como un **ancla** de Stellar: el punto de entrada y salida de valor, cerca de donde está la actividad. |
-| <img src="docs/img/edificios/hangar.jpg" width="150"> | 🔴 **Hangar de Naves** | Fabrica Interceptores, Fragatas y el Acorazado. | 40 Lumens + 120 metal · Génesis | Hangar con torre de control y pista. |
-| <img src="docs/img/edificios/factory.jpg" width="150"> | 🔴 **Forja de Robots** | Fabrica Mechas y Titanes: conquistan planetas y hacen doble daño a edificios. | 40 Lumens + 130 metal · Génesis | Forja con brazos de ensamblaje y chimeneas. |
-| <img src="docs/img/edificios/lab.jpg" width="150"> | 🟣 **Laboratorio de Eras** | Permite investigar eras en el Núcleo y da +20 % de minería. | 80 Lumens + 100 metal · Génesis | Matraz burbujeante junto a un **soroban**, el ábaco japonés que da nombre a la plataforma de contratos de Stellar. |
-| <img src="docs/img/edificios/seti.jpg" width="150"> | 🟠 **Antena de Señales** | Cada ledger capta una señal: +10 Lumens y +6 de energía. | 60 Lumens + 80 metal · Génesis | Radiotelescopio que escucha la red cada ledger, como un nodo RPC o Horizon. |
-| <img src="docs/img/edificios/turret.jpg" width="150"> | 🔵 **Torreta Láser** | Defensa automática con alcance 40. | 30 Lumens + 70 metal + 20 energía · Consenso | Cúpula giratoria con doble cañón. |
-| <img src="docs/img/edificios/replicator.jpg" width="150"> | 🟣 **Fábrica de Drones** | Fabrica un dron gratis cada 30 segundos. | 150 Lumens + 150 metal + 40 energía · Consenso | Máquina de Von Neumann que se copia a sí misma. |
-| <img src="docs/img/edificios/shield.jpg" width="150"> | 🔵 **Proyector de Escudo** | Tus módulos y unidades en un radio de 42 reciben un 35 % menos de daño. | 60 Lumens + 120 metal + 60 energía · Consenso | Cúpula de fuerza: la seguridad que dan las auditorías. |
-| <img src="docs/img/edificios/dyson.jpg" width="150"> | 🟠 **Planta Dyson** | +3 de energía por segundo. | 200 Lumens + 260 metal · Soroban | Colectores en órbita de una estrella artificial. |
-| <img src="docs/img/edificios/matrioshka.jpg" width="150"> | 🟣 **Centro de Cómputo** | +30 % de minería y fabricación un 30 % más rápida. | 400 Lumens + 400 metal + 200 energía · Galáctica | Torre escalonada de servidores con franjas de datos (un cerebro Matrioshka). |
-| <img src="docs/img/edificios/beacon.jpg" width="150"> | 🟣 **Faro de la Victoria** | Maravilla: si resiste 30 ledgers, ganas la partida. | 1.200 Lumens + 1.000 metal + 400 energía · Galáctica | Alcanzar el **quórum**: como en el protocolo de consenso de Stellar, la victoria llega cuando el acuerdo se sostiene ledger tras ledger. |
+| <img src="docs/img/edificios/hangar.jpg" width="150"> | 🔴 **Hangar de Naves** | Fabrica Interceptores, Fragatas y el Acorazado. | 40 oro + 120 metal · Génesis | Hangar con torre de control y pista. |
+| <img src="docs/img/edificios/factory.jpg" width="150"> | 🔴 **Forja de Robots** | Fabrica Mechas y Titanes: conquistan planetas y hacen doble daño a edificios. | 40 oro + 130 metal · Génesis | Forja con brazos de ensamblaje y chimeneas. |
+| <img src="docs/img/edificios/lab.jpg" width="150"> | 🟣 **Laboratorio de Eras** | Permite investigar eras en el Núcleo y da +20 % de minería. | 80 oro + 100 metal · Génesis | Matraz burbujeante junto a un **soroban**, el ábaco japonés que da nombre a la plataforma de contratos de Stellar. |
+| <img src="docs/img/edificios/seti.jpg" width="150"> | 🟠 **Antena de Señales** | Cada ledger capta una señal: +10 de oro y +6 de energía. | 60 oro + 80 metal · Génesis | Radiotelescopio que escucha la red cada ledger, como un nodo RPC o Horizon. |
+| <img src="docs/img/edificios/turret.jpg" width="150"> | 🔵 **Torreta Láser** | Defensa automática con alcance 40. | 30 oro + 70 metal + 20 energía · Consenso | Cúpula giratoria con doble cañón. |
+| <img src="docs/img/edificios/replicator.jpg" width="150"> | 🟣 **Fábrica de Drones** | Fabrica un dron gratis cada 30 segundos. | 150 oro + 150 metal + 40 energía · Consenso | Máquina de Von Neumann que se copia a sí misma. |
+| <img src="docs/img/edificios/shield.jpg" width="150"> | 🔵 **Proyector de Escudo** | Tus módulos y unidades en un radio de 42 reciben un 35 % menos de daño. | 60 oro + 120 metal + 60 energía · Consenso | Cúpula de fuerza: la seguridad que dan las auditorías. |
+| <img src="docs/img/edificios/dyson.jpg" width="150"> | 🟠 **Planta Dyson** | +3 de energía por segundo. | 200 oro + 260 metal · Soroban | Colectores en órbita de una estrella artificial. |
+| <img src="docs/img/edificios/matrioshka.jpg" width="150"> | 🟣 **Centro de Cómputo** | +30 % de minería y fabricación un 30 % más rápida. | 400 oro + 400 metal + 200 energía · Galáctica | Torre escalonada de servidores con franjas de datos (un cerebro Matrioshka). |
+| <img src="docs/img/edificios/beacon.jpg" width="150"> | 🟣 **Faro de la Victoria** | Maravilla: si resiste 30 ledgers, ganas la partida. | 1.200 oro + 1.000 metal + 400 energía · Galáctica | Alcanzar el **quórum**: como en el protocolo de consenso de Stellar, la victoria llega cuando el acuerdo se sostiene ledger tras ledger. |
 
 ### Unidades
 
 | | Unidad | Papel | Coste · era | Vida · daño · alcance · velocidad |
 |---|---|---|---|---|
-| <img src="docs/img/unidades/drone.jpg" width="130"> | **Dron Ancla** | Recolecta Lumens, metal y energía, y ensambla y repara módulos | 50 Lumens · Génesis | 45 · 2 · 5 · 16 |
-| <img src="docs/img/unidades/interceptor.jpg" width="130"> | **Interceptor Lumen** | Caza rápido y barato; bueno contra drones y robots | 60 Lumens + 30 metal · Génesis | 90 · 7 · 22 · 24 |
-| <img src="docs/img/unidades/mecha.jpg" width="130"> | **Mecha Centinela** | Robot de abordaje: derriba módulos y conquista planetas | 40 Lumens + 70 metal · Génesis | 170 · 14 · 5 · 11 |
-| <img src="docs/img/unidades/frigate.jpg" width="130"> | **Fragata Horizon** | Artillería de plasma de largo alcance; castiga naves | 120 Lumens + 80 metal + 20 energía · Consenso | 280 · 20 · 36 · 13 |
-| <img src="docs/img/unidades/titan.jpg" width="130"> | **Titán Soroban** | Robot pesado "ejecutor de contratos"; demuele estaciones | 200 Lumens + 220 metal + 60 energía · Soroban | 760 · 42 · 7 · 7,5 |
-| <img src="docs/img/unidades/dreadnought.jpg" width="130"> | **Acorazado Consenso** | Nave insignia; su batería de plasma lo arrasa todo | 450 Lumens + 380 metal + 160 energía · Galáctica | 1.800 · 55 · 42 · 6 |
+| <img src="docs/img/unidades/drone.jpg" width="130"> | **Dron Ancla** | Recolecta oro, metal y energía, y ensambla y repara módulos | 50 oro · Génesis | 45 · 2 · 5 · 16 |
+| <img src="docs/img/unidades/interceptor.jpg" width="130"> | **Interceptor Estelar** | Caza rápido y barato; bueno contra drones y robots | 60 oro + 30 metal · Génesis | 90 · 7 · 22 · 24 |
+| <img src="docs/img/unidades/mecha.jpg" width="130"> | **Mecha Centinela** | Robot de abordaje: derriba módulos y conquista planetas | 40 oro + 70 metal · Génesis | 170 · 14 · 5 · 11 |
+| <img src="docs/img/unidades/frigate.jpg" width="130"> | **Fragata Horizon** | Artillería de plasma de largo alcance; castiga naves | 120 oro + 80 metal + 20 energía · Consenso | 280 · 20 · 36 · 13 |
+| <img src="docs/img/unidades/titan.jpg" width="130"> | **Titán Soroban** | Robot pesado "ejecutor de contratos"; demuele estaciones | 200 oro + 220 metal + 60 energía · Soroban | 760 · 42 · 7 · 7,5 |
+| <img src="docs/img/unidades/dreadnought.jpg" width="130"> | **Acorazado Consenso** | Nave insignia; su batería de plasma lo arrasa todo | 450 oro + 380 metal + 160 energía · Galáctica | 1.800 · 55 · 42 · 6 |
 
 ### El mapa
 
@@ -246,7 +247,7 @@ cómo se juega:
 | | Elemento | Qué hace |
 |---|---|---|
 | <img src="docs/img/mapa/mercado.jpg" width="320"> | **Mercado Central** | Estación comercial neutral en el centro. Con una nave o un robot dentro de su zona dorada, cambias lotes de 100 de un recurso por otro, con una comisión del 12 %. Cada venta abarata lo vendido y encarece lo comprado; con cada ledger los precios vuelven poco a poco a su base. Es un pequeño libro de órdenes, como el DEX nativo de Stellar. |
-| <img src="docs/img/mapa/planeta.jpg" width="320"> | **Planetas** | Un Mecha que se queda junto a un planeta lo conquista, y el planeta paga 15 Lumens por ledger. Los planetas ajenos también se pueden bombardear: se agrietan con magma a medida que pierden vida. |
+| <img src="docs/img/mapa/planeta.jpg" width="320"> | **Planetas** | Un Mecha que se queda junto a un planeta lo conquista, y el planeta da 15 de oro por ledger. Los planetas ajenos también se pueden bombardear: se agrietan con magma a medida que pierden vida. |
 | <img src="docs/img/mapa/planeta-destruido.jpg" width="320"> | **Planeta destruido** | Al estallar, el planeta reparte botín a quien lo destruyó, daña lo que hay cerca y deja un campo de escombros ricos en recursos. |
 | <img src="docs/img/mapa/agujero-negro.jpg" width="320"> | **Agujeros negros** | Frenan a las unidades que entran en su disco, hasta un 30 % de su velocidad. No se puede construir cerca. |
 | <img src="docs/img/mapa/agujero-gusano.jpg" width="320"> | **Agujeros de gusano** | Dos pares de bocas enlazadas entre los extremos del mapa. Manda una unidad a una boca y sale por la otra; hay una recarga de 3 segundos por unidad. |
@@ -716,7 +717,7 @@ está bloqueado (`master-weight 0`), así que nadie puede emitir más STAR.
 | Activo | Qué es | Suministro | Quién acuña | SAC en testnet |
 |---|---|---|---|---|
 | **STAR** | Moneda del juego: recompensas, tienda y mercado | 100 M fijos: 40 M al fondo de Conquest y 60 M al tesoro | Nadie (emisor bloqueado) | [`CAG6VJ3L…PY2N`](https://stellar.expert/explorer/testnet/contract/CAG6VJ3LZIPYEXYNGD5SYV3FPP4IHHU6HUWQTAYAFMVW7U7D7XWPPY2N) |
-| **LMN** | Lumen dorado de los asteroides de cristal (no es XLM) | Lo que se gana jugando | Solo Vault, al liquidar | [`CA6AOE5T…VDZQ`](https://stellar.expert/explorer/testnet/contract/CA6AOE5TKWSWNWCUNK2XFQHOX4QZQQVAVZAMPWNJCAJQ5H6V4OQJVDZQ) |
+| **LMN** | Oro estelar de los asteroides de cristal (no es XLM) | Lo que se gana jugando | Solo Vault, al liquidar | [`CA6AOE5T…VDZQ`](https://stellar.expert/explorer/testnet/contract/CA6AOE5TKWSWNWCUNK2XFQHOX4QZQQVAVZAMPWNJCAJQ5H6V4OQJVDZQ) |
 | **MTL** | Metal de los asteroides rocosos | Igual | Solo Vault | [`CD2I5LNY…BGUF`](https://stellar.expert/explorer/testnet/contract/CD2I5LNYRKQDJZULV3RC2QBCBUPM7MRHC4APJ4CONUTXSNCAHDHTBGUF) |
 | **NRG** | Energía de los paneles solares | Igual | Solo Vault | [`CCKZMTUK…YFXZ`](https://stellar.expert/explorer/testnet/contract/CCKZMTUKMHSM5PXFJWFEGZ7SNGYRVJRBACJVMFPJNJDPDUUZ6LSKYFXZ) |
 
