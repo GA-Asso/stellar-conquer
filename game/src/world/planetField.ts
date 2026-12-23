@@ -15,10 +15,15 @@ const LOOKS: Record<string, Look> = {
   rwa: { deep: '#6d2c18', low: '#b8603a', high: '#dd9a5d', peak: '#f6d9ae', glow: '#ffcf8a', sea: 0.32, clouds: 0.22 },
   ia: { deep: '#2f0c4a', low: '#842c98', high: '#d078da', peak: '#ffe0ff', glow: '#ffa8f4', sea: 0.47, clouds: 0.5 },
   juegos: { deep: '#0b4a48', low: '#3f8f22', high: '#a5c844', peak: '#f5ffd0', glow: '#e4ff8a', sea: 0.45, clouds: 0.55 },
+  // mundos con aspecto propio, elegidos por su slug (ver OWN_LOOK)
+  baf: { deep: '#06337a', low: '#1f9e8f', high: '#e0b04a', peak: '#fff6dc', glow: '#ffd070', sea: 0.5, clouds: 0.62 },
   comunidad: { deep: '#3b4a6b', low: '#7f8ca8', high: '#c0c9da', peak: '#ffffff', glow: '#cfe0ff', sea: 0.42, clouds: 0.6 },
 };
 
-export interface FieldPlanet { galaxy: string; x: number; z: number; size: number; seed: number; dim: boolean }
+/** proyectos cuyo planeta no usa el aspecto de su galaxia */
+export const OWN_LOOK: ReadonlySet<string> = new Set(['baf']);
+
+export interface FieldPlanet { /** clave de LOOKS: la galaxia o, si tiene aspecto propio, su slug */ look: string; x: number; z: number; size: number; seed: number; dim: boolean }
 /** color del bando, o null si el planeta está libre */
 export type OwnerColor = string | null;
 
@@ -34,16 +39,16 @@ export class PlanetField {
   private c = new THREE.Color();
 
   constructor(private planets: FieldPlanet[], sun: THREE.Vector3) {
-    const body = new THREE.SphereGeometry(1, 36, 22), sky = new THREE.SphereGeometry(1, 26, 16);
+    const body = new THREE.SphereGeometry(1, 36, 22), sky = new THREE.SphereGeometry(1, 26, 16), fine = new THREE.SphereGeometry(1, 96, 60);
     const air = new THREE.ShaderMaterial({
       defines: { FIELD: '' }, vertexShader: VERT, fragmentShader: AIR, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       uniforms: { uSun: { value: sun }, uScale: { value: 1.17 } },
     });
     const m = new THREE.Matrix4();
-    const byGalaxy = new Map<string, number[]>();
-    planets.forEach((p, i) => (byGalaxy.get(p.galaxy) ?? byGalaxy.set(p.galaxy, []).get(p.galaxy)!).push(i));
-    for (const [galaxy, ids] of byGalaxy) {
-      const l = LOOKS[galaxy] ?? LOOKS.comunidad, c = (hex: string) => ({ value: new THREE.Color(hex) });
+    const byLook = new Map<string, number[]>();
+    planets.forEach((p, i) => (byLook.get(p.look) ?? byLook.set(p.look, []).get(p.look)!).push(i));
+    for (const [look, ids] of byLook) {
+      const l = LOOKS[look] ?? LOOKS.comunidad, c = (hex: string) => ({ value: new THREE.Color(hex) });
       const surface = new THREE.ShaderMaterial({ defines: { FIELD: '' }, vertexShader: VERT, fragmentShader: SURFACE, uniforms: {
         uSun: { value: sun }, uScale: { value: 1 }, uTime: this.time, uDeep: c(l.deep), uLow: c(l.low), uHigh: c(l.high), uPeak: c(l.peak), uGlow: c(l.glow),
         uSea: { value: l.sea }, uClouds: { value: l.clouds }, uBands: { value: l.bands ?? 0 }, uLava: { value: l.lava ?? 0 },
@@ -57,7 +62,8 @@ export class PlanetField {
         this.group.add(mesh);
         return mesh;
       };
-      const meshes = [make(body, surface), make(sky, air)];
+      // los de aspecto propio son pocos y se miran de cerca: contorno más fino
+      const hero = OWN_LOOK.has(look), meshes = [make(hero ? fine : body, surface), make(hero ? fine : sky, air)];
       ids.forEach((i, k) => {
         const p = planets[i];
         m.makeScale(p.size, p.size, p.size).setPosition(p.x, 0, p.z);
@@ -67,7 +73,7 @@ export class PlanetField {
       });
       for (const mesh of meshes) mesh.computeBoundingSphere();
     }
-    body.dispose(); sky.dispose();
+    body.dispose(); sky.dispose(); fine.dispose();
 
     // resplandor: de lejos, cuando el planeta es un punto, sigue diciendo de quién es
     const geo = new THREE.BufferGeometry(), n = planets.length;

@@ -16,7 +16,7 @@ import { buildHangar, type Hangar } from './hangar';
 import { calm, Launch } from './launch';
 import { buildMothership, type Mothership } from './mothership';
 import { Scouts } from './scouts';
-import { PlanetField } from './planetField';
+import { OWN_LOOK, PlanetField } from './planetField';
 import { Scenery, Trail } from './spacecraft';
 import { buildStructure, partnerMeshes } from './stations';
 import type { SearchTarget } from './search';
@@ -194,7 +194,7 @@ export class Universe {
     this.projects = this.stars.filter(s => s.kind === 'project');
     this.projects.forEach((s, i) => this.rank.set(s, i));
     if (this.projects.length) {
-      this.field = new PlanetField(this.projects.map(s => ({ galaxy: s.galaxy, x: s.x, z: s.z, size: s.size, seed: s.index, dim: !!atlas.projects[s.index].down })), SUN);
+      this.field = new PlanetField(this.projects.map(s => ({ look: OWN_LOOK.has(atlas.projects[s.index].s) ? atlas.projects[s.index].s : s.galaxy, x: s.x, z: s.z, size: s.size, seed: s.index, dim: !!atlas.projects[s.index].down })), SUN);
       this.root.add(this.field.group);
       this.start = this.projects.map(s => { const known = catalogEntry(atlas.projects[s.index].s); if (known) return known.initial; const c = galaxyOf(s.galaxy).center; return initialOwner(atlas.projects[s.index].s, s.galaxy, s.x - c[0], s.z - c[1]); });
       this.projects.forEach((_, i) => { this.shown[i] = this.start[i]; this.field!.setOwner(i, factionOf(this.start[i])?.color ?? null, true); });
