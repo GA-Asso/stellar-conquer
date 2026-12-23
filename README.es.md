@@ -46,7 +46,8 @@ Un solo camino, de menos a más:
 | Recursos espaciales, robots y satélites | **Tokens reales en testnet**, emitidos por [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7). Son del juego: no representan litio, satélites ni robots de verdad y nada los respalda |
 | USDC desde otras redes | **Real en redes de prueba** con CCTP de Circle. Transferencia completa probada desde Arc; ver [qué se probó](#usdc-desde-otras-redes) |
 | Comisiones de red | En testnet las paga una cuenta de gas desechable que crea el navegador. En mainnet haría falta un relayer con servidor; todavía no existe |
-| Economía del universo (DEX, mercado, inventario) y Guerra total | **Simuladas en el navegador**. Sus contratos (Conquest, Armory, Vault) están en testnet, pero el juego todavía no los llama |
+| DEX, modo Real | **Real en testnet**: cambios en Soroswap firmados con la passkey. Ver [los mercados](#un-dex-real) |
+| DEX en modo Práctica, tienda, encargos, fabricación y Guerra total | **Simuladas en el navegador**. Sus contratos (Conquest, Armory, Vault) están en testnet, pero el juego todavía no los llama |
 | Sin wallet o sin conexión | Se juega igual, como práctica: la conquista solo se guarda en el navegador |
 
 | Vista | |
@@ -127,7 +128,7 @@ Cifras de la instantánea del 27 de noviembre de 2026.
 
 | | |
 |---|---|
-| ![Estación del DEX](docs/img/estacion-dex.jpg) **Estación del DEX nativo.** Anillo habitable que gira, con tráfico de cargueros. | ![Panel del DEX](docs/img/panel-dex.jpg) **Cambiar en el DEX (tecla M o en la estación).** Ves la ruta, la comisión y el mínimo antes de aceptar. Es una simulación: pools AMM con comisión del 0,30 % y path payments de hasta 3 saltos. |
+| ![Estación del DEX](docs/img/estacion-dex.jpg) **Estación del DEX nativo.** Anillo habitable que gira, con tráfico de cargueros. | ![Panel del DEX](docs/img/panel-dex.jpg) **Cambiar en el DEX (tecla M o en la estación).** Real en testnet o de práctica: ves la ruta, la comisión y el mínimo antes de aceptar. Pools AMM con comisión del 0,30 % y path payments de hasta 3 saltos. |
 | ![Mercado de la Armería](docs/img/panel-mercado.jpg) **Mercado de la Armería.** La tienda quema la mitad de cada pago; el mercado P2P cobra un 5 % de regalía. | ![Ficha de proyecto](docs/img/ficha-proyecto.jpg) **Ficha de proyecto.** Estado, tipos, SCF, TVL, auditorías y proyectos parecidos. Visitarlo da 0,2 XLM. |
 | ![Observatorio Raven](docs/img/observatorio.jpg) **Observatorio Raven (tecla O).** Indicadores y gráficos del ecosistema: SCF, TVL, stablecoins, RWA, auditorías, actividad y hackathons. | **Preguntas de descubrimiento.** Cada nodo tiene una pregunta sobre el proyecto real (por ejemplo, qué comisión cobran los pools del DEX). Acertar da STAR. |
 
@@ -386,19 +387,89 @@ por hora, con almacén para 24 horas. El contrato **Mine** los emite.
 
 Son activos del juego. No representan materiales reales: eso exigiría un emisor legal, custodia y permisos.
 
+### Un DEX real
+
+![Panel del DEX](docs/img/panel-dex.jpg)
+
+Pulsa **M**, abre **Cambiar** y elige **Real**. El juego cambia en [Soroswap](https://soroswap.finance), un exchange de
+terceros que ya funciona en Stellar testnet, desde la wallet con passkey del jugador.
+
+1. El juego lee de la red cuánto hay en cada mercado y enseña la ruta, la comisión y el mínimo que vas a recibir.
+2. Firmas una vez con tu huella. Esa firma vale solo para ese cambio; la sesión de juego de 24 horas no puede cambiar.
+3. El contrato de Soroswap mueve las dos monedas en una transacción. Si el resultado baja del mínimo, se cancela todo y
+   no se mueve nada.
+
+| Mercado | Contrato | Quién puso la liquidez |
+|---|---|---|
+| USDC / XLM | [`CCBX3NZT…7RQS`](https://stellar.expert/explorer/testnet/contract/CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS) | Ya existía, con el USDC de prueba de Circle |
+| STAR / XLM | [`CALAQ5WT…M45S`](https://stellar.expert/explorer/testnet/contract/CALAQ5WT46RRBS6KYRTBJJYLUGSCEZDIBV6KVGYLM6BABYUSUTQZM45S) | La tesorería del juego: 2.000 STAR y 2.000 XLM |
+| LMN / XLM | [`CAYGIJS6…O2B6`](https://stellar.expert/explorer/testnet/contract/CAYGIJS6XZ6YOGFC3B3Z3E2HNSALU4SIJ737O4KSDCHSWYLWPYVTO2B6) | La tesorería del juego: 15.000 LMN y 1.500 XLM |
+| MTL / XLM | [`CDA44KJM…GKLY`](https://stellar.expert/explorer/testnet/contract/CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY) | La tesorería del juego: 10.000 MTL y 1.500 XLM |
+| NRG / XLM | [`CDJUBKLH…6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | La tesorería del juego: 6.000 NRG y 1.500 XLM |
+
+Dos monedas sin mercado directo pasan por XLM en la misma transacción. Probado con una wallet con passkey:
+[50 XLM por STAR](https://stellar.expert/explorer/testnet/tx/7dba41bb2758840bd0cc2b93b5525e53b5d9abc834f355bb17ac06ddd107170e) y [20 STAR por LMN, pasando por XLM](https://stellar.expert/explorer/testnet/tx/2369bca02541b2a3bea3d24ab8a806fffa0c82cf07423cecc1ec99f8212eff08). Los mercados se abren con `infra/seed-dex.sh`.
+
+**Lo que todavía no hace.** Lo que compras aquí se queda en tu wallet: la tienda, los encargos y la Guerra total siguen
+usando el saldo simulado de la partida. El modo **Práctica** tiene las mismas reglas, corre en el navegador y no pide wallet.
+Quién emite cada moneda está en [Activos on-chain](#activos-on-chain).
+
 ### USDC desde otras redes
 
-Desde la wallet, el jugador conecta MetaMask, Rabby u otra wallet EIP-6963 y elige la red: Polygon Amoy; Base, Ethereum,
-Arbitrum u OP Sepolia; Avalanche Fuji o Arc. CCTP quema el USDC allá, Circle firma que lo vio y el contrato
-`CctpForwarder` emite USDC nativo en su wallet de Stellar.
+**El problema.** Quien tiene USDC en Polygon o Base no puede usarlo en Stellar. Lo habitual es un puente que guarda el
+dinero en un lado y entrega un vale en el otro; si hackean el puente, el vale no vale nada.
 
-- **Solo USDC.** CCTP no mueve USDT.
+**Lo que usamos.** [CCTP](https://developers.circle.com/cctp), de Circle, la empresa que emite el USDC. No se guarda nada:
+el USDC se **destruye** en la red de origen y se **crea** la misma cantidad en Stellar, menos la comisión de Circle si la
+hay. Lo que llega es USDC de Circle, no una copia.
+
+**Lo que hace el jugador**
+
+1. Abre su wallet y elige **Agregar USDC**.
+2. Conecta MetaMask, Rabby u otra wallet EIP-6963 y elige la red: Polygon Amoy; Base, Ethereum, Arbitrum u OP Sepolia;
+   Avalanche Fuji o Arc.
+3. Escribe el monto y confirma en esa wallet: primero el permiso y luego el envío.
+4. Espera a que Circle lo confirme. El USDC aparece en su wallet de Stellar, sin firmar nada ahí, listo para apostar en un
+   duelo o cambiarlo en el DEX.
+
+**Lo que pasa por debajo**
+
+```mermaid
+sequenceDiagram
+  actor J as Jugador
+  participant E as Red de origen
+  participant I as Circle
+  participant F as CctpForwarder en Stellar
+  participant W as Wallet con passkey
+  J->>E: 1. Autoriza y quema USDC
+  E-->>I: 2. Circle ve la quema
+  I-->>J: 3. Comprobante firmado
+  J->>F: 4. mint_and_forward (sin firma)
+  F->>W: 5. USDC nativo
+```
+
+- **Por qué hay un reenviador.** Un mensaje de CCTP reserva 32 bytes para el destinatario, y ahí no se distingue una cuenta
+  de Stellar de un contrato. Por eso el USDC se crea en el `CctpForwarder` de Circle y el destinatario real viaja al lado
+  como texto. El reenviador crea y entrega en la misma transacción.
+- **Quién puede tocar el dinero.** Solo el destinatario escrito en la quema. Nuestro código solo lleva el mensaje firmado
+  por Circle; cualquiera podría llevarlo y el USDC llegaría a la misma wallet.
 - **Se puede cerrar la página.** La quema queda guardada en el navegador y se termina al volver.
-- **Cuidado con los fondos.** Un destinatario mal codificado los perdería, así que las pruebas comparan cada llamada con
-  la de `cast` (Foundry) y la dirección del reenviador con la de Circle.
-- **Qué se probó.** Una transferencia completa de 20 USDC desde Arc Testnet, cerrando la página a la mitad:
-  [quema](https://explorer.testnet.arc.io/tx/0xcff96309098d2c0e86e1a36138cb57996daeed804bc5478716d94528e7a24d19) y [emisión en Stellar](https://stellar.expert/explorer/testnet/tx/214f2a6790f7296042148ec600927681715aabe5d7c852bdda7045bcbaa86ac4). En las otras seis redes, los
-  contratos reales de Circle aceptaron la misma llamada en una simulación, sin enviar fondos.
+- **Cuidado con los fondos.** Un destinatario mal codificado no se puede corregir después, así que las pruebas comparan
+  cada llamada con la de `cast` (Foundry) y la dirección del reenviador con la de Circle.
+- **Solo USDC.** CCTP no mueve USDT.
+
+| Contrato de Circle en Stellar testnet | Dirección |
+|---|---|
+| `CctpForwarder` | [`CA66Q2WF…4VSZ`](https://stellar.expert/explorer/testnet/contract/CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ) |
+| `MessageTransmitter` | [`CBJ6MTCK…VVJY`](https://stellar.expert/explorer/testnet/contract/CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY) |
+| USDC | [`CBIELTK6…DAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
+
+**Qué se probó.** Una transferencia completa de 20 USDC desde Arc Testnet, cerrando la página a la mitad:
+[quema](https://explorer.testnet.arc.io/tx/0xcff96309098d2c0e86e1a36138cb57996daeed804bc5478716d94528e7a24d19) y [emisión en Stellar](https://stellar.expert/explorer/testnet/tx/214f2a6790f7296042148ec600927681715aabe5d7c852bdda7045bcbaa86ac4). En las otras seis redes, los
+contratos reales de Circle aceptaron la misma llamada en una simulación, sin enviar fondos.
+
+**Mainnet.** Circle [publica los mismos contratos en Stellar mainnet](https://developers.circle.com/cctp/references/stellar-contracts).
+El juego sigue en testnet: mover dinero real exige antes una auditoría independiente y un relayer que pague las comisiones.
 
 ## Qué aporta a la comunidad de Stellar
 
@@ -666,7 +737,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 97 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 99 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```

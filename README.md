@@ -25,7 +25,7 @@ Soroban contract replays, move by move, before changing its owner on a map share
 | ![Attack](docs/img/attack-en.jpg) **The attack.** While Stellar opens the battle, your mothership breaks the planet's shield. | **Scouts.** Press E: they scan the nearest planets you don't hold and report their owner, defense and reward. |
 | ![Wallet](docs/img/wallet-en.jpg) **Your wallet.** One passkey, no extension. | ![Observatory](docs/img/observatory-en.jpg) **Observatory.** SCF funding, TVL and audits. |
 | ![All-out war](docs/img/war-en.jpg) **All-out war.** Robots take a planet by orbiting it. | **Leave whenever you want.** Battles and wars are saved in your browser: going back asks first, and the menu lets you continue where you left off. |
-| ![Coins](docs/img/coins-en.jpg) **Coins (M).** Your testnet wallet and the simulated game coins, side by side and labeled. Swap them or craft squadrons. | ![Orders](docs/img/orders-en.jpg) **Orders.** Stations pay more than the simulated DEX; you see the route and the profit before accepting. |
+| ![Coins](docs/img/coins-en.jpg) **Coins (M).** Your testnet wallet and the simulated in-game coins, side by side and labeled. [Swap for real](#a-real-dex) or craft squadrons. | ![Orders](docs/img/orders-en.jpg) **Orders.** Stations pay more than the simulated DEX; you see the route and the profit before accepting. |
 
 ## Why it needs Stellar
 
@@ -54,7 +54,8 @@ Soroban contract replays, move by move, before changing its owner on a map share
 | Landing page journey and tutorial commanders | **Concept art**: images and clips generated with Kling AI. The screenshots below the journey are real captures of the game |
 | Project data | **Real** snapshot from Stellar Scout |
 | Initial owner of each planet | Simulated distribution |
-| In-game DEX, market, inventory, and the long All-out war mode | **Simulated in the browser**. Their contracts (Conquest, Armory, Vault) are deployed, but the game doesn't call them yet |
+| DEX, Real mode | **Real on testnet**: swaps on Soroswap, signed with the passkey. See [the markets](#a-real-dex) |
+| DEX Practice mode, item shop, orders, crafting, and the long All-out war mode | **Simulated in the browser**. Their contracts (Conquest, Armory, Vault) are deployed, but the game doesn't call them yet |
 
 ## How it works
 
@@ -113,12 +114,73 @@ Each planet yields one of four resources: lithium, helium-3, titanium or ice. Co
   account is locked. Ownership comes from Galaxy, so it is as safe as Galaxy is.
 - **Extracting needs no signature.** Resources can only go to the planet's owner. [Example on testnet](https://stellar.expert/explorer/testnet/tx/1e960bec0132c66569aa6c0eed0e55ea9691dc08de8a2596d7c799f6b30c2055).
 
+### A real DEX
+
+![Real swap](docs/img/dex-en.jpg)
+
+Press **M**, open **Swap** and choose **Real**. The game trades on [Soroswap](https://soroswap.finance), a third-party
+exchange already running on Stellar testnet, from the player's passkey wallet.
+
+1. The game reads the market reserves from the network and shows the route, the fee and the minimum the player will get.
+2. The player signs once with their fingerprint. That signature covers this swap only; the 24-hour game session can't trade.
+3. Soroswap's router moves both coins in one transaction. If the result would fall below the minimum, everything is
+   cancelled and nothing moves.
+
+| Market | Contract | Who provided the liquidity |
+|---|---|---|
+| USDC / XLM | [`CCBX3NZT…7RQS`](https://stellar.expert/explorer/testnet/contract/CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS) | Already there, with Circle's test USDC |
+| STAR / XLM | [`CALAQ5WT…M45S`](https://stellar.expert/explorer/testnet/contract/CALAQ5WT46RRBS6KYRTBJJYLUGSCEZDIBV6KVGYLM6BABYUSUTQZM45S) | The game treasury: 2,000 STAR and 2,000 XLM |
+| LMN / XLM | [`CAYGIJS6…O2B6`](https://stellar.expert/explorer/testnet/contract/CAYGIJS6XZ6YOGFC3B3Z3E2HNSALU4SIJ737O4KSDCHSWYLWPYVTO2B6) | The game treasury: 15,000 LMN and 1,500 XLM |
+| MTL / XLM | [`CDA44KJM…GKLY`](https://stellar.expert/explorer/testnet/contract/CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY) | The game treasury: 10,000 MTL and 1,500 XLM |
+| NRG / XLM | [`CDJUBKLH…6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | The game treasury: 6,000 NRG and 1,500 XLM |
+
+Coins without a direct market go through XLM in the same transaction. Tested with a passkey wallet:
+[50 XLM for STAR](https://stellar.expert/explorer/testnet/tx/7dba41bb2758840bd0cc2b93b5525e53b5d9abc834f355bb17ac06ddd107170e) and [20 STAR for LMN, through XLM](https://stellar.expert/explorer/testnet/tx/2369bca02541b2a3bea3d24ab8a806fffa0c82cf07423cecc1ec99f8212eff08).
+
+**What it doesn't do yet.** Coins bought here stay in your wallet: the shop, the orders and the All-out war still use the
+simulated in-game balance. **Practice** mode has the same rules, runs in the browser and needs no wallet.
+
+### Who issues each coin
+
+| Coin | Issued by | Contract (SAC) | Who can create more |
+|---|---|---|---|
+| XLM | Stellar | [`CDLZFC3S…CYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC) | The network |
+| USDC | Circle | [`CBIELTK6…DAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) | Circle, also through CCTP |
+| STAR | The game | [`CAG6VJ3L…PY2N`](https://stellar.expert/explorer/testnet/contract/CAG6VJ3LZIPYEXYNGD5SYV3FPP4IHHU6HUWQTAYAFMVW7U7D7XWPPY2N) | Nobody: 100 million, issuer account locked |
+| LMN | The game | [`CA6AOE5T…VDZQ`](https://stellar.expert/explorer/testnet/contract/CA6AOE5TKWSWNWCUNK2XFQHOX4QZQQVAVZAMPWNJCAJQ5H6V4OQJVDZQ) | Only the Vault contract |
+| MTL | The game | [`CD2I5LNY…BGUF`](https://stellar.expert/explorer/testnet/contract/CD2I5LNYRKQDJZULV3RC2QBCBUPM7MRHC4APJ4CONUTXSNCAHDHTBGUF) | Only the Vault contract |
+| NRG | The game | [`CCKZMTUK…YFXZ`](https://stellar.expert/explorer/testnet/contract/CCKZMTUKMHSM5PXFJWFEGZ7SNGYRVJRBACJVMFPJNJDPDUUZ6LSKYFXZ) | Only the Vault contract |
+| Lithium | The game | [`CAFNH3HP…3RSG`](https://stellar.expert/explorer/testnet/contract/CAFNH3HPLRHON2B2LYK5OI4KR36Y7XQZRJOGJXWP32L7AWTVO5Y23RSG) | Only the Mine contract |
+| Helium-3 | The game | [`CAG6UO4B…FMM3`](https://stellar.expert/explorer/testnet/contract/CAG6UO4BWLXPF6GGRPJS4CGYYRYOMUU6UFJXYGAIHPXGRQLX7NDOFMM3) | Only the Mine contract |
+| Titanium | The game | [`CBWUFF7U…35XE`](https://stellar.expert/explorer/testnet/contract/CBWUFF7UUVBDMRMYSM5MTETL5LVOXWMZEHX4ZISZUVBC55SJKM7635XE) | Only the Mine contract |
+| Ice | The game | [`CAI4XNFT…D5XR`](https://stellar.expert/explorer/testnet/contract/CAI4XNFTZTBF3MGO5HT3VRRAPHEMWIDK7WVE5SX3VPN5GRDPWWJKD5XR) | Only the Mine contract |
+
+They are regular Stellar assets, visible in any wallet. Issuer accounts:
+[STAR, LMN, MTL and NRG](https://stellar.expert/explorer/testnet/account/GDEGPHV32I4T7AYDL4SQPNJK2XELGPMTSZ7PXBMAXGIYE3WZTWG7I2CC) ·
+[resources](https://stellar.expert/explorer/testnet/account/GATNCVKDGZBQRSHGNKKQFPULGTF6FJSCRRPBQSP2OEEDFYEQZ5OKCTOA). Both are locked. The in-game balances shown
+as "simulated" are not these tokens.
+
 ### USDC from other networks
 
 ![Add USDC](docs/img/bridge-en.jpg)
 
-From the wallet screen, a player connects MetaMask, Rabby or any EIP-6963 wallet and picks a network: Polygon Amoy, Base,
-Ethereum, Arbitrum and OP Sepolia, Avalanche Fuji or Arc.
+**The problem.** A player with USDC on Polygon or Base can't use it on Stellar. The usual answer is a bridge that locks
+the money on one side and hands out an IOU on the other; if the bridge is hacked, the IOU is worthless.
+
+**What we use.** [CCTP](https://developers.circle.com/cctp), from Circle, the company that issues USDC. Nothing is locked:
+the USDC is **destroyed** on the source network and the same amount, minus Circle's fee if there is one, is **created** on Stellar. What
+arrives is Circle's own USDC, not a copy.
+
+**What the player does**
+
+1. Opens the wallet screen and chooses **Add USDC**.
+2. Connects MetaMask, Rabby or any EIP-6963 wallet and picks a network: Polygon Amoy, Base, Ethereum, Arbitrum or OP
+   Sepolia, Avalanche Fuji or Arc.
+3. Types an amount and confirms in that wallet: first the permission, then the transfer.
+4. Waits for Circle to confirm it. The USDC shows up in the Stellar wallet, with no signature there, ready to bet on a duel
+   or to swap on the DEX.
+
+**What happens underneath**
 
 ```mermaid
 sequenceDiagram
@@ -127,20 +189,35 @@ sequenceDiagram
   participant I as Circle
   participant F as CctpForwarder on Stellar
   participant W as Passkey wallet
-  P->>E: Approve and burn USDC
-  E-->>I: Burn observed
-  I-->>P: Signed attestation
-  P->>F: mint_and_forward (no signature needed)
-  F->>W: Native USDC
+  P->>E: 1. Approve and burn USDC
+  E-->>I: 2. Circle sees the burn
+  I-->>P: 3. Signed attestation
+  P->>F: 4. mint_and_forward (no signature needed)
+  F->>W: 5. Native USDC
 ```
 
-- **USDC only.** CCTP doesn't move USDT.
+- **Why there is a forwarder.** A CCTP message has 32 bytes for the recipient, and that can't tell a Stellar account from
+  a contract. So the USDC is minted to Circle's `CctpForwarder` and the real recipient travels as text next to it. The
+  forwarder mints and delivers in the same transaction.
+- **Who can touch the money.** Nobody but the recipient written in the burn. Our code only carries Circle's signed
+  message; anyone could carry it and the USDC would land in the same wallet.
 - **It survives closing the page.** The burn is saved in the browser and finishes on the next visit.
-- **Guarded against losing funds.** The recipient travels as bytes a contract can't correct, so tests compare every call
-  with the output of Foundry's `cast` and the forwarder address with Circle's.
-- **What was tested.** A complete transfer of 20 USDC from Arc Testnet, closing the page halfway:
-  [burn](https://explorer.testnet.arc.io/tx/0xcff96309098d2c0e86e1a36138cb57996daeed804bc5478716d94528e7a24d19) and [mint on Stellar](https://stellar.expert/explorer/testnet/tx/214f2a6790f7296042148ec600927681715aabe5d7c852bdda7045bcbaa86ac4). On the other six networks, the same
-  call was accepted in a simulation against Circle's real contracts; no funds were sent.
+- **Guarded against losing funds.** A badly encoded recipient can't be fixed later, so tests compare every call with the
+  output of Foundry's `cast` and the forwarder address with Circle's.
+- **USDC only.** CCTP doesn't move USDT.
+
+| Circle contract on Stellar testnet | Address |
+|---|---|
+| `CctpForwarder` | [`CA66Q2WF…4VSZ`](https://stellar.expert/explorer/testnet/contract/CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ) |
+| `MessageTransmitter` | [`CBJ6MTCK…VVJY`](https://stellar.expert/explorer/testnet/contract/CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY) |
+| USDC | [`CBIELTK6…DAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
+
+**What was tested.** A complete transfer of 20 USDC from Arc Testnet, closing the page halfway:
+[burn](https://explorer.testnet.arc.io/tx/0xcff96309098d2c0e86e1a36138cb57996daeed804bc5478716d94528e7a24d19) and [mint on Stellar](https://stellar.expert/explorer/testnet/tx/214f2a6790f7296042148ec600927681715aabe5d7c852bdda7045bcbaa86ac4). On the other six networks, the same
+call was accepted in a simulation against Circle's real contracts; no funds were sent.
+
+**Mainnet.** Circle [lists the same contracts on Stellar mainnet](https://developers.circle.com/cctp/references/stellar-contracts).
+The game stays on testnet: moving real money first needs an independent audit and a relayer to pay fees.
 
 ## Contracts on testnet
 
@@ -182,7 +259,7 @@ Node 22.12 or later, pnpm, and Rust with the Stellar CLI for the contracts.
 ```bash
 cd game && pnpm install
 pnpm dev      # open http://localhost:5174 (passkeys don't work on 127.0.0.1)
-pnpm test     # 97 tests
+pnpm test     # 99 tests
 pnpm build
 
 cd ../contracts
