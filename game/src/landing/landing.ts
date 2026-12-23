@@ -9,7 +9,11 @@ import helmet from './img/helmet.webp';
 import { Film } from './film';
 
 const SHOTS = import.meta.glob<string>('./img/{es,en}-*.webp', { query: '?url', import: 'default', eager: true });
-const shot = (name: string) => SHOTS[`./img/${lang}-${name}.webp`];
+/** captura a dos tamaños: el navegador baja la grande solo si la pantalla la aprovecha */
+const shot = (name: string, sizes: string, big: number) => {
+  const url = (s = '') => SHOTS[`./img/${lang}-${name}${s}.webp`];
+  return `src="${url()}" srcset="${url()} ${big / 2}w, ${url('@2x')} ${big}w" sizes="${sizes}"`;
+};
 const REPO = 'https://github.com/GA-Asso/stellar-conquer';
 const explorer = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
 const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 5.500l6.500 6.500-6.500 6.500"/></svg>';
@@ -73,8 +77,8 @@ export function showLanding(play: () => Promise<void>) {
         <div class="lp-rail" aria-hidden="true"><i></i></div>
       </div></section>
       <section class="lp-words"><div class="lp-stage"><p>${words(tr('Cada planeta tiene dueño. Cada victoria es una transacción. Cada recurso se gana jugando.'))}</p></div></section>
-      <section class="lp-visor"><div class="lp-stage"><div class="lp-glow"><img src="${shot('battle')}" alt="${tr('Batalla por un planeta dentro del juego')}" loading="lazy"></div><div class="lp-visor-t"><h2>${tr('Así se ve de verdad')}</h2><p>${tr('Captura de una batalla en el navegador, sin retoques.')}</p></div></div></section>
-      <section class="lp-tour"><div class="lp-stage"><div class="lp-track">${tour.map(([img, t, p]) => `<figure><img src="${shot(img)}" alt="" loading="lazy" width="1280" height="764"><figcaption><h3>${t}</h3><p>${p}</p></figcaption></figure>`).join('')}</div></div></section>
+      <section class="lp-visor"><div class="lp-stage"><div class="lp-glow"><img ${shot('battle', 'max(115vw, 192vh)', 3200)} alt="${tr('Batalla por un planeta dentro del juego')}" loading="lazy"></div><div class="lp-visor-t"><h2>${tr('Así se ve de verdad')}</h2><p>${tr('Captura de una batalla en el navegador, sin retoques.')}</p></div></div></section>
+      <section class="lp-tour"><div class="lp-stage"><div class="lp-track">${tour.map(([img, t, p]) => `<figure><img ${shot(img, '(max-width: 900px) 92vw, 64vw', 2560)} alt="" loading="lazy" decoding="async" width="1280" height="764"><figcaption><h3>${t}</h3><p>${p}</p></figcaption></figure>`).join('')}</div></div></section>
       <section class="lp-proof"><h2>${tr('Compruébalo tú')}</h2><p class="lp-lead">${tr('Los contratos están publicados en Stellar testnet y el código es abierto.')}</p>
         <ul>${proofs.map(([n, t, id]) => `<li><a href="${explorer(id)}" target="_blank" rel="noopener"><strong>${n}</strong><span>${t}</span><code>${id.slice(0, 6)}…${id.slice(-6)}</code>${ARROW}</a></li>`).join('')}</ul>
         <p class="lp-note">${tr('Es una red de prueba: nada tiene valor real. El DEX, el mercado de ítems y la Guerra total todavía son una simulación en tu navegador.')}</p></section>
