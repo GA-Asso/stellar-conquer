@@ -1,0 +1,182 @@
+# Contratos: arquitectura y revisión de seguridad
+
+[English](CONTRACTS.md) · Código: [`contracts/`](../contracts) · Direcciones: [`deployment.testnet.json`](../game/src/chain/deployment.testnet.json)
+
+Todo corre en Stellar **testnet**, con activos de prueba sin valor.
+
+## Vista general
+
+```mermaid
+flowchart LR
+  P([Jugador · passkey]) --> W[Cuenta-contrato]
+  S([Llave de sesión, 24 h]) --> W
+  W -->|start · conquer · resign| G[Galaxy]
+  W -->|open · bet| D[Duel XLM / USDC]
+  W -->|build| M[Mine]
+  D -->|start · outcome| G
+  M -->|planet| G
+  D <-->|apuestas y pagos| T[(XLM · USDC)]
+  M -->|emite · quema| R[(LITHIUM · HELIUM3 · TITANIUM · ICE)]
+  A([Administrador]) -->|anuncia, espera 24 h, aplica| G
+```
+
+**Galaxy es la única fuente de verdad.** Decide quién ganó repitiendo la batalla. Duel y Mine le preguntan a Galaxy: nunca
+confían en el navegador y ninguno tiene administrador. Por eso Galaxy es el contrato que más hay que proteger.
+
+Un segundo grupo, **Conquest, Armory y Vault**, es la economía del modo largo de estrategia. Está desplegado y probado, pero
+el juego todavía no lo llama.
+
+| Contrato | Guarda dinero | Administrador | Actualizable | Confía en |
+|---|---|---|---|---|
+| Galaxy | No | Sí, con 24 h de aviso | Sí, con 24 h de aviso | Nadie |
+| Duel | Sí: los botes abiertos | No | No | Galaxy y el token |
+| Mine | No, pero es el único emisor | No | No | Galaxy |
+| Conquest | Sí: recompensas en STAR y fianzas | Sí | Sí | La firma de un verificador externo |
+| Armory | Los ítems a la venta | Sí | Sí | Su administrador |
+| Vault | No, pero emite LMN, MTL y NRG | Sí | Sí | El verificador y Armory |
+
+## Una conquista, paso a paso
+
+```mermaid
+sequenceDiagram
+  participant B as Navegador
+  participant D as Duel
+  participant G as Galaxy
+  participant M as Mine
+  B->>D: open(apuesta, planeta, prueba)
+  D->>G: start(planeta, prueba)
+  G-->>D: semilla al azar
+  Note over B: la batalla se juega aquí, de 1 a 5 minutos
+  B->>G: conquer(órdenes)
+  Note over G: repite cada instante y mueve él mismo al rival
+  G-->>B: nuevo dueño
+  B->>D: claim()
+  D->>G: outcome(semilla)
+  G-->>D: Won
+  B->>M: mine(planeta)
+  M->>G: planet()
+  M-->>B: 25 unidades de su recurso
+```
+
+Sin apuesta, el navegador llama directo a `Galaxy.start` con la llave de sesión y Duel no participa.
+
+## Galaxy
+
+El mapa compartido. Guarda qué bando controla cada planeta.
+
+| Función | Quién firma | Qué hace |
+|---|---|---|
+| `start` | Jugador | Comprueba el planeta en el catálogo, fija para siempre el bando del piloto, sortea la semilla y abre la batalla |
+| `conquer` | Jugador | Repite la batalla con las órdenes. Si el jugador gana, el planeta cambia de manos |
+| `resign` | Jugador | Abandona la batalla abierta |
+| `outcome` | Nadie | `Open`, `Won` o `Lost`, para otros contratos |
+| `announce` · `apply` · `cancel` | Administrador | Cambia el código, el catálogo o el administrador, 24 horas después de anunciarlo |
+| `notice` · `planet` · `pilot` · `battle` · `catalog` | Nadie | Lecturas |
+
+- **Órdenes, no resultados.** Cada orden ocupa 4 bytes. Una sola orden imposible anula la batalla entera.
+- **Solo enteros.** La misma simulación existe en TypeScript y en Rust.
+- **Catálogo en 32 bytes.** Los 878 planetas, su defensa y su primer dueño caben en una raíz de Merkle; cada batalla lleva
+  su prueba. Hojas y nodos usan prefijos distintos, así que un nodo no puede pasar por planeta.
+- **Almacenamiento.** Planetas, pilotos y victorias son permanentes. Las batallas abiertas son temporales y caducan en una hora.
+
+## Duel
+
+Pronósticos sobre una batalla en vivo. Hay una copia por moneda.
+
+| Función | Quién firma | Qué hace |
+|---|---|---|
+| `open` | Passkey del piloto | Abre la batalla en Galaxy y apuesta de 1 a 500 por sí mismo |
+| `bet` | Passkey de quien apuesta | Apoya al piloto o va en su contra, durante 90 segundos |
+| `claim` | Nadie | Paga a `who` lo suyo. El dinero solo puede ir a `who` |
+| `duel` · `bet_of` · `recent` | Nadie | Lecturas |
+
+- El lado que acierta recupera lo suyo y se reparte el lado perdedor, menos un 2 %. Si nadie va en contra, se devuelve todo.
+- Cada lado acepta como máximo lo que puso el piloto.
+- El estado se guarda antes de mover dinero, y Soroban no permite volver a entrar en un contrato a medias.
+
+## Mine
+
+Los planetas conquistados producen recursos del juego, emitidos como activos de Stellar.
+
+| Función | Quién firma | Qué hace |
+|---|---|---|
+| `mine` | Nadie | Emite lo que produjo el planeta. Solo puede ir al dueño que dice Galaxy |
+| `build` | Dueño | Quema recursos para un robot (doble producción) o un satélite (triple almacén) |
+| `yields` · `kind` · `resources` | Nadie | Lecturas |
+
+- Cada conquista paga 25 unidades y después 10 por hora, con almacén para 24 horas.
+- La cuenta emisora está bloqueada (peso 0) y Mine administra los cuatro activos.
+
+## Conquest, Armory y Vault
+
+- **Conquest** paga STAR por partidas de Guerra total. Un verificador firma el resultado (`report`), cualquiera puede
+  impugnarlo con una fianza durante la ventana (`dispute`), el administrador resuelve (`resolve`) y el ganador cobra
+  (`claim`). Hay topes por jugador, por día y por pareja de rivales.
+- **Armory** guarda los ítems: tienda oficial (se quema la mitad de cada pago) y mercado entre jugadores con un 5 % de
+  regalía. Lo que está a la venta queda en el contrato. `consume` pide la autorización de la bóveda y la del dueño.
+- **Vault** une la partida con la economía. `deposit` quema recursos, `sell` anota ventas y `settle` emite el resultado
+  firmado por el verificador, con topes diarios.
+
+---
+
+# Revisión de seguridad
+
+**22 de diciembre de 2026.** Es una revisión propia, hecha con Claude, un modelo de IA. **No es una auditoría
+independiente.** Antes de manejar dinero real, los contratos necesitan una.
+
+**Método:** leímos los seis contratos línea por línea, escribimos una prueba que fallaba para los hallazgos principales
+antes de corregirlos, enviamos 20,000 batallas hostiles a la repetición, liquidamos 3,000 duelos al azar y comparamos 4,000
+partidas nuevas entre TypeScript y Rust. También comprobamos que el código en testnet coincidía con el repositorio y que las
+dos cuentas emisoras estaban bloqueadas.
+
+> **Estado:** todos los hallazgos de abajo están corregidos en este repositorio. Los contratos de testnet siguen con la
+> versión anterior; los arreglos de Galaxy y Duel esperan su despliegue.
+
+## Hallazgos
+
+| # | Gravedad | Contrato | Problema | Arreglo |
+|---|---|---|---|---|
+| 1 | Alta | Galaxy | La llave del administrador podía cambiar el código o el catálogo al instante. Quien la robara podía decidir duelos abiertos y emitir recursos, porque Duel y Mine confían en Galaxy | Todo cambio se anuncia en la red y espera 24 horas. Una batalla dura como mucho una hora, así que ningún cambio alcanza a un duelo abierto |
+| 2 | Media | Galaxy | Dos aliados que atacaban a la vez el mismo planeta podían conquistarlo los dos: el segundo se lo quitaba al primero y Mine pagaba el botín dos veces | Si un aliado ya lo tiene, se lo queda. La victoria sigue contando para quien apostó |
+| 3 | Media | Duel | Si la tesorería no podía recibir la comisión (por ejemplo, sin trustline de USDC), nadie podía cobrar y el bote quedaba congelado | Un fallo al pagar la comisión ya no detiene los cobros |
+| 4 | Media | Conquest | Cualquiera podía llamar a `claim` por el ganador con el presupuesto del día agotado y dejarlo con 0 STAR | Solo cobra el ganador |
+| 5 | Baja | Conquest | Las recompensas podían gastar las fianzas en custodia, y una fianza podía no devolverse | Las fianzas se cuentan aparte |
+| 6 | Baja | Armory | El administrador podía ampliar una edición limitada ya vendida | Una edición limitada solo puede reducirse |
+| 7 | Baja | Juego | La pantalla permitía más de las 600 órdenes que acepta Galaxy, y una victoria muy larga podía rechazarse | El juego aplica el mismo límite |
+| 8 | Baja | Armory, Vault | Se aceptaba una configuración equivocada al desplegar (regalía mayor al 100 %, activos de menos) | El constructor la rechaza |
+| 9 | Informativa | Galaxy | Una llave de administrador perdida o filtrada no se podía reemplazar | Ya se puede cambiar, con las mismas 24 horas de aviso |
+
+## Riesgos conocidos que aceptamos en testnet
+
+- **Un piloto puede perder a propósito** con un cómplice en contra. El tope por lado limita el daño, pero no lo evita.
+- **El rival es predecible.** Con la semilla, un programa puede buscar una partida ganadora antes de que terminen los 90
+  segundos. Un piloto también puede descartar una batalla y pedir otra semilla. Con dinero real haría falta un azar que se
+  revele al cerrar las apuestas.
+- **Una persona puede tener varias cuentas** y pasarse un planeta entre bandos para repetir el botín. Cada vuelta cuesta una
+  batalla completa, y los recursos no valen nada.
+- **Conquest, Armory y Vault conservan un administrador sin aviso previo** y dependen de una sola llave de verificador.
+  Necesitan una firma múltiple antes de usarse.
+- **Una llave de sesión robada** puede jugar, rendirse o sustituir batallas hasta 24 horas, y eso podría perder un duelo
+  abierto. No puede mover fondos.
+- **El código de un contrato caduca** si nadie paga su renta. No se pierde: se puede restaurar. `infra/keep-alive.mjs` lo alarga.
+- **Smart Account Kit**, el cliente de passkeys, no ha completado una auditoría pública.
+
+## Revisado sin encontrar problemas
+
+- Firmas ausentes o sustituibles, cobros dobles, reentrada y pagos por encima del bote.
+- Desbordes de enteros: la compilación mantiene la comprobación, así que se revierte en vez de dar un número equivocado.
+- Planetas, defensas o pruebas falsas, y batallas enviadas antes de lo que duran.
+- Firmas reutilizadas en otro contrato u otra red: incluyen la dirección del contrato.
+- Que alguien inicialice un contrato antes que nosotros: la configuración se fija en el constructor.
+- Costo: la batalla de muestra más cara usa 167 de los 400 millones de instrucciones que admite una transacción.
+
+## Cómo repetirlo
+
+```bash
+cd contracts
+cargo test                                      # 48 pruebas
+stellar contract build
+cargo test -p galaxy -- --ignored --nocapture   # costo real de las batallas más largas
+```
+
+¿Encontraste algo? Abre un issue en el repositorio.

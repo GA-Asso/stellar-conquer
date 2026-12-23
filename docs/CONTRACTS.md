@@ -1,0 +1,181 @@
+# Contracts: architecture and security review
+
+[Español](CONTRATOS.md) · Code: [`contracts/`](../contracts) · Addresses: [`deployment.testnet.json`](../game/src/chain/deployment.testnet.json)
+
+Everything here runs on Stellar **testnet** with valueless test assets.
+
+## The big picture
+
+```mermaid
+flowchart LR
+  P([Player · passkey]) --> W[Smart account]
+  S([24 h session key]) --> W
+  W -->|start · conquer · resign| G[Galaxy]
+  W -->|open · bet| D[Duel XLM / USDC]
+  W -->|build| M[Mine]
+  D -->|start · outcome| G
+  M -->|planet| G
+  D <-->|stakes and payouts| T[(XLM · USDC)]
+  M -->|mint · burn| R[(LITHIUM · HELIUM3 · TITANIUM · ICE)]
+  A([Admin]) -->|announce, wait 24 h, apply| G
+```
+
+**Galaxy is the only source of truth.** It decides who won by replaying the battle. Duel and Mine ask Galaxy; they never
+trust the browser, and neither has an admin. That makes Galaxy the contract to protect.
+
+A second group, **Conquest, Armory and Vault**, is the economy of the long strategy mode. It is deployed and tested, but
+the game doesn't call it yet.
+
+| Contract | Holds money | Admin | Upgradeable | Trusts |
+|---|---|---|---|---|
+| Galaxy | No | Yes, with 24 h notice | Yes, with 24 h notice | Nobody |
+| Duel | Yes: open pots | No | No | Galaxy, the token |
+| Mine | No, but it is the only minter | No | No | Galaxy |
+| Conquest | Yes: STAR rewards and bonds | Yes | Yes | An off-chain verifier's signature |
+| Armory | Items on sale | Yes | Yes | Its admin |
+| Vault | No, but it mints LMN, MTL and NRG | Yes | Yes | The verifier, Armory |
+
+## One conquest, step by step
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant D as Duel
+  participant G as Galaxy
+  participant M as Mine
+  B->>D: open(stake, planet, proof)
+  D->>G: start(planet, proof)
+  G-->>D: random seed
+  Note over B: the battle is played locally, 1 to 5 minutes
+  B->>G: conquer(orders)
+  Note over G: replays every tick, moving the rival itself
+  G-->>B: new owner
+  B->>D: claim()
+  D->>G: outcome(seed)
+  G-->>D: Won
+  B->>M: mine(planet)
+  M->>G: planet()
+  M-->>B: 25 units of its resource
+```
+
+Without a bet, the browser calls `Galaxy.start` directly with the session key and Duel isn't involved.
+
+## Galaxy
+
+The shared map. It stores which side controls each planet.
+
+| Function | Who signs | What it does |
+|---|---|---|
+| `start` | Player | Checks the planet against the catalog, fixes the pilot's side forever, draws the seed and opens the battle |
+| `conquer` | Player | Replays the battle from the orders. If the player wins, the planet changes hands |
+| `resign` | Player | Gives up the open battle |
+| `outcome` | Nobody | `Open`, `Won` or `Lost`, for other contracts |
+| `announce` · `apply` · `cancel` | Admin | Changes the code, the catalog or the admin, 24 hours after announcing it |
+| `notice` · `planet` · `pilot` · `battle` · `catalog` | Nobody | Reads |
+
+- **Orders, not results.** Each order takes 4 bytes. One impossible order rejects the whole battle.
+- **Integers only.** The same simulation exists in TypeScript and Rust.
+- **Catalog in 32 bytes.** 878 planets, their defense and first owner fit in a Merkle root; each battle carries its proof.
+  Leaves and nodes are hashed with different prefixes, so a node can't pass as a planet.
+- **Storage.** Planets, pilots and victories are persistent. Open battles are temporary and expire after an hour.
+
+## Duel
+
+Predictions on a live battle. There is one instance per currency.
+
+| Function | Who signs | What it does |
+|---|---|---|
+| `open` | Pilot's passkey | Opens the battle in Galaxy and stakes 1 to 500 on themselves |
+| `bet` | Bettor's passkey | Backs the pilot or bets against them, for 90 seconds |
+| `claim` | Nobody | Pays `who` their share. Money can only go to `who` |
+| `duel` · `bet_of` · `recent` | Nobody | Reads |
+
+- The winning side recovers its stake and shares the losing side, minus 2%. With nobody against, everything is refunded.
+- Each side accepts at most what the pilot staked.
+- State is saved before money moves, and Soroban doesn't allow a contract to be re-entered.
+
+## Mine
+
+Conquered planets produce game resources, issued as Stellar assets.
+
+| Function | Who signs | What it does |
+|---|---|---|
+| `mine` | Nobody | Mints what the planet produced. It can only go to the owner Galaxy reports |
+| `build` | Owner | Burns resources for a robot (double production) or a satellite (triple storage) |
+| `yields` · `kind` · `resources` | Nobody | Reads |
+
+- Each conquest pays 25 units, then 10 per hour, up to 24 hours of storage.
+- The issuing account is locked (master weight 0) and Mine is the admin of the four assets.
+
+## Conquest, Armory and Vault
+
+- **Conquest** pays STAR for All-out war matches. A verifier signs the result (`report`), anyone can `dispute` it with a
+  bond during the window, the admin settles the dispute (`resolve`) and the winner collects (`claim`). There are caps per
+  player, per day and per pair of rivals.
+- **Armory** holds the items: official shop (half of each payment is burned) and player market with a 5% royalty. Items on
+  sale stay in the contract. `consume` needs both the vault's and the owner's authorization.
+- **Vault** links a match to the economy. `deposit` burns resources, `sell` records sales and `settle` mints the result
+  signed by the verifier, with daily caps.
+
+---
+
+# Security review
+
+**22 December 2026.** This is our own review, done with Claude, an AI model. **It is not an independent audit.** Before
+handling real money, the contracts need one.
+
+**Method:** we read the six contracts line by line, wrote a failing test for the main findings before fixing them, sent
+20,000 hostile battles to the replay, settled 3,000 random duels and compared 4,000 new matches between TypeScript and Rust.
+We also checked that the testnet bytecode matched the repository and that both issuing accounts were locked.
+
+> **Status:** every finding below is fixed in this repository. The testnet contracts still run the previous version;
+> the fixes for Galaxy and Duel are waiting to be deployed.
+
+## Findings
+
+| # | Severity | Contract | Problem | Fix |
+|---|---|---|---|---|
+| 1 | High | Galaxy | The admin key could replace the code or the catalog instantly. Whoever stole it could decide open duels and mint resources, because Duel and Mine trust Galaxy | Every change is announced on-chain and waits 24 hours. A battle lasts one hour at most, so no change reaches an open duel |
+| 2 | Medium | Galaxy | Two allies attacking the same planet at once could both conquer it: the second took it from the first, and Mine paid the loot twice | If an ally already holds the planet, it stays theirs. The win still counts for whoever bet on it |
+| 3 | Medium | Duel | If the treasury couldn't receive the fee (for example, a missing USDC trustline), nobody could collect and the pot stayed frozen | A failed fee payment no longer stops the payouts |
+| 4 | Medium | Conquest | Anyone could call `claim` for the winner when the day's budget was used up, leaving them with 0 STAR | Only the winner can claim |
+| 5 | Low | Conquest | Rewards could spend the bonds held for disputes, so a bond might not be returned | Bonds are counted separately |
+| 6 | Low | Armory | The admin could raise the supply of a limited edition already sold | A limited supply can only go down |
+| 7 | Low | Game | The screen allowed more than the 600 orders Galaxy accepts, so a very long win could be rejected | The game applies the same limit |
+| 8 | Low | Armory, Vault | A wrong setting at deployment (royalty above 100%, missing assets) was accepted | The constructor rejects it |
+| 9 | Info | Galaxy | A lost or leaked admin key couldn't be replaced | It can now be changed, with the same 24-hour notice |
+
+## Risks we know and accept on testnet
+
+- **A pilot can lose on purpose** with an accomplice betting against them. The cap per side limits the damage but doesn't
+  prevent it.
+- **The rival is predictable.** With the seed, a program can look for a winning match before the 90 seconds end. A pilot
+  can also discard a battle and ask for another seed. Real money would need randomness revealed after bets close.
+- **One person can have several accounts** and pass a planet between sides to repeat the loot. Each round costs a full
+  battle, and resources are worth nothing.
+- **Conquest, Armory and Vault keep an admin without notice period**, and depend on one verifier key. They need a multisig
+  before being used.
+- **A stolen session key** can play, resign or replace battles for up to 24 hours, which could lose an open duel. It can't
+  move funds.
+- **Contract code expires** if nobody pays its rent. It isn't lost: it can be restored. `infra/keep-alive.mjs` extends it.
+- **Smart Account Kit**, the passkey client, hasn't completed a public audit.
+
+## Checked, no problem found
+
+- Missing or replaceable signatures, double claims, re-entrancy and payouts above the pot.
+- Integer overflow: the build keeps overflow checks on, so it would revert instead of giving a wrong number.
+- Forged planets, defenses or proofs, and battles sent before the time they last.
+- Signatures reused in another contract or network: they include the contract's address.
+- Someone initializing a contract first: settings are fixed in the constructor.
+- Cost: the most expensive sample battle uses 167 of the 400 million instructions a transaction allows.
+
+## Reproduce it
+
+```bash
+cd contracts
+cargo test                                      # 48 tests
+stellar contract build
+cargo test -p galaxy -- --ignored --nocapture   # real cost of the longest battles
+```
+
+Found something? Open an issue in the repository.

@@ -88,7 +88,7 @@ sequenceDiagram
 | 878-planet catalog as a Merkle root | The contract stores 32 bytes; each battle carries its planet's proof |
 | One storage entry per planet | Players on different planets don't block each other |
 | The session key never touches funds | Bets always ask for the passkey. A stolen session can play battles until it expires, nothing else |
-| Duel has no admin | Nobody can upgrade it, pause it or withdraw the pot |
+| Duel has no admin | Nobody can upgrade it, pause it or withdraw the pot. It trusts Galaxy, which does have an admin: see the [security review](docs/CONTRACTS.md#security-review) |
 
 ### Live duels
 
@@ -109,7 +109,7 @@ Each planet yields one of four resources: lithium, helium-3, titanium or ice. Co
 - **What you build stays on the planet.** Whoever conquers it keeps the robot and the satellite, so developed planets are
   worth attacking.
 - **Nobody can print them.** The **Mine** contract is the only minter, has no admin and can't be upgraded. The issuer
-  account is locked. Ownership comes from Galaxy.
+  account is locked. Ownership comes from Galaxy, so it is as safe as Galaxy is.
 - **Extracting needs no signature.** Resources can only go to the planet's owner. [Example on testnet](https://stellar.expert/explorer/testnet/tx/1e960bec0132c66569aa6c0eed0e55ea9691dc08de8a2596d7c799f6b30c2055).
 
 ### USDC from other networks
@@ -143,6 +143,8 @@ sequenceDiagram
 
 ## Contracts on testnet
 
+How each one works, how they fit together and what our review found: **[Contracts: architecture and security review](docs/CONTRACTS.md)**.
+
 | Contract | Purpose | Address |
 |---|---|---|
 | **Galaxy** | Shared map: opens battles, replays them, changes planet owners | [`CBSMPIM3…SK4Y`](https://stellar.expert/explorer/testnet/contract/CBSMPIM3K57XJ5OXI52MFLF5YMZLTRBS6ASXLMDOY7GVC6TACQR4SK4Y) |
@@ -169,7 +171,8 @@ Example: [a planet conquered with a passkey wallet and its session key](https://
   the pilot staked) but can't prevent it. Real money would need a solution to this and a review of gambling law.
 - Testnet storage fees rise when the network fills up. On 22 December 2026 uploading a small contract cost about 1,400
   test XLM. Players don't notice: the browser's gas account pays and is replaced when it runs low.
-- None of our contracts has been audited. Smart Account Kit, the passkey client, hasn't completed a public audit either.
+- None of our contracts has had an independent audit. We did [our own review](docs/CONTRACTS.md#security-review), with its findings and
+  the risks that remain. Smart Account Kit, the passkey client, hasn't completed a public audit either.
 
 ## Run it locally
 
@@ -178,11 +181,11 @@ Node 22.12 or later, pnpm, and Rust with the Stellar CLI for the contracts.
 ```bash
 cd game && pnpm install
 pnpm dev      # open http://localhost:5174 (passkeys don't work on 127.0.0.1)
-pnpm test     # 89 tests
+pnpm test     # 90 tests
 pnpm build
 
 cd ../contracts
-cargo test    # 39 tests
+cargo test    # 48 tests
 stellar contract build
 ```
 

@@ -356,7 +356,8 @@ Qué conviene saber:
 
 Un piloto puede apostar XLM o USDC de prueba a que conquista un planeta. Los demás tienen 90 segundos para decir si gana o
 pierde. El contrato **Duel** le pregunta el resultado a **Galaxy**, que repite la batalla entera: no hay oráculo, ni
-árbitro, ni administrador que pueda mover el dinero.
+árbitro, ni administrador que pueda mover el dinero. Cómo funciona cada contrato y qué encontró nuestra revisión:
+**[Contratos: arquitectura y revisión de seguridad](docs/CONTRATOS.md)**.
 
 | Regla | Detalle |
 |---|---|
@@ -472,7 +473,7 @@ Configuración del despliegue en testnet:
 | `conquer` | `player, orders` | Repite la batalla y, si es victoria, cambia el dueño |
 | `outcome` | `player, seed` | Resultado de una batalla (abierta, ganada o perdida) para que lo usen otros contratos |
 | `resign` | `player` | Abandona la batalla abierta |
-| `planet` · `pilot` · `battle` · `catalog` | — | Lecturas: dueño, bando del jugador, batalla abierta y raíz del catálogo |
+| `announce` · `apply` · `cancel` · `notice` | `change` | Cambia el código, el catálogo o el administrador con 24 h de aviso. En testnet aún está la versión anterior: `set_catalog` y `upgrade` |
 | `set_catalog` · `upgrade` | — | Administración |
 
 Despliegue: [26910ae0](https://stellar.expert/explorer/testnet/tx/26910ae02ed1ec2bb24acb16118f759c9b4a6f199702c976115d0210b7e434c9), 22 de diciembre de 2026.
@@ -665,7 +666,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 89 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 90 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
@@ -693,7 +694,7 @@ Para ver una base completa al instante, abre `http://localhost:5174/?vitrina`, d
 
 ```bash
 cd contracts
-cargo test                       # 39 pruebas
+cargo test                       # 48 pruebas
 stellar contract build           # WASM optimizado
 DISPUTE_WINDOW=600 ../infra/deploy.sh   # despliega la economía en testnet
 GALAXY=C... ISSUER=sc-recursos ../infra/deploy-mine.sh   # despliega Mine y sus recursos

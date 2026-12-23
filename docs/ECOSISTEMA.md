@@ -46,7 +46,7 @@ Otras optimizaciones:
   y al instanciarlo.
 - **Firmas atadas al contrato**: el verificador firma `(dirección del contrato, datos)`. Una firma no
   sirve en otro despliegue ni en otra red.
-- `upgrade(wasm_hash)` en cada contrato: se corrige un error sin cambiar las direcciones.
+- `upgrade(wasm_hash)` en Conquest, Armory y Vault: se corrige un error sin cambiar las direcciones.
 
 ## Activos
 
