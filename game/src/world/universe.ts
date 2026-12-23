@@ -91,7 +91,7 @@ export class Universe {
     space.scene.fog = null;
     space.bloom.strength = 0.38;
     space.setLightBloom(true);
-    space.rig.minDist = 26; space.rig.maxDist = 1500; space.rig.glide = 3.2;
+    space.rig.minDist = 60; space.rig.maxDist = 1100; space.rig.glide = 3.2;
     const key = new THREE.DirectionalLight(0xfff0da, 2.1), rim = new THREE.DirectionalLight(0x6f8dff, 0.9);
     key.position.copy(SUN).multiplyScalar(100); rim.position.set(60, 30, -90);
     this.lights.push(key, rim);
@@ -450,7 +450,7 @@ export class Universe {
       if (down && !down.moved && down.button === 0 && !this.frozen) this.click(e);
       down = null;
     };
-    const onWheel = (e: WheelEvent) => { if (!this.strike) this.space.rig.zoom(e.deltaY > 0 ? 1.1 : 0.9); e.preventDefault(); };
+    const onWheel = (e: WheelEvent) => { if (!this.strike) this.space.rig.wheel(e); e.preventDefault(); };
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'SELECT') return;

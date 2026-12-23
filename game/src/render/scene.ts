@@ -12,6 +12,15 @@ export const STELLAR_GOLD = new THREE.Color('#fdda24');
 export const STELLAR_VIOLET = new THREE.Color('#8b5cff');
 
 // Cámara que orbita un punto del plano de juego. yaw = giro, pitch = inclinación.
+type WheelStep = Pick<WheelEvent, 'deltaY' | 'deltaMode' | 'ctrlKey'>;
+/** cuánto puede adelantarse el zoom de la rueda a la cámara */
+const WHEEL_LEAD = 1.45;
+/** cambio de distancia de un evento de rueda: un clic de ratón, un 11 %; el pellizco (ctrlKey) mide mucho menos y cuenta más */
+export function wheelFactor(e: WheelStep): number {
+  const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+  return Math.exp(THREE.MathUtils.clamp(px * (e.ctrlKey ? 0.008 : 0.001), -0.11, 0.11));
+}
+
 export class OrbitRig {
   target = new THREE.Vector3(0, 0, 0);
   yaw = Math.PI * 0.25;
@@ -35,7 +44,18 @@ export class OrbitRig {
   /** límites del zoom: la partida los amplía porque usa un campo de visión más cerrado */
   minDist = 45;
   maxDist = 720;
-  zoom(f: number) { this.goal.distance = THREE.MathUtils.clamp(this.goal.distance * f, this.minDist, this.maxDist); }
+  zoom(f: number) {
+    // si un encuadre automático ya estaba más cerca del mínimo, el primer gesto no lo empuja hacia atrás
+    this.goal.distance = THREE.MathUtils.clamp(this.goal.distance * f, Math.min(this.minDist, this.goal.distance), this.maxDist);
+  }
+  /**
+   * Zoom de la rueda y del trackpad. Un gesto del trackpad manda decenas de eventos pequeños y sigue por inercia: se
+   * avanza según lo que mide cada uno, y el encuadre pedido nunca se separa mucho del que se ve, así que al soltar para.
+   */
+  wheel(e: WheelStep) {
+    const want = THREE.MathUtils.clamp(this.goal.distance * wheelFactor(e), this.distance / WHEEL_LEAD, this.distance * WHEEL_LEAD);
+    this.zoom(want / this.goal.distance);
+  }
   /** cambia el campo de visión manteniendo el mismo encuadre (se acerca o aleja la cámara en proporción) */
   setFov(fov: number) {
     const f = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(fov / 2));

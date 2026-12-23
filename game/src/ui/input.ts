@@ -135,8 +135,7 @@ export class Input {
     if (e.shiftKey) { this.space.rig.rotate(e.deltaY * 0.004, 0); return; }
     // pellizco del trackpad (ctrlKey) o rueda: zoom; desplazamiento horizontal del trackpad: giro
     if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && !e.ctrlKey) { this.space.rig.rotate(e.deltaX * 0.004, 0); return; }
-    const k = e.ctrlKey ? 0.01 : 0.002;
-    this.space.rig.zoom(Math.exp(e.deltaY * k));
+    this.space.rig.wheel(e);
   }
 
   // ---------- selección ----------
