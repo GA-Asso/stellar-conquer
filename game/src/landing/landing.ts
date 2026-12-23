@@ -186,6 +186,7 @@ export function showLanding(play: () => Promise<void>) {
     if (d.classList.contains('leaving')) return;
     d.classList.add('leaving');
     if (faction) {
+      await import('../world/intro').then(m => m.playIntro(faction), () => { /* sin la presentación se entra igual */ });
       const w = loadWorld();
       chooseFaction(w, faction);
       saveWorld(w);

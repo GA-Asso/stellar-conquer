@@ -67,3 +67,4 @@
 }
 @media (max-height: 760px) and (min-width: 901px) { .mn { gap: 14px 40px; } .mn-train > button { height: 84px; } .mn-main { gap: 12px; } .mn-play { min-height: 56px; } }
 @media (prefers-reduced-motion: reduce) { .mn, .mn * { animation: none !important; transition: none !important; } }
+.mn-meet { min-height: 40px; margin-top: 8px; padding: 0; border: 0; background: none; color: #d5def0; font: inherit; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; cursor: pointer; } .mn-meet:hover { color: #fff; }

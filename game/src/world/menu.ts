@@ -9,6 +9,7 @@ import { ask } from '../ui/dialog';
 import { COMMANDERS } from '../ui/guide';
 import { chooseFaction, CATALOG_SLUGS, catalogEntry, factionOf, FACTIONS, ownerOf, syncOwners, tally, type FactionId } from './factions';
 import { loadWorld, resetWorld, savedWorld, saveWorld, type WorldState } from './economy';
+import { playIntro } from './intro';
 import battleImg from './img/battle.webp';
 import nova from './img/nova.webp';
 import pulsar from './img/pulsar.webp';
@@ -50,6 +51,7 @@ export function showMenu(host: HTMLElement, ev: MenuEvents): () => void {
       <h1 id="mn-title"></h1><p class="mn-lead" id="mn-lead"></p>
       ${mine ? '' : `<div class="mn-pick" role="group" aria-label="${tr('Elige tu bando')}">${FACTIONS.map(f => `<button data-side="${f.id}" style="--f:${f.color}">${f.name}</button>`).join('')}</div>`}
       <button class="mn-play" id="go-universe"><span></span>${ARROW}</button>
+      ${mine ? `<button class="mn-meet" id="mn-meet">${tr('Ver la entrada de {0}', COMMANDERS[mine].name)}</button>` : ''}
       ${ev.saved.map((x, i) => `<div class="mn-saved"><div><strong>${x.name}</strong><span>${tr('Guardada')} · ${x.note}</span></div><button data-resume="${x.id}" data-i="${i}">${tr('Continuar')}</button><button class="mn-drop" data-drop="${x.id}" data-i="${i}" aria-label="${tr('Borrar partida guardada')}">✕</button></div>`).join('')}
     </main>
     <section class="mn-train"><header><h2>${tr('Entrena sin arriesgar nada')}</h2><div class="mn-levels" role="group" aria-label="${tr('Dificultad')}"><button data-d="facil" class="on">${tr('Fácil')}</button><button data-d="normal">${tr('Normal')}</button><button data-d="dificil">${tr('Difícil')}</button></div></header>
@@ -85,10 +87,12 @@ export function showMenu(host: HTMLElement, ev: MenuEvents): () => void {
     ev.saved[Number(b.dataset.i)].drop();
     b.closest('.mn-saved')!.remove();
   });
-  all('#go-universe', () => {
-    if (!mine) { const w = loadWorld(); chooseFaction(w, side); saveWorld(w); }
+  all('#go-universe', async b => {
+    b.disabled = true;
+    if (!mine) { const w = loadWorld(); chooseFaction(w, side); saveWorld(w); await playIntro(side); }
     ev.universe();
   });
+  all('#mn-meet', () => void playIntro(side));
   all('#go-conquest', () => ev.battle(level));
   all('#go-match', () => ev.war(level));
   all('#mn-reset', async () => {
