@@ -50,7 +50,9 @@ Un solo camino, de menos a más:
 | USDC desde otras redes | **Real en redes de prueba** con CCTP de Circle. Transferencia completa probada desde Arc; ver [qué se probó](#usdc-desde-otras-redes) |
 | Comisiones de red | En testnet las paga una cuenta de gas desechable que crea el navegador. En mainnet haría falta un relayer con servidor; todavía no existe |
 | DEX | **Real en testnet**: cambios en Soroswap firmados con la passkey. Ver [los mercados](#un-dex-real) |
-| Tienda, encargos, fabricación y Guerra total | **Simuladas en el navegador**. Sus contratos (Conquest, Armory, Vault) están en testnet, pero el juego todavía no los llama |
+| Premios por conquistar | **Reales en testnet**: 10 STAR, 20 LMN, 20 MTL y 10 NRG por cada victoria comprobada por Galaxy. Los paga [`CAZFCGUV…WNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7) |
+| Lo demás que ganas (visitas, encargos, Guerra total) | Lo cuenta el navegador, así que **no se puede comprobar**. Puedes cobrarlo a tu wallet, hasta 50 STAR y 300 de cada otra moneda al día, después de ganar al menos una batalla en la red |
+| Tienda, encargos, fabricación y Guerra total | **Funcionan en el navegador**, ítems incluidos. Si no te alcanza con lo ganado en el juego, el resto se paga desde tu wallet con una transacción real. Los contratos Conquest, Armory y Vault están en testnet, pero el juego todavía no los llama |
 | Sin wallet o sin conexión | Se juega igual, como práctica: la conquista solo se guarda en el navegador |
 
 | Vista | |
@@ -75,7 +77,7 @@ Lo que lo hace distinto:
 - **Ecosistema real.** Los 897 proyectos activos de Stellar, con su financiación del SCF, su TVL y sus
   auditorías, vienen de Stellar Scout, la misma fuente que usa Raven. `pnpm snapshot` los refresca.
 - **La red hace el trabajo pesado.** STAR y los recursos son activos clásicos de Stellar: se negocian en el
-  DEX y los pools AMM nativos y se ven en cualquier wallet. Hay siete contratos Soroban.
+  DEX y los pools AMM nativos y se ven en cualquier wallet. Hay nueve contratos Soroban propios.
 - **Resultados verificables.** En la conquista de planetas no hay árbitro: el contrato simula la batalla
   completa. En la guerra total, demasiado larga para un contrato, el diseño prevé un verificador que firme el
   resultado y una ventana de disputa; el contrato está listo y el servicio verificador aún no existe.
@@ -93,7 +95,7 @@ Al elegir bando, tu comandante hace su entrada: Zenit, Magnar o Aurum. Dura unos
 ![Salida del hangar](docs/img/salida.jpg)
 
 Vuelas en una nave nodriza que sale del hangar del Observatorio: enciende motores, se abren las compuertas y empieza el
-viaje (se puede saltar). Visitar un proyecto por primera vez da 0.2 STAR, moneda del juego que vive en tu navegador. Con **Enviar exploradores** (tecla E) salen cuatro naves que escanean planetas ajenos cercanos y te
+viaje (se puede saltar). Visitar un proyecto por primera vez da 0.2 STAR, que se guarda en tu navegador hasta que lo cobres a tu wallet. Con **Enviar exploradores** (tecla E) salen cuatro naves que escanean planetas ajenos cercanos y te
 dicen quién los controla, su defensa y su recompensa. Al conquistar, sus escuadrones atacan mientras Stellar abre la batalla.
 
 ![Ataque a un planeta](docs/img/ataque.jpg)
@@ -344,7 +346,7 @@ sequenceDiagram
 
 | Decisión | Por qué |
 |---|---|
-| La misma simulación en TypeScript y en Rust, solo con enteros | El navegador y el contrato llegan al mismo resultado. Las pruebas de los dos lados comparan las mismas 90 partidas de muestra |
+| La misma simulación en TypeScript y en Rust, solo con enteros | El navegador y el contrato llegan al mismo resultado. Las pruebas de los dos lados comparan las mismas 120 partidas de muestra |
 | Se envían órdenes, no resultados | Falsificar una victoria no sirve: el contrato la vuelve a jugar |
 | La semilla sale de la red | Nadie elige un mapa fácil |
 | Catálogo de 878 planetas como raíz de Merkle | El contrato guarda 32 bytes y cada batalla trae la prueba de su planeta |
@@ -468,8 +470,23 @@ Solo el DEX necesita estos fondos. Las apuestas no: quien acierta cobra de lo qu
 Dos monedas sin mercado directo pasan por XLM en la misma transacción. Probado con una wallet con passkey:
 [50 XLM por STAR](https://stellar.expert/explorer/testnet/tx/7dba41bb2758840bd0cc2b93b5525e53b5d9abc834f355bb17ac06ddd107170e) y [20 STAR por LMN, pasando por XLM](https://stellar.expert/explorer/testnet/tx/2369bca02541b2a3bea3d24ab8a806fffa0c82cf07423cecc1ec99f8212eff08). Los mercados se abren con `infra/seed-dex.sh`.
 
-**Lo que todavía no hace.** Lo que compras aquí se queda en tu wallet: la tienda, los encargos y la Guerra total siguen
-usando el saldo simulado de la partida.
+**Qué puedes hacer con ellas.** La tienda, los encargos y la fabricación aceptan las monedas de tu wallet: confirmas con tu
+huella, la mitad del STAR se quema y el resto vuelve al fondo de premios. La Guerra total usa sus propios recursos.
+
+### De dónde salen los premios
+
+El contrato **Rewards** ([`CAZFCGUV…WNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7)) guarda un fondo de 100,000 STAR y 200,000 de LMN, MTL y NRG cada uno, enviado desde la
+tesorería del juego. No tiene administrador ni se puede actualizar: nadie, tampoco nosotros, puede sacar el fondo ni cambiar
+las reglas.
+
+| Camino | ¿Está comprobado? | Límites |
+|---|---|---|
+| `win` paga una conquista | **Sí.** Le pregunta a Galaxy, que repitió la batalla. Cada victoria se paga una vez y solo a quien la ganó | 5,000 STAR y 20,000 de cada otra moneda al día, entre todos |
+| `cash` paga lo que contó el navegador | **No.** El contrato no puede saber si de verdad visitaste un planeta | Hace falta una victoria en Galaxy. 50 STAR y 300 de cada otra moneda por jugador y día, dentro del límite anterior |
+| `spend` cobra una compra | Mueve tus monedas, con tu firma | Ninguno |
+
+Un tramposo podría cobrar el tope diario de `cash` sin haberlo ganado. Por eso es bajo, y por eso con dinero real habría que
+comprobar antes esos modos.
 Quién emite cada moneda está en [Activos on-chain](#activos-on-chain).
 
 ### USDC desde otras redes
@@ -559,6 +576,7 @@ Ocho contratos Soroban escritos en Rust. Las direcciones están en
 | **Duel** | Pronósticos sobre batallas en curso; Galaxy decide el resultado. Uno por moneda | XLM [`CAUKL27D…75MH`](https://stellar.expert/explorer/testnet/contract/CAUKL27DXQJZE2A5Y33TQTEDNBGDTKGLT27QFJGJOCCPU5HC77DO75MH)<br>USDC [`CATWSW7R…7B5Z`](https://stellar.expert/explorer/testnet/contract/CATWSW7RFMATBKDFTQNTZB2EEJU7YIDUVO7SK2WETNLIXNRNRY7F7B5Z) |
 | **Forecast** | Mercado sobre qué bando tendrá un planeta; Galaxy decide el resultado | [`CDMHXWUZ…6XET`](https://stellar.expert/explorer/testnet/contract/CDMHXWUZIOSU7SNWUS6O3YQXCHONOOAA7YQ3YGNL6UBC2OSJIXHC6XET) |
 | **Mine** | Recursos que producen los planetas, robots y satélites | [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7) |
+| **Rewards** | Paga los premios a la wallet del jugador y cobra las compras. Sin administrador | [`CAZFCGUV…WNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7) |
 | **Profile** | Nombre y bio corta que cada jugador decide publicar | [`CDFRCGCZ…YLVP`](https://stellar.expert/explorer/testnet/contract/CDFRCGCZMWF3DD7BEPIAE6UXVDXLEHTRAB54RFEP2CC24Q2RTYJRYLVP) |
 | **Armory** | Ítems, tienda oficial y mercado P2P con regalía | [`CBTEP7D3…3SVD`](https://stellar.expert/explorer/testnet/contract/CBTEP7D3PBXYIU5NR5MVWZ5QYYMWWJVN2CY4JPZNTS5Q4YIKNAOD3SVD) |
 | **Conquest** | Resultados verificables, disputas y recompensas en STAR | [`CDLYRDS5…MH4F`](https://stellar.expert/explorer/testnet/contract/CDLYRDS54S4JORCXDG2WEI4WQM2UHJNTWNPAWRWRM7OOYKNOH3UOMH4F) |
@@ -831,7 +849,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 114 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 116 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
@@ -862,7 +880,7 @@ y luego su destino; con dos dedos mueves el mapa.
 
 ```bash
 cd contracts
-cargo test                       # 63 pruebas
+cargo test                       # 68 pruebas
 stellar contract build           # WASM optimizado
 DISPUTE_WINDOW=600 ../infra/deploy.sh   # despliega la economía en testnet
 GALAXY=C... ISSUER=sc-recursos ../infra/deploy-mine.sh   # despliega Mine y sus recursos

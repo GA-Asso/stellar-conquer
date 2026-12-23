@@ -14,18 +14,21 @@ flowchart LR
   W -->|open · bet| D[Duel XLM / USDC]
   W -->|open · bet| F[Forecast]
   W -->|build| M[Mine]
+  W -->|cash · spend| Q[Rewards]
   W -->|set · clear| N[Profile]
   D -->|start · outcome| G
   F -->|planet| G
   M -->|planet| G
+  Q -->|outcome · pilot| G
+  Q <-->|prizes and purchases| V[(STAR · LMN · MTL · NRG)]
   D <-->|stakes and payouts| T[(XLM · USDC)]
   F <-->|prizes, bets and payouts| T
   M -->|mint · burn| R[(LITHIUM · HELIUM3 · TITANIUM · ICE)]
   A([Admin]) -->|announce, wait 24 h, apply| G
 ```
 
-**Galaxy is the only source of truth.** It decides who won by replaying the battle. Duel, Forecast and Mine ask Galaxy; they never
-trust the browser, and none of them has an admin. That makes Galaxy the contract to protect.
+**Galaxy is the only source of truth.** It decides who won by replaying the battle. Duel, Forecast, Mine and Rewards ask
+Galaxy and none of them has an admin. Only one function trusts the browser: `cash` in Rewards, and that is why it has a daily limit. That makes Galaxy the contract to protect.
 
 A second group, **Conquest, Armory and Vault**, is the economy of the long strategy mode. It is deployed and tested, but
 the game doesn't call it yet.
@@ -36,6 +39,7 @@ the game doesn't call it yet.
 | Duel | Yes: open pots | No | No | Galaxy, the token |
 | Forecast | Yes: prizes and bets | No | No | Galaxy, the token |
 | Mine | No, but it is the only minter | No | No | Galaxy |
+| Rewards | Yes: the prize pot | No | No | Galaxy, the tokens. `cash` also trusts the browser, up to a daily limit |
 | Profile | No | No | No | Nobody |
 | Conquest | Yes: STAR rewards and bonds | Yes | Yes | An off-chain verifier's signature |
 | Armory | Items on sale | Yes | Yes | Its admin |
@@ -145,6 +149,24 @@ Conquered planets produce game resources, issued as Stellar assets.
 - Each conquest pays 25 units, then 10 per hour, up to 24 hours of storage.
 - The issuing account is locked (master weight 0) and Mine is the admin of the four assets.
 
+## Rewards
+
+Takes what a player earns to their wallet and charges what they spend. Address: [`CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7).
+WASM hash: `32de9e4dbde5d2870d4e816c068c74de86e30e36cf4b8c6963e8662e73f0b238`.
+
+| Function | Who signs | What it does |
+|---|---|---|
+| `win` | Nobody | Asks Galaxy if the player won that battle and pays 10 STAR, 20 LMN, 20 MTL and 10 NRG, once per battle |
+| `cash` | Player's passkey | Pays earnings counted by the browser. Needs a win in Galaxy; up to 50 STAR and 300 of each other coin per player and day. Returns what it really paid |
+| `spend` | Player's passkey | Charges a purchase. Half of the STAR is burned; the rest returns to the pot. The game delivers the item: the contract only keeps the receipt |
+| `left` · `paid` | Nobody | Reads |
+
+- At most 5,000 STAR and 20,000 of each other coin leave the pot per day, among all players.
+- It can't mint, has no admin and can't be upgraded. The pot (100,000 STAR and 200,000 of each other coin) only leaves through `win` and `cash`.
+- `win` needs no signature because the prize can only go to the winner. If the network fails, the game tries again on the next visit.
+- Checked on testnet with `game/scripts/e2e-rewards.mjs`: [a prize](https://stellar.expert/explorer/testnet/tx/03a58e8fe74e5fc8460ce7a11d78d6f3f15be3c0e4ef4542f2fb7157d488e0c0), [80 STAR requested and 50 paid](https://stellar.expert/explorer/testnet/tx/6991e9a9141f577a11ae91b93f4045e8c75647b60c5e36e9518a6f43dec5a868) because of the
+  daily limit, and [a purchase](https://stellar.expert/explorer/testnet/tx/a2b8a1beb4125082bb53924433430b5a999ab85d28bd9907934664d56def71f6). Collecting the same win twice, or without a win, was rejected.
+
 ## Conquest, Armory and Vault
 
 - **Conquest** pays STAR for All-out war matches. A verifier signs the result (`report`), anyone can `dispute` it with a
@@ -186,6 +208,10 @@ We also checked that the testnet bytecode matched the repository and that both i
 
 ## Risks we know and accept on testnet
 
+- **Rewards is newer than this review.** It was written on 23 December 2026 and has 5 tests.
+- **`cash` can be abused.** Someone who has won one battle can collect the daily limit without earning it, and repeat it with
+  several accounts until the shared daily limit. The coins are worth nothing, but at that pace the pot would last at least 20 days in STAR
+  and 10 in the others. When it runs out, prizes stop until someone sends more coins.
 - **Profile is newer than this review** too. It has 3 tests and holds no money. Names aren't unique or moderated, so the game
   always shows the address next to them.
 - **Forecast is newer than this review.** It was written on 23 December 2026 and has 12 tests, but it wasn't part of the
@@ -218,7 +244,7 @@ We also checked that the testnet bytecode matched the repository and that both i
 
 ```bash
 cd contracts
-cargo test                                      # 63 tests
+cargo test                                      # 68 tests
 stellar contract build
 cargo test -p galaxy -- --ignored --nocapture   # real cost of the longest battles
 ```

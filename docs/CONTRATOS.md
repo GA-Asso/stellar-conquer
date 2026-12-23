@@ -14,6 +14,7 @@ flowchart LR
   W -->|open · bet| D[Duel XLM / USDC]
   W -->|open · bet| F[Forecast]
   W -->|build| M[Mine]
+  W -->|cash · spend| Q[Rewards]
   W -->|set · clear| N[Profile]
   D -->|start · outcome| G
   F -->|planet| G
@@ -21,11 +22,13 @@ flowchart LR
   D <-->|apuestas y pagos| T[(XLM · USDC)]
   F <-->|premios, apuestas y pagos| T
   M -->|emite · quema| R[(LITHIUM · HELIUM3 · TITANIUM · ICE)]
+  Q -->|outcome · pilot| G
+  Q <-->|premios y compras| V[(STAR · LMN · MTL · NRG)]
   A([Administrador]) -->|anuncia, espera 24 h, aplica| G
 ```
 
-**Galaxy es la única fuente de verdad.** Decide quién ganó repitiendo la batalla. Duel, Forecast y Mine le preguntan a Galaxy: nunca
-confían en el navegador y ninguno tiene administrador. Por eso Galaxy es el contrato que más hay que proteger.
+**Galaxy es la única fuente de verdad.** Decide quién ganó repitiendo la batalla. Duel, Forecast, Mine y Rewards le
+preguntan a Galaxy y ninguno tiene administrador. Solo una función confía en el navegador: `cash`, en Rewards, y por eso tiene un tope diario. Por eso Galaxy es el contrato que más hay que proteger.
 
 Un segundo grupo, **Conquest, Armory y Vault**, es la economía del modo largo de estrategia. Está desplegado y probado, pero
 el juego todavía no lo llama.
@@ -36,6 +39,7 @@ el juego todavía no lo llama.
 | Duel | Sí: los botes abiertos | No | No | Galaxy y el token |
 | Forecast | Sí: premios y apuestas | No | No | Galaxy y el token |
 | Mine | No, pero es el único emisor | No | No | Galaxy |
+| Rewards | Sí: el fondo de premios | No | No | Galaxy y los tokens. `cash` también confía en el navegador, hasta un tope diario |
 | Profile | No | No | No | Nadie |
 | Conquest | Sí: recompensas en STAR y fianzas | Sí | Sí | La firma de un verificador externo |
 | Armory | Los ítems a la venta | Sí | Sí | Su administrador |
@@ -144,6 +148,24 @@ Los planetas conquistados producen recursos del juego, emitidos como activos de 
 - Cada conquista paga 25 unidades y después 10 por hora, con almacén para 24 horas.
 - La cuenta emisora está bloqueada (peso 0) y Mine administra los cuatro activos.
 
+## Rewards
+
+Lleva a la wallet lo que gana el jugador y cobra lo que gasta. Dirección: [`CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7).
+Hash del WASM: `32de9e4dbde5d2870d4e816c068c74de86e30e36cf4b8c6963e8662e73f0b238`.
+
+| Función | Quién firma | Qué hace |
+|---|---|---|
+| `win` | Nadie | Le pregunta a Galaxy si el jugador ganó esa batalla y paga 10 STAR, 20 LMN, 20 MTL y 10 NRG, una vez por batalla |
+| `cash` | La passkey del jugador | Paga lo que contó el navegador. Hace falta una victoria en Galaxy; hasta 50 STAR y 300 de cada otra moneda por jugador y día. Devuelve lo que pagó de verdad |
+| `spend` | La passkey del jugador | Cobra una compra. La mitad del STAR se quema y el resto vuelve al fondo. El ítem lo entrega el juego: el contrato solo guarda el recibo |
+| `left` · `paid` | Nadie | Leen |
+
+- Del fondo salen como mucho 5,000 STAR y 20,000 de cada otra moneda al día, entre todos los jugadores.
+- No puede emitir, no tiene administrador ni se puede actualizar. El fondo (100,000 STAR y 200,000 de cada otra moneda) solo sale por `win` y `cash`.
+- `win` no pide firma porque el premio solo puede ir a quien ganó. Si la red falla, el juego lo intenta otra vez en la siguiente visita.
+- Comprobado en testnet con `game/scripts/e2e-rewards.mjs`: [un premio](https://stellar.expert/explorer/testnet/tx/03a58e8fe74e5fc8460ce7a11d78d6f3f15be3c0e4ef4542f2fb7157d488e0c0), [80 STAR pedidos y 50 pagados](https://stellar.expert/explorer/testnet/tx/6991e9a9141f577a11ae91b93f4045e8c75647b60c5e36e9518a6f43dec5a868) por el tope
+  diario y [una compra](https://stellar.expert/explorer/testnet/tx/a2b8a1beb4125082bb53924433430b5a999ab85d28bd9907934664d56def71f6). Cobrar dos veces la misma victoria, o sin haber ganado, fue rechazado.
+
 ## Conquest, Armory y Vault
 
 - **Conquest** paga STAR por partidas de Guerra total. Un verificador firma el resultado (`report`), cualquiera puede
@@ -186,6 +208,10 @@ dos cuentas emisoras estaban bloqueadas.
 
 ## Riesgos conocidos que aceptamos en testnet
 
+- **Rewards es posterior a esta revisión.** Se escribió el 23 de diciembre de 2026 y tiene 5 pruebas.
+- **De `cash` se puede abusar.** Quien ya ganó una batalla puede cobrar el tope diario sin haberlo ganado, y repetirlo con varias
+  cuentas hasta el tope común del día. Las monedas no valen nada, y a ese ritmo el fondo duraría al menos 20 días en STAR y 10 en las demás. Cuando se acabe, no habrá
+  premios hasta que alguien envíe más monedas.
 - **Profile también es posterior a esta revisión.** Tiene 3 pruebas y no guarda dinero. Los nombres no son únicos ni se
   moderan: por eso el juego siempre muestra la dirección al lado.
 - **Forecast es posterior a esta revisión.** Se escribió el 23 de diciembre de 2026 y tiene 12 pruebas, pero no entró en la
@@ -218,7 +244,7 @@ dos cuentas emisoras estaban bloqueadas.
 
 ```bash
 cd contracts
-cargo test                                      # 63 pruebas
+cargo test                                      # 68 pruebas
 stellar contract build
 cargo test -p galaxy -- --ignored --nocapture   # costo real de las batallas más largas
 ```

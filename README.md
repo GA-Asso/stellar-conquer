@@ -78,7 +78,9 @@ audits, developer activity and hackathons. The data is a snapshot from Stellar S
 | Project data | **Real** snapshot from Stellar Scout |
 | Initial owner of each planet | Simulated distribution |
 | DEX | **Real on testnet**: swaps on Soroswap, signed with the passkey. See [the markets](#a-real-dex) |
-| Item shop, orders, crafting, and the long All-out war mode | **Simulated in the browser**. Their contracts (Conquest, Armory, Vault) are deployed, but the game doesn't call them yet |
+| Prizes for conquering | **Real on testnet**: 10 STAR, 20 LMN, 20 MTL and 10 NRG per win proven by Galaxy, paid by [`CAZFCGUV…WNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7) |
+| Other earnings (visits, orders, All-out war) | Counted in the browser, so **they can't be proven**. You can collect them to your wallet, up to 50 STAR and 300 of each other coin a day, after winning at least one battle on-chain |
+| Item shop, orders, crafting, and the long All-out war mode | **They run in the browser**, items included. When your in-game balance falls short, the rest is paid from your wallet with a real transaction. The Conquest, Armory and Vault contracts are deployed, but the game doesn't call them yet |
 
 ## How it works
 
@@ -108,7 +110,7 @@ sequenceDiagram
 
 | Decision | Why |
 |---|---|
-| Same integer-only simulation in TypeScript and Rust | Browser and contract reach the same result; both test suites compare the same 90 sample matches |
+| Same integer-only simulation in TypeScript and Rust | Browser and contract reach the same result; both test suites compare the same 120 sample matches |
 | The seed comes from the network | Nobody picks an easy map |
 | 878-planet catalog as a Merkle root | The contract stores 32 bytes; each battle carries its planet's proof |
 | One storage entry per planet | Players on different planets don't block each other |
@@ -194,8 +196,22 @@ Only the DEX needs these pools. Bets don't: the winners are paid with what the l
 Coins without a direct market go through XLM in the same transaction. Tested with a passkey wallet:
 [50 XLM for STAR](https://stellar.expert/explorer/testnet/tx/7dba41bb2758840bd0cc2b93b5525e53b5d9abc834f355bb17ac06ddd107170e) and [20 STAR for LMN, through XLM](https://stellar.expert/explorer/testnet/tx/2369bca02541b2a3bea3d24ab8a806fffa0c82cf07423cecc1ec99f8212eff08).
 
-**What it doesn't do yet.** Coins bought here stay in your wallet: the shop, the orders and the All-out war still use the
-simulated in-game balance.
+**What you can do with them.** The shop, the orders and crafting accept the coins in your wallet: you confirm with your
+passkey, half of the STAR is burned and the rest goes back to the prize pot. The All-out war has its own resources.
+
+### Where prizes come from
+
+The **Rewards** contract ([`CAZFCGUV…WNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7)) holds a pot of 100,000 STAR and 200,000 each of LMN, MTL and NRG, sent from the game
+treasury. It has no admin and can't be upgraded: nobody, including us, can withdraw the pot or change the rules.
+
+| Path | Is it proven? | Limits |
+|---|---|---|
+| `win` pays a conquest | **Yes.** It asks Galaxy, which replayed the battle. Each win is paid once and only to whoever won it | 5,000 STAR and 20,000 of each other coin a day, among all players |
+| `cash` pays what the browser counted | **No.** The contract can't know if you really visited a planet | Needs one win in Galaxy. 50 STAR and 300 of each other coin per player and day, inside the limit above |
+| `spend` charges a purchase | It moves your coins, with your signature | None |
+
+A cheater could collect the daily `cash` limit without earning it. That is why it is small, and why real money would need
+those modes to be verified first.
 
 ### Who issues each coin
 
@@ -286,6 +302,7 @@ How each one works, how they fit together and what our review found: **[Contract
 | **Duel** | Predictions on live battles, settled by Galaxy. One instance per currency | XLM [`CAUKL27D…75MH`](https://stellar.expert/explorer/testnet/contract/CAUKL27DXQJZE2A5Y33TQTEDNBGDTKGLT27QFJGJOCCPU5HC77DO75MH)<br>USDC [`CATWSW7R…7B5Z`](https://stellar.expert/explorer/testnet/contract/CATWSW7RFMATBKDFTQNTZB2EEJU7YIDUVO7SK2WETNLIXNRNRY7F7B5Z) |
 | **Forecast** | Market on which side will hold a planet, settled by Galaxy | [`CDMHXWUZ…6XET`](https://stellar.expert/explorer/testnet/contract/CDMHXWUZIOSU7SNWUS6O3YQXCHONOOAA7YQ3YGNL6UBC2OSJIXHC6XET) |
 | **Mine** | Resources produced by conquered planets, robots and satellites | [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7) |
+| **Rewards** | Pays prizes to the player's wallet and charges purchases. No admin | [`CAZFCGUV…WNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7) |
 | **Profile** | Name and short bio each player chooses to publish | [`CDFRCGCZ…YLVP`](https://stellar.expert/explorer/testnet/contract/CDFRCGCZMWF3DD7BEPIAE6UXVDXLEHTRAB54RFEP2CC24Q2RTYJRYLVP) |
 | **Conquest** | Verifiable results, disputes and STAR rewards | [`CDLYRDS5…MH4F`](https://stellar.expert/explorer/testnet/contract/CDLYRDS54S4JORCXDG2WEI4WQM2UHJNTWNPAWRWRM7OOYKNOH3UOMH4F) |
 | **Armory** | Items, shop and player market | [`CBTEP7D3…3SVD`](https://stellar.expert/explorer/testnet/contract/CBTEP7D3PBXYIU5NR5MVWZ5QYYMWWJVN2CY4JPZNTS5Q4YIKNAOD3SVD) |
@@ -314,6 +331,7 @@ Resource assets: [LITHIUM](https://stellar.expert/explorer/testnet/contract/CAFN
 | Duel | `open` bets on yourself and starts the battle, `bet` takes a side for 90 seconds, `claim` pays |
 | Forecast | `open` puts up a prize on a planet, `bet` picks a side, `claim` settles and pays |
 | Mine | `mine` mints what a planet produced for its owner, `build` burns resources for a robot or satellite, `yields` reads production |
+| Rewards | `win` pays a win proven by Galaxy, `cash` pays other earnings up to a daily limit, `spend` charges a purchase and burns half the STAR, `left` reads what you can still collect today |
 | Profile | `set` publishes or changes your own profile, `clear` removes it, `get` reads one |
 
 Example: [a planet conquered with a passkey wallet and its session key](https://stellar.expert/explorer/testnet/tx/4b5d5a7cdfe4a9b17801f26de5c1fbe37d0b955d97db9d280a8c0596ca6df6fc).
@@ -339,11 +357,11 @@ Node 22.12 or later, pnpm, and Rust with the Stellar CLI for the contracts.
 ```bash
 cd game && pnpm install
 pnpm dev      # open http://localhost:5174 (passkeys don't work on 127.0.0.1)
-pnpm test     # 114 tests
+pnpm test     # 116 tests
 pnpm build
 
 cd ../contracts
-cargo test    # 63 tests
+cargo test    # 68 tests
 stellar contract build
 ```
 
@@ -368,7 +386,7 @@ game/src/sim/       All-out war simulation and saved games
 game/src/render/    procedural 3D models with Three.js
 game/src/chain/     passkey wallet, session key, contract clients and CCTP
 game/src/i18n/      English and Spanish
-contracts/          Soroban contracts in Rust: galaxy, duel, forecast, mine, profile, conquest, armory, vault
+contracts/          Soroban contracts in Rust: galaxy, duel, forecast, mine, profile, rewards, conquest, armory, vault
 infra/              deployment scripts
 ```
 
@@ -376,7 +394,7 @@ infra/              deployment scripts
 
 - **Before (25 to 28 November 2026):** the 3D universe, the long strategy mode, and the Conquest, Armory and Vault contracts.
 - **During Stellar Hacks: Full Orbit (from 14 December 2026):** the quick conquest battle, the Galaxy contract and its
-  on-chain replay, the shared map, passkey wallets and sessions, the Duel, Mine, Forecast and Profile contracts, USDC through CCTP, the new graphics and menu, and
+  on-chain replay, the shared map, passkey wallets and sessions, the Duel, Mine, Forecast, Profile and Rewards contracts, USDC through CCTP, the new graphics and menu, and
   the English version. The commit history shows each step.
 
 ## License
