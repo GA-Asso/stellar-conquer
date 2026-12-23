@@ -44,7 +44,7 @@ export function showMenu(host: HTMLElement, ev: MenuEvents): () => void {
   d.className = mine ? 'mn' : 'mn mn-new';
   d.innerHTML = `
     <div class="mn-scene"><img class="mn-sky" src="${sky}" alt=""><b class="mn-word" aria-hidden="true"></b>
-      ${FACTIONS.map(f => `<button class="mn-fig" data-side="${f.id}" style="--f:${f.color}" ${mine ? 'tabindex="-1" disabled' : ''} aria-label="${COMMANDERS[f.id].name}, ${f.name}"><img src="${FIGURE[f.id]}" alt=""><i></i></button>`).join('')}</div>
+      ${FACTIONS.map(f => `<button class="mn-fig" data-side="${f.id}" style="--f:${f.color}" ${mine ? 'tabindex="-1" disabled' : ''} aria-label="${COMMANDERS[f.id].name}, ${f.name}"><img src="${FIGURE[f.id]}" alt=""><i></i><span class="mn-hit"></span></button>`).join('')}</div>
     <header class="mn-top"><span class="mn-brand"><i class="logo"></i>Stellar Conquer</span>${langButton('mn-lang')}</header>
     <main class="mn-main">
       <h1 id="mn-title"></h1><p class="mn-lead" id="mn-lead"></p>
@@ -65,6 +65,7 @@ export function showMenu(host: HTMLElement, ev: MenuEvents): () => void {
     d.style.setProperty('--side', f.color);
     $('.mn-word').textContent = f.name;
     d.style.setProperty('--n', String(f.name.length));
+    $('.mn-word').classList.toggle('tilde', /[^ -~]/.test(f.name));  // sitio para el acento, que sobresale por arriba
     $('#mn-title').textContent = mine ? tr('{0} te espera', COMMANDERS[side].name) : tr('Elige tu bando');
     $('#mn-lead').textContent = mine ? tr('{0} controla {1} planetas y quedan {2} libres. Cada uno es un proyecto real de Stellar.', f.name, now[side], now.libre) : `${f.motto} ${tr('Conquista proyectos reales de Stellar para tu bando.')}`;
     $('.mn-play span').textContent = mine ? tr('Continuar la guerra') : tr('Luchar con {0}', f.name);

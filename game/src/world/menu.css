@@ -7,19 +7,21 @@
 .mn :is(button, a):focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 /* ---------- escena ---------- */
-.mn-scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
+.mn-scene { position: fixed; inset: 0; z-index: -1; overflow: clip; }
 .mn-scene::before { content: ''; position: absolute; inset: 0; z-index: 1; background: radial-gradient(52vw 74vh at 72% 46%, color-mix(in srgb, var(--side) 34%, transparent), transparent 72%); mix-blend-mode: screen; transition: background 0.6s; }
 .mn-scene::after { content: ''; position: absolute; inset: 0; z-index: 6; pointer-events: none; background: linear-gradient(90deg, rgba(5,7,15,0.94) 0, rgba(5,7,15,0.74) 30%, transparent 56%), linear-gradient(0deg, #05070f 4%, rgba(5,7,15,0.86) 17%, transparent 42%); }
 .mn-sky { position: absolute; inset: -4%; width: 108%; height: 108%; object-fit: cover; object-position: 100% 50%; opacity: 0.62; filter: saturate(0.7); translate: calc(var(--mx) * -14px) calc(var(--my) * -10px); transition: translate 0.5s ease-out; animation: mn-drift 38s ease-in-out infinite alternate; }
 @keyframes mn-drift { to { transform: scale(1.09) translateX(-1.6%); } }
 .mn-word { position: absolute; z-index: 2; left: 71%; top: 4vh; font: 800 min(calc(104vw / var(--n, 4)), 62vh)/0.8 var(--display); text-transform: uppercase; letter-spacing: -0.01em; color: var(--side); opacity: 0.9; translate: calc(-50% + var(--mx) * -34px) calc(var(--my) * -16px); transition: translate 0.5s ease-out, color 0.4s; }
+.mn-word.tilde { padding-top: 0.17em; }
 .mn-fig { position: absolute; z-index: 5; left: 71%; top: 9vh; height: 100vh; aspect-ratio: 1200 / 1260; padding: 0; border: 0; background: none; translate: calc(-50% + var(--mx) * 30px) calc(var(--my) * 14px); transform-origin: 50% 30%; transition: translate 0.7s cubic-bezier(.2,.8,.2,1), scale 0.7s cubic-bezier(.2,.8,.2,1), filter 0.7s; pointer-events: none; }
 .mn-fig img { display: block; width: 100%; height: 100%; animation: mn-breathe 6s ease-in-out infinite; }
 @keyframes mn-breathe { 50% { transform: translateY(-9px); } }
 .mn-fig[data-at='1'], .mn-fig[data-at='2'] { z-index: 4; scale: 0.7; filter: brightness(0.42) saturate(0.85); }
 .mn-fig[data-at='1'] { translate: calc(-50% - 24vw + var(--mx) * 12px) calc(9vh + var(--my) * 8px); } .mn-fig[data-at='2'] { translate: calc(-50% + 22vw + var(--mx) * 12px) calc(9vh + var(--my) * 8px); }
 .mn-new .mn-fig[data-at='1'], .mn-new .mn-fig[data-at='2'] { filter: brightness(0.66); }
-.mn-new .mn-fig { cursor: pointer; pointer-events: auto; clip-path: inset(0 26%); } .mn-new .mn-fig:not([data-at='0']):hover { filter: brightness(1); scale: 0.73; }
+/* solo se pulsa el cuerpo: las figuras se enciman y la imagen entera taparía a las de al lado */
+.mn-hit { position: absolute; inset: 4% 27%; } .mn-new .mn-hit { cursor: pointer; pointer-events: auto; } .mn-new .mn-fig:not([data-at='0']):hover { filter: brightness(1); scale: 0.73; }
 /* la mirada late despacio */
 .mn-fig i { position: absolute; left: 38%; top: 16%; width: 24%; height: 9%; background: radial-gradient(closest-side, var(--f), transparent); mix-blend-mode: screen; opacity: 0.16; animation: mn-eyes 3.4s ease-in-out infinite; }
 @keyframes mn-eyes { 50% { opacity: 0.62; } }
