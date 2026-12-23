@@ -15,6 +15,12 @@ import { ConquestView } from './view';
 const ME = 0;
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const money = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}K` : `$${n}`);
+/** proyectos cuya web ya abrió el jugador; se guardan en este navegador */
+const MET = 'stellar-conquer.met', visit = new Set<string>();
+const met = (): Set<string> => { try { return new Set([...visit, ...JSON.parse(localStorage.getItem(MET) ?? '[]') as string[]]); } catch { return visit; } };
+const meet = (slug: string) => { visit.add(slug); try { localStorage.setItem(MET, JSON.stringify([...met()])); } catch { /* sin almacenamiento: vale mientras dure la visita */ } };
+/** la web del proyecto, si respondió la última vez que se comprobó */
+const linkOf = (p: Project) => (p.web && !p.down ? p.web : null);
 const OPTIONS: { id: Building | Special; key: string; name: string; what: string }[] = [
   { id: 'mine', key: '1', name: tr('Mina'), what: tr('Mucha más energía') },
   { id: 'yard', key: '2', name: tr('Astillero'), what: tr('Naves casi al doble de rápido') },
@@ -282,7 +288,7 @@ export class ConquestGame {
 
   private results() {
     const s = this.state, won = s.winner === ME, tie = s.winner === NEUTRAL;
-    const list = [...this.captured].map(i => this.places[i].project).filter((p): p is Project => !!p);
+    const list = [...this.captured].map(i => this.places[i].project).filter((p): p is Project => !!p).slice(0, 4);
     const secs = Math.floor(s.tick / TICK_HZ), mine = s.planets.filter(p => p.owner === ME).length;
     const d = document.createElement('div');
     d.className = `cq-end ${won ? 'won' : tie ? 'tie' : ''}`;
@@ -290,10 +296,30 @@ export class ConquestGame {
       <h2>${tie ? tr('Empate') : won ? tr('Victoria') : tr('Derrota')}</h2>
       ${this.siege ? `<p class="cq-news" id="cq-news" role="status">${won ? '' : esc(`${tr('{0} sigue en manos de {1}.', this.siege.project.n, this.siege.foe.name)}`)}</p>` : ''}
       <div class="cq-stats"><div><b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</b><span>${tr('duración')}</span></div><div><b>${mine}</b><span>${tr('planetas')}</span></div><div><b>${s.log.filter(l => l.side === ME).length}</b><span>${tr('órdenes')}</span></div></div>
-      ${list.length ? `<h3>${tr('Proyectos de Stellar que conociste')}</h3><ul>${list.slice(0, 4).map(p => `<li><a href="${esc(p.web ?? '#')}" target="_blank" rel="noopener">${esc(p.n)}</a><span>${esc(p.d)}</span></li>`).join('')}</ul>` : ''}
+      ${list.length ? `<h3>${tr('Proyectos de Stellar que conociste')}</h3><p class="cq-todo" id="cq-todo" role="status"></p><ul>${list.map(p => `<li>${linkOf(p) ? `<a href="${esc(linkOf(p)!)}" target="_blank" rel="noopener" data-meet="${esc(p.s)}"><b>${esc(p.n)}</b><em></em></a>` : `<b>${esc(p.n)}</b>`}<span>${esc(p.d)}</span></li>`).join('')}</ul>` : ''}
       <div class="cq-cta">${this.siege && won ? '' : `<button id="cq-again">${this.siege ? tr('Intentar de nuevo') : tr('Jugar otra vez')}</button>`}<button id="cq-exit"${this.siege && won ? '' : ' class="alt"'}>${this.siege ? tr('Volver al universo') : tr('Volver al menú')}</button></div></section>`;
     this.el.appendChild(d);
     this.report();
+    // «click» no salta con el botón central, que también abre la web
+    for (const kind of ['click', 'auxclick']) d.addEventListener(kind, e => {
+      const a = (e.target as HTMLElement).closest<HTMLElement>('[data-meet]');
+      if (a) { meet(a.dataset.meet!); this.toMeet(); }
+    });
+    this.toMeet();
+  }
+
+  /** hay que abrir la web de cada proyecto antes de seguir; las que ya se abrieron otro día cuentan */
+  private toMeet() {
+    const links = [...this.el.querySelectorAll<HTMLElement>('[data-meet]')], known = met();
+    for (const a of links) { const ok = known.has(a.dataset.meet!); a.classList.toggle('ok', ok); a.querySelector('em')!.textContent = ok ? tr('Visto') : tr('Abrir'); }
+    const left = links.filter(a => !known.has(a.dataset.meet!)).length, note = this.el.querySelector('#cq-todo');
+    if (note && links.length) { note.textContent = left ? tr('Abre cada uno para saber qué hace. Te faltan {0} de {1}.', left, links.length) : tr('Ya los conoces todos. Puedes seguir.'); note.classList.toggle('ok', !left); }
+    this.unmet = left > 0;
+    this.lock();
+  }
+  private unmet = false;
+  private lock() {
+    this.el.querySelectorAll<HTMLButtonElement>('.cq-cta button').forEach(b => { b.disabled = this.unmet || (b.id === 'cq-exit' && this.news$?.kind === 'busy'); });
   }
 
   /** cómo va el registro en la red; se puede escribir antes de que existan los resultados */
@@ -303,7 +329,7 @@ export class ConquestGame {
     this.news$ = { kind, html };
     const el = this.el.querySelector('#cq-news'), leave = this.el.querySelector<HTMLButtonElement>('.cq-cta #cq-exit');
     if (!el || !leave) return;
-    el.className = `cq-news ${kind}`; el.innerHTML = html; leave.disabled = kind === 'busy';
+    el.className = `cq-news ${kind}`; el.innerHTML = html; this.lock();
     el.querySelector('#cq-resend')?.addEventListener('click', () => void this.settle(this.siege!));
   }
 
