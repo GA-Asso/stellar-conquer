@@ -17,7 +17,8 @@ import { calm, Launch } from './launch';
 import { buildMothership, type Mothership } from './mothership';
 import { Scouts } from './scouts';
 import { PlanetField } from './planetField';
-import { Scenery, Trail, buildStructure } from './spacecraft';
+import { Scenery, Trail } from './spacecraft';
+import { buildStructure, partnerMeshes } from './stations';
 import type { SearchTarget } from './search';
 import { COMMANDERS } from '../ui/guide';
 
@@ -112,10 +113,10 @@ export class Universe {
     this.before = { env: space.scene.environmentIntensity, minDist: space.rig.minDist, maxDist: space.rig.maxDist, bloom: space.bloom.strength, fog: space.scene.fog };
     space.scene.environmentIntensity = 0.5;
     space.scene.fog = null;
-    space.bloom.strength = 0.38;
+    space.bloom.strength = 0.3;
     space.setLightBloom(true);
     space.rig.minDist = 60; space.rig.maxDist = 1100; space.rig.glide = 3.2;
-    const key = new THREE.DirectionalLight(0xfff0da, 2.1), rim = new THREE.DirectionalLight(0x6f8dff, 0.9);
+    const key = new THREE.DirectionalLight(0xfff0da, 1.1), rim = new THREE.DirectionalLight(0x6f8dff, 0.8);
     key.position.copy(SUN).multiplyScalar(100); rim.position.set(60, 30, -90);
     this.lights.push(key, rim);
     this.root.add(key, rim);
@@ -202,9 +203,11 @@ export class Universe {
     // socios: estaciones metálicas en forma de diamante
     const partners = this.stars.filter(s => s.kind === 'partner');
     if (partners.length) {
-      const mesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1.2), new THREE.MeshStandardMaterial({ color: 0xc9d3ee, roughness: 0.25, metalness: 0.7, emissive: 0x1d3a7a, emissiveIntensity: 0.6, flatShading: true }), partners.length);
-      partners.forEach((st, i) => mesh.setMatrixAt(i, m.compose(pos.set(st.x, 0, st.z), q, sc.set(st.size, st.size * 1.5, st.size))));
-      this.root.add(mesh);
+      for (const mesh of partnerMeshes(partners.length)) {
+        partners.forEach((st, i) => mesh.setMatrixAt(i, m.compose(pos.set(st.x, 0, st.z), q.setFromEuler(new THREE.Euler(0, st.index * 1.7, 0)), sc.setScalar(st.size))));
+        mesh.computeBoundingSphere();
+        this.root.add(mesh);
+      }
     }
 
     // líneas de constelación: unen los proyectos de una galaxia en su propio color
@@ -442,7 +445,7 @@ export class Universe {
         mat.color.copy(c); mat.emissive.copy(c);
         tag = s.owner === 'player' ? ' ' + tr('· tuyo') : ' ' + tr('· rival');
       } else if (n.quiz) {
-        mat.emissiveIntensity = found ? 1.1 : 0.25;
+        mat.emissiveIntensity = found ? 0.75 : 0.2;
         (v.ring.material as THREE.MeshBasicMaterial).opacity = found ? 0.9 : 0.25;
         tag = found ? ' ✓' : ' ?';
       }
@@ -589,7 +592,7 @@ export class Universe {
   private click(e: PointerEvent) {
     this.setRay(e);
     // del Observatorio vale cualquier parte; del resto, su núcleo
-    const v = this.nodes.find(x => this.raycaster.intersectObject(x.node.kind === 'atlas' ? x.obj : x.core).length);
+    const v = this.nodes.find(x => this.raycaster.intersectObject(x.obj).length);
     if (v) {
       this.flyTo(v.node);
       return;

@@ -54,7 +54,7 @@ export function buildHangar(color: THREE.Color) {
   };
   const mats: Record<Part, THREE.Material> = {
     wall: lit(0x7d879f, 0.35),
-    skin: new THREE.MeshStandardMaterial({ ...panels(), color: 0xd5dbe8, metalness: 0.4, roughness: 0.8, bumpScale: 1.6 }),
+    skin: new THREE.MeshStandardMaterial({ ...panels(), color: 0x8f9ab2, metalness: 0.5, roughness: 0.85, bumpScale: 0.8 }),
     team: new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.55, roughness: 0.5 }),
     gold: new THREE.MeshStandardMaterial({ color: 0xf0c02c, metalness: 0.7, roughness: 0.35, emissive: 0x6a4700, emissiveIntensity: 0.6 }),
   };
