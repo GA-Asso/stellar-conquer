@@ -2,9 +2,12 @@
 // de verdad y las pruebas en la red. No usa Three.js ni anima nada en reposo: solo pinta cuando algo se mueve.
 import './landing.css';
 import TESTNET from '../chain/deployment.testnet.json';
-import { lang, langButton, tr, wireLang } from '../i18n';
+import { lang, langButton, LOCALE, tr, wireLang } from '../i18n';
 import { loadWorld, saveWorld } from '../world/economy';
 import { CATALOG_SLUGS, chooseFaction, FACTIONS, type FactionId } from '../world/factions';
+import { payout } from '../world/payout';
+import { generatedAt, totals } from '../world/data/raven.json';
+import { NAMES } from './names';
 import helmet from './img/helmet.webp';
 import { Film } from './film';
 
@@ -52,9 +55,11 @@ export function showLanding(play: () => Promise<void>) {
   const tour: [string, string, string][] = [
     ['universe', tr('Vuela entre proyectos reales'), tr('Cada planeta abre la ficha del proyecto: qué hace, su web y quién lo controla.')],
     ['wallet', tr('Entra con tu huella'), tr('Tu wallet se crea con una passkey. Sin frase secreta y sin instalar nada.')],
-    ['duels', tr('Apuesta por quien va a ganar'), tr('Las batallas en vivo se pronostican en XLM o USDC de prueba y el contrato paga a quien acierta.')],
+    ['dex', tr('Cambia monedas de verdad'), tr('Un DEX de Stellar dentro del juego: ves la ruta y el mínimo, y firmas con tu huella.')],
     ['bridge', tr('Trae USDC desde otras redes'), tr('Conecta MetaMask y pasa USDC de prueba desde Polygon Amoy y otras seis redes.')],
   ];
+  const count = (n: number) => `<b>${n.toLocaleString(LOCALE)}</b>`, fund = `<b>$${Math.round(totals.scfUSD / 1e6)}${lang === 'es' ? ' ' : ''}M</b>`;
+  const rows = [0, 1, 2].map(r => NAMES.filter((_, i) => i % 3 === r));
   const c = TESTNET.contracts;
   const proofs: [string, string, string][] = [
     ['Galaxy', tr('Sortea el mapa, repite tu batalla entera y solo entonces cambia el dueño del planeta.'), c.galaxy],
@@ -77,11 +82,26 @@ export function showLanding(play: () => Promise<void>) {
         <div class="lp-rail" aria-hidden="true"><i></i></div>
       </div></section>
       <section class="lp-words"><div class="lp-stage"><p>${words(tr('Cada planeta tiene dueño. Cada victoria es una transacción. Cada recurso se gana jugando.'))}</p></div></section>
+      <section class="lp-atlas">
+        <div class="lp-names" aria-hidden="true">${rows.map(r => `<p>${r.map(n => `<span>${n}</span>`).join('')}</p>`).join('')}</div>
+        <div class="lp-atlas-t"><h2>${tr('Todo el ecosistema de Stellar, en un solo mapa')}</h2><div>
+          <p>${tr('{0} proyectos y {1} socios repartidos en galaxias. Vuela hasta cualquiera y mira qué hace, cuánta financiación recibió y si está auditado.', count(totals.projects), count(totals.partners))}</p>
+          <p>${tr('Y con el Observatorio Raven lo ves completo: {0} entregados por el Stellar Community Fund, {1} auditorías, stablecoins, activos reales y hackathons.', fund, count(totals.audits))}</p>
+          <button class="lp-btn" data-play>${tr('Explorar el ecosistema')}${ARROW}</button></div></div>
+        <figure><img ${shot('observatory', '92vw', 2560)} alt="${tr('Observatorio Raven dentro del juego')}" loading="lazy" decoding="async" width="1280" height="764"><figcaption>${tr('Datos de Stellar Scout, la fuente que consulta Raven. Instantánea del {0}.', new Date(generatedAt).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }))}</figcaption></figure>
+      </section>
       <section class="lp-visor"><div class="lp-stage"><div class="lp-glow"><img ${shot('battle', 'max(115vw, 192vh)', 3200)} alt="${tr('Batalla por un planeta dentro del juego')}" loading="lazy"></div><div class="lp-visor-t"><h2>${tr('Así se ve de verdad')}</h2><p>${tr('Captura de una batalla en el navegador, sin retoques.')}</p></div></div></section>
+      <section class="lp-bet"><div class="lp-bet-t"><h2>${tr('¿Tan seguro estás de ganar?')}</h2>
+          <p class="lp-lead">${tr('Apuesta por ti antes de una batalla corta. Los demás tienen 90 segundos para ir contigo o en tu contra. Al terminar, cobras directo del contrato.')}</p>
+          <p class="lp-free"><strong>${tr('Apostar es opcional.')}</strong> ${tr('Jugar es gratis: no hace falta wallet ni dinero, y las apuestas usan monedas de prueba.')}</p></div>
+        <div class="lp-slip"><div class="lp-chips" role="group" aria-label="${tr('Tu apuesta')}"><span>${tr('Tu apuesta')}</span>${[5, 25, 100].map(n => `<button data-bet="${n}" aria-pressed="${n === 25}">${n} XLM</button>`).join('')}</div>
+          <div class="lp-chips" role="group" aria-label="${tr('Apuestan en tu contra')}"><span>${tr('Apuestan en tu contra')}</span>${[0, 50, 100].map(n => `<button data-rival="${n}" aria-pressed="${n === 100}">${n ? '' : tr('Nadie')}</button>`).join('')}</div>
+          <dl aria-live="polite"><div><dt>${tr('Si ganas, cobras')}</dt><dd id="lp-win"></dd></div><div><dt>${tr('Si pierdes')}</dt><dd id="lp-lose"></dd></div></dl>
+          <p>${tr('Ya incluye la comisión del 2 %. Si nadie va en tu contra, recuperas lo que pusiste.')}</p></div></section>
       <section class="lp-tour"><div class="lp-stage"><div class="lp-track">${tour.map(([img, t, p]) => `<figure><img ${shot(img, '(max-width: 900px) 92vw, 64vw', 2560)} alt="" loading="lazy" decoding="async" width="1280" height="764"><figcaption><h3>${t}</h3><p>${p}</p></figcaption></figure>`).join('')}</div></div></section>
       <section class="lp-proof"><h2>${tr('Compruébalo tú')}</h2><p class="lp-lead">${tr('Los contratos están publicados en Stellar testnet y el código es abierto.')}</p>
         <ul>${proofs.map(([n, t, id]) => `<li><a href="${explorer(id)}" target="_blank" rel="noopener"><strong>${n}</strong><span>${t}</span><code>${id.slice(0, 6)}…${id.slice(-6)}</code>${ARROW}</a></li>`).join('')}</ul>
-        <p class="lp-note">${tr('Es una red de prueba: nada tiene valor real. El mercado de ítems y la Guerra total todavía son una simulación en tu navegador.')}</p></section>
+        <p class="lp-note">${tr('Es una red de prueba: nada tiene valor real. Los encargos, la tienda y la Guerra total todavía son una simulación en tu navegador.')}</p></section>
       <section class="lp-end"><img src="${helmet}" alt="" loading="lazy" width="1100" height="1100"><div><h2>${tr('Tu bando te espera')}</h2><button class="lp-btn big" data-play>${tr('Jugar ahora')}${ARROW}</button></div></section>
     </main>
     <footer class="lp-foot"><span>${tr('Hecho para Stellar Hacks: Full Orbit')}</span><a href="${REPO}" target="_blank" rel="noopener">GitHub</a><span>${tr('Imágenes y videos del viaje creados con Kling AI')}</span></footer>`;
@@ -94,6 +114,7 @@ export function showLanding(play: () => Promise<void>) {
   const cues = [...d.querySelectorAll<HTMLElement>('.lp-cue')];
   const word$ = $('.lp-words'), spans = [...word$.querySelectorAll('span')];
   const visor$ = $('.lp-visor'), glow = $('.lp-glow'), pic = glow.querySelector('img')!, visorText = $('.lp-visor-t');
+  const names$ = $('.lp-names'), lines = [...names$.children] as HTMLElement[];
   const tour$ = $('.lp-tour'), track = $('.lp-track'), end = $('.lp-end img');
 
   let film: Film | null = null, tall: boolean | null = null, raf = 0, live = true;
@@ -132,6 +153,10 @@ export function showLanding(play: () => Promise<void>) {
   function sections() {
     const near = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; };
     if (near(word$)) { const t = calm ? spans.length : (through(word$) / 0.82) * spans.length; spans.forEach((s, i) => { s.style.opacity = (0.14 + 0.86 * clamp(t - i)).toFixed(3); }); }
+    if (near(names$) && !calm) {
+      const r = names$.getBoundingClientRect(), t = clamp((innerHeight - r.top) / (innerHeight + r.height));
+      lines.forEach((p, i) => { const way = p.scrollWidth - innerWidth; p.style.transform = `translate3d(${(-way * (i % 2 ? 1 - t : t)).toFixed(1)}px,0,0)`; });
+    }
     if (near(visor$)) {
       const t = through(visor$), open = calm ? 1 : smooth(clamp((t - 0.08) / 0.62));
       pic.style.clipPath = open >= 1 ? 'none' : visor(open);
@@ -191,6 +216,17 @@ export function showLanding(play: () => Promise<void>) {
   };
   d.querySelectorAll<HTMLButtonElement>('[data-play]').forEach(b => b.addEventListener('click', () => void go(b)));
   d.querySelectorAll<HTMLButtonElement>('[data-side]').forEach(b => b.addEventListener('click', () => void go(b, b.dataset.side as FactionId)));
+  let bet = 25, rival = 100;
+  const slip = () => {
+    const against = bet * rival / 100, n = (x: number) => `${x.toLocaleString(LOCALE, { maximumFractionDigits: 2 })} XLM`;
+    $('#lp-win').textContent = n(payout({ stake: bet, backed: 0, against }, { win: bet, lose: 0 }, true));
+    $('#lp-lose').textContent = against ? tr('pierdes {0}', n(bet)) : tr('recuperas {0}', n(bet));
+    d.querySelectorAll<HTMLElement>('[data-bet]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.bet) === bet)));
+    d.querySelectorAll<HTMLElement>('[data-rival]').forEach(b => { const r = Number(b.dataset.rival); b.setAttribute('aria-pressed', String(r === rival)); if (r) b.textContent = n(bet * r / 100); });
+  };
+  d.querySelectorAll<HTMLElement>('[data-bet]').forEach(b => b.addEventListener('click', () => { bet = Number(b.dataset.bet); slip(); }));
+  d.querySelectorAll<HTMLElement>('[data-rival]').forEach(b => b.addEventListener('click', () => { rival = Number(b.dataset.rival); slip(); }));
+  slip();
   $('.lp-brand').addEventListener('click', e => { e.preventDefault(); scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); });
 
   const aim = (e: PointerEvent) => { if (e.pointerType !== 'mouse' || calm || film$.getBoundingClientRect().bottom < 0) return; tx = (0.5 - e.clientX / innerWidth) * 18; ty = (0.5 - e.clientY / innerHeight) * 10; ask(); };

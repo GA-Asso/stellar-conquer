@@ -103,3 +103,21 @@ html.lp-on #app { visibility: hidden; }  /* sin display:none: el juego mide la p
   .lp-words p { font-size: min(16vw, 10svh); } .lp-visor .lp-glow img { object-position: 50% 40%; } .lp-end img { top: 6vh; }
 }
 @media (prefers-reduced-motion: reduce) { .lp-cue > *, .lp-hero h1 span, .lp-side h2 { transform: none !important; } .lp-btn, .lp-btn svg, .lp-proof li a { transition: none; } .lp-gate { animation: none; } }
+
+/* ---------- el ecosistema ---------- */
+.lp-atlas { padding: 4vh 0 16vh; overflow: hidden; }
+.lp-names { display: grid; gap: 0.6vh; } .lp-names p { display: flex; gap: 3.2vw; width: max-content; padding: 0 var(--edge); font: 800 clamp(48px, 8.4vw, 150px)/0.95 var(--display); text-transform: uppercase; white-space: nowrap; will-change: transform; }
+.lp-names span { color: #33405f; } .lp-names p:nth-child(1) span:nth-child(3n + 1) { color: #35b8ff; } .lp-names p:nth-child(2) span:nth-child(3n + 2) { color: var(--gold); } .lp-names p:nth-child(3) span:nth-child(3n) { color: #ff4d67; }
+.lp-atlas-t { display: grid; grid-template-columns: 1.15fr 1fr; gap: 5vw; align-items: end; padding: 11vh var(--edge) 7vh; } .lp-atlas-t h2, .lp-bet h2 { font-size: clamp(52px, 6.6vw, 122px); line-height: 1; }
+.lp-atlas-t > div { display: grid; gap: 18px; justify-items: start; } .lp-atlas-t p { font-size: clamp(17px, 1.35vw, 22px); line-height: 1.5; color: var(--soft); max-width: 46ch; } .lp-atlas-t p b { color: #fff; } .lp-atlas-t .lp-btn { margin-top: 10px; }
+.lp-atlas figure { padding: 0 var(--edge); } .lp-atlas img { display: block; width: 100%; height: auto; border: 1px solid var(--line); } .lp-atlas figcaption { margin-top: 14px; font-size: 15px; color: var(--soft); }
+
+/* ---------- apuestas ---------- */
+.lp-bet { display: grid; grid-template-columns: 1.1fr 1fr; gap: 6vw; align-items: center; padding: 18vh var(--edge) 12vh; }
+.lp-free { margin-top: 26px !important; max-width: 46ch; font-size: clamp(16px, 1.2vw, 19px); line-height: 1.5; color: var(--soft); } .lp-free strong { color: #fff; } .lp-bet .lp-lead { max-width: 40ch; line-height: 1.45; }
+.lp-slip { --cut: 26px; display: grid; gap: 26px; padding: clamp(24px, 3vw, 46px); background: #0e1528; clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); } .lp-slip > p { font-size: 15.5px; line-height: 1.5; color: var(--soft); }
+.lp-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .lp-chips span { grid-column: 1 / -1; font-size: 16px; color: var(--soft); }
+.lp-chips button { min-height: 52px; border: 1px solid var(--line); background: none; color: #fff; font: 700 17px/1 'Inter Tight', system-ui, sans-serif; cursor: pointer; } .lp-chips button:hover { border-color: #fff; } .lp-chips button[aria-pressed='true'] { background: var(--gold); border-color: var(--gold); color: #171200; }
+.lp-slip dl { display: grid; gap: 14px; margin: 0; padding-top: 24px; border-top: 1px solid var(--line); } .lp-slip dt { font-size: 16px; color: var(--soft); } .lp-slip dd { margin: 2px 0 0; font: 800 clamp(26px, 2.2vw, 36px)/1 var(--display); text-transform: uppercase; } .lp-slip dd#lp-win { font-size: clamp(56px, 6vw, 104px); color: var(--gold); }
+@media (max-aspect-ratio: 85/100), (max-width: 899px) { .lp-atlas-t, .lp-bet { grid-template-columns: 1fr; gap: 28px; } .lp-names p { font-size: 15vw; gap: 6vw; } .lp-bet { padding-top: 12vh; } }
+@media (prefers-reduced-motion: reduce) { .lp-names { overflow: hidden; } }

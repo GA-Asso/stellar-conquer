@@ -19,3 +19,10 @@ test('los avisos sin tarea avanzan con «Siguiente» y el último cierra el tuto
   expect(t[0].done).toBeUndefined();
   expect(t[t.length - 1].done).toBeUndefined();
 });
+
+test('los proyectos que presume la portada existen en los datos', async () => {
+  const [{ NAMES }, raven] = await Promise.all([import('../src/landing/names'), import('../src/world/data/raven.json')]);
+  const real = new Set(raven.projects.map(p => p.n));
+  expect(NAMES.filter(n => !real.has(n))).toEqual([]);
+  expect(new Set(NAMES).size).toBe(NAMES.length);
+});
