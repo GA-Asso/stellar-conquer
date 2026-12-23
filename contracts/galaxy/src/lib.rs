@@ -7,6 +7,8 @@
 //! - `start` fija la batalla y saca la semilla del azar de la red: nadie llega con una partida ya resuelta.
 //! - `conquer` repite la partida y exige que haya pasado al menos el tiempo que dura.
 //! - El catálogo de planetas (defensa y dueño inicial) es una raíz de Merkle: 32 bytes para cientos de proyectos.
+//! - El administrador no puede cambiar nada de golpe: código, catálogo y administrador esperan 24 h a la vista de todos.
+//!   Una batalla dura como mucho una hora, así que ningún cambio alcanza a un duelo ya abierto.
 //! - Cada planeta es una entrada propia: dos jugadores en planetas distintos no se estorban y van en paralelo.
 #![no_std]
 
@@ -23,6 +25,8 @@ const CLOCK_SLACK: u64 = 10;
 const FREE: u32 = 3;
 const MAX_ORDERS: u32 = 600;
 const MAX_SLUG: usize = 96;
+/// espera entre anunciar un cambio y poder aplicarlo
+const NOTICE: u64 = 86_400;
 
 #[contracttype]
 #[derive(Clone, Debug, PartialEq)]
@@ -40,7 +44,18 @@ pub struct Battle { pub planet: String, pub level: u32, pub seed: u32, pub start
 #[derive(Clone)]
 pub enum Key { Admin, Catalog, Planet(String), Pilot(Address), Battle(Address),
     /// victoria confirmada: piloto y semilla
-    Won(Address, u32) }
+    Won(Address, u32),
+    /// cambio anunciado por el administrador
+    Next }
+
+/// lo único que puede cambiar el administrador
+#[contracttype]
+#[derive(Clone, Debug, PartialEq)]
+pub enum Change { Code(BytesN<32>), Catalog(BytesN<32>), Admin(Address) }
+
+#[contracttype]
+#[derive(Clone, Debug, PartialEq)]
+pub struct Notice { pub change: Change, pub ready_at: u64 }
 
 /// cómo va una batalla abierta con `start`, para que otros contratos se fíen del resultado sin un oráculo
 #[contracttype]
@@ -66,6 +81,10 @@ pub enum Error {
     TooFast = 7,
     /// el piloto ya juega con otro bando
     OtherFaction = 8,
+    /// no hay ningún cambio anunciado
+    NoChange = 9,
+    /// el cambio anunciado todavía no cumple la espera
+    TooSoon = 10,
 }
 
 #[contractevent]
@@ -91,6 +110,18 @@ pub struct Conquered {
     /// huella del estado final, para cotejar la partida
     pub fingerprint: u32,
 }
+
+/// ganó, pero otro piloto de su bando ya había tomado el planeta: no cambia de manos
+#[contractevent]
+#[derive(Clone, Debug, PartialEq)]
+pub struct Supported { #[topic] pub planet: String, #[topic] pub player: Address, pub ticks: u32, pub fingerprint: u32 }
+
+#[contractevent]
+#[derive(Clone, Debug, PartialEq)]
+pub struct Announced { pub change: Change, pub ready_at: u64 }
+#[contractevent]
+#[derive(Clone, Debug, PartialEq)]
+pub struct Applied { pub change: Change }
 
 #[contract]
 pub struct Galaxy;
@@ -154,7 +185,8 @@ impl Galaxy {
         Ok(seed)
     }
 
-    /// Repite la batalla con las órdenes del jugador (4 bytes cada una). Si gana, el planeta pasa a su bando.
+    /// Repite la batalla con las órdenes del jugador (4 bytes cada una). Si gana, el planeta pasa a su bando;
+    /// si un aliado lo tomó mientras tanto, la victoria cuenta pero el planeta sigue siendo del aliado.
     pub fn conquer(env: Env, player: Address, orders: Bytes) -> Result<Planet, Error> {
         player.require_auth();
         let now = env.ledger().timestamp();
@@ -182,8 +214,12 @@ impl Galaxy {
         env.storage().persistent().set(&pk, &pilot);
 
         let key = Key::Planet(b.planet.clone());
-        let before = env.storage().persistent().get::<_, Planet>(&key).map_or(0, |p| p.conquests);
-        let planet = Planet { faction: pilot.faction, player: player.clone(), since: now, conquests: before + 1 };
+        let before: Option<Planet> = env.storage().persistent().get(&key);
+        if let Some(ally) = before.as_ref().filter(|p| p.faction == pilot.faction) {
+            Supported { planet: b.planet, player, ticks, fingerprint: end.fingerprint() }.publish(&env);
+            return Ok(ally.clone());
+        }
+        let planet = Planet { faction: pilot.faction, player: player.clone(), since: now, conquests: before.map_or(0, |p| p.conquests) + 1 };
         env.storage().persistent().set(&key, &planet);
         env.storage().persistent().extend_ttl(&key, PLANET_TTL / 2, PLANET_TTL);
         Conquered { planet: b.planet, player, faction: pilot.faction, ticks, fingerprint: end.fingerprint() }.publish(&env);
@@ -211,9 +247,31 @@ impl Galaxy {
     pub fn battle(env: Env, player: Address) -> Option<Battle> { env.storage().temporary().get(&Key::Battle(player)) }
     pub fn catalog(env: Env) -> BytesN<32> { env.storage().instance().get(&Key::Catalog).unwrap() }
 
-    /// cambia el catálogo cuando se añaden proyectos
-    pub fn set_catalog(env: Env, catalog: BytesN<32>) { admin(&env); env.storage().instance().set(&Key::Catalog, &catalog); }
-    pub fn upgrade(env: Env, wasm_hash: BytesN<32>) { admin(&env); env.deployer().update_current_contract_wasm(wasm_hash); }
+    /// Anuncia un cambio y devuelve cuándo se podrá aplicar. Sustituye al anuncio anterior y la espera vuelve a empezar.
+    pub fn announce(env: Env, change: Change) -> u64 {
+        admin(&env);
+        let ready_at = env.ledger().timestamp() + NOTICE;
+        env.storage().instance().set(&Key::Next, &Notice { change: change.clone(), ready_at });
+        Announced { change, ready_at }.publish(&env);
+        ready_at
+    }
+    /// aplica el cambio anunciado, pasada la espera
+    pub fn apply(env: Env) -> Result<(), Error> {
+        admin(&env);
+        let n: Notice = env.storage().instance().get(&Key::Next).ok_or(Error::NoChange)?;
+        if env.ledger().timestamp() < n.ready_at { return Err(Error::TooSoon); }
+        env.storage().instance().remove(&Key::Next);
+        match n.change.clone() {
+            Change::Code(hash) => env.deployer().update_current_contract_wasm(hash),
+            Change::Catalog(root) => env.storage().instance().set(&Key::Catalog, &root),
+            Change::Admin(who) => env.storage().instance().set(&Key::Admin, &who),
+        }
+        Applied { change: n.change }.publish(&env);
+        Ok(())
+    }
+    pub fn cancel(env: Env) { admin(&env); env.storage().instance().remove(&Key::Next); }
+    /// el cambio anunciado, para que cualquiera lo vigile
+    pub fn notice(env: Env) -> Option<Notice> { env.storage().instance().get(&Key::Next) }
 }
 
 #[cfg(test)]

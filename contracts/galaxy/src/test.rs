@@ -177,3 +177,73 @@ fn the_longest_match_fits_in_a_transaction() {
     }
     assert!(worst < 300_000_000, "el límite de la red es 400 M por transacción y hay que dejar margen");
 }
+
+/// dos aliados atacan a la vez el mismo planeta: el segundo no se lo quita al primero ni cobra otro botín en Mine
+#[test]
+fn an_ally_does_not_take_what_is_already_ours() {
+    let s = won();
+    let mut t = setup(s.level);
+    let first = t.player.clone();
+    t.open(&s);
+    t.player = Address::generate(&t.env);
+    t.open(&s);
+    t.wait(400);
+    let second = core::mem::replace(&mut t.player, first.clone());
+    let p = t.send(&s.orders).unwrap();
+    t.player = second.clone();
+    assert_eq!(t.send(&s.orders).unwrap(), p);
+    assert_eq!(t.c.planet(&t.slug()).map(|p| (p.player, p.conquests)), Some((first, 1)));
+    // pero su batalla cuenta como ganada: quien apostó por él cobra
+    assert_eq!(t.c.outcome(&second, &s.seed), Outcome::Won);
+}
+
+#[test]
+fn the_admin_cannot_change_anything_without_notice() {
+    let t = setup(0);
+    let root = BytesN::from_array(&t.env, &[9; 32]);
+    let old = t.c.catalog();
+    assert_eq!(t.c.try_apply(), Err(Ok(Error::NoChange)));
+    t.c.announce(&Change::Catalog(root.clone()));
+    t.wait(NOTICE - 1);
+    assert_eq!(t.c.try_apply(), Err(Ok(Error::TooSoon)));
+    // anunciar otra cosa no hereda la espera ya cumplida
+    t.c.announce(&Change::Catalog(root.clone()));
+    t.wait(1);
+    assert_eq!(t.c.try_apply(), Err(Ok(Error::TooSoon)));
+    t.c.cancel();
+    t.wait(NOTICE);
+    assert_eq!((t.c.try_apply(), t.c.catalog()), (Err(Ok(Error::NoChange)), old));
+    t.c.announce(&Change::Catalog(root.clone()));
+    t.wait(NOTICE);
+    t.c.apply();
+    assert_eq!((t.c.catalog(), t.c.notice()), (root.clone(), None));
+    // y sin la firma del administrador, nada
+    t.env.set_auths(&[]);
+    assert!(t.c.try_announce(&Change::Catalog(root)).is_err() && t.c.try_apply().is_err() && t.c.try_cancel().is_err());
+}
+
+#[test]
+fn the_admin_key_can_be_replaced() {
+    let t = setup(0);
+    let new = Address::generate(&t.env);
+    t.c.announce(&Change::Admin(new.clone()));
+    t.wait(NOTICE);
+    t.c.apply();
+    t.c.cancel();
+    assert_eq!(t.env.auths()[0].0, new);
+}
+
+/// 20.000 envíos basura o partidas buenas con bytes cambiados: el contrato acepta o rechaza, pero nunca se rompe
+#[test]
+fn hostile_orders_never_break_the_replay() {
+    let all = samples();
+    let mut n = 0x2545_f491_u32;
+    let mut any = |max: usize| { n ^= n << 13; n ^= n >> 17; n ^= n << 5; n as usize % max };
+    for i in 0..20_000 {
+        let s = &all[any(all.len())];
+        let mut orders = if i % 2 == 0 { s.orders.clone() } else { (0..any(40) * 4).map(|_| any(256) as u8).collect() };
+        for _ in 0..any(4) { if !orders.is_empty() { let k = any(orders.len()); orders[k] = any(256) as u8; } }
+        let mut c = orders.chunks_exact(4).map(|c| [c[0], c[1], c[2], c[3]]);
+        if let Some(end) = sim::replay(s.seed ^ any(8) as u32, s.level, || c.next()) { assert!(end.winner.is_some() && end.tick <= sim::MAX_TICKS); }
+    }
+}
