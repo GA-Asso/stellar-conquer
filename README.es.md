@@ -127,7 +127,7 @@ Cifras de la instantánea del 27 de noviembre de 2026.
 
 | | |
 |---|---|
-| ![Estación del DEX](docs/img/estacion-dex.jpg) **Estación del DEX nativo.** Anillo habitable que gira, con tráfico de cargueros. | ![Panel del DEX](docs/img/panel-dex.jpg) **Cambiar en el DEX.** Pools AMM con comisión del 0,30 % y path payments de hasta 3 saltos. |
+| ![Estación del DEX](docs/img/estacion-dex.jpg) **Estación del DEX nativo.** Anillo habitable que gira, con tráfico de cargueros. | ![Panel del DEX](docs/img/panel-dex.jpg) **Cambiar en el DEX (tecla M o en la estación).** Ves la ruta, la comisión y el mínimo antes de aceptar. Es una simulación: pools AMM con comisión del 0,30 % y path payments de hasta 3 saltos. |
 | ![Mercado de la Armería](docs/img/panel-mercado.jpg) **Mercado de la Armería.** La tienda quema la mitad de cada pago; el mercado P2P cobra un 5 % de regalía. | ![Ficha de proyecto](docs/img/ficha-proyecto.jpg) **Ficha de proyecto.** Estado, tipos, SCF, TVL, auditorías y proyectos parecidos. Visitarlo da 0,2 XLM. |
 | ![Observatorio Raven](docs/img/observatorio.jpg) **Observatorio Raven (tecla O).** Indicadores y gráficos del ecosistema: SCF, TVL, stablecoins, RWA, auditorías, actividad y hackathons. | **Preguntas de descubrimiento.** Cada nodo tiene una pregunta sobre el proyecto real (por ejemplo, qué comisión cobran los pools del DEX). Acertar da STAR. |
 
@@ -666,14 +666,14 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 90 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 97 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
 
 Para ver una base completa al instante, abre `http://localhost:5174/?vitrina`, despliega **Entrenar una batalla suelta** y pulsa **Guerra total**.
 
-**Controles del universo:** WASD o clic para volar · rueda para el zoom · **O** Observatorio ·
+**Controles del universo:** WASD o clic para volar · rueda o trackpad para el zoom · **M** Monedas (saldos, cambiar y fabricar) · **O** Observatorio ·
 **I** Inventario · **H** Ayuda · **/** buscar.
 
 **Controles de la partida:**
