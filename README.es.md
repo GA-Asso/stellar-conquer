@@ -42,7 +42,7 @@ Un solo camino, de menos a más:
 | Conquista de planetas y mapa compartido | **Real en testnet**, contrato [Galaxy](https://stellar.expert/explorer/testnet/contract/CBSMPIM3K57XJ5OXI52MFLF5YMZLTRBS6ASXLMDOY7GVC6TACQR4SK4Y) |
 | Datos de los proyectos | **Reales**, instantánea de Stellar Scout |
 | Wallet del jugador | **Real en testnet**: cuenta-contrato de OpenZeppelin controlada con una passkey. Friendbot le da XLM de prueba |
-| Duelos en vivo | **Reales en testnet**, contrato Duel [`CB7U5MSB…JFHW`](https://stellar.expert/explorer/testnet/contract/CB7U5MSBF2QNIH3JXXCCR76XNOS7PCTLJHVGHTEGGDCRLBDATHDJJFHW). Se apuesta XLM o USDC de prueba, sin valor. La versión en USDC es [`CAISISWW…XZIJ`](https://stellar.expert/explorer/testnet/contract/CAISISWWN2QSD7GM2MCDMRWSTH7OKFMZ3AXSMYV5EFCRUFV3JZAMXZIJ) |
+| Duelos en vivo | **Reales en testnet**, contrato Duel [`CAUKL27D…75MH`](https://stellar.expert/explorer/testnet/contract/CAUKL27DXQJZE2A5Y33TQTEDNBGDTKGLT27QFJGJOCCPU5HC77DO75MH). Se apuesta XLM o USDC de prueba, sin valor. La versión en USDC es [`CATWSW7R…7B5Z`](https://stellar.expert/explorer/testnet/contract/CATWSW7RFMATBKDFTQNTZB2EEJU7YIDUVO7SK2WETNLIXNRNRY7F7B5Z) |
 | Recursos espaciales, robots y satélites | **Tokens reales en testnet**, emitidos por [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7). Son del juego: no representan litio, satélites ni robots de verdad y nada los respalda |
 | USDC desde otras redes | **Real en redes de prueba** con CCTP de Circle. Transferencia completa probada desde Arc; ver [qué se probó](#usdc-desde-otras-redes) |
 | Comisiones de red | En testnet las paga una cuenta de gas desechable que crea el navegador. En mainnet haría falta un relayer con servidor; todavía no existe |
@@ -502,11 +502,24 @@ Seis contratos Soroban escritos en Rust. Las direcciones están en
 | Contrato | Para qué sirve | Dirección |
 |---|---|---|
 | **Galaxy** | Mapa compartido: abre batallas, las repite y cambia el dueño de los planetas | [`CBSMPIM3…SK4Y`](https://stellar.expert/explorer/testnet/contract/CBSMPIM3K57XJ5OXI52MFLF5YMZLTRBS6ASXLMDOY7GVC6TACQR4SK4Y) |
-| **Duel** | Pronósticos sobre batallas en curso; Galaxy decide el resultado. Uno por moneda | XLM [`CB7U5MSB…JFHW`](https://stellar.expert/explorer/testnet/contract/CB7U5MSBF2QNIH3JXXCCR76XNOS7PCTLJHVGHTEGGDCRLBDATHDJJFHW)<br>USDC [`CAISISWW…XZIJ`](https://stellar.expert/explorer/testnet/contract/CAISISWWN2QSD7GM2MCDMRWSTH7OKFMZ3AXSMYV5EFCRUFV3JZAMXZIJ) |
+| **Duel** | Pronósticos sobre batallas en curso; Galaxy decide el resultado. Uno por moneda | XLM [`CAUKL27D…75MH`](https://stellar.expert/explorer/testnet/contract/CAUKL27DXQJZE2A5Y33TQTEDNBGDTKGLT27QFJGJOCCPU5HC77DO75MH)<br>USDC [`CATWSW7R…7B5Z`](https://stellar.expert/explorer/testnet/contract/CATWSW7RFMATBKDFTQNTZB2EEJU7YIDUVO7SK2WETNLIXNRNRY7F7B5Z) |
 | **Mine** | Recursos que producen los planetas, robots y satélites | [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7) |
 | **Armory** | Ítems, tienda oficial y mercado P2P con regalía | [`CBTEP7D3…3SVD`](https://stellar.expert/explorer/testnet/contract/CBTEP7D3PBXYIU5NR5MVWZ5QYYMWWJVN2CY4JPZNTS5Q4YIKNAOD3SVD) |
 | **Conquest** | Resultados verificables, disputas y recompensas en STAR | [`CDLYRDS5…MH4F`](https://stellar.expert/explorer/testnet/contract/CDLYRDS54S4JORCXDG2WEI4WQM2UHJNTWNPAWRWRM7OOYKNOH3UOMH4F) |
 | **Vault** | Sesiones de partida y liquidación de recursos | [`CDXT746J…WOR`](https://stellar.expert/explorer/testnet/contract/CDXT746JJMMTC2ILHGC7WB2QZLXPW7FUABWCUQOF665KW7BRRMWHPWOR) |
+
+### Pools de liquidez
+
+El [DEX real](#un-dex-real) usa estos pools de Soroswap en testnet. La tesorería del juego abrió cuatro:
+
+| Pool | Dirección | ¿Lo abrimos nosotros? |
+|---|---|---|
+| USDC / XLM | [`CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS`](https://stellar.expert/explorer/testnet/contract/CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS) | No, ya existía |
+| STAR / XLM | [`CALAQ5WT46RRBS6KYRTBJJYLUGSCEZDIBV6KVGYLM6BABYUSUTQZM45S`](https://stellar.expert/explorer/testnet/contract/CALAQ5WT46RRBS6KYRTBJJYLUGSCEZDIBV6KVGYLM6BABYUSUTQZM45S) | Sí, 23 de diciembre de 2026 |
+| LMN / XLM | [`CAYGIJS6XZ6YOGFC3B3Z3E2HNSALU4SIJ737O4KSDCHSWYLWPYVTO2B6`](https://stellar.expert/explorer/testnet/contract/CAYGIJS6XZ6YOGFC3B3Z3E2HNSALU4SIJ737O4KSDCHSWYLWPYVTO2B6) | Sí, 23 de diciembre de 2026 |
+| MTL / XLM | [`CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY`](https://stellar.expert/explorer/testnet/contract/CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY) | Sí, 23 de diciembre de 2026 |
+| NRG / XLM | [`CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | Sí, 23 de diciembre de 2026 |
+| Router de Soroswap | [`CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD`](https://stellar.expert/explorer/testnet/contract/CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD) | No, ya existía |
 
 **Diseño de la economía** (desplegada en testnet; el servicio verificador aún no existe):
 
@@ -548,10 +561,10 @@ Configuración del despliegue en testnet:
 | `conquer` | `player, orders` | Repite la batalla y, si es victoria, cambia el dueño |
 | `outcome` | `player, seed` | Resultado de una batalla (abierta, ganada o perdida) para que lo usen otros contratos |
 | `resign` | `player` | Abandona la batalla abierta |
-| `announce` · `apply` · `cancel` · `notice` | `change` | Cambia el código, el catálogo o el administrador con 24 h de aviso. En testnet aún está la versión anterior: `set_catalog` y `upgrade` |
-| `set_catalog` · `upgrade` | — | Administración |
+| `announce` · `apply` · `cancel` · `notice` | `change` | Cambia el código, el catálogo o el administrador con 24 h de aviso. |
 
 Despliegue: [26910ae0](https://stellar.expert/explorer/testnet/tx/26910ae02ed1ec2bb24acb16118f759c9b4a6f199702c976115d0210b7e434c9), 22 de diciembre de 2026.
+Actualización con el aviso de 24 h: [d0571017](https://stellar.expert/explorer/testnet/tx/d057101765405198f7853e1350973cbe8336fe1b05a34a5efb25ebbbd41bd805), 23 de diciembre de 2026.
 
 ### Duel
 
