@@ -58,7 +58,8 @@ Otras optimizaciones:
 | `NRG` | energía | igual |
 
 Reparto de STAR en el despliegue: 40 M al fondo de recompensas (saldo del contrato Conquest) y
-60 M al tesoro, para el equipo con vesting, la comunidad, la liquidez y la reserva.
+60 M al tesoro. Está previsto para el equipo, la comunidad, la liquidez y la reserva, pero todavía no hay calendario de entrega
+ni reparto: ver «Tokenomics» en el README.
 
 ## Contratos
 

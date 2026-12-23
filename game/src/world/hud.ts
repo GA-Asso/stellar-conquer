@@ -9,7 +9,7 @@ import type { Funds } from '../chain/dex';
 import type { Coin } from '../chain/duel';
 import { bridgePanel } from './bridgePanel';
 import { playIntro } from './intro';
-import { amounts, coin, coinsPanel, dexBox, newSwap, type DexOptions } from './coinsPanel';
+import { amounts, coin, coinsPanel, dexBox, newSwap, type CoinsTab, type DexOptions } from './coinsPanel';
 import { duelPanel } from './duelPanel';
 import { forecastPanel } from './forecastPanel';
 import { onRoute, routePanel } from './route';
@@ -496,6 +496,7 @@ export class WorldHud {
   private dexOptions: DexOptions = {
     onFunds: () => void this.readFunds(),
     onWallet: () => { this.closeModal(); this.openWallet(); },
+    onSupply: () => { this.closeModal(); this.openCoins('reparto'); },
   };
 
   private marketBody(): string {
@@ -724,10 +725,10 @@ export class WorldHud {
     if (this.$('#u-modal').classList.contains('on')) { this.closeModal(); return; }
     this.openCoins();
   }
-  private openCoins() {
+  private openCoins(tab?: CoinsTab) {
     const card = this.openModal('<div class="c-panel"></div>');
     coinsPanel(card.querySelector<HTMLElement>('.c-panel')!, this.w, {
-      purse: this.purse, make: id => this.pay(id, RECIPES[id], () => craft(this.w, id)),
+      tab, purse: this.purse, make: id => this.pay(id, RECIPES[id], () => craft(this.w, id)),
       onCash: () => { this.ev.onChange(); this.update(); return this.readFunds(); }, onWallet: this.dexOptions.onWallet,
       funds: () => this.funds?.id === loadWallet()?.id ? this.funds : null,
       onMine: () => { this.closeModal(); this.openMine(); },

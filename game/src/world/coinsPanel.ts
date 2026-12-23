@@ -7,6 +7,7 @@ import deployment from '../chain/deployment.testnet.json';
 import type { Funds } from '../chain/dex';
 import { loadWallet } from '../chain/session';
 import { gem, RESOURCES } from './resources';
+import { supplyBox } from './supplyPanel';
 
 const MARK: Record<Asset, string> = {
   // el símbolo de Stellar
@@ -36,6 +37,7 @@ const EXPERT = 'https://stellar.expert/explorer/testnet';
 
 export interface DexOptions {
   onWallet(): void;
+  onSupply(): void;
   /** los fondos de la wallet cambiaron en la red */
   onFunds(): void;
 }
@@ -62,7 +64,7 @@ function poolHtml(p: Pool): string {
 const HOW = () => `<details class="c-how"><summary>${tr('¿Quién decide los precios?')}</summary>
   <p>${tr('Nadie los escribe a mano. Cada mercado guarda dos monedas y el precio es una división: con 100 XLM y 100 STAR, 1 STAR vale 1 XLM. Si alguien compra STAR, quedan menos y suben.')}</p>
   <p>${tr('Los mercados viven en Soroswap, un exchange que ya existía en Stellar. Nosotros abrimos los de STAR, LMN, MTL y NRG, y lo que pusimos al inicio fijó su primer precio. El de USDC no es nuestro.')}</p>
-  ${'anchor' in deployment.contracts ? `<p>${tr('Para que no se dispare ni se hunda, un contrato nuestro con reserva propia lo devuelve a su valor cuando se aleja más de 2 %: 1 XLM por STAR, 0,10 por LMN, 0,15 por MTL y 0,25 por NRG. El valor es en XLM, no en dólares, y aguanta mientras dure la reserva.')}</p>` : ''}
+  <p>${tr('Para que no se dispare ni se hunda, un contrato nuestro con reserva propia lo devuelve a su valor cuando se aleja más de 2 %: 1 XLM por STAR, 0,10 por LMN, 0,15 por MTL y 0,25 por NRG. El valor es en XLM, no en dólares, y aguanta mientras dure la reserva.')} <a href="${EXPERT}/contract/${deployment.contracts.anchor}" target="_blank" rel="noopener">${tr('Ver el contrato')}</a></p>
   <p>${tr('Cada mercado cobra 0,30 %. Si el precio empeora más de 1 % mientras firmas, el cambio se cancela y no pierdes nada. Todo es dinero de prueba: no vale nada fuera del juego.')}</p></details>`;
 
 /** marca los mercados por los que pasa el cambio y mantiene al día los números */
@@ -124,7 +126,8 @@ export function dexBox(root: HTMLElement, f: SwapForm, o: DexOptions) {
       return;
     }
     root.innerHTML = `<div class="dx"><section class="c-swap">${swapHtml(f)}${last}</section>
-      <section class="dx-pools"><h4>${tr('Mercados')}</h4><ul>${market.pools.map(poolHtml).join('')}</ul>${HOW()}</section></div>`;
+      <section class="dx-pools"><h4>${tr('Mercados')}</h4><ul>${market.pools.map(poolHtml).join('')}</ul>${HOW()}<button class="u-btn dx-supply" data-supply>${tr('Oferta y reparto')}</button></section></div>`;
+    root.querySelector('[data-supply]')!.addEventListener('click', o.onSupply);
     // un precio que se alejó del suyo se corrige mientras el jugador mira; si no está cambiando nada, se vuelve a dibujar
     void import('../chain/anchor').then(x => x.steady(market.pools)).then(moved => { if (moved && !busy && root.isConnected) void draw(); });
     const go = root.querySelector<HTMLButtonElement>('#dx-go')!;
@@ -153,7 +156,9 @@ export function dexBox(root: HTMLElement, f: SwapForm, o: DexOptions) {
 
 // ---------- monedas ----------
 
+export type CoinsTab = 'saldo' | 'fabricar' | 'reparto';
 export interface CoinsOptions {
+  tab?: CoinsTab;
   /** wallet y juego juntos */
   purse(a: Asset): number;
   make(item: string): Promise<boolean>;
@@ -166,7 +171,7 @@ export interface CoinsOptions {
 }
 
 export function coinsPanel(root: HTMLElement, w: WorldState, o: CoinsOptions) {
-  let tab: 'saldo' | 'fabricar' = 'saldo', busy = false, say = '', bad = false, hash = '';
+  let tab: CoinsTab = o.tab ?? 'saldo', busy = false, say = '', bad = false, hash = '';
   const n = (x: number) => x.toLocaleString(LOCALE, { maximumFractionDigits: 2 });
 
   const pending = () => GAME_ASSETS.some(a => w.wallet[a] >= 0.01);
@@ -201,8 +206,9 @@ export function coinsPanel(root: HTMLElement, w: WorldState, o: CoinsOptions) {
   }).join('')}`;
 
   function draw() {
-    root.innerHTML = `<h2>${tr('Monedas')}</h2><div class="u-tabs">${([['saldo', tr('Tus monedas')], ['fabricar', tr('Fabricar')]] as const).map(([id, label]) => `<button data-c="${id}" class="${id === tab ? 'on' : ''}">${label}</button>`).join('')}</div>
-      ${tab === 'saldo' ? balances() : forge()}`;
+    root.innerHTML = `<h2>${tr('Monedas')}</h2><div class="u-tabs">${([['saldo', tr('Tus monedas')], ['fabricar', tr('Fabricar')], ['reparto', tr('Oferta y reparto')]] as const).map(([id, label]) => `<button data-c="${id}" class="${id === tab ? 'on' : ''}">${label}</button>`).join('')}</div>
+      ${tab === 'saldo' ? balances() : tab === 'fabricar' ? forge() : '<div data-supply></div>'}`;
+    if (tab === 'reparto') supplyBox(root.querySelector<HTMLElement>('[data-supply]')!);
     const on = (q: string, f: (b: HTMLElement) => void) => root.querySelectorAll<HTMLElement>(q).forEach(b => b.addEventListener('click', () => f(b)));
     on('[data-c]', b => { tab = b.dataset.c as typeof tab; draw(); });
     on('[data-make]', b => { void o.make(b.dataset.make!).then(() => { if (root.isConnected) draw(); }); });

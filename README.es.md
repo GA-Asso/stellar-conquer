@@ -102,6 +102,34 @@ Los cosméticos nunca cambian quién gana una conquista.
 Nada de esto ha generado dinero real: todo corre con monedas de prueba. Las apuestas reales necesitarían licencia en cada país y
 vender STAR, una revisión legal; por eso van primero los planetas patrocinados y los cosméticos.
 
+## Tokenomics
+
+Saldos leídos de Stellar testnet el 23 de diciembre de 2026. El juego los enseña en vivo: abre el DEX (tecla X) y elige **Oferta y reparto**.
+
+| Quién lo tiene | STAR | LMN | MTL | NRG |
+|---|---|---|---|---|
+| Tesorería (una sola llave del equipo) | 59.846.084 | 684.900 | 689.900 | 694.000 |
+| Fondo de temporadas (contrato Conquest; el juego aún no lo usa) | 40.000.040 | 0 | 0 | 0 |
+| Premios (contrato Rewards) | 99.949 | 199.950 | 199.980 | 199.990 |
+| Reserva del precio (contrato Anchor) | 48.821 | 99.184 | 100.000 | 100.000 |
+| Mercados en Soroswap | 2.002 | 15.001 | 9.929 | 6.000 |
+| Jugadores y wallets de prueba | unos 3.010 | unos 950 | unos 210 | unos 20 |
+| **Existen hoy** | **99.999.909** | **999.980** | **1.000.020** | **1.000.010** |
+
+**Lo que guarda cada mercado:** 2.002 STAR y 2.006 XLM · 15.001 LMN y 1.500 XLM · 9.929 MTL y 1.511 XLM · 6.000 NRG y 1.500 XLM.
+El mercado USDC / XLM ya existía en Soroswap y no es nuestro.
+
+- **La oferta de STAR es fija.** Se crearon 100 millones al principio: 60 para la tesorería y 40 para el fondo de temporadas. La cuenta
+  emisora está bloqueada y nadie puede crear más. Solo puede bajar: se quema la mitad de cada compra pagada desde una wallet.
+- **LMN, MTL y NRG no tienen un máximo fijo.** Solo el contrato Vault puede crear más, hasta 50.000 de cada una al día. El juego aún no lo llama.
+- **Cómo llegan a los jugadores:** ganando (Rewards, con un tope de 5.000 STAR y 20.000 de cada otra moneda al día entre todos) o comprándolas en el DEX.
+- **Cómo salen:** tienda, fabricación y encargos. La mitad del STAR se quema y el resto vuelve al fondo de premios.
+- **Precio estable.** El [contrato Anchor](docs/CONTRATOS.md#anchor) devuelve cada mercado a su precio cuando se aleja más de un 2 %:
+  STAR 1, LMN 0,10, MTL 0,15 y NRG 0,25 XLM. El precio es en XLM, no en dólares, y aguanta mientras dure la reserva.
+
+**Lo que falta.** El proyecto controla casi todo: no hubo venta ni reparto a personas. La tesorería tiene una sola llave y ningún
+calendario de entrega. Antes de usar dinero real harían falta varias firmas y reglas públicas para el equipo, la comunidad y la liquidez.
+
 ## El universo
 
 ![Vista general del universo](docs/img/universo.jpg)

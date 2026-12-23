@@ -101,6 +101,34 @@ Cosmetics never change who wins a conquest.
 Nothing here has earned real money: it all runs with test coins. Real bets would need a gambling license in each country, and selling
 STAR would need legal review, so sponsored planets and cosmetics come first.
 
+## Tokenomics
+
+Balances read from Stellar testnet on 23 December 2026. The game shows them live: open the DEX (X key) and choose **Supply and distribution**.
+
+| Who holds it | STAR | LMN | MTL | NRG |
+|---|---|---|---|---|
+| Treasury (one team key) | 59,846,084 | 684,900 | 689,900 | 694,000 |
+| Season fund (Conquest contract, not used by the game yet) | 40,000,040 | 0 | 0 | 0 |
+| Prizes (Rewards contract) | 99,949 | 199,950 | 199,980 | 199,990 |
+| Price reserve (Anchor contract) | 48,821 | 99,184 | 100,000 | 100,000 |
+| Soroswap markets | 2,002 | 15,001 | 9,929 | 6,000 |
+| Players and test wallets | about 3,010 | about 950 | about 210 | about 20 |
+| **Exist today** | **99,999,909** | **999,980** | **1,000,020** | **1,000,010** |
+
+**What each market holds:** 2,002 STAR and 2,006 XLM · 15,001 LMN and 1,500 XLM · 9,929 MTL and 1,511 XLM · 6,000 NRG and 1,500 XLM.
+The USDC / XLM market already existed on Soroswap and isn't ours.
+
+- **STAR has a fixed supply.** 100 million were created at the start, 60 for the treasury and 40 for the season fund. The issuer
+  account is locked, so nobody can create more. It can only go down: half of every shop purchase paid from a wallet is burned.
+- **LMN, MTL and NRG have no fixed maximum.** Only the Vault contract can create more, up to 50,000 of each a day. The game doesn't call it yet.
+- **How coins reach players:** by winning (Rewards, at most 5,000 STAR and 20,000 of each other coin a day among everyone) or by buying them on the DEX.
+- **How they leave:** the shop, crafting and orders. Half of the STAR is burned, the rest refills the prize pot.
+- **Stable price.** The [Anchor contract](docs/CONTRACTS.md#anchor) brings each market back to its price when it drifts more than 2%:
+  STAR 1, LMN 0.10, MTL 0.15 and NRG 0.25 XLM. The target is in XLM, not dollars, and lasts as long as its reserve.
+
+**What is missing.** The project controls almost everything: there was no sale and no distribution to people. The treasury has one key
+and no release schedule. Before real money it would need several signers and public rules for the team, the community and liquidity.
+
 ## How it works
 
 ```mermaid
