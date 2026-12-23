@@ -1,4 +1,4 @@
-// Perfil del piloto: nombre y bio (solo en este navegador), rango según sus victorias y clasificación.
+// Perfil del piloto: nombre y bio (en este navegador; publicarlos es aparte, en `chain/profile.ts`), rango y clasificación.
 // Las victorias y los planetas de la clasificación salen del contrato Galaxy; aquí solo se ordenan.
 import { tr } from '../i18n';
 
@@ -6,8 +6,8 @@ const KEY = 'stellar-conquer.profile.v1';
 export const NAME_MAX = 24, BIO_MAX = 160;
 export interface Profile { name: string; bio: string; since: number }
 
-/** quita saltos de línea y espacios repetidos y recorta al máximo permitido */
-export const clean = (text: string, max: number) => [...text.replace(/\s+/g, ' ').trim()].slice(0, max).join('').trim();
+/** quita saltos de línea, espacios repetidos y caracteres invisibles (sirven para falsear un nombre) y recorta */
+export const clean = (text: string, max: number) => [...text.replace(/\s+/g, ' ').replace(/[\p{Cc}\p{Cf}]/gu, '').trim()].slice(0, max).join('').trim();
 
 export function loadProfile(): Profile {
   try {

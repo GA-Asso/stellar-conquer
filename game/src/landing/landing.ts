@@ -66,6 +66,7 @@ export function showLanding(play: () => Promise<void>) {
     ['Duel', tr('Guarda los pronósticos y paga según lo que dice Galaxy. Nadie decide el resultado.'), c.duel],
     ['Forecast', tr('Guarda premios y apuestas sobre qué bando tendrá un planeta. Lee el dueño en Galaxy.'), c.forecast],
     ['Mine', tr('Emite litio, helio-3, titanio e hielo solo a quien controla el planeta.'), c.mine],
+    ['Profile', tr('Guarda el nombre y la bio que cada jugador decide publicar. Solo su dueño puede cambiarlos.'), c.profile],
   ];
   const d = document.createElement('div');
   d.className = 'lp';

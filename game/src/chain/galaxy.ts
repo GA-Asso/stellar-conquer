@@ -1,11 +1,11 @@
 // Cliente del contrato Galaxy en testnet: lee el mapa compartido, abre batallas y envía las victorias. Se carga
 // aparte (import dinámico) porque el SDK de Stellar pesa. El jugador es su wallet-contrato con passkey (wallet.ts).
 import { tr } from '../i18n';
-import { Address, Contract, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { Address, Contract, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import catalog from './catalog.json';
 import deployment from './deployment.testnet.json';
 import { merkle, type CatalogEntry } from './merkle';
-import { ChainError, server, submit, type Sent } from './net';
+import { ChainError, stored, submit, type Sent } from './net';
 import { loadWallet, saveWallet } from './session';
 
 export const CONTRACT = deployment.contracts.galaxy;
@@ -72,32 +72,14 @@ export async function conquer(orders: Uint8Array): Promise<Receipt> {
 
 /** dueños de los planetas conquistados por cualquier jugador (los demás siguen como en el catálogo) */
 export async function readMap(): Promise<Map<string, ChainPlanet>> {
-  const out = new Map<string, ChainPlanet>(), keys = PLANETS.map(([slug]) => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
-    contract: new Address(CONTRACT).toScAddress(), key: nativeToScVal([xdr.ScVal.scvSymbol('Planet'), str(slug)]), durability: xdr.ContractDataDurability.persistent,
-  })));
-  const pages: xdr.LedgerKey[][] = [];
-  for (let i = 0; i < keys.length; i += 200) pages.push(keys.slice(i, i + 200));
-  for (const page of await Promise.all(pages.map(p => server.getLedgerEntries(...p)))) for (const e of page.entries) {
-    if (e.val.type !== 'contractData') continue;
-    const { key, val } = e.val.contractData;
-    out.set(String((scValToNative(key) as unknown[])[1]), toPlanet(scValToNative(val)));
-  }
-  return out;
+  const all = await stored<Parameters<typeof toPlanet>[0]>(CONTRACT, PLANETS.map(([slug]) => [xdr.ScVal.scvSymbol('Planet'), str(slug)]));
+  return new Map(all.map(([[, slug], v]) => [String(slug), toPlanet(v)]));
 }
 
 /** bando y victorias de cada jugador, según el contrato; quien nunca abrió una batalla no aparece */
 export async function readPilots(ids: string[]): Promise<Map<string, { faction: number; wins: number }>> {
-  const out = new Map<string, { faction: number; wins: number }>(), keys = ids.map(id => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
-    contract: new Address(CONTRACT).toScAddress(), key: nativeToScVal([xdr.ScVal.scvSymbol('Pilot'), new Address(id).toScVal()]), durability: xdr.ContractDataDurability.persistent,
-  })));
-  const pages: xdr.LedgerKey[][] = [];
-  for (let i = 0; i < keys.length; i += 200) pages.push(keys.slice(i, i + 200));
-  for (const page of await Promise.all(pages.map(p => server.getLedgerEntries(...p)))) for (const e of page.entries) {
-    if (e.val.type !== 'contractData') continue;
-    const p = scValToNative(e.val.contractData.val) as { faction: number; wins: number };
-    out.set(String((scValToNative(e.val.contractData.key) as unknown[])[1]), { faction: p.faction, wins: p.wins });
-  }
-  return out;
+  const all = await stored<{ faction: number; wins: number }>(CONTRACT, ids.map(id => [xdr.ScVal.scvSymbol('Pilot'), new Address(id).toScVal()]));
+  return new Map(all.map(([[, id], { faction, wins }]) => [String(id), { faction, wins }]));
 }
 /** bando con el que una wallet ya juega en el contrato, o null si es nueva */
 export const readPilot = async (id: string): Promise<number | null> => (await readPilots([id])).get(id)?.faction ?? null;

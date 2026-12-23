@@ -3,6 +3,10 @@ import { BIO_MAX, clean, NAME_MAX, rankOf, standings } from '../src/world/profil
 
 it('limpia y recorta el nombre y la bio', () => {
   expect(clean('  Ana \n  María ', NAME_MAX)).toBe('Ana María');
+  expect(clean('A\u202Ena\u200B\0', NAME_MAX)).toBe('Ana');
+  // lo más largo que deja escribir el juego cabe en el contrato, que cuenta bytes
+  expect(new TextEncoder().encode(clean('🚀'.repeat(300), NAME_MAX)).length).toBeLessThanOrEqual(96);
+  expect(new TextEncoder().encode(clean('🚀'.repeat(300), BIO_MAX)).length).toBeLessThanOrEqual(640);
   expect([...clean('🚀'.repeat(300), BIO_MAX)]).toHaveLength(BIO_MAX);
 });
 

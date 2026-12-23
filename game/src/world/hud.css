@@ -159,6 +159,7 @@ button.ut-cell { cursor: pointer; } :is(button, a).ut-cell:hover small { color: 
 @media (min-width: 901px) and (max-width: 1240px) { .u-hud .u-panel.on ~ .u-goals :is(#u-war, #u-scout) { display: none; } }
 
 /* ---------- perfil y clasificación ---------- */
+.pf-share { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 14px 0 0; font-size: 14.5px; color: #fff; } .pf-share small { flex: 1 1 240px; font-size: 13px; line-height: 1.4; color: #dbe3f4; } .pf-list q { display: block; margin-top: 3px; font-size: 13.5px; color: #c9cede; quotes: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pf-list span { min-width: 0; overflow: hidden; padding: 8px 0; }
 .u-hud .u-card:has(.pf-panel) { width: min(820px, calc(100vw - 32px)); padding-top: 20px; }
 .pf-tabs { display: flex; gap: 26px; margin-bottom: 18px; } .pf-tabs button { padding: 0 0 6px; border: 0; background: none; font: 800 30px/1 var(--display); text-transform: uppercase; color: #7f8cab; cursor: pointer; } .pf-tabs button:hover { color: #fff; } .pf-tabs [aria-selected='true'] { color: #fff; box-shadow: inset 0 -3px var(--stellar); }
 .pf-hero { position: relative; display: flex; align-items: center; min-height: 216px; padding: 22px 24px 22px 230px; overflow: hidden; background: linear-gradient(100deg, color-mix(in srgb, var(--f) 62%, #050811), color-mix(in srgb, var(--f) 14%, #0a0f1e) 74%); box-sizing: border-box; } .pf-hero > div { flex: 1; min-width: 0; }

@@ -84,6 +84,17 @@ export async function submit(func: xdr.HostFunction, auth: xdr.SorobanAuthorizat
   return { hash: sent.hash, ledger: done.ledger, value: done.returnValue ? scValToNative(done.returnValue) : null };
 }
 
+/** datos que un contrato guarda bajo estas claves, leídos sin llamarlo; las que no existen no salen */
+export async function stored<V>(contract: string, keys: xdr.ScVal[][]): Promise<[unknown[], V][]> {
+  const ledgerKeys = keys.map(k => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
+    contract: new Address(contract).toScAddress(), key: xdr.ScVal.scvVec(k), durability: xdr.ContractDataDurability.persistent,
+  })));
+  const pages: xdr.LedgerKey[][] = [];
+  for (let i = 0; i < ledgerKeys.length; i += 200) pages.push(ledgerKeys.slice(i, i + 200));
+  return (await Promise.all(pages.map(p => server.getLedgerEntries(...p)))).flatMap(r => r.entries).flatMap(({ val }) =>
+    val.type === 'contractData' ? [[scValToNative(val.contractData.key) as unknown[], scValToNative(val.contractData.val) as V] as [unknown[], V]] : []);
+}
+
 /** resultado de una función que solo lee: no cuesta nada ni pide firma */
 export async function read(op: xdr.Operation): Promise<unknown> {
   const tx = new TransactionBuilder(new Account(Keypair.random().publicKey(), '0'), { fee: BASE_FEE, networkPassphrase: PASSPHRASE }).addOperation(op).setTimeout(30).build();
