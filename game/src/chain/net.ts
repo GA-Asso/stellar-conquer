@@ -84,14 +84,28 @@ export async function submit(func: xdr.HostFunction, auth: xdr.SorobanAuthorizat
   return { hash: sent.hash, ledger: done.ledger, value: done.returnValue ? scValToNative(done.returnValue) : null };
 }
 
+const PAGE = 60, LANES = 3;
+/** repite una lectura si la red falla; nunca se usa para enviar transacciones */
+async function retry<T>(f: () => Promise<T>, times = 3): Promise<T> {
+  for (let n = 1; ; n++) {
+    try { return await f(); } catch (e) { if (n >= times) throw e; await new Promise(ok => setTimeout(ok, 500 * n)); }
+  }
+}
+
 /** datos que un contrato guarda bajo estas claves, leídos sin llamarlo; las que no existen no salen */
 export async function stored<V>(contract: string, keys: xdr.ScVal[][]): Promise<[unknown[], V][]> {
   const ledgerKeys = keys.map(k => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
     contract: new Address(contract).toScAddress(), key: xdr.ScVal.scvVec(k), durability: xdr.ContractDataDurability.persistent,
   })));
+  // el servidor corta las peticiones que tardan más de 5 s en llegarle: con internet lento, páginas chicas y pocas a la vez
   const pages: xdr.LedgerKey[][] = [];
-  for (let i = 0; i < ledgerKeys.length; i += 200) pages.push(ledgerKeys.slice(i, i + 200));
-  return (await Promise.all(pages.map(p => server.getLedgerEntries(...p)))).flatMap(r => r.entries).flatMap(({ val }) =>
+  for (let i = 0; i < ledgerKeys.length; i += PAGE) pages.push(ledgerKeys.slice(i, i + PAGE));
+  const got: rpc.Api.GetLedgerEntriesResponse[] = [];
+  const worker = async (_: unknown, first: number) => {
+    for (let i = first; i < pages.length; i += LANES) got[i] = await retry(() => server.getLedgerEntries(...pages[i]));
+  };
+  await Promise.all(Array.from({ length: LANES }, worker));
+  return got.flatMap(r => r.entries).flatMap(({ val }) =>
     val.type === 'contractData' ? [[scValToNative(val.contractData.key) as unknown[], scValToNative(val.contractData.val) as V] as [unknown[], V]] : []);
 }
 
