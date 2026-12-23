@@ -268,6 +268,7 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null)
     targetSlug: () => { const s = universe.nextTarget(); return s ? universe.siege(s)?.slug ?? null : null; },
     onScouts: () => universe.deployScouts(),
     siege: s => universe.siege(s),
+    home: () => universe.home,
     control: g => universe.control(g),
     onWallet: () => void joinSide(world),
     onConquer: async (s, practice, stake, coin = 'XLM') => {

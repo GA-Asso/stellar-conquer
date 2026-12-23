@@ -88,6 +88,7 @@ export class PlanetField {
 
   /** cambia de bando un planeta; sin `instant` el color se extiende poco a poco */
   setOwner(i: number, color: OwnerColor, instant = false) {
+    if (!this.slots[i]) return; // el Observatorio es planeta sin serlo: no tiene malla aquí
     const c = color ? this.c.set(color) : this.c.copy(FREE), { own, k } = this.slots[i];
     const to = new THREE.Vector4(c.r, c.g, c.b, color ? 0.85 : 0);
     if (instant) { this.moving.delete(i); this.write(i, to); return; }

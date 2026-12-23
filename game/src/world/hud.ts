@@ -93,6 +93,8 @@ export interface WorldHudEvents {
   /** quién controla un proyecto y cuánto se defiende (null si no es un proyecto) */
   /** pone rumbo a la Frontera, donde se juega la guerra total */
   onWar(): void;
+  /** el Observatorio como planeta: el proyecto Raven */
+  home(): Star | null;
   siege(s: Star): { slug: string; owner: FactionId | null; level: SiegeLevel } | null;
   control(galaxy?: string): Control;
   onConquer(s: Star, practice: boolean, stake?: number, coin?: Coin): void;
@@ -291,8 +293,11 @@ export class WorldHud {
     el.classList.toggle('off', !map);
     el.innerHTML = map ? `<b>${map.size}</b><small>${map.size === 1 ? tr('Conquista en Stellar') : tr('Conquistas en Stellar')}</small>` : `<b>—</b><small>${tr('Sin conexión con Stellar')}</small>`;
     const box = this.panel.querySelector('.u-siege');
-    if (box && this.star) { box.outerHTML = this.siegeBox(this.star); this.wireSiege(this.star); }
+    const s = this.planet;
+    if (box && s) { box.outerHTML = this.siegeBox(s); this.wireSiege(s); }
   }
+  /** el planeta conquistable de la ficha abierta */
+  private get planet(): Star | null { return this.node ? (this.node.kind === 'atlas' ? this.ev.home() : null) : this.star; }
   private wireSiege(s: Star) {
     this.panel.querySelector('#u-siege')?.addEventListener('click', () => { if (!this.w.faction) this.chooseSide(); else if (canPlayOnChain(loadWallet())) this.conquer(s, false, this.stake, this.coin); else this.openWallet(s); });
     this.panel.querySelector('[data-market]')?.addEventListener('click', () => { const k = this.ev.siege(s); if (k) this.openMarket(k.slug); });
@@ -445,9 +450,11 @@ export class WorldHud {
     if (n.kind === 'market') body = this.marketBody();
     if (n.kind === 'trade') body = this.tradeBody();
     if (n.kind === 'frontier') body = this.frontierBody(n);
-    if (n.kind === 'atlas') body = this.atlasBody();
+    const home = n.kind === 'atlas' ? this.ev.home() : null;
+    if (n.kind === 'atlas') body = this.atlasBody() + (home ? this.siegeBox(home) : '') + this.projectFacts(n);
     this.panel.innerHTML = head + link + body;
     this.panel.classList.add('on');
+    if (home) this.wireSiege(home);
     this.wire(n);
   }
 

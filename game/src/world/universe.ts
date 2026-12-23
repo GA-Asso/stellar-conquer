@@ -199,6 +199,14 @@ export class Universe {
       this.start = this.projects.map(s => { const known = catalogEntry(atlas.projects[s.index].s); if (known) return known.initial; const c = galaxyOf(s.galaxy).center; return initialOwner(atlas.projects[s.index].s, s.galaxy, s.x - c[0], s.z - c[1]); });
       this.projects.forEach((_, i) => { this.shown[i] = this.start[i]; this.field!.setOwner(i, factionOf(this.start[i])?.color ?? null, true); });
     }
+    // el proyecto Raven es el Observatorio: se conquista como los demás, pero su planeta es la estación del centro
+    const raven = atlas.projects.findIndex(p => p.s === 'raven'), at = NODES.find(n => n.kind === 'atlas')!, known = catalogEntry('raven');
+    if (raven >= 0 && known) {
+      const [x, z] = nodeWorldPos(at);
+      this.home = { kind: 'project', index: raven, galaxy: at.galaxy, x, z, size: 26 };
+      this.rank.set(this.home, this.projects.length);
+      this.shown.push(known.initial); this.start.push(known.initial); this.projects.push(this.home);
+    }
 
     // socios: estaciones metálicas en forma de diamante
     const partners = this.stars.filter(s => s.kind === 'partner');
@@ -245,6 +253,9 @@ export class Universe {
 
   // ---------- dueños ----------
 
+  /** el Observatorio visto como planeta conquistable (el proyecto Raven) */
+  home: Star | null = null;
+
   /** ficha de asedio de un proyecto: quién lo tiene ahora, quién lo tenía al empezar y cuánto se defiende */
   siege(s: Star) {
     const i = this.rank.get(s);
@@ -266,7 +277,7 @@ export class Universe {
     const extra = { facil: 0, normal: 90, dificil: 220 }, from = this.ship.position, ranked: { s: Star; d: number }[] = [];
     for (const s of this.projects) {
       const k = this.siege(s)!;
-      if (s !== this.currentStar && k.owner !== this.world.faction) ranked.push({ s, d: Math.hypot(s.x - from.x, s.z - from.z) + extra[k.level] });
+      if (s !== this.home && s !== this.currentStar && k.owner !== this.world.faction) ranked.push({ s, d: Math.hypot(s.x - from.x, s.z - from.z) + extra[k.level] });
     }
     return ranked.sort((a, b) => a.d - b.d).slice(0, count).map(x => x.s);
   }
