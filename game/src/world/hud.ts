@@ -9,6 +9,8 @@ import type { Coin } from '../chain/duel';
 import { bridgePanel } from './bridgePanel';
 import { amounts, coinsPanel, newDesk, routeHtml, swapBox, type CoinsTab, type SwapOptions } from './coinsPanel';
 import { duelPanel } from './duelPanel';
+import { forecastPanel } from './forecastPanel';
+import { onRoute, routePanel } from './route';
 import { minePanel } from './minePanel';
 import { gem, kindOf, RESOURCES } from './resources';
 import { payout } from './payout';
@@ -81,6 +83,8 @@ export interface WorldHudEvents {
   /** suelta los exploradores; devuelve cuántos salieron */
   onScouts(): number;
   onNextTarget(): void;
+  /** el proyecto al que llevaría `onNextTarget` */
+  targetSlug(): string | null;
   /** acerca o aleja la cámara; 0 vuelve a la vista normal */
   onZoom(f: number): void;
   /** quién controla un proyecto y cuánto se defiende (null si no es un proyecto) */
@@ -101,6 +105,9 @@ export interface WorldHudEvents {
 const DEFENSE: Record<SiegeLevel, string> = { facil: tr('baja'), normal: tr('media'), dificil: tr('alta') };
 const ITEM_KIND: Record<ItemCategory, string> = { skin: tr('casco'), squadron: tr('escuadra'), blueprint: tr('plano') };
 const COIN = Object.fromEntries(ASSETS.map(a => [a, ASSET_INFO[a].color]));
+
+/** el mercado de planetas solo aparece si su contrato está desplegado */
+const MARKET = !!deployment.contracts.forecast;
 
 export class WorldHud {
   private root = document.createElement('div');
@@ -133,7 +140,7 @@ export class WorldHud {
       <div class="u-galaxy" id="u-galaxy"></div>
       <section class="u-scouts" id="u-scouts" aria-live="polite"></section>
       <div class="u-panel" id="u-panel"></div>
-      <div class="u-goals"><button class="u-cta" id="u-next">${tr('Siguiente objetivo')}</button><button class="u-btn" id="u-scout" title="${tr('Exploradores que buscan y escanean los planetas ajenos más cercanos')}">${tr('Enviar exploradores')}</button><button class="u-btn" id="u-war" title="${tr('Partida larga: levanta una base y destruye el Núcleo rival')}">${tr('Guerra total')}</button><button class="u-btn" id="u-mine">${tr('Mis planetas')}</button><button class="u-btn" id="u-duels">${tr('Duelos en vivo')}</button></div>
+      <div class="u-goals"><button class="u-cta" id="u-next">${tr('Siguiente objetivo')}</button><button class="u-btn" id="u-scout" title="${tr('Exploradores que buscan y escanean los planetas ajenos más cercanos')}">${tr('Enviar exploradores')}</button><button class="u-btn" id="u-war" title="${tr('Partida larga: levanta una base y destruye el Núcleo rival')}">${tr('Guerra total')}</button><button class="u-btn" id="u-mine">${tr('Mis planetas')}</button><button class="u-btn" id="u-duels">${tr('Duelos en vivo')}</button>${MARKET ? `<button class="u-btn" id="u-market">${tr('Mercado')}</button>` : ''}</div>
       <div class="u-zoom" role="group" aria-label="${tr('Distancia de la cámara')}"><button data-zoom="0.7" title="${tr('Acercar')}" aria-label="${tr('Acercar')}">+</button><button data-zoom="0" title="${tr('Vista normal')}">${tr('Centrar')}</button><button data-zoom="1.43" title="${tr('Alejar')}" aria-label="${tr('Alejar')}">−</button></div>
       <div class="u-legend" id="u-legend"></div>
       <div class="toasts"></div>
@@ -151,6 +158,7 @@ export class WorldHud {
     this.$('#u-coins').addEventListener('click', () => this.toggleCoins());
     this.$('#u-duels').addEventListener('click', () => this.openDuels());
     this.$('#u-mine').addEventListener('click', () => this.openMine());
+    this.root.querySelector('#u-market')?.addEventListener('click', () => this.openMarket());
     this.showWallet();
     void this.readFunds();
     this.$('#u-war').addEventListener('click', () => this.ev.onWar());
@@ -172,7 +180,7 @@ export class WorldHud {
     window.addEventListener('keydown', this.keyHandler);
     this.panel.addEventListener('pointerdown', e => e.stopPropagation());
     this.update();
-    if (atlas && !w.faction) this.chooseSide(); else if (!guideDone('universe')) this.startGuide(); else if (!w.discovered.length && !w.log.length) this.toggleHelp();
+    if (atlas && !w.faction) this.chooseSide(); else if (MARKET && onRoute()) this.openRoute(); else if (!guideDone('universe')) this.startGuide(); else if (!w.discovered.length && !w.log.length) this.toggleHelp();
   }
   private keyHandler: (e: KeyboardEvent) => void;
 
@@ -250,6 +258,7 @@ export class WorldHud {
   }
   private wireSiege(s: Star) {
     this.panel.querySelector('#u-siege')?.addEventListener('click', () => { if (!this.w.faction) this.chooseSide(); else if (canPlayOnChain(loadWallet())) this.conquer(s, false, this.stake, this.coin); else this.openWallet(s); });
+    this.panel.querySelector('[data-market]')?.addEventListener('click', () => { const k = this.ev.siege(s); if (k) this.openMarket(k.slug); });
     this.panel.querySelector('[data-coin]')?.addEventListener('click', e => { this.coin = this.coin === 'XLM' ? 'USDC' : 'XLM'; (e.currentTarget as HTMLElement).textContent = this.coin; this.panel.querySelector('.u-odds')!.innerHTML = this.odds(); });
     this.panel.querySelectorAll<HTMLButtonElement>('[data-stake]').forEach(b => b.addEventListener('click', () => {
       this.stake = Number(b.dataset.stake);
@@ -569,7 +578,7 @@ export class WorldHud {
     const last = this.map?.get(k.slug);
     const story = last ? `<p class="u-last">${tr('Lo conquistó')} <a href="https://stellar.expert/explorer/testnet/${last.player.startsWith('C') ? 'contract' : 'account'}/${esc(last.player)}" target="_blank" rel="noopener">${esc(last.player.slice(0, 4))}…${esc(last.player.slice(-4))}</a> ${tr('el {0}', new Date(last.since * 1000).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }))}${last.conquests > 1 ? ` ${tr('· ha cambiado de manos {0} veces', last.conquests)}` : ''}</p>` : '';
     void kindOf(k.slug).then(n => { const el = this.panel.querySelector(`[data-kind="${k.slug}"]`); if (el) el.innerHTML = `${gem(n, 18)} ${tr('Produce {0}', RESOURCES[n].name)}`; });
-    return `<div class="u-siege">${who}<p class="r-kind" data-kind="${esc(k.slug)}"></p>${story}${mine ? '' : `<button class="u-cta big" id="u-siege"><span>${tr('Conquistar este planeta')}</span><small>${tr('+{0} STAR', SIEGE_STAR[k.level])}</small></button>${this.stakeRow()}`}</div>`;
+    return `<div class="u-siege">${who}<p class="r-kind" data-kind="${esc(k.slug)}"></p>${story}${mine ? '' : `<button class="u-cta big" id="u-siege"><span>${tr('Conquistar este planeta')}</span><small>${tr('+{0} STAR', SIEGE_STAR[k.level])}</small></button>${this.stakeRow()}`}${MARKET ? `<button class="u-btn f-link" data-market>${tr('Mercado de este planeta')}</button>` : ''}</div>`;
   }
 
   /** monedas de prueba que el piloto se juega por sí mismo; 0 = batalla normal */
@@ -590,6 +599,33 @@ export class WorldHud {
       onWallet: () => { this.closeModal(); this.openWallet(); },
       onBet: () => { this.closeModal(); if (!this.stake) this.stake = 5; this.ev.onNextTarget(); },
     });
+  }
+  /** mercado de planetas; con `slug`, abre el formulario para ese planeta */
+  private openMarket(slug?: string) {
+    this.closeModal();
+    const card = this.openModal('<div class="f-panel"></div>');
+    this.stopPanel = forecastPanel(card.querySelector<HTMLElement>('.f-panel')!, {
+      slug, planet: s => esc(this.planetName(s)),
+      onWallet: () => { this.closeModal(); this.openWallet(); },
+      onPlanet: s => { this.closeModal(); this.flyTo(s); },
+    });
+  }
+  /** los cuatro pasos para comprobar el juego sobre Stellar */
+  private openRoute() {
+    this.closeModal();
+    const card = this.openModal('<div class="t-panel"></div>');
+    this.stopPanel = routePanel(card.querySelector<HTMLElement>('.t-panel')!, {
+      held: () => { const id = loadWallet()?.id; return this.map ? [...this.map].filter(([, p]) => p.player === id).map(([slug]) => slug) : []; },
+      onWallet: () => { this.closeModal(); this.openWallet(); },
+      onMarket: bet => this.openMarket(bet ? undefined : this.ev.targetSlug() ?? undefined),
+      onPlanet: s => { this.closeModal(); this.flyTo(s); },
+      onLeave: () => this.closeModal(),
+    });
+  }
+  private planetName(slug: string): string { return this.atlas?.projects.find(p => p.s === slug)?.n ?? slug; }
+  private flyTo(slug?: string) {
+    const i = this.atlas?.projects.findIndex(p => p.s === slug) ?? -1;
+    if (i < 0) this.ev.onNextTarget(); else this.ev.onFlyToStar('project', i);
   }
   private openMine() {
     const card = this.openModal('<div class="r-panel"></div>');
@@ -771,11 +807,12 @@ export class WorldHud {
         <div><b>${tr('Comercia')}</b><p>${tr('Con la tecla M ves tus monedas, las cambias entre sí y fabricas escuadras. En el Puerto Comercial, del Cúmulo de Pagos, las estaciones pagan de más por tus recursos.')}</p></div>
       </div>
       <p class="u-note">${tr('Las conquistas, los duelos, los cambios reales y los recursos de tus planetas viven en Stellar testnet. El DEX tiene un modo real en testnet y otro de práctica. Los ítems, los encargos y la Guerra total siguen siendo una simulación en este navegador. Nada tiene valor real.')}</p>
-      <div class="u-foot"><button class="u-cta" id="u-go">${tr('A volar')}</button><button class="u-btn" id="u-tour">${tr('Repetir tutorial')}</button><button class="u-btn" id="u-side">${tr('Cambiar de bando')}</button>${langButton('u-btn')}</div>`);
+      <div class="u-foot"><button class="u-cta" id="u-go">${tr('A volar')}</button><button class="u-btn" id="u-tour">${tr('Repetir tutorial')}</button>${MARKET ? `<button class="u-btn" id="u-route-go">${tr('Ruta de prueba')}</button>` : ''}<button class="u-btn" id="u-side">${tr('Cambiar de bando')}</button>${langButton('u-btn')}</div>`);
     wireLang(m);
     m.querySelector('#u-go')!.addEventListener('click', () => this.closeModal());
     m.querySelector('#u-tour')!.addEventListener('click', () => { this.closeModal(); resetGuides(); this.startGuide(); });
     m.querySelector('#u-side')!.addEventListener('click', () => this.chooseSide());
+    m.querySelector('#u-route-go')?.addEventListener('click', () => this.openRoute());
   }
 
   destroy() {
