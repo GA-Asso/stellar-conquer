@@ -10,7 +10,7 @@ import { ask } from '../ui/dialog';
 import { COMMANDERS } from '../ui/guide';
 import { chooseFaction, CATALOG_SLUGS, catalogEntry, factionOf, FACTIONS, ownerOf, syncOwners, tally, type FactionId } from './factions';
 import { loadWorld, resetWorld, savedWorld, saveWorld, type WorldState } from './economy';
-import { playIntro } from './intro';
+import { playIntro, warmIntro } from './intro';
 import battleImg from './img/battle.webp';
 import nova from './img/nova.webp';
 import pulsar from './img/pulsar.webp';
@@ -80,7 +80,7 @@ export function showMenu(host: HTMLElement, ev: MenuEvents): () => void {
   const say = (text: string) => { $('#mn-note').innerHTML = text; };
 
   const close = () => { d.remove(); };
-  all('[data-side]', b => { side = b.dataset.side as FactionId; paint(); });
+  all('[data-side]', b => { side = b.dataset.side as FactionId; paint(); warmIntro(side); });
   all('[data-d]', b => { $('[data-d].on').classList.remove('on'); b.classList.add('on'); level = b.dataset.d as Difficulty; });
   all('[data-resume]', b => ev.saved[Number(b.dataset.i)].resume());
   all('[data-drop]', async b => {

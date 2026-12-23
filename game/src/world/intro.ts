@@ -12,14 +12,17 @@ import quasarCut from './img/quasar.webp';
 import novaShot from './intro/nova.webp';
 import pulsarShot from './intro/pulsar.webp';
 import quasarShot from './intro/quasar.webp';
+import novaFine from './intro/nova.avif';
+import pulsarFine from './intro/pulsar.avif';
+import quasarFine from './intro/quasar.avif';
 import novaClip from './intro/nova.mp4';
 import pulsarClip from './intro/pulsar.mp4';
 import quasarClip from './intro/quasar.mp4';
 
-const ART: Record<FactionId, { cut: string; shot: string; clip: string }> = {
-  nova: { cut: novaCut, shot: novaShot, clip: novaClip },
-  pulsar: { cut: pulsarCut, shot: pulsarShot, clip: pulsarClip },
-  quasar: { cut: quasarCut, shot: quasarShot, clip: quasarClip },
+const ART: Record<FactionId, { cut: string; shot: string; fine: string; clip: string }> = {
+  nova: { cut: novaCut, shot: novaShot, fine: novaFine, clip: novaClip },
+  pulsar: { cut: pulsarCut, shot: pulsarShot, fine: pulsarFine, clip: pulsarClip },
+  quasar: { cut: quasarCut, shot: quasarShot, fine: quasarFine, clip: quasarClip },
 };
 const VOICE: Record<FactionId, string> = {
   nova: tr('Soy Zenit. Contigo llegaremos a donde nadie ha llegado.'),
@@ -29,6 +32,13 @@ const VOICE: Record<FactionId, string> = {
 /** duración de cada plano y de la pose, en ms */
 const CUT = 620, POSE = 3000, SPOKEN = 4600, FADE = 420;
 
+/** adelanta la descarga del video mientras el jugador elige bando */
+export function warmIntro(side: FactionId) {
+  if (calm() || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  const v = document.createElement('video');
+  v.preload = 'auto'; v.muted = true; v.src = ART[side].clip; v.load();
+}
+
 /** presenta al comandante y resuelve cuando la pantalla ya está cubierta, lista para lo que sigue */
 export function playIntro(side: FactionId): Promise<void> {
   if (calm()) return Promise.resolve();
@@ -37,7 +47,7 @@ export function playIntro(side: FactionId): Promise<void> {
     d.className = `in in-${side}`;
     d.style.setProperty('--me', f.color);
     d.style.setProperty('--n', String(c.name.length));
-    d.innerHTML = `<div class="in-cuts">${[0, 1, 2].map(i => `<i style="--i:${i};background-image:url(${art.shot})"></i>`).join('')}</div>
+    d.innerHTML = `<div class="in-cuts">${[0, 1, 2].map(i => `<i style="--i:${i};background-image:url(${art.shot});background-image:image-set(url('${art.fine}') type('image/avif'), url('${art.shot}') type('image/webp'))"></i>`).join('')}</div>
       <video class="in-clip" src="${art.clip}" muted playsinline preload="auto" aria-hidden="true"></video>
       <section class="in-pose"><b aria-hidden="true">${[...c.name].map((x, i) => `<span style="--i:${i}">${x}</span>`).join('')}</b><img src="${art.cut}" alt="">
         <div><small>${c.of}</small><h2>${c.name}</h2><p>${VOICE[side]}</p></div></section>
