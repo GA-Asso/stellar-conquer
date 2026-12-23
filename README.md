@@ -27,7 +27,7 @@ Soroban contract replays, move by move, before changing its owner on a map share
 | ![Wallet](docs/img/wallet-en.jpg) **Your wallet.** One passkey, no extension. | ![Observatory](docs/img/observatory-en.jpg) **Observatory.** SCF funding, TVL and audits. |
 | ![All-out war](docs/img/war-en.jpg) **All-out war.** Robots take a planet by orbiting it. Everything in production sits at the top left with its time bar; click to cancel. Double-click a building to select all of its type, marked in gold. A notice counts your idle drones; click it to select them. | **Leave whenever you want.** Battles and wars are saved in your browser: going back asks first, and the menu lets you continue where you left off. |
 | ![Coins](docs/img/coins-en.jpg) **Coins (M).** Your testnet wallet and the simulated in-game coins, side by side and labeled. [Swap for real](#a-real-dex) or craft squadrons. | ![Orders](docs/img/orders-en.jpg) **Orders.** Stations pay more than the simulated DEX; you see the route and the profit before accepting. |
-| ![Leaderboard](docs/img/leaderboard-en.jpg) **Leaderboard.** Wins the Galaxy contract verified and planets each player holds, read live from testnet. Several of the wallets are our own tests. | ![Profile](docs/img/profile-en.jpg) **Profile (P).** Your name, short bio, rank, planets, resources and items. |
+| ![Leaderboard](docs/img/leaderboard-en.jpg) **Leaderboard.** Wins the Galaxy contract verified and planets each player holds, read live from testnet. Several of the wallets are our own tests. | ![Profile](docs/img/profile-en.jpg) **Profile (P).** Your name, short bio, rank, planets, resources and items. Publish it with your fingerprint and everyone sees your name on the leaderboard. |
 
 ## Explore the whole ecosystem
 
@@ -60,7 +60,7 @@ audits, developer activity and hackathons. The data is a snapshot from Stellar S
 |---|---|
 | Planet conquest and shared map | **Real on testnet**: [Galaxy](https://stellar.expert/explorer/testnet/contract/CBSMPIM3K57XJ5OXI52MFLF5YMZLTRBS6ASXLMDOY7GVC6TACQR4SK4Y) |
 | Leaderboard | **Real on testnet**: wins and planets read from Galaxy. It lists players who hold a planet now, plus you |
-| Profile name and bio | **Saved only in your browser**; other players don't see them |
+| Profile name and bio | Saved in your browser. **Real on testnet** if you choose to publish them: [`CDFRCGCZ…YLVP`](https://stellar.expert/explorer/testnet/contract/CDFRCGCZMWF3DD7BEPIAE6UXVDXLEHTRAB54RFEP2CC24Q2RTYJRYLVP) |
 | Live duels (predictions between players) | **Real on testnet** with valueless test money: [`CAUKL27D…75MH`](https://stellar.expert/explorer/testnet/contract/CAUKL27DXQJZE2A5Y33TQTEDNBGDTKGLT27QFJGJOCCPU5HC77DO75MH) (XLM) and [`CATWSW7R…7B5Z`](https://stellar.expert/explorer/testnet/contract/CATWSW7RFMATBKDFTQNTZB2EEJU7YIDUVO7SK2WETNLIXNRNRY7F7B5Z) (USDC) |
 | Planet market | **Real on testnet** with valueless test XLM: [`CDMHXWUZ…6XET`](https://stellar.expert/explorer/testnet/contract/CDMHXWUZIOSU7SNWUS6O3YQXCHONOOAA7YQ3YGNL6UBC2OSJIXHC6XET) |
 | Player wallet | **Real on testnet**: passkey smart account, funded by Friendbot |
@@ -277,6 +277,7 @@ How each one works, how they fit together and what our review found: **[Contract
 | **Duel** | Predictions on live battles, settled by Galaxy. One instance per currency | XLM [`CAUKL27D…75MH`](https://stellar.expert/explorer/testnet/contract/CAUKL27DXQJZE2A5Y33TQTEDNBGDTKGLT27QFJGJOCCPU5HC77DO75MH)<br>USDC [`CATWSW7R…7B5Z`](https://stellar.expert/explorer/testnet/contract/CATWSW7RFMATBKDFTQNTZB2EEJU7YIDUVO7SK2WETNLIXNRNRY7F7B5Z) |
 | **Forecast** | Market on which side will hold a planet, settled by Galaxy | [`CDMHXWUZ…6XET`](https://stellar.expert/explorer/testnet/contract/CDMHXWUZIOSU7SNWUS6O3YQXCHONOOAA7YQ3YGNL6UBC2OSJIXHC6XET) |
 | **Mine** | Resources produced by conquered planets, robots and satellites | [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7) |
+| **Profile** | Name and short bio each player chooses to publish | [`CDFRCGCZ…YLVP`](https://stellar.expert/explorer/testnet/contract/CDFRCGCZMWF3DD7BEPIAE6UXVDXLEHTRAB54RFEP2CC24Q2RTYJRYLVP) |
 | **Conquest** | Verifiable results, disputes and STAR rewards | [`CDLYRDS5…MH4F`](https://stellar.expert/explorer/testnet/contract/CDLYRDS54S4JORCXDG2WEI4WQM2UHJNTWNPAWRWRM7OOYKNOH3UOMH4F) |
 | **Armory** | Items, shop and player market | [`CBTEP7D3…3SVD`](https://stellar.expert/explorer/testnet/contract/CBTEP7D3PBXYIU5NR5MVWZ5QYYMWWJVN2CY4JPZNTS5Q4YIKNAOD3SVD) |
 | **Vault** | Match sessions and resource settlement | [`CDXT746J…WOR`](https://stellar.expert/explorer/testnet/contract/CDXT746JJMMTC2ILHGC7WB2QZLXPW7FUABWCUQOF665KW7BRRMWHPWOR) |
@@ -304,6 +305,7 @@ Resource assets: [LITHIUM](https://stellar.expert/explorer/testnet/contract/CAFN
 | Duel | `open` bets on yourself and starts the battle, `bet` takes a side for 90 seconds, `claim` pays |
 | Forecast | `open` puts up a prize on a planet, `bet` picks a side, `claim` settles and pays |
 | Mine | `mine` mints what a planet produced for its owner, `build` burns resources for a robot or satellite, `yields` reads production |
+| Profile | `set` publishes or changes your own profile, `clear` removes it, `get` reads one |
 
 Example: [a planet conquered with a passkey wallet and its session key](https://stellar.expert/explorer/testnet/tx/4b5d5a7cdfe4a9b17801f26de5c1fbe37d0b955d97db9d280a8c0596ca6df6fc).
 
@@ -313,6 +315,8 @@ Example: [a planet conquered with a passkey wallet and its session key](https://
 - A pilot can lose on purpose with an accomplice betting against them. Duel limits it (each side accepts at most what
   the pilot staked) but can't prevent it. In the planet market, a strong player can bet and then take the planet; that is
   part of the game, and it also means the odds aren't neutral. Real money would need a solution to this and a review of gambling law.
+- Names on the leaderboard aren't unique or moderated: the address next to each one is what identifies a player. Published
+  profiles can be removed, but the history of a public network can't.
 - The shared map is young: most planets conquered so far come from our own test wallets.
 - Testnet storage fees rise when the network fills up. On 22 December 2026 uploading a small contract cost about 1,400
   test XLM. Players don't notice: the browser's gas account pays and is replaced when it runs low.
@@ -330,7 +334,7 @@ pnpm test     # 106 tests
 pnpm build
 
 cd ../contracts
-cargo test    # 60 tests
+cargo test    # 63 tests
 stellar contract build
 ```
 
@@ -354,7 +358,7 @@ game/src/sim/       All-out war simulation and saved games
 game/src/render/    procedural 3D models with Three.js
 game/src/chain/     passkey wallet, session key, contract clients and CCTP
 game/src/i18n/      English and Spanish
-contracts/          Soroban contracts in Rust: galaxy, duel, forecast, mine, conquest, armory, vault
+contracts/          Soroban contracts in Rust: galaxy, duel, forecast, mine, profile, conquest, armory, vault
 infra/              deployment scripts
 ```
 
@@ -362,7 +366,7 @@ infra/              deployment scripts
 
 - **Before (25 to 28 November 2026):** the 3D universe, the long strategy mode, and the Conquest, Armory and Vault contracts.
 - **During Stellar Hacks: Full Orbit (from 14 December 2026):** the quick conquest battle, the Galaxy contract and its
-  on-chain replay, the shared map, passkey wallets and sessions, the Duel, Mine and Forecast contracts, USDC through CCTP, the new graphics and menu, and
+  on-chain replay, the shared map, passkey wallets and sessions, the Duel, Mine, Forecast and Profile contracts, USDC through CCTP, the new graphics and menu, and
   the English version. The commit history shows each step.
 
 ## License

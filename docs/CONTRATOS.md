@@ -14,6 +14,7 @@ flowchart LR
   W -->|open · bet| D[Duel XLM / USDC]
   W -->|open · bet| F[Forecast]
   W -->|build| M[Mine]
+  W -->|set · clear| N[Profile]
   D -->|start · outcome| G
   F -->|planet| G
   M -->|planet| G
@@ -35,6 +36,7 @@ el juego todavía no lo llama.
 | Duel | Sí: los botes abiertos | No | No | Galaxy y el token |
 | Forecast | Sí: premios y apuestas | No | No | Galaxy y el token |
 | Mine | No, pero es el único emisor | No | No | Galaxy |
+| Profile | No | No | No | Nadie |
 | Conquest | Sí: recompensas en STAR y fianzas | Sí | Sí | La firma de un verificador externo |
 | Armory | Los ítems a la venta | Sí | Sí | Su administrador |
 | Vault | No, pero emite LMN, MTL y NRG | Sí | Sí | El verificador y Armory |
@@ -116,6 +118,19 @@ Un mercado sobre qué bando tendrá un planeta a una hora dada. Funciona en XLM.
 - **Ante la duda, devuelve.** Si no se puede demostrar el dueño, o nadie acertó, vuelven las apuestas y también el premio.
 - Quien acierta recupera lo suyo y se reparte el premio y las apuestas perdedoras en proporción. El 2 % solo se cobra de estas últimas.
 
+## Profile
+
+El nombre y la bio corta que un jugador decide hacer públicos.
+
+| Función | Quién firma | Qué hace |
+|---|---|---|
+| `set` | Passkey del jugador | Publica o cambia su perfil: nombre de hasta 96 bytes, bio de hasta 640, sin caracteres de control |
+| `clear` | Passkey del jugador | Lo quita. Las transacciones pasadas siguen en el historial de la red |
+| `get` | Nadie | Lectura |
+
+- Nadie puede escribir el perfil de otro y no hay administrador. La llave de sesión de 24 h no sirve aquí: solo vale para Galaxy.
+- Cualquiera puede llamar al contrato sin pasar por el juego, así que el juego limpia cada nombre que lee.
+
 ## Mine
 
 Los planetas conquistados producen recursos del juego, emitidos como activos de Stellar.
@@ -171,6 +186,8 @@ dos cuentas emisoras estaban bloqueadas.
 
 ## Riesgos conocidos que aceptamos en testnet
 
+- **Profile también es posterior a esta revisión.** Tiene 3 pruebas y no guarda dinero. Los nombres no son únicos ni se
+  moderan: por eso el juego siempre muestra la dirección al lado.
 - **Forecast es posterior a esta revisión.** Se escribió el 23 de diciembre de 2026 y tiene 12 pruebas, pero no entró en la
   revisión línea por línea de arriba.
 - **Un ataque tardío puede forzar la devolución en Forecast.** Si un planeta cambia de manos justo después de la hora y nadie
@@ -201,7 +218,7 @@ dos cuentas emisoras estaban bloqueadas.
 
 ```bash
 cd contracts
-cargo test                                      # 60 pruebas
+cargo test                                      # 63 pruebas
 stellar contract build
 cargo test -p galaxy -- --ignored --nocapture   # costo real de las batallas más largas
 ```

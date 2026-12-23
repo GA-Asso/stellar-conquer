@@ -41,7 +41,7 @@ Un solo camino, de menos a más:
 |---|---|
 | Conquista de planetas y mapa compartido | **Real en testnet**, contrato [Galaxy](https://stellar.expert/explorer/testnet/contract/CBSMPIM3K57XJ5OXI52MFLF5YMZLTRBS6ASXLMDOY7GVC6TACQR4SK4Y) |
 | Clasificación | **Real en testnet**: victorias y planetas leídos de Galaxy. Salen quienes tienen algún planeta ahora, y tú |
-| Nombre y bio del perfil | **Solo en tu navegador**; los demás jugadores no los ven |
+| Nombre y bio del perfil | Se guardan en tu navegador. **Reales en testnet** si decides publicarlos: [`CDFRCGCZ…YLVP`](https://stellar.expert/explorer/testnet/contract/CDFRCGCZMWF3DD7BEPIAE6UXVDXLEHTRAB54RFEP2CC24Q2RTYJRYLVP) |
 | Datos de los proyectos | **Reales**, instantánea de Stellar Scout |
 | Wallet del jugador | **Real en testnet**: cuenta-contrato de OpenZeppelin controlada con una passkey. Friendbot le da XLM de prueba |
 | Duelos en vivo | **Reales en testnet**, contrato Duel [`CAUKL27D…75MH`](https://stellar.expert/explorer/testnet/contract/CAUKL27DXQJZE2A5Y33TQTEDNBGDTKGLT27QFJGJOCCPU5HC77DO75MH). Se apuesta XLM o USDC de prueba, sin valor. La versión en USDC es [`CATWSW7R…7B5Z`](https://stellar.expert/explorer/testnet/contract/CATWSW7RFMATBKDFTQNTZB2EEJU7YIDUVO7SK2WETNLIXNRNRY7F7B5Z) |
@@ -57,7 +57,7 @@ Un solo camino, de menos a más:
 |---|---|
 | ![Batalla rápida](docs/img/conquista.jpg) **Batalla por un planeta.** Cada mundo del tablero es un proyecto real. | ![Combate en la guerra total](docs/img/combate.jpg) **Guerra total.** Colosos, fragatas de anillos y fortalezas. |
 | ![Base completa](docs/img/base.jpg) **Tu estación**, módulo a módulo. | ![Pantalla de carga](docs/img/carga.jpg) **Abrir una batalla** es una transacción: la red sortea el mapa. |
-| ![Clasificación](docs/img/leaderboard.jpg) **Clasificación.** Victorias comprobadas por Galaxy y planetas de cada jugador. Varias wallets son pruebas nuestras. | ![Perfil](docs/img/profile.jpg) **Perfil (P).** Nombre, bio corta, rango, planetas, recursos y objetos. |
+| ![Clasificación](docs/img/leaderboard.jpg) **Clasificación.** Victorias comprobadas por Galaxy y planetas de cada jugador. Varias wallets son pruebas nuestras. | ![Perfil](docs/img/profile.jpg) **Perfil (P).** Nombre, bio corta, rango, planetas, recursos y objetos. Si lo publicas con tu huella, todos ven tu nombre en la clasificación. |
 
 Límite conocido: el contrato comprueba que las órdenes ganan la batalla, no que las haya dado una persona.
 Un bot podría buscar una partida ganadora.
@@ -535,7 +535,7 @@ El juego sigue en testnet: mover dinero real exige antes una auditoría independ
 
 ## Contratos desplegados en testnet
 
-Siete contratos Soroban escritos en Rust. Las direcciones están en
+Ocho contratos Soroban escritos en Rust. Las direcciones están en
 [`game/src/chain/deployment.testnet.json`](game/src/chain/deployment.testnet.json).
 
 | Contrato | Para qué sirve | Dirección |
@@ -544,6 +544,7 @@ Siete contratos Soroban escritos en Rust. Las direcciones están en
 | **Duel** | Pronósticos sobre batallas en curso; Galaxy decide el resultado. Uno por moneda | XLM [`CAUKL27D…75MH`](https://stellar.expert/explorer/testnet/contract/CAUKL27DXQJZE2A5Y33TQTEDNBGDTKGLT27QFJGJOCCPU5HC77DO75MH)<br>USDC [`CATWSW7R…7B5Z`](https://stellar.expert/explorer/testnet/contract/CATWSW7RFMATBKDFTQNTZB2EEJU7YIDUVO7SK2WETNLIXNRNRY7F7B5Z) |
 | **Forecast** | Mercado sobre qué bando tendrá un planeta; Galaxy decide el resultado | [`CDMHXWUZ…6XET`](https://stellar.expert/explorer/testnet/contract/CDMHXWUZIOSU7SNWUS6O3YQXCHONOOAA7YQ3YGNL6UBC2OSJIXHC6XET) |
 | **Mine** | Recursos que producen los planetas, robots y satélites | [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7) |
+| **Profile** | Nombre y bio corta que cada jugador decide publicar | [`CDFRCGCZ…YLVP`](https://stellar.expert/explorer/testnet/contract/CDFRCGCZMWF3DD7BEPIAE6UXVDXLEHTRAB54RFEP2CC24Q2RTYJRYLVP) |
 | **Armory** | Ítems, tienda oficial y mercado P2P con regalía | [`CBTEP7D3…3SVD`](https://stellar.expert/explorer/testnet/contract/CBTEP7D3PBXYIU5NR5MVWZ5QYYMWWJVN2CY4JPZNTS5Q4YIKNAOD3SVD) |
 | **Conquest** | Resultados verificables, disputas y recompensas en STAR | [`CDLYRDS5…MH4F`](https://stellar.expert/explorer/testnet/contract/CDLYRDS54S4JORCXDG2WEI4WQM2UHJNTWNPAWRWRM7OOYKNOH3UOMH4F) |
 | **Vault** | Sesiones de partida y liquidación de recursos | [`CDXT746J…WOR`](https://stellar.expert/explorer/testnet/contract/CDXT746JJMMTC2ILHGC7WB2QZLXPW7FUABWCUQOF665KW7BRRMWHPWOR) |
@@ -624,6 +625,17 @@ Actualización con el aviso de 24 h: [d0571017](https://stellar.expert/explorer/
 | `observe` · `settle` | `id` | Anota quién tiene el planeta ahora · cierra el mercado pasada la hora |
 | `claim` | `who, id` | Cierra si hace falta y paga lo que toque. No pide firma |
 | `forecast` · `bet_of` · `recent` | — | Lecturas |
+
+### Profile
+
+| Función | Argumentos | Qué hace |
+|---|---|---|
+| `set` | `player, name, bio` | Publica o cambia el perfil propio: nombre de hasta 96 bytes y bio de hasta 640 |
+| `clear` | `player` | Quita el perfil propio |
+| `get` | `player` | Lectura |
+
+Los nombres no son únicos ni se moderan: lo que identifica a un jugador es su dirección. Quitar un perfil no borra el
+historial de la red.
 
 ### Mine
 
@@ -832,7 +844,7 @@ Para ver una base completa al instante, abre `http://localhost:5174/?vitrina`, d
 
 ```bash
 cd contracts
-cargo test                       # 60 pruebas
+cargo test                       # 63 pruebas
 stellar contract build           # WASM optimizado
 DISPUTE_WINDOW=600 ../infra/deploy.sh   # despliega la economía en testnet
 GALAXY=C... ISSUER=sc-recursos ../infra/deploy-mine.sh   # despliega Mine y sus recursos
@@ -858,7 +870,7 @@ game/
   src/i18n/      inglés y español
   scripts/       instantánea del ecosistema (pnpm snapshot)
   test/          pruebas
-contracts/       contratos Soroban en Rust: galaxy, duel, forecast, mine, conquest, armory, vault
+contracts/       contratos Soroban en Rust: galaxy, duel, forecast, mine, profile, conquest, armory, vault
 infra/           despliegue con la CLI de Stellar
 docs/            documentación del ecosistema y capturas (docs/img)
 ```

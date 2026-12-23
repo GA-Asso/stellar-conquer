@@ -14,6 +14,7 @@ flowchart LR
   W -->|open · bet| D[Duel XLM / USDC]
   W -->|open · bet| F[Forecast]
   W -->|build| M[Mine]
+  W -->|set · clear| N[Profile]
   D -->|start · outcome| G
   F -->|planet| G
   M -->|planet| G
@@ -35,6 +36,7 @@ the game doesn't call it yet.
 | Duel | Yes: open pots | No | No | Galaxy, the token |
 | Forecast | Yes: prizes and bets | No | No | Galaxy, the token |
 | Mine | No, but it is the only minter | No | No | Galaxy |
+| Profile | No | No | No | Nobody |
 | Conquest | Yes: STAR rewards and bonds | Yes | Yes | An off-chain verifier's signature |
 | Armory | Items on sale | Yes | Yes | Its admin |
 | Vault | No, but it mints LMN, MTL and NRG | Yes | Yes | The verifier, Armory |
@@ -117,6 +119,19 @@ A market on which side will hold a planet at a given hour. It runs in XLM.
 - **When in doubt, it refunds.** If the owner can't be proven, or nobody was right, bets go back and so does the prize.
 - Winners recover their stake and share the prize and the losing bets in proportion. The 2% fee applies to the losing bets only.
 
+## Profile
+
+The name and short bio a player chooses to make public.
+
+| Function | Who signs | What it does |
+|---|---|---|
+| `set` | Player's passkey | Publishes or changes their own profile: name up to 96 bytes, bio up to 640, no control characters |
+| `clear` | Player's passkey | Removes it. Past transactions stay in the network's history |
+| `get` | Nobody | Reads |
+
+- Nobody can write someone else's profile, and there is no admin. The 24-hour session key can't sign this: it only works with Galaxy.
+- Anyone can call the contract without the game, so the game cleans and escapes every name it reads.
+
 ## Mine
 
 Conquered planets produce game resources, issued as Stellar assets.
@@ -171,6 +186,8 @@ We also checked that the testnet bytecode matched the repository and that both i
 
 ## Risks we know and accept on testnet
 
+- **Profile is newer than this review** too. It has 3 tests and holds no money. Names aren't unique or moderated, so the game
+  always shows the address next to them.
 - **Forecast is newer than this review.** It was written on 23 December 2026 and has 12 tests, but it wasn't part of the
   line-by-line review above.
 - **A late attack can force a refund in Forecast.** If a planet changes hands right after the hour and nobody had called
@@ -201,7 +218,7 @@ We also checked that the testnet bytecode matched the repository and that both i
 
 ```bash
 cd contracts
-cargo test                                      # 60 tests
+cargo test                                      # 63 tests
 stellar contract build
 cargo test -p galaxy -- --ignored --nocapture   # real cost of the longest battles
 ```
