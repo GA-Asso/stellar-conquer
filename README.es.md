@@ -84,6 +84,24 @@ Lo que lo hace distinto:
 - **Se aprende jugando.** Ledgers, quórum, anclas, Soroban u Horizon no son palabras sueltas: son
   mecánicas del juego, y cada una se comporta como su versión real.
 
+## Modelo de negocio
+
+**Quién paga:** los proyectos del mapa. Necesitan que desarrolladores y usuarios los encuentren, y aquí visitarlos es parte del juego.
+**Quién juega gratis:** todos. Jugar nunca exige dinero.
+
+| Ingreso | Quién paga | Estado |
+|---|---|---|
+| **Planetas patrocinados.** Un proyecto pone un premio sobre su propio planeta y los jugadores compiten por él | Proyectos del ecosistema | **El contrato funciona en testnet**: cualquiera puede patrocinar con `open` en Forecast. Vender campañas, con precio e informe de visitas, es el siguiente paso |
+| **2 % del lado que pierde** en duelos y mercados de planetas | Jugadores que apuestan | **Funciona en testnet**: los contratos lo envían a la tesorería |
+| **0,30 % por cambio** en los mercados de STAR, LMN, MTL y NRG | Jugadores que cambian monedas | **Funciona en testnet**: la tesorería puso casi toda esa liquidez, así que recibe casi toda la comisión. El mercado de USDC no es nuestro |
+| **Cosméticos y pase de temporada**, con precio en USDC | Jugadores | **Plan.** Hoy la tienda cobra STAR: la mitad se quema, el resto vuelve al fondo de premios y nosotros no nos quedamos nada |
+
+**Para qué sirve el USDC.** Es la puerta de entrada del dinero: el jugador lo trae desde otra red, compra STAR en la tienda o lo apuesta.
+Los cosméticos nunca cambian quién gana una conquista.
+
+Nada de esto ha generado dinero real: todo corre con monedas de prueba. Las apuestas reales necesitarían licencia en cada país y
+vender STAR, una revisión legal; por eso van primero los planetas patrocinados y los cosméticos.
+
 ## El universo
 
 ![Vista general del universo](docs/img/universo.jpg)
@@ -470,7 +488,7 @@ Solo el DEX necesita estos fondos. Las apuestas no: quien acierta cobra de lo qu
 Dos monedas sin mercado directo pasan por XLM en la misma transacción. Probado con una wallet con passkey:
 [50 XLM por STAR](https://stellar.expert/explorer/testnet/tx/7dba41bb2758840bd0cc2b93b5525e53b5d9abc834f355bb17ac06ddd107170e) y [20 STAR por LMN, pasando por XLM](https://stellar.expert/explorer/testnet/tx/2369bca02541b2a3bea3d24ab8a806fffa0c82cf07423cecc1ec99f8212eff08). Los mercados se abren con `infra/seed-dex.sh`.
 
-**Qué puedes hacer con ellas.** La tienda, los encargos y la fabricación aceptan las monedas de tu wallet: confirmas con tu
+**Qué puedes hacer con ellas.** La tienda vende STAR por USDC en paquetes de 5, 10 y 25, a precio de mercado. La tienda, los encargos y la fabricación aceptan las monedas de tu wallet: confirmas con tu
 huella, la mitad del STAR se quema y el resto vuelve al fondo de premios. La Guerra total usa sus propios recursos.
 
 ### De dónde salen los premios

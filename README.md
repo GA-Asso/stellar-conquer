@@ -82,6 +82,24 @@ audits, developer activity and hackathons. The data is a snapshot from Stellar S
 | Other earnings (visits, orders, All-out war) | Counted in the browser, so **they can't be proven**. You can collect them to your wallet, up to 50 STAR and 300 of each other coin a day, after winning at least one battle on-chain |
 | Item shop, orders, crafting, and the long All-out war mode | **They run in the browser**, items included. When your in-game balance falls short, the rest is paid from your wallet with a real transaction. The Conquest, Armory and Vault contracts are deployed, but the game doesn't call them yet |
 
+## Business model
+
+**Who pays:** the projects on the map. They need developers and users to find them, and here a visit is part of the game.
+**Who plays for free:** everyone. Playing never requires money.
+
+| Income | Who pays | Status |
+|---|---|---|
+| **Sponsored planets.** A project puts up a prize on its own planet and players compete over it | Ecosystem projects | **The contract works on testnet**: anyone can sponsor with `open` in Forecast. Selling campaigns, with a price and a report of visits, is the next step |
+| **2% of the losing side** in duels and planet markets | Players who bet | **Works on testnet**: the contracts send it to the treasury |
+| **0.30% per swap** in the STAR, LMN, MTL and NRG pools | Players who swap | **Works on testnet**: the treasury provides nearly all of that liquidity, so it earns nearly all of the fee. The USDC pool isn't ours |
+| **Cosmetics and season pass**, priced in USDC | Players | **Planned.** Today the shop charges STAR: half is burned, the rest refills the prize pot, and we keep nothing |
+
+**What USDC is for.** It's how money comes in: a player brings it from another network, buys STAR from the shop with it, or bets it.
+Cosmetics never change who wins a conquest.
+
+Nothing here has earned real money: it all runs with test coins. Real bets would need a gambling license in each country, and selling
+STAR would need legal review, so sponsored planets and cosmetics come first.
+
 ## How it works
 
 ```mermaid
@@ -196,7 +214,7 @@ Only the DEX needs these pools. Bets don't: the winners are paid with what the l
 Coins without a direct market go through XLM in the same transaction. Tested with a passkey wallet:
 [50 XLM for STAR](https://stellar.expert/explorer/testnet/tx/7dba41bb2758840bd0cc2b93b5525e53b5d9abc834f355bb17ac06ddd107170e) and [20 STAR for LMN, through XLM](https://stellar.expert/explorer/testnet/tx/2369bca02541b2a3bea3d24ab8a806fffa0c82cf07423cecc1ec99f8212eff08).
 
-**What you can do with them.** The shop, the orders and crafting accept the coins in your wallet: you confirm with your
+**What you can do with them.** The shop sells STAR for USDC in packs of 5, 10 and 25, at the market price. The shop, the orders and crafting accept the coins in your wallet: you confirm with your
 passkey, half of the STAR is burned and the rest goes back to the prize pot. The All-out war has its own resources.
 
 ### Where prizes come from
