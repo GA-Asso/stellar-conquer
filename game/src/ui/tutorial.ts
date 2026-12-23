@@ -25,8 +25,8 @@ export const STEPS: Step[] = [
     done: (s, side, sel) => [...sel].some(id => { const e = s.entities.get(id); return e?.kind === 'unit' && e.side === side && e.type === 'drone'; }),
   },
   {
-    title: tr('Mina oro'),
-    how: tr('Con los drones seleccionados, haz clic DERECHO sobre un asteroide con cristales dorados. Los drones minan y traen el oro al Núcleo solos.'),
+    title: tr('Mina STAR'),
+    how: tr('Con los drones seleccionados, haz clic DERECHO sobre un asteroide con cristales dorados. Los drones minan y traen los STAR al Núcleo solos.'),
     done: (s, side) => gathering(s, side, 'lumen'),
   },
   {
@@ -66,7 +66,7 @@ export const STEPS: Step[] = [
   },
   {
     title: tr('Conquista un planeta'),
-    how: tr('Entrena Mechas en la Forja, selecciónalos y haz clic derecho sobre un planeta. Si se quedan en órbita sin enemigos, el planeta es tuyo y te da oro en cada ledger.'),
+    how: tr('Entrena Mechas en la Forja, selecciónalos y haz clic derecho sobre un planeta. Si se quedan en órbita sin enemigos, el planeta es tuyo y te da STAR en cada ledger.'),
     highlight: 'E',
     done: (s, side) => planets(s).some(p => p.owner === side),
   },

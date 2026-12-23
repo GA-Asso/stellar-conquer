@@ -478,7 +478,7 @@ export class WorldHud {
     const s = this.w.sectors.find(x => x.id === n.sector)!;
     const load = this.w.loadout.length ? this.w.loadout.map(id => esc(itemDef(id).name)).join(', ') : tr('nada (cárgala en el inventario)');
     return `<div class="u-kv"><span>${tr('Rival')}</span><b>${DIFF_LABEL[s.difficulty]}</b><span>${tr('Control')}</span><b class="${s.owner === 'player' ? 'ok' : 'bad'}">${s.owner === 'player' ? tr('Tuyo') : tr('Rival')}</b>
-      <span>${tr('Recompensa')}</span><b>${tr('{0} STAR + sobrante en LMN/MTL/NRG', 10 * DIFF_MULT[s.difficulty])}</b><span>${tr('Carga')}</span><b>${load}</b></div>
+      <span>${tr('Recompensa')}</span><b>${tr('{0} STAR + botín en LMN y sobrante en MTL/NRG', 10 * DIFF_MULT[s.difficulty])}</b><span>${tr('Carga')}</span><b>${load}</b></div>
       <button class="u-cta big" id="u-launch">${s.owner === 'player' ? tr('Defender de nuevo') : tr('Empezar la guerra total')}</button>
       <p class="u-note">${tr('La partida es la simulación determinista del juego: seed + comandos. Al terminar se liquida como en el contrato Vault (sobrante con tope de 500 por recurso).')}</p>`;
   }

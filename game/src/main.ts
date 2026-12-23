@@ -408,7 +408,7 @@ function start(diff: Difficulty, ctx: MatchContext | null = null, saved: WarSave
   if (vitrina) { space.rig.lookAt(-70, 51); space.rig.zoom(0.5); }
   input.ui.selected.add(core.id);
   if (guide) return;  // el comandante lo cuenta
-  hud.toast(tr('Selecciona tus drones y mina los asteroides dorados (oro), cobrizos (metal) y los cristales violetas (energía).'), 'info');
+  hud.toast(tr('Selecciona tus drones y mina los asteroides dorados (STAR), cobrizos (metal) y los cristales violetas (energía).'), 'info');
   hud.toast(tr('El rival está en paz: no atacará hasta que le dispares. Crece a tu ritmo.'), 'good');
 }
 

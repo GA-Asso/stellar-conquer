@@ -204,7 +204,7 @@ export const NODES: WorldNode[] = [
   { id: 'f-umbral', galaxy: 'frontera', name: tr('Sector Umbral'), kind: 'frontier', sector: 'umbral', at: [-140, -40],
     desc: tr('Un rival novato controla los asteroides del borde. Buen lugar para tu primera partida.') },
   { id: 'f-cinturon', galaxy: 'frontera', name: tr('Cinturón de Cristal'), kind: 'frontier', sector: 'cinturon', at: [140, -40],
-    desc: tr('Asteroides de cristal cargados de oro. El rival es tranquilo, pero no regala nada.') },
+    desc: tr('Asteroides de cristal cargados de STAR. El rival es tranquilo, pero no regala nada.') },
   { id: 'f-voragine', galaxy: 'frontera', name: tr('Vorágine Roja'), kind: 'frontier', sector: 'voragine', at: [-80, 80],
     desc: tr('Un rival que ataca pronto. Paga el doble de STAR.') },
   { id: 'f-bastion', galaxy: 'frontera', name: tr('Bastión Quórum'), kind: 'frontier', sector: 'bastion', at: [80, 80],

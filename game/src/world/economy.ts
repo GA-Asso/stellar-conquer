@@ -12,7 +12,7 @@ export const ASSETS: Asset[] = ['XLM', 'USDC', 'STAR', 'LMN', 'MTL', 'NRG'];
 /** `use` y `get` son lo que el jugador necesita saber: para qué le sirve y cómo se consigue */
 export const ASSET_INFO: Record<Asset, { name: string; color: string; use: string; get: string }> = {
   STAR: { name: tr('Star'), color: '#fdda24', use: tr('Compra cascos, escuadras y planos.'), get: tr('Conquista planetas o gana la Guerra total.') },
-  LMN: { name: tr('Oro estelar'), color: '#ff9d3d', use: tr('Fabrica planos. Las estaciones lo compran.'), get: tr('Lo que te sobra en la Guerra total.') },
+  LMN: { name: tr('Oro estelar'), color: '#ff9d3d', use: tr('Fabrica planos. Las estaciones lo compran.'), get: tr('Botín al ganar la Guerra total.') },
   MTL: { name: tr('Metal'), color: '#c98a62', use: tr('Fabrica escuadras. Las estaciones lo compran.'), get: tr('Lo que te sobra en la Guerra total.') },
   NRG: { name: tr('Energía'), color: '#5cc8ff', use: tr('Fabrica escuadras. Las estaciones la compran.'), get: tr('Lo que te sobra en la Guerra total.') },
   XLM: { name: tr('Lumen (XLM)'), color: '#e8e8f0', use: tr('El puente: casi todos los cambios pasan por él.'), get: tr('Visita proyectos y responde en las estaciones.') },
@@ -27,6 +27,9 @@ export const MAX_HOPS = 3;
 /** igual que Vault: como mucho 3 ítems consumibles por partida y 500 de sobrante por recurso */
 export const MAX_LOADOUT = 3;
 export const LEFTOVER_CAP = 500;
+/** el STAR de la partida abunda mucho más que el de la wallet: se guarda 1 de cada 100, con tope, y ganar da además un botín en LMN */
+export const STAR_KEEP = { every: 100, cap: 25 };
+export const LOOT_LMN = 100;
 /** igual que Conquest: recompensa base contra la IA y regalía del mercado */
 export const FRONTIER_STAR = 10;
 export const ROYALTY = 0.05;
@@ -44,7 +47,7 @@ export const ITEMS: ItemDef[] = [
   { id: 'casco-cian', name: tr('Casco Cian'), category: 'skin', price: 15, desc: tr('El clásico de los pilotos de la Frontera.'), color: '#2ee6ff' },
   { id: 'escuadra-interceptores', name: tr('Escuadra de Interceptores'), category: 'squadron', price: 30, desc: tr('Empiezas la partida con 3 interceptores. Se consume al despegar.') },
   { id: 'escuadra-mechas', name: tr('Escuadra de Mechas'), category: 'squadron', price: 45, desc: tr('Empiezas con 2 mechas que ya pueden conquistar planetas. Se consume.') },
-  { id: 'plano-reservas', name: tr('Plano de Reservas'), category: 'blueprint', price: 20, desc: tr('Empiezas con +300 de oro y +200 de metal. Se consume.') },
+  { id: 'plano-reservas', name: tr('Plano de Reservas'), category: 'blueprint', price: 20, desc: tr('Empiezas con +300 STAR y +200 de metal. Se consume.') },
 ];
 /** lo que cuesta fabricar un ítem con los recursos que sobran de la Guerra total: algo menos que en la tienda */
 export const RECIPES: Record<string, Partial<Record<Asset, number>>> = {
@@ -453,15 +456,17 @@ export interface MatchOutcome { sector: string; won: boolean; res: { lumens: num
 /** como Vault.settle + Conquest.claim: acuña el sobrante (con tope) y paga STAR si ganaste */
 export function settleMatch(w: WorldState, o: MatchOutcome): string {
   const s = w.sectors.find(x => x.id === o.sector);
-  const lmn = Math.min(LEFTOVER_CAP, Math.floor(o.res.lumens / 10));
+  const kept = Math.min(STAR_KEEP.cap, Math.floor(o.res.lumens / STAR_KEEP.every));
   const mtl = Math.min(LEFTOVER_CAP, Math.floor(o.res.metal / 10));
   const nrg = Math.min(LEFTOVER_CAP, Math.floor(o.res.energy / 10));
-  w.wallet.LMN += lmn; w.wallet.MTL += mtl; w.wallet.NRG += nrg;
-  let msg = `${tr('Liquidación: +{0} LMN, +{1} MTL, +{2} NRG.', lmn, mtl, nrg)}`;
+  w.wallet.STAR = round(w.wallet.STAR + kept); w.wallet.MTL += mtl; w.wallet.NRG += nrg;
+  let msg = `${tr('Lo que guardaste: +{0} STAR, +{1} MTL, +{2} NRG.', kept, mtl, nrg)}`;
   if (o.won) {
     const mult = s?.difficulty === 'dificil' ? 3 : s?.difficulty === 'normal' ? 2 : 1;
     const star = FRONTIER_STAR * mult;
     w.wallet.STAR = round(w.wallet.STAR + star);
+    w.wallet.LMN += LOOT_LMN * mult;
+    msg += ` ${tr('Botín: +{0} LMN.', LOOT_LMN * mult)}`;
     w.stats.wins++;
     if (s) s.owner = 'player';
     msg = (s ? `${tr('¡{0} conquistado!', s.name)} ` : tr('¡Victoria!') + ' ') + `${tr('+{0} STAR.', star)} ` + msg;

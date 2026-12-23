@@ -150,8 +150,8 @@ describe('comercio, descubrimiento y Frontera', () => {
     const w = createWorld(1);
     settleMatch(w, { sector: 'voragine', won: true, res: { lumens: 99_999, metal: 1000, energy: 0 } });
     expect(w.sectors.find(s => s.id === 'voragine')!.owner).toBe('player');
-    expect(w.wallet.STAR).toBe(20);
-    expect(w.wallet.LMN).toBe(200 + 500);
+    expect(w.wallet.STAR).toBe(20 + 25);
+    expect(w.wallet.LMN).toBe(200 + 200);
     expect(w.wallet.MTL).toBe(200 + 100);
   });
 

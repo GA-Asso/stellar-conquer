@@ -27,7 +27,7 @@ const MODULE_HELP: Record<ModuleType, string> = {
   lab: tr('Laboratorio de Eras: necesario para avanzar de era desde el Núcleo. Además, tus drones minan un 20 % más rápido.'),
   turret: tr('Defensa automática que dispara a las unidades enemigas cercanas. Ponla en el lado que mira al rival.'),
   beacon: tr('La maravilla. Si resiste 30 ledgers (~2,5 min) ganas la partida. El rival intentará destruirlo.'),
-  seti: tr('Inspirada en la búsqueda de señales extraterrestres: cada ledger capta una señal que suma 10 de oro y 6 de energía. Barata y útil desde el principio.'),
+  seti: tr('Inspirada en la búsqueda de señales extraterrestres: cada ledger capta una señal que suma 10 STAR y 6 de energía. Barata y útil desde el principio.'),
   replicator: tr('Una sonda de Von Neumann: máquina que se fabrica a sí misma. Cada 30 s sale un dron gratis que se pone a minar (si tienes población libre).'),
   shield: tr('Proyecta una cúpula de fuerza: todo lo tuyo en un radio de 42 recibe 35 % menos daño. Ponlo en el centro de la estación.'),
   dyson: tr('Enjambre de colectores alrededor de una estrella artificial, la megaestructura más famosa de las tecnofirmas. Genera +3 de energía por segundo.'),
@@ -104,7 +104,7 @@ export class Hud {
     this.root.innerHTML = `
       <div class="wb-top">
         <div class="slab wb-res"><span class="logo"></span>
-          <div class="rs" data-tip="${tr('Oro: se mina en asteroides con cristales dorados. Es un recurso de esta partida, no dinero real')}">${resIcon('l')}<b id="r-l"></b><small id="i-l"></small></div>
+          <div class="rs" data-tip="${tr('STAR: se mina en asteroides con cristales dorados. Es la moneda del juego, no dinero real. Al terminar, guardas 1 de cada 100')}">${resIcon('l')}<b id="r-l"></b><small id="i-l"></small></div>
           <div class="rs" data-tip="${tr('Metal: se mina en asteroides cobrizos')}">${resIcon('m')}<b id="r-m"></b><small id="i-m"></small></div>
           <div class="rs" data-tip="${tr('Energía: la generan los paneles solares y se mina en cristales violetas')}">${resIcon('e')}<b id="r-e"></b><small id="i-e"></small></div>
           <div class="rs" data-tip="${tr('Población: tus unidades y el máximo que caben. Construye Hábitats para subirlo')}">${resIcon('p')}<b id="r-p"></b><small>${tr('Población')}</small></div>
@@ -245,13 +245,13 @@ export class Hud {
         this.toast(ev.phase === 'warn' ? tr('¡Cometa a la vista! Aparta tus tropas de la franja marcada: daña lo que toca')
           : tr('El cometa dejó cristales de energía helada en su estela (mira el minimapa)'), ev.phase === 'warn' ? 'bad' : 'good');
       } else if (ev.kind === 'planetDestroyed') {
-        const loot = `${tr('+{0} oro, +{1} metal, +{2} energía', ev.loot.lumens, ev.loot.metal, ev.loot.energy)}`;
+        const loot = `${tr('+{0} STAR, +{1} metal, +{2} energía', ev.loot.lumens, ev.loot.metal, ev.loot.energy)}`;
         this.toast(ev.side === this.side ? `${tr('¡Rompiste {0}! Botín: {1}. Sus escombros son ricos en recursos', ev.name, loot)}`
           : ev.side === -1 ? `${tr('{0} se ha roto', ev.name)}` : `${tr('El rival rompió {0} y se llevó su botín', ev.name)}`, ev.side === this.side ? 'good' : 'bad');
       } else if (ev.kind === 'captured') {
         const p = s.entities.get(ev.planet);
         const name = p && p.kind === 'planet' ? p.name : tr('un planeta');
-        this.toast(ev.side === this.side ? `${tr('Conquistaste {0}: te da oro en cada ledger', name)}` : `${tr('El rival conquistó {0}', name)}`, ev.side === this.side ? 'good' : 'bad');
+        this.toast(ev.side === this.side ? `${tr('Conquistaste {0}: te da STAR en cada ledger', name)}` : `${tr('El rival conquistó {0}', name)}`, ev.side === this.side ? 'good' : 'bad');
       } else if (ev.kind === 'built' && ev.side === this.side) {
         const m = s.entities.get(ev.id);
         if (m && m.kind === 'module') this.toast(`${tr('{0} acoplado', MODULES[m.type].name)}`, 'info');
@@ -318,7 +318,7 @@ export class Hud {
   /** el ledger es el día de paga: cuánto falta y qué entra cuando se cierre */
   private ledgerText(s: SimState): string {
     const inc = ledgerIncome(s, this.side), left = Math.ceil((LEDGER_TICKS - (s.tick % LEDGER_TICKS)) / TICK_HZ);
-    const pay = [inc.lumens ? tr('{0} de oro', inc.lumens) : '', inc.metal ? tr('{0} de metal', inc.metal) : '', inc.energy ? tr('{0} de energía', inc.energy) : ''].filter(Boolean).join(' + ');
+    const pay = [inc.lumens ? tr('{0} STAR', inc.lumens) : '', inc.metal ? tr('{0} de metal', inc.metal) : '', inc.energy ? tr('{0} de energía', inc.energy) : ''].filter(Boolean).join(' + ');
     const tip = `${tr('Ledger {0}. Se cierra uno cada 5 segundos, como en Stellar.', s.ledger.toLocaleString(LOCALE))} ${pay ? tr('En cada cierre tu base recibe {0}: recursos de esta partida, no dinero real.', pay) : tr('Conquista planetas o construye una Antena de Señales para recibir recursos en cada cierre.')}`;
     if (this.el.time.dataset.tip !== tip) this.el.time.dataset.tip = tip;
     return pay ? tr('Ingreso en {0} s', left) : tr('Ledger en {0} s', left);
@@ -369,7 +369,7 @@ export class Hud {
         html = this.card(DEPOSITS[e.res].name, `${tr('Quedan {0} unidades.', Math.floor(e.amount))}`, 0, 0, -1, '',
           tr('Selecciona drones y haz clic derecho sobre él para minarlo.'), rockThumb(e.res));
       } else {
-        html = this.card(`${tr('Planeta {0}', e.name)}`, tr('Conquístalo con robots en su órbita (da oro en cada ledger) o bombardéalo: al romperse da botín y deja escombros ricos.'), e.hp, e.maxHp, e.owner, `
+        html = this.card(`${tr('Planeta {0}', e.name)}`, tr('Conquístalo con robots en su órbita (da STAR en cada ledger) o bombardéalo: al romperse da botín y deja escombros ricos.'), e.hp, e.maxHp, e.owner, `
           <div class="progress cap"><i style="width:${Math.abs(e.capture) * 100}%; background:${e.capture >= 0 ? 'var(--ally)' : 'var(--enemy)'}"></i><span>${tr('Control {0} %', Math.round(Math.abs(e.capture) * 100))}</span></div>`, '', planetThumb(e.slot));
       }
     } else if (sel.every(e => e.kind === 'module')) {
@@ -413,7 +413,7 @@ export class Hud {
     this.hadAccess = access;
     const pl = s.players[this.side];
     const keys: ResKey[] = ['lumens', 'metal', 'energy'];
-    const NAME: Record<ResKey, string> = { lumens: tr('oro'), metal: 'metal', energy: tr('energía') };
+    const NAME: Record<ResKey, string> = { lumens: 'STAR', metal: 'metal', energy: tr('energía') };
     const CLS: Record<ResKey, string> = { lumens: 'c-l', metal: 'c-m', energy: 'c-e' };
     const pairs = keys.flatMap(g => keys.filter(x => x !== g).map(x => [g, x] as const));
     const quotes = pairs.map(([g, x]) => marketQuote(s, g, x));
@@ -527,7 +527,7 @@ export class Hud {
       const hasRobots = this.input.selectedUnits().some(u => UNITS[u.type].cls === 'robot');
       const pct = Math.ceil((e.hp / e.maxHp) * 100);
       name += pct < 100 ? ` ${tr('· {0} % de integridad', pct)}` : '';
-      act = e.owner === this.side ? tr('Te da oro en cada ledger')
+      act = e.owner === this.side ? tr('Te da STAR en cada ledger')
         : !hasArmy ? tr('Conquístalo con robots o bombardéalo hasta romperlo')
         : hasRobots ? tr('Clic derecho: conquistar · Ctrl + clic derecho: bombardear')
         : tr('Clic derecho: bombardear (al romperse suelta botín y escombros ricos)');
