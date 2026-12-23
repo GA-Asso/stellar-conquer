@@ -10,7 +10,7 @@ import './buffer';
 import { createCallContractContext, createEd25519Signer, Ed25519Signer, IndexedDBStorage, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners, SmartAccountKit } from 'smart-account-kit';
 import { hash, Keypair, xdr } from '@stellar/stellar-sdk';
 import deployment from './deployment.testnet.json';
-import { balance, ChainError, friendbot, PASSPHRASE, RPC, server, submit } from './net';
+import { balance, ChainError, friendbot, PASSPHRASE, RPC, server, submit, retry } from './net';
 import { loadWallet, saveWallet, sessionReady, type Wallet } from './session';
 
 const A = deployment.smartAccount, GALAXY = deployment.contracts.galaxy;
@@ -119,7 +119,7 @@ async function connected(w: Wallet): Promise<SmartAccountKit> {
 }
 /** firma con la passkey, para lo que mueve fondos */
 export async function passkeySign(): Promise<(e: xdr.SorobanAuthorizationEntry) => Promise<xdr.SorobanAuthorizationEntry>> {
-  const k = await connected(mine());
+  const k = await retry(() => connected(mine()));
   // la regla 0 es la de la passkey dueña; se indica una vez por cada llamada que cubre la firma (batalla, pago…)
   const count = (i: xdr.SorobanAuthorizedInvocation): number => 1 + i.subInvocations.reduce((n, x) => n + count(x), 0);
   return e => k.signAuthEntry(e, { contextRuleIds: Array<number>(count(e.rootInvocation)).fill(0) });

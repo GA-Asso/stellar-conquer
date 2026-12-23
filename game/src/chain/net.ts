@@ -50,6 +50,13 @@ async function gasStation(): Promise<Keypair> {
   return gas;
 }
 
+/** repite una lectura si la red falla; nunca se usa para enviar transacciones */
+export async function retry<T>(f: () => Promise<T>, times = 3): Promise<T> {
+  for (let n = 1; ; n++) {
+    try { return await f(); } catch (e) { if (n >= times) throw e; await new Promise(ok => setTimeout(ok, 500 * n)); }
+  }
+}
+
 export interface Sent { hash: string; ledger: number; value: unknown }
 type Sign = (entry: xdr.SorobanAuthorizationEntry) => Promise<xdr.SorobanAuthorizationEntry>;
 
@@ -58,7 +65,7 @@ type Sign = (entry: xdr.SorobanAuthorizationEntry) => Promise<xdr.SorobanAuthori
  * cada autorización y vuelve a simular con las firmas: así la red cobra también lo que cuesta comprobarlas.
  */
 export async function submit(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[] = [], sign?: Sign): Promise<Sent> {
-  const kp = await gasStation(), source = await server.getAccount(kp.publicKey());
+  const kp = await gasStation(), source = await retry(() => server.getAccount(kp.publicKey()));
   const build = (entries: xdr.SorobanAuthorizationEntry[]) => {
     // la cuenta se copia: construir una transacción avanza su número de secuencia
     const from = Object.assign(Object.create(Object.getPrototypeOf(source)), source) as typeof source;
@@ -66,7 +73,7 @@ export async function submit(func: xdr.HostFunction, auth: xdr.SorobanAuthorizat
       .addOperation(Operation.invokeHostFunction({ func, auth: entries })).setTimeout(60).build();
   };
   const simulate = async (tx: Transaction) => {
-    const sim = await server.simulateTransaction(tx);
+    const sim = await retry(() => server.simulateTransaction(tx));
     if (rpc.Api.isSimulationError(sim)) throw new ChainError(sim.error, contractCode(sim.error));
     return sim;
   };
@@ -79,18 +86,12 @@ export async function submit(func: xdr.HostFunction, auth: xdr.SorobanAuthorizat
   ready.sign(kp);
   const sent = await server.sendTransaction(ready);
   if (sent.status === 'ERROR' || sent.status === 'TRY_AGAIN_LATER') throw new ChainError(tr('Stellar no aceptó la transacción'));
-  const done = await server.pollTransaction(sent.hash, { attempts: 30, sleepStrategy: () => 1000 });
+  const done = await retry(() => server.pollTransaction(sent.hash, { attempts: 30, sleepStrategy: () => 1000 }), 5);
   if (done.status !== 'SUCCESS') throw new ChainError(tr('La transacción no se confirmó'));
   return { hash: sent.hash, ledger: done.ledger, value: done.returnValue ? scValToNative(done.returnValue) : null };
 }
 
 const PAGE = 60, LANES = 3;
-/** repite una lectura si la red falla; nunca se usa para enviar transacciones */
-async function retry<T>(f: () => Promise<T>, times = 3): Promise<T> {
-  for (let n = 1; ; n++) {
-    try { return await f(); } catch (e) { if (n >= times) throw e; await new Promise(ok => setTimeout(ok, 500 * n)); }
-  }
-}
 
 /** datos que un contrato guarda bajo estas claves, leídos sin llamarlo; las que no existen no salen */
 export async function stored<V>(contract: string, keys: xdr.ScVal[][]): Promise<[unknown[], V][]> {
@@ -112,7 +113,7 @@ export async function stored<V>(contract: string, keys: xdr.ScVal[][]): Promise<
 /** resultado de una función que solo lee: no cuesta nada ni pide firma */
 export async function read(op: xdr.Operation): Promise<unknown> {
   const tx = new TransactionBuilder(new Account(Keypair.random().publicKey(), '0'), { fee: BASE_FEE, networkPassphrase: PASSPHRASE }).addOperation(op).setTimeout(30).build();
-  const sim = await server.simulateTransaction(tx);
+  const sim = await retry(() => server.simulateTransaction(tx));
   if (!rpc.Api.isSimulationSuccess(sim) || !sim.result) throw new ChainError(rpc.Api.isSimulationError(sim) ? sim.error : 'sin resultado');
   return scValToNative(sim.result.retval);
 }
