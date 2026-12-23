@@ -1,4 +1,5 @@
 // HUD: recursos, ledger, panel de selección, botonera de órdenes, minimapa y avisos.
+import { soundButton } from './audio';
 import { LOCALE, tr } from '../i18n';
 import { Vector3 } from 'three';
 import { DEPOSITS, ERA_UP, ERAS, LEDGER_TICKS, MAP_HALF, MARKET, MODULES, QUEUE_MAX, TICK_HZ, UNITS } from '../sim/defs';
@@ -115,6 +116,7 @@ export class Hud {
           <div class="wb-stance" id="stance"></div>
           <div class="wb-time" id="time"><i class="wb-ring" id="ring"></i><div><b id="clock"></b><small id="ledger"></small></div></div>
           <div class="wb-btns">
+            ${soundButton('')}
             <button id="b-pause" aria-label="${tr('Pausar')}"></button>
             <details class="wb-help"><summary aria-label="${tr('Controles')}" title="${tr('Controles')}">${ICON.help}</summary><dl class="slab">
               <dt>${tr('Clic izquierdo')}</dt><dd>${tr('Seleccionar (arrastra para un recuadro, doble clic: todos los del mismo tipo)')}</dd>

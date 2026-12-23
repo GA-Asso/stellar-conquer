@@ -244,7 +244,7 @@ dos cuentas emisoras estaban bloqueadas.
 
 ```bash
 cd contracts
-cargo test                                      # 68 pruebas
+cargo test                                      # 73 pruebas
 stellar contract build
 cargo test -p galaxy -- --ignored --nocapture   # costo real de las batallas más largas
 ```

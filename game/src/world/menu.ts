@@ -3,6 +3,7 @@
 import './menu.css';
 import TESTNET from '../chain/deployment.testnet.json';
 import { langButton, LOCALE, tr, wireLang } from '../i18n';
+import { soundButton } from '../ui/audio';
 import sky from '../landing/frames/d2.webp';
 import type { Difficulty } from '../sim/ai';
 import { ask } from '../ui/dialog';
@@ -46,7 +47,7 @@ export function showMenu(host: HTMLElement, ev: MenuEvents): () => void {
   d.innerHTML = `
     <div class="mn-scene"><img class="mn-sky" src="${sky}" alt=""><b class="mn-word" aria-hidden="true"></b>
       ${FACTIONS.map(f => `<button class="mn-fig" data-side="${f.id}" style="--f:${f.color}" ${mine ? 'tabindex="-1" disabled' : ''} aria-label="${COMMANDERS[f.id].name}, ${f.name}"><img src="${FIGURE[f.id]}" alt=""><i></i><span class="mn-hit"></span></button>`).join('')}</div>
-    <header class="mn-top"><span class="mn-brand"><i class="logo"></i>Stellar Conquer</span>${langButton('mn-lang')}</header>
+    <header class="mn-top"><span class="mn-brand"><i class="logo"></i>Stellar Conquer</span><span>${soundButton('mn-lang')}${langButton('mn-lang')}</span></header>
     <main class="mn-main">
       <h1 id="mn-title"></h1><p class="mn-lead" id="mn-lead"></p>
       ${mine ? '' : `<div class="mn-pick" role="group" aria-label="${tr('Elige tu bando')}">${FACTIONS.map(f => `<button data-side="${f.id}" style="--f:${f.color}">${f.name}</button>`).join('')}</div>`}

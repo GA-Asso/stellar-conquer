@@ -821,7 +821,8 @@ plano), con las mismas reglas.
 ### Assets visuales
 
 **Portada** ([`game/src/landing/`](game/src/landing)): las imágenes y los siete videos del viaje son arte conceptual creado con
-Kling AI, igual que los tres comandantes del tutorial. Las capturas que aparecen después son del juego real.
+Kling AI, igual que los tres comandantes del tutorial. Las voces de los comandantes y la
+música se generaron con ElevenLabs, en español e inglés. Las capturas que aparecen después son del juego real.
 
 Fuera de esos retratos, en el juego no hay modelos ni texturas externos: todo se genera en código con Three.js (geometrías, shaders y
 texturas de ruido pintadas en canvas). El juego pesa unos 245 KB comprimido y los datos del ecosistema se
@@ -867,7 +868,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 116 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 119 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
@@ -898,7 +899,7 @@ y luego su destino; con dos dedos mueves el mapa.
 
 ```bash
 cd contracts
-cargo test                       # 68 pruebas
+cargo test                       # 73 pruebas
 stellar contract build           # WASM optimizado
 DISPUTE_WINDOW=600 ../infra/deploy.sh   # despliega la economía en testnet
 GALAXY=C... ISSUER=sc-recursos ../infra/deploy-mine.sh   # despliega Mine y sus recursos

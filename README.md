@@ -75,6 +75,7 @@ audits, developer activity and hackathons. The data is a snapshot from Stellar S
 | USDC from other networks | **Real on testnets** through Circle's CCTP. Full transfer tested from Arc; see [what was tested](#usdc-from-other-networks) |
 | Network fees | On testnet, a disposable gas account created by the browser. Mainnet needs a relayer; it doesn't exist yet |
 | Landing page journey and tutorial commanders | **Concept art**: images and clips generated with Kling AI. The screenshots below the journey are real captures of the game |
+| Commander voices and music | Generated with ElevenLabs, in English and Spanish. The speaker button mutes everything |
 | Project data | **Real** snapshot from Stellar Scout |
 | Initial owner of each planet | Simulated distribution |
 | DEX | **Real on testnet**: swaps on Soroswap, signed with the passkey. See [the markets](#a-real-dex) |
@@ -375,11 +376,11 @@ Node 22.12 or later, pnpm, and Rust with the Stellar CLI for the contracts.
 ```bash
 cd game && pnpm install
 pnpm dev      # open http://localhost:5174 (passkeys don't work on 127.0.0.1)
-pnpm test     # 116 tests
+pnpm test     # 119 tests
 pnpm build
 
 cd ../contracts
-cargo test    # 68 tests
+cargo test    # 73 tests
 stellar contract build
 ```
 

@@ -29,7 +29,7 @@
 /* ---------- arriba ---------- */
 .mn-top { grid-area: top; display: flex; align-items: center; justify-content: space-between; padding-top: 14px; }
 .mn-brand { display: flex; align-items: center; gap: 10px; font: 800 24px/1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; } .mn-brand .logo { width: 48px; height: 48px; margin: 0; }
-.mn-lang { min-height: 44px; padding: 0 12px; background: none; border: 0; font-weight: 600 !important; font-size: 16px !important; } .mn-lang:hover { text-decoration: underline; text-underline-offset: 5px; }
+.mn-top > span:last-child { display: flex; align-items: center; } .mn-lang { min-height: 44px; padding: 0 12px; background: none; border: 0; font-weight: 600 !important; font-size: 16px !important; } .mn-lang:hover { text-decoration: underline; text-underline-offset: 5px; }
 
 /* ---------- lo principal ---------- */
 .mn-main { grid-area: main; align-self: center; display: grid; justify-items: start; gap: 18px; }

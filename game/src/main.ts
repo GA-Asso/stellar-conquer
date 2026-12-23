@@ -13,6 +13,7 @@ import { GameView } from './render/view';
 import { Hud } from './ui/hud';
 import { Guide, guideDone } from './ui/guide';
 import { ask, type Choice } from './ui/dialog';
+import { setMusic } from './ui/audio';
 import { guardExit, PLAY, releaseExit } from './ui/exit';
 import { loadBattle, loadWar, packWar, storeBattle, storeWar, unpackWar, type BattleSave, type WarSave } from './sim/save';
 import { Input } from './ui/input';
@@ -60,6 +61,7 @@ function sideColors(): [string, string] {
 // Menú de entrada: un camino principal (el Universo), las partidas a medias y el entrenamiento suelto.
 let closeMenu: (() => void) | null = null;
 function showLobby() {
+  setMusic('universe');
   const w = loadWar(), b = loadBattle<BattleState, SiegeTarget>();
   closeMenu = showMenu(app, {
     universe: () => void enterUniverse(),
@@ -192,6 +194,7 @@ async function giveUp() {
 
 async function startConquest(level: Difficulty, seed = (Math.random() * 2 ** 31) >>> 0, target: SiegeTarget | null = null, saved: BattleSave<BattleState, SiegeTarget> | null = null, /** semilla si la batalla ya se abrió en la red */ ready?: number | null) {
   leaveLobby();
+  setMusic('battle');
   const [{ ConquestGame }, atlas, net] = await Promise.all([import('./conquest/game'), loadAtlas(), saved ? null : target?.duel ? target.duel.seed : ready !== undefined ? ready : target ? openBattle(target) : null]);
   // en la red manda el mapa que repetirá el contrato; sin él sale de la semilla
   let onChain = saved ? saved.onChain : net !== null, map = mapOf(seed);
@@ -246,6 +249,7 @@ async function loadAtlas(): Promise<RavenSnapshot | null> {
 
 async function enterUniverse(back: { slug: string; won: boolean } | null = null) {
   leaveLobby();
+  setMusic('universe');
   const wait = showLoader(app, tr('Entrando al universo'));
   const [atlas] = await Promise.all([loadAtlas(), new Promise(ok => setTimeout(ok, 60))]);  // deja pintar el logo antes de construir
   const world = loadWorld();
@@ -379,6 +383,7 @@ function resumeWar(w: WarSave) {
 
 function start(diff: Difficulty, ctx: MatchContext | null = null, saved: WarSave | null = null) {
   leaveLobby();
+  setMusic('war');
   setSideColors(...sideColors());
   matchCtx = ctx;
   const old = saved && unpackWar(saved);

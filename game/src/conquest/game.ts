@@ -1,4 +1,5 @@
 // Controlador de Conquista: arrastrar para mandar flotas, panel de mejoras, tutorial del comandante y final.
+import { soundButton } from '../ui/audio';
 import { LOCALE, tr } from '../i18n';
 import { Guide, guideDone } from '../ui/guide';
 import type { FactionId } from '../world/factions';
@@ -73,7 +74,7 @@ export class ConquestGame {
         <div class="cq-energy" title="${tr('Energía: paga edificios y naves especiales')}"><i></i><b id="cq-energy">0</b><span>${tr('energía')}</span></div>
         <div class="cq-score"><b class="me" id="cq-me">1</b><div class="cq-bar"><i id="cq-bar-me"></i><i id="cq-bar-foe"></i></div><b class="foe" id="cq-foe">1</b></div>
         <div class="cq-right"><div class="cq-time"><b id="cq-time">5:00</b><span id="cq-ledger">${tr('ledger 0/{0}', MATCH_LEDGERS)}</span></div>
-          <button class="cq-icon" id="cq-pause" aria-label="${tr('Pausar')}">❚❚</button><button class="cq-icon" id="cq-exit" aria-label="${tr('Salir')}">✕</button></div>
+          ${soundButton('cq-icon')}<button class="cq-icon" id="cq-pause" aria-label="${tr('Pausar')}">❚❚</button><button class="cq-icon" id="cq-exit" aria-label="${tr('Salir')}">✕</button></div>
       </header>
       ${resume ? '' : `<div class="cq-map"><b>${LAYOUTS[map].name}</b><span>${LAYOUTS[map].hint}</span></div>`}
       <div class="cq-toast" id="cq-toast" role="status"></div>

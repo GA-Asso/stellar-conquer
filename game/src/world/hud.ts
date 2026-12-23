@@ -3,6 +3,7 @@
 import { COMMANDERS, Guide, guideDone, resetGuides } from '../ui/guide';
 import { universeTour } from './tour';
 import { langButton, LOCALE, tr, wireLang } from '../i18n';
+import { soundButton, soundSwitches } from '../ui/audio';
 import { canPlayOnChain, loadWallet, short } from '../chain/session';
 import type { Funds } from '../chain/dex';
 import type { Coin } from '../chain/duel';
@@ -144,6 +145,7 @@ export class WorldHud {
         <button class="u-btn" id="u-me">${tr('Perfil')} <kbd>P</kbd></button>
         <button class="u-btn" id="u-inv">${tr('Inventario')} <kbd>I</kbd></button>
         <button class="u-btn" id="u-help">${tr('Ayuda')} <kbd>H</kbd></button>
+        ${soundButton('u-btn')}
       </div>
       <div class="u-search" id="u-search">
         <label><i class="u-search-ic"></i><input id="u-q" type="search" placeholder="${tr('Buscar proyecto, galaxia o nodo')}" autocomplete="off" spellcheck="false" aria-label="${tr('Buscar en el universo')}"><kbd>/</kbd></label>
@@ -911,6 +913,7 @@ export class WorldHud {
         <div><b>${tr('Comercia')}</b><p>${tr('Con la tecla X abres el DEX y con la M ves tus monedas y fabricas escuadras. En el Puerto Comercial, del Cúmulo de Pagos, las estaciones pagan de más por tus recursos.')}</p></div>
       </div>
       <p class="u-note">${tr('Las conquistas y sus premios, los duelos, el DEX, las compras con tu wallet y los recursos de tus planetas viven en Stellar testnet. Los ítems, los encargos y la Guerra total se juegan en este navegador. Nada tiene valor real.')}</p>
+      ${soundSwitches()}
       <div class="u-foot"><button class="u-cta" id="u-go">${tr('A volar')}</button><button class="u-btn" id="u-tour">${tr('Repetir tutorial')}</button>${MARKET ? `<button class="u-btn" id="u-route-go">${tr('Ruta de prueba')}</button>` : ''}<button class="u-btn" id="u-side">${tr('Cambiar de bando')}</button>${langButton('u-btn')}</div>`);
     wireLang(m);
     m.querySelector('#u-go')!.addEventListener('click', () => this.closeModal());

@@ -244,7 +244,7 @@ We also checked that the testnet bytecode matched the repository and that both i
 
 ```bash
 cd contracts
-cargo test                                      # 68 tests
+cargo test                                      # 73 tests
 stellar contract build
 cargo test -p galaxy -- --ignored --nocapture   # real cost of the longest battles
 ```

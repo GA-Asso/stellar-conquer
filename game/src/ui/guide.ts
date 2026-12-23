@@ -1,6 +1,7 @@
 // Tutorial hablado: el comandante de tu bando sale a un lado, habla en una viñeta y espera a que hagas lo que pide.
 // Es el mismo para los tres modos; cada uno aporta sus pasos. Se ve una vez y se puede repetir desde la ayuda.
 import { tr } from '../i18n';
+import { hush, speak } from './audio';
 import type { FactionId } from '../world/factions';
 import nova from '../assets/commanders/nova.webp';
 import pulsar from '../assets/commanders/pulsar.webp';
@@ -49,12 +50,14 @@ export class Guide {
   private i: number;
   private shown = 0;
   private cheering = false;
+  /** el comandante ya empezó a decir este paso */
+  private said = false;
   private timers: number[] = [];
   private abort = new AbortController();
   active = true;
 
   /** `resume`: el capítulo sigue donde se quedó aunque la página se recargue */
-  constructor(private host: HTMLElement, private chapter: Chapter, side: FactionId | null | undefined, private steps: GuideStep[], private resume = false) {
+  constructor(private host: HTMLElement, private chapter: Chapter, private side: FactionId | null | undefined, private steps: GuideStep[], private resume = false) {
     const c = COMMANDERS[side ?? 'nova'];
     this.i = resume ? Math.min(Math.max(0, read()[chapter] ?? 0), steps.length - 1) : 0;
     this.el.className = `gd gd-${chapter} f-${side ?? 'nova'}`;
@@ -82,6 +85,7 @@ export class Guide {
 
   private show() {
     const s = this.step;
+    hush(); this.said = false;
     this.shown = matchMedia('(prefers-reduced-motion: reduce)').matches ? s.say.length : 0;
     // el texto completo está desde el principio, con lo que falta en transparente: la viñeta no cambia de tamaño
     this.$('p').innerHTML = '<span></span><span class="rest"></span>';
@@ -99,7 +103,9 @@ export class Guide {
     this.el.classList.toggle('talking', this.shown < s.length);
   }
   private type() {
-    if (this.shown >= this.step.say.length || this.host.classList.contains('cinema')) return;
+    if (this.host.classList.contains('cinema')) return;
+    if (!this.said) { this.said = true; speak(this.step.say, this.side ?? 'nova'); }
+    if (this.shown >= this.step.say.length) return;
     this.shown = Math.min(this.step.say.length, this.shown + LETTERS_PER_SECOND / 30);
     this.paint();
   }
@@ -149,6 +155,7 @@ export class Guide {
   destroy() {
     if (!this.active) return;
     this.active = false;
+    hush();
     this.abort.abort();
     for (const t of this.timers) { clearInterval(t); clearTimeout(t); }
     this.ring.remove(); this.hand.remove();

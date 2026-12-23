@@ -1466,5 +1466,8 @@
  "Tienes {0} USDC en tu wallet": "You have {0} USDC in your wallet",
  "Tráelo desde otra red y llega como USDC nativo": "Bring it from another network; it arrives as native USDC",
  "Comprar STAR con este USDC": "Buy STAR with this USDC",
+ "Sonido": "Sound",
+ "Música": "Music",
+ "Voces": "Voices",
  "Para que no se dispare ni se hunda, un contrato nuestro con reserva propia lo devuelve a su valor cuando se aleja más de 2 %: 1 XLM por STAR, 0,10 por LMN, 0,15 por MTL y 0,25 por NRG. El valor es en XLM, no en dólares, y aguanta mientras dure la reserva.": "To keep prices from spiking or sinking, a contract of ours with its own reserve brings them back when they drift more than 2%: 1 XLM per STAR, 0.10 per LMN, 0.15 per MTL and 0.25 per NRG. The value is in XLM, not dollars, and it holds while the reserve lasts."
 }

@@ -2,6 +2,7 @@
 // Dura unos siete segundos y se puede saltar. Los planos cubren la descarga del video; si no llega a tiempo, se pasa a la pose.
 import './intro.css';
 import { tr } from '../i18n';
+import { audible, hush, speak } from '../ui/audio';
 import { COMMANDERS } from '../ui/guide';
 import { factionOf, type FactionId } from './factions';
 import { calm } from './launch';
@@ -26,7 +27,7 @@ const VOICE: Record<FactionId, string> = {
   quasar: tr('Soy Aurum. Lo que levantemos juntos va a resistir.'),
 };
 /** duración de cada plano y de la pose, en ms */
-const CUT = 620, POSE = 3000, FADE = 420;
+const CUT = 620, POSE = 3000, SPOKEN = 4600, FADE = 420;
 
 /** presenta al comandante y resuelve cuando la pantalla ya está cubierta, lista para lo que sigue */
 export function playIntro(side: FactionId): Promise<void> {
@@ -50,11 +51,12 @@ export function playIntro(side: FactionId): Promise<void> {
       if (over) return;
       over = true;
       clearTimeout(timer);
+      hush();
       removeEventListener('keydown', key, true);
       d.classList.add('out');
       setTimeout(() => { done(); d.classList.add('gone'); setTimeout(() => d.remove(), 500); }, FADE);
     };
-    const pose = () => { if (over || d.dataset.phase === 'pose') return; clearTimeout(timer); go('pose'); timer = window.setTimeout(end, POSE); };
+    const pose = () => { if (over || d.dataset.phase === 'pose') return; clearTimeout(timer); go('pose'); speak('intro', side); timer = window.setTimeout(end, audible('voice') ? SPOKEN : POSE); };
     const film = () => {
       if (clip.readyState < 3) { pose(); return; }
       go('clip');

@@ -6,6 +6,7 @@ import nova from '../world/img/nova.webp';
 import pulsar from '../world/img/pulsar.webp';
 import quasar from '../world/img/quasar.webp';
 import * as THREE from 'three';
+import { speak } from '../ui/audio';
 import { COMMANDERS } from '../ui/guide';
 import { apply, createState, MAX_TICKS, step, type LoggedCommand, type Planet, type State } from './sim';
 import { radiusOf, type ConquestView } from './view';
@@ -56,14 +57,15 @@ export class Finale {
     this.color = new THREE.Color(ending === 'lost' ? colors.foe : colors.me);
     this.at = new THREE.Vector3(planet.x, 0, planet.z); this.r = radiusOf(planet);
     this.from = view.shot;
-    const lines = LINES[ending], word = ending === 'won' ? tr('Victoria') : ending === 'lost' ? tr('Derrota') : tr('Empate');
+    const lines = LINES[ending], line = lines[state.seed % lines.length], word = ending === 'won' ? tr('Victoria') : ending === 'lost' ? tr('Derrota') : tr('Empate');
     this.el.className = `fn fn-${ending}`;
     this.el.innerHTML = `<i class="fn-flash"></i><i class="fn-bar top"></i><i class="fn-bar low"></i>
-      <div class="fn-hero"><img src="${FIGURE[side]}" alt=""><div><h2>${[...word].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</h2><p>${lines[state.seed % lines.length]}<small>${COMMANDERS[side].name}</small></p></div></div>
+      <div class="fn-hero"><img src="${FIGURE[side]}" alt=""><div><h2>${[...word].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</h2><p>${line}<small>${COMMANDERS[side].name}</small></p></div></div>
       <div class="fn-verify"><div><b>${tr('Stellar repite tu batalla')}</b><span>${tr('El contrato la juega entera con tus {0} órdenes. Aquí la ves a cámara rápida.', state.log.filter(l => l.side === 0).length)}</span></div><em id="fn-tick"></em><i><i id="fn-fill"></i></i></div>
       <div class="fn-stamp" role="status"></div>
       <button class="fn-skip">${tr('Saltar')}</button>`;
     host.appendChild(this.el);
+    speak(line, side);
     this.el.querySelector('.fn-skip')!.addEventListener('click', () => this.rest());
     // sin movimiento: directo a los resultados
     if (this.calm) this.rest(); else this.go('fall');
