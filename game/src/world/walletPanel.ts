@@ -26,7 +26,7 @@ export function walletPanel(root: HTMLElement, o: WalletPanelOptions) {
   chain.catch(() => { /* se avisa al pulsar */ });
   let busy = false, error = '', funds: number | null = null, usdc: number | null = null;
 
-  const ask = async () => { const w = loadWallet(); if (w?.funded) { [funds, usdc] = await Promise.all([(await chain).balance(w.id).catch(() => null), import('../chain/mine').then(c => c.readBalances(w.id)).then(b => b.usdc).catch(() => null)]); if (!busy) draw(); } };
+  const ask = async () => { const w = loadWallet(); if (w?.funded) { const f = await import('../chain/dex').then(c => c.readFunds(w.id)).catch(() => null); [funds, usdc] = [f?.coins.XLM ?? null, f?.coins.USDC ?? null]; if (!busy) draw(); } };
   const run = async (f: (c: Awaited<typeof chain>) => Promise<unknown>) => {
     if (busy) return;
     busy = true; error = ''; draw();

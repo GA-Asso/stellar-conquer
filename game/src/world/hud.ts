@@ -4,9 +4,10 @@ import { COMMANDERS, Guide, guideDone, resetGuides } from '../ui/guide';
 import { universeTour } from './tour';
 import { langButton, LOCALE, tr, wireLang } from '../i18n';
 import { canPlayOnChain, loadWallet, short } from '../chain/session';
+import type { Funds } from '../chain/dex';
 import type { Coin } from '../chain/duel';
 import { bridgePanel } from './bridgePanel';
-import { amounts, coinsPanel, newSwap, routeHtml, swapHtml, wireSwap, type CoinsTab } from './coinsPanel';
+import { amounts, coinsPanel, newDesk, routeHtml, swapBox, type CoinsTab, type SwapOptions } from './coinsPanel';
 import { duelPanel } from './duelPanel';
 import { minePanel } from './minePanel';
 import { gem, kindOf, RESOURCES } from './resources';
@@ -116,9 +117,9 @@ export class WorldHud {
       <div class="topbar u-top">
         <div class="brand"><span class="logo"></span>Stellar Conquer</div>
         <button class="ut-cell ut-wal" id="u-wal"></button>
-        <button class="ut-cell ut-coins" id="u-coins" title="${tr('Tus monedas del juego: para qué sirven, cambiar y fabricar')}"></button>
+        <button class="ut-cell ut-coins" id="u-coins" title="${tr('Tus monedas: para qué sirven, cambiar y fabricar')}"></button>
         <div class="ut-stats" id="u-progress"></div>
-        <a class="ut-cell" id="u-net" href="https://stellar.expert/explorer/testnet/contract/${deployment.contracts.galaxy}" target="_blank" rel="noopener" title="${tr('Quién controla cada planeta vive en este contrato de Stellar (red de pruebas). El mercado, el DEX y los recursos siguen siendo una simulación en tu navegador.')}"><b>…</b><small>${tr('Conectando con Stellar…')}</small></a>
+        <a class="ut-cell" id="u-net" href="https://stellar.expert/explorer/testnet/contract/${deployment.contracts.galaxy}" target="_blank" rel="noopener" title="${tr('Quién controla cada planeta vive en este contrato de Stellar (red de pruebas). El mercado de ítems y la Guerra total siguen siendo una simulación en tu navegador.')}"><b>…</b><small>${tr('Conectando con Stellar…')}</small></a>
         <button class="u-btn" id="u-obs">${tr('Observatorio')} <kbd>O</kbd></button>
         <button class="u-btn" id="u-inv">${tr('Inventario')} <kbd>I</kbd></button>
         <button class="u-btn" id="u-help">${tr('Ayuda')} <kbd>H</kbd></button>
@@ -204,7 +205,7 @@ export class WorldHud {
     const side = factionOf(this.w.faction);
     const html = `${side ? `<div class="ut-cell" style="--f:${side.color}"><b>${this.held()}</b><small>${tr('Planetas de {0}', side.name)}</small></div>` : ''}<div class="ut-cell"><b>${this.w.discovered.length}/${DISCOVERABLE.length}</b><small>${tr('Nodos')}</small></div>`;
     if (html !== this.lastTop) this.$('#u-progress').innerHTML = this.lastTop = html;
-    const coins = `<b>${GAME_ASSETS.map(a => `<span><i style="background:${ASSET_INFO[a].color}"></i>${fmt(this.w.wallet[a])} <em>${a}</em></span>`).join('')}</b><small>${tr('Monedas del juego')}</small>`;
+    const coins = `<b>${GAME_ASSETS.map(a => `<span><i style="background:${ASSET_INFO[a].color}"></i>${fmt(this.w.wallet[a])} <em>${a}</em></span>`).join('')}</b><small>${tr('Monedas de la partida')}</small>`;
     if (coins !== this.lastCoins) this.$('#u-coins').innerHTML = this.lastCoins = coins;
   }
 
@@ -400,7 +401,11 @@ export class WorldHud {
   }
 
   /** lo que hay escrito en el cambio: sobrevive a redibujar la ficha y se comparte con «Monedas» */
-  private swapForm = newSwap();
+  private desk = newDesk();
+  private swapOptions: SwapOptions = {
+    act: r => this.act(r), onFunds: () => void this.readFunds(),
+    onWallet: () => { this.closeModal(); this.openWallet(); },
+  };
   private dexBody(): string {
     const tabs = this.tabs(['swap', 'pools'], [tr('Cambiar'), tr('Pools')]);
     if (this.tab === 'pools') {
@@ -408,7 +413,7 @@ export class WorldHud {
         `<tr><td>${p.a}/${p.b}</td><td>${fmt(p.ra)} / ${fmt(p.rb)}</td><td>1 ${p.a} = ${fmt(p.rb / p.ra)} ${p.b}</td></tr>`).join('')}</table>
         <p class="u-note">${tr('Pools de producto constante (x·y=k) con la comisión de 0,30 % de los pools nativos de Stellar.')}</p>`;
     }
-    return tabs + swapHtml(this.w, this.swapForm);
+    return tabs + '<div id="dx-box"></div>';
   }
 
   private marketBody(): string {
@@ -591,11 +596,10 @@ export class WorldHud {
     this.openCoins();
   }
   openCoins(tab: CoinsTab = 'saldo') {
-    const card = this.openModal('<div class="c-panel"></div>'), f = this.funds?.id === loadWallet()?.id ? this.funds : null;
-    coinsPanel(card.querySelector<HTMLElement>('.c-panel')!, this.w, this.swapForm, {
-      tab, wallet: !!loadWallet(), funds: f,
-      act: r => this.act(r),
-      onWallet: () => { this.closeModal(); this.openWallet(); },
+    const card = this.openModal('<div class="c-panel"></div>');
+    coinsPanel(card.querySelector<HTMLElement>('.c-panel')!, this.w, this.desk, {
+      ...this.swapOptions, tab,
+      funds: () => this.funds?.id === loadWallet()?.id ? this.funds : null,
       onMine: () => { this.closeModal(); this.openMine(); },
     });
   }
@@ -607,7 +611,7 @@ export class WorldHud {
   private stopPanel: (() => void) | null = null;
   warn(text: string) { this.toast(text, 'bad'); }
 
-  private funds: { id: string; xlm: number; usdc: number; resources: number[] } | null = null;
+  private funds: Funds | null = null;
   private fundsAt = 0;
   /** lee de Stellar los fondos de la wallet; si la red falla se queda lo último que se leyó */
   private async readFunds() {
@@ -615,9 +619,9 @@ export class WorldHud {
     this.fundsAt = Date.now();
     if (!w?.funded) return;
     try {
-      const [xlm, mine] = await Promise.all([import('../chain/net').then(c => c.balance(w.id)), import('../chain/mine').then(c => c.readBalances(w.id))]);
+      const f = await (await import('../chain/dex')).readFunds(w.id);
       if (loadWallet()?.id !== w.id) return;
-      this.funds = { id: w.id, xlm, usdc: mine.usdc, resources: mine.resources };
+      this.funds = f;
       if (this.root.isConnected) this.showWallet();
     } catch { /* sin red */ }
   }
@@ -628,7 +632,7 @@ export class WorldHud {
     const n = (x: number) => x.toLocaleString(LOCALE, { maximumFractionDigits: 2 });
     b.innerHTML = !w ? `<b>${tr('Crear wallet')}</b><small>${tr('Gratis, con tu huella')}</small>`
       : !w.funded ? `<b>${tr('Reclama tus XLM')}</b><small>${short(w.id)}</small>`
-      : `<b>${f ? n(f.xlm) : '…'} <em>XLM</em> <span class="ut-usdc">${f ? n(f.usdc) : '…'} <em>USDC</em></span></b><small>${short(w.id)} · ${canPlayOnChain(w) ? tr('testnet') : tr('abre tu sesión')}</small>`;
+      : `<b>${f ? n(f.coins.XLM) : '…'} <em>XLM</em> <span class="ut-usdc">${f ? n(f.coins.USDC) : '…'} <em>USDC</em></span></b><small>${short(w.id)} · ${canPlayOnChain(w) ? tr('testnet') : tr('abre tu sesión')}</small>`;
     b.classList.toggle('todo', !canPlayOnChain(w));
     b.title = !w ? tr('Crea tu wallet con passkey') : canPlayOnChain(w) ? tr('Tu wallet, con la sesión de juego abierta') : tr('Termina de preparar tu wallet');
   }
@@ -682,7 +686,8 @@ export class WorldHud {
       if (Number(b.dataset.quiz) === n.quiz!.answer) this.act(discover(this.w, n.id, n.reward!));
       else { b.classList.add('wrong'); this.toast(tr('No es esa. Vuelve a leer la descripción.'), 'bad'); }
     }));
-    wireSwap(p, this.w, this.swapForm, r => this.act(r));
+    const box = p.querySelector<HTMLElement>('#dx-box');
+    if (box) swapBox(box, this.w, this.desk, this.swapOptions);
     p.querySelectorAll<HTMLButtonElement>('[data-shop]').forEach(b => b.addEventListener('click', () => this.act(buyFromShop(this.w, b.dataset.shop!))));
     p.querySelectorAll<HTMLButtonElement>('[data-buyl]').forEach(b => b.addEventListener('click', () => this.act(buyListing(this.w, Number(b.dataset.buyl)))));
     p.querySelectorAll<HTMLButtonElement>('[data-cancel]').forEach(b => b.addEventListener('click', () => this.act(cancelListing(this.w, Number(b.dataset.cancel)))));
@@ -754,7 +759,7 @@ export class WorldHud {
         <div><b>${tr('Descubre')}</b><p>${tr('Las estaciones explican cómo funciona Stellar. Responde su pregunta y cobra la recompensa.')}</p></div>
         <div><b>${tr('Comercia')}</b><p>${tr('Con la tecla M ves tus monedas, las cambias entre sí y fabricas escuadras. En el Puerto Comercial, del Cúmulo de Pagos, las estaciones pagan de más por tus recursos.')}</p></div>
       </div>
-      <p class="u-note">${tr('Las conquistas, los duelos y los recursos de tus planetas viven en Stellar testnet. El DEX, los ítems y la Guerra total siguen siendo una simulación en este navegador. Nada tiene valor real.')}</p>
+      <p class="u-note">${tr('Las conquistas, los duelos, los cambios reales y los recursos de tus planetas viven en Stellar testnet. El DEX tiene un modo real en testnet y otro de práctica. Los ítems, los encargos y la Guerra total siguen siendo una simulación en este navegador. Nada tiene valor real.')}</p>
       <div class="u-foot"><button class="u-cta" id="u-go">${tr('A volar')}</button><button class="u-btn" id="u-tour">${tr('Repetir tutorial')}</button><button class="u-btn" id="u-side">${tr('Cambiar de bando')}</button>${langButton('u-btn')}</div>`);
     wireLang(m);
     m.querySelector('#u-go')!.addEventListener('click', () => this.closeModal());

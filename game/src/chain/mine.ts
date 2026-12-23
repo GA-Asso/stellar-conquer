@@ -1,8 +1,8 @@
 // Cliente del contrato Mine: lo que producen tus planetas. Extraer no pide firma, porque el contrato solo puede enviar
 // los recursos a su dueño. Construir los quema, así que lo firma tu passkey.
-import { Address, Contract, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { Address, Contract, nativeToScVal, type xdr } from '@stellar/stellar-sdk';
 import deployment from './deployment.testnet.json';
-import { ChainError, read, server, submit } from './net';
+import { balances, ChainError, read, submit } from './net';
 import { loadWallet } from './session';
 import { tr } from '../i18n';
 
@@ -37,15 +37,5 @@ export async function readSites(slugs: string[]): Promise<Site[]> {
   return all.flat().map(([slug, y]) => ({ slug, kind: y.kind, ready: Number(y.ready) / ONE, perHour: Number(y.per_hour) / ONE, cap: Number(y.cap) / ONE, robot: y.robot, satellite: y.satellite }));
 }
 
-/** saldo de los cuatro recursos y del USDC, en una sola consulta */
-export async function readBalances(id: string): Promise<{ resources: number[]; usdc: number }> {
-  const tokens = [...TOKENS, deployment.cctp.usdc], out = new Map<string, number>();
-  const { entries } = await server.getLedgerEntries(...tokens.map(t => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
-    contract: new Address(t).toScAddress(), durability: xdr.ContractDataDurability.persistent, key: nativeToScVal([xdr.ScVal.scvSymbol('Balance'), new Address(id).toScVal()]),
-  }))));
-  for (const e of entries) if (e.val.type === 'contractData') {
-    const d = e.val.contractData;
-    out.set(Address.fromScAddress(d.contract).toString(), Number((scValToNative(d.val) as { amount: bigint }).amount) / ONE);
-  }
-  return { resources: TOKENS.map(t => out.get(t) ?? 0), usdc: out.get(deployment.cctp.usdc) ?? 0 };
-}
+/** saldo de los cuatro recursos */
+export const readBalances = async (id: string): Promise<{ resources: number[] }> => ({ resources: await balances(id, TOKENS) });

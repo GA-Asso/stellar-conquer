@@ -81,7 +81,7 @@ export function showLanding(play: () => Promise<void>) {
       <section class="lp-tour"><div class="lp-stage"><div class="lp-track">${tour.map(([img, t, p]) => `<figure><img ${shot(img, '(max-width: 900px) 92vw, 64vw', 2560)} alt="" loading="lazy" decoding="async" width="1280" height="764"><figcaption><h3>${t}</h3><p>${p}</p></figcaption></figure>`).join('')}</div></div></section>
       <section class="lp-proof"><h2>${tr('Compruébalo tú')}</h2><p class="lp-lead">${tr('Los contratos están publicados en Stellar testnet y el código es abierto.')}</p>
         <ul>${proofs.map(([n, t, id]) => `<li><a href="${explorer(id)}" target="_blank" rel="noopener"><strong>${n}</strong><span>${t}</span><code>${id.slice(0, 6)}…${id.slice(-6)}</code>${ARROW}</a></li>`).join('')}</ul>
-        <p class="lp-note">${tr('Es una red de prueba: nada tiene valor real. El DEX, el mercado de ítems y la Guerra total todavía son una simulación en tu navegador.')}</p></section>
+        <p class="lp-note">${tr('Es una red de prueba: nada tiene valor real. El mercado de ítems y la Guerra total todavía son una simulación en tu navegador.')}</p></section>
       <section class="lp-end"><img src="${helmet}" alt="" loading="lazy" width="1100" height="1100"><div><h2>${tr('Tu bando te espera')}</h2><button class="lp-btn big" data-play>${tr('Jugar ahora')}${ARROW}</button></div></section>
     </main>
     <footer class="lp-foot"><span>${tr('Hecho para Stellar Hacks: Full Orbit')}</span><a href="${REPO}" target="_blank" rel="noopener">GitHub</a><span>${tr('Imágenes y videos del viaje creados con Kling AI')}</span></footer>`;

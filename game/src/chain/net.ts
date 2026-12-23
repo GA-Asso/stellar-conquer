@@ -4,7 +4,7 @@
 // hace una cuenta de gas desechable que se fondea con Friendbot. No tiene ningún permiso sobre la wallet ni sobre el
 // mapa: solo paga. En mainnet su lugar lo toma un relayer (OpenZeppelin Relayer) detrás de un servidor.
 import { tr } from '../i18n';
-import { Account, Asset, BASE_FEE, Keypair, Operation, rpc, scValToNative, TransactionBuilder, xdr, type Transaction } from '@stellar/stellar-sdk';
+import { Account, Address, Asset, BASE_FEE, Keypair, nativeToScVal, Operation, rpc, scValToNative, TransactionBuilder, xdr, type Transaction } from '@stellar/stellar-sdk';
 
 export const RPC = 'https://soroban-testnet.stellar.org';
 export const PASSPHRASE = 'Test SDF Network ; September 2015';
@@ -96,4 +96,17 @@ export async function read(op: xdr.Operation): Promise<unknown> {
 export async function balance(id: string): Promise<number> {
   const r = await server.getSACBalance(id, Asset.native(), PASSPHRASE);
   return Number(r.balanceEntry?.amount ?? 0) / 1e7;
+}
+
+/** saldos de varios tokens para una wallet-contrato, en una sola consulta y en el orden pedido */
+export async function balances(id: string, tokens: string[]): Promise<number[]> {
+  const out = new Map<string, number>();
+  const { entries } = await server.getLedgerEntries(...tokens.map(t => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
+    contract: new Address(t).toScAddress(), durability: xdr.ContractDataDurability.persistent, key: nativeToScVal([xdr.ScVal.scvSymbol('Balance'), new Address(id).toScVal()]),
+  }))));
+  for (const e of entries) if (e.val.type === 'contractData') {
+    const d = e.val.contractData;
+    out.set(Address.fromScAddress(d.contract).toString(), Number((scValToNative(d.val) as { amount: bigint }).amount) / 1e7);
+  }
+  return tokens.map(t => out.get(t) ?? 0);
 }

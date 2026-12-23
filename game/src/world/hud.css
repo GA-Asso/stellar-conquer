@@ -117,3 +117,8 @@ button.ut-cell { cursor: pointer; } :is(button, a).ut-cell:hover small { color: 
 @media (max-width: 560px) { .c-coin { grid-template-columns: 1fr auto; gap: 6px 12px; } .c-coin p { grid-column: 1 / 3; grid-row: 2; } .c-coin .u-btn { grid-column: 1 / 3; } .c-make { flex-wrap: wrap; } .c-make > button { width: 100%; } }
 @media (min-width: 1361px) and (max-width: 1640px) { .u-panel.on ~ .u-goals { left: 46%; } }
 @media (max-width: 560px) { .ut-usdc { display: none; } .ut-coins, .ut-wal { padding: 0 8px; } }
+
+.c-mode { display: grid; grid-template-columns: 1fr 1fr; margin-top: 14px; border: 1px solid var(--edge); } .c-mode button { display: grid; gap: 4px; padding: 10px 14px; border: 0; background: none; text-align: left; font: inherit; color: var(--soft); cursor: pointer; } .c-mode b { font: 800 20px/1 var(--display); } .c-mode small { font-size: 13px; } .c-mode button.on { background: rgba(253, 218, 36, 0.12); color: #fff; box-shadow: inset 0 -2px 0 var(--stellar); }
+.c-gate { margin-top: 16px; } .c-gate p { margin: 0 0 14px; font-size: 15px; line-height: 1.45; } .c-gate .u-cta { justify-content: center; }
+.c-done { margin: 14px 0 0; padding: 11px 14px; background: rgba(111, 227, 165, 0.12); font-size: 15px; } .c-done a { color: #fff; } .c-mode ~ .u-warn { margin-top: 14px; }
+.c-real .u-cta { margin-top: 14px; }
