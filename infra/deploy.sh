@@ -107,13 +107,9 @@ say "Reparto de STAR (100 M fijos)"
 invoke "$STAR" "$ISSUER" mint --to "$CONQUEST" --amount "$REWARDS" >/dev/null
 invoke "$STAR" "$ISSUER" mint --to "$TREASURY_G" --amount "$((STAR_SUPPLY - REWARDS))" >/dev/null
 
-say "Liquidez inicial en el DEX nativo (recursos contra XLM)"
+say "Reserva de recursos para la tesorería (los mercados se abren después con infra/seed-dex.sh)"
 for a in LMN MTL NRG; do
   stellar tx new payment --source "$ISSUER" --destination "$TREASURY_G" --asset "$a:$ISSUER_G" --amount "$SEED_RES" "${net[@]}" >/dev/null
-  # 1 recurso = 0,01 XLM (precio como fracción n/d)
-  stellar tx new manage-sell-offer --source "$TREASURY" --selling "$a:$ISSUER_G" --buying native \
-    --amount "$((SEED_RES / 2))" --price 1:100 "${net[@]}" >/dev/null
-  echo "  $a: oferta de $((SEED_RES / 2 / STROOPS)) a 0,01 XLM"
 done
 
 say "La bóveda pasa a ser la única que acuña recursos"
