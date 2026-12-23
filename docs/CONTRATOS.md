@@ -129,8 +129,9 @@ antes de corregirlos, enviamos 20,000 batallas hostiles a la repetición, liquid
 partidas nuevas entre TypeScript y Rust. También comprobamos que el código en testnet coincidía con el repositorio y que las
 dos cuentas emisoras estaban bloqueadas.
 
-> **Estado:** todos los hallazgos de abajo están corregidos en este repositorio. Los contratos de testnet siguen con la
-> versión anterior; los arreglos de Galaxy y Duel esperan su despliegue.
+> **Estado:** todos los hallazgos de abajo están corregidos en este repositorio. Galaxy y Duel ya usan la versión
+> corregida en testnet desde el 23 de diciembre de 2026 ([actualización](https://stellar.expert/explorer/testnet/tx/d057101765405198f7853e1350973cbe8336fe1b05a34a5efb25ebbbd41bd805)). Conquest,
+> Armory y Vault siguen allí con la anterior, pero el juego no los llama.
 
 ## Hallazgos
 

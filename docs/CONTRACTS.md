@@ -128,8 +128,9 @@ handling real money, the contracts need one.
 20,000 hostile battles to the replay, settled 3,000 random duels and compared 4,000 new matches between TypeScript and Rust.
 We also checked that the testnet bytecode matched the repository and that both issuing accounts were locked.
 
-> **Status:** every finding below is fixed in this repository. The testnet contracts still run the previous version;
-> the fixes for Galaxy and Duel are waiting to be deployed.
+> **Status:** every finding below is fixed in this repository. Galaxy and Duel run the fixed
+> version on testnet since 23 December 2026 ([upgrade](https://stellar.expert/explorer/testnet/tx/d057101765405198f7853e1350973cbe8336fe1b05a34a5efb25ebbbd41bd805)). Conquest, Armory and Vault still
+> run the previous one there, but the game doesn't call them.
 
 ## Findings
 
