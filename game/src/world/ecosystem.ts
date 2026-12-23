@@ -107,7 +107,7 @@ export const NODES: WorldNode[] = [
 
   // ---------- Galaxia DeFi ----------
   { id: 'sdex', galaxy: 'defi', name: tr('DEX nativo de Stellar'), kind: 'dex', at: [0, 0],
-    desc: tr('Stellar trae un exchange en el propio protocolo: libros de órdenes y pools de liquidez sin desplegar contratos. Cambia aquí XLM, USDC, STAR y los recursos del juego. Los path payments encadenan varios mercados en una sola operación.'),
+    desc: tr('Stellar trae un exchange en el propio protocolo: libros de órdenes y pools de liquidez sin desplegar contratos. Encima, contratos como Soroswap abren sus propios mercados. Los cambios de esta estación se hacen en Soroswap, en testnet.'),
     url: 'https://developers.stellar.org/docs/learn/fundamentals/liquidity-on-stellar-sdex-liquidity-pools',
     quiz: { q: tr('¿Qué comisión cobran los pools de liquidez nativos de Stellar?'), options: [tr('0,30 %'), '3 %', tr('No cobran nada')], answer: 0 },
     reward: { asset: 'STAR', amount: 5 } },
@@ -144,7 +144,7 @@ export const NODES: WorldNode[] = [
 
   // ---------- Cúmulo de Pagos ----------
   { id: 'puerto', galaxy: 'pagos', name: tr('Puerto Comercial'), kind: 'trade', at: [0, 0],
-    desc: tr('Estaciones de toda la galaxia piden recursos y pagan en USDC o STAR. Entrega los tuyos o compra lo que falte aquí mismo.') },
+    desc: tr('Estaciones de toda la galaxia piden recursos y pagan en STAR. Entrega los tuyos o compra lo que falte aquí mismo.') },
   { id: 'usdc', galaxy: 'pagos', name: tr('USDC de Circle'), kind: 'info', at: [-95, 55],
     desc: tr('Circle emite USDC y EURC. En Stellar, USDC es un activo nativo de la red: se mueve en segundos por fracciones de céntimo y se cambia en el DEX.'),
     url: 'https://www.circle.com/usdc',

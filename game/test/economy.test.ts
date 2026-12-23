@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   bestRoute, buyFromShop, buyListing, consumeLoadout, createWorld, discover, fulfillOrder, hopOut, listItem,
   removeFromLoadout, repair, sellerName, stationName,
-  poolOf, quoteReceive, settleMatch, swap, tickLedger, addToLoadout, MAX_LOADOUT, POOL_FEE,
+  poolOf, quoteReceive, settleMatch, swap, tickLedger, addToLoadout, MAX_LOADOUT, POOL_FEE, START_STAR,
   ASSETS, RECIPES, craft, itemDef, premium, sourceAndFulfill, sourceOrder, spotPrice,
 } from '../src/world/economy';
 import { NODES } from '../src/world/ecosystem';
@@ -27,6 +27,7 @@ describe('DEX', () => {
 
   it('el swap mueve saldos y reservas y rechaza deslizamiento excesivo', () => {
     const w = createWorld(1);
+    w.wallet.XLM = 100; w.wallet.STAR = 0;
     expect(swap(w, 'XLM', 'STAR', 10, 1e9).ok).toBe(false);
     const before = poolOf(w, 'STAR', 'XLM')!.rb;
     const r = swap(w, 'XLM', 'STAR', 10);
@@ -48,6 +49,7 @@ describe('DEX', () => {
 describe('Armory en el universo', () => {
   it('la tienda quema la mitad del pago', () => {
     const w = createWorld(1);
+    w.wallet.STAR = 0;
     expect(buyFromShop(w, 'casco-cian').ok).toBe(false);
     w.wallet.STAR = 100;
     expect(buyFromShop(w, 'casco-cian').ok).toBe(true);
@@ -100,16 +102,16 @@ describe('comercio, descubrimiento y Frontera', () => {
   it('conseguir lo que falta y entregar deja la ganancia anunciada', () => {
     for (let seed = 1; seed <= 40; seed++) {
       const w = createWorld(seed), o = w.orders[0];
-      for (const a of ASSETS) w.wallet[a] = a === o.want ? 0 : a === 'XLM' ? 500 : 0;
+      for (const a of ASSETS) w.wallet[a] = a === 'STAR' ? 500 : 0;
       const q = sourceOrder(w, o)!;
-      expect(q.from).toBe('XLM');
+      expect(q.from).toBe('STAR');
+      expect(o.pay).toBe('STAR');
       expect(premium(w, o)).toBeGreaterThan(0.1);
       expect(q.gain).toBeGreaterThan(0);
-      const value = () => w.wallet.XLM + w.wallet[o.pay] * spotPrice(w, o.pay, 'XLM');
-      const before = value();
+      const before = w.wallet.STAR;
       expect(sourceAndFulfill(w, o.id).ok).toBe(true);
       // es una estimación: el propio cambio mueve un poco el precio con el que se valora el pago
-      expect(Math.abs(value() - before - q.gain)).toBeLessThan(q.gain * 0.1);
+      expect(Math.abs(w.wallet.STAR - before - q.gain)).toBeLessThan(q.gain * 0.1);
       expect(w.orders.some(x => x.id === o.id)).toBe(false);
     }
   });
@@ -143,14 +145,14 @@ describe('comercio, descubrimiento y Frontera', () => {
     const w = createWorld(1);
     expect(discover(w, 'freighter', { asset: 'XLM', amount: 5 }).ok).toBe(true);
     expect(discover(w, 'freighter', { asset: 'XLM', amount: 5 }).ok).toBe(false);
-    expect(w.wallet.XLM).toBe(105);
+    expect(w.wallet.XLM).toBe(5);
   });
 
   it('ganar un sector paga STAR y acuña el sobrante con tope', () => {
     const w = createWorld(1);
     settleMatch(w, { sector: 'voragine', won: true, res: { lumens: 99_999, metal: 1000, energy: 0 } });
     expect(w.sectors.find(s => s.id === 'voragine')!.owner).toBe('player');
-    expect(w.wallet.STAR).toBe(20 + 25);
+    expect(w.wallet.STAR).toBe(START_STAR + 20 + 25);
     expect(w.wallet.LMN).toBe(200 + 200);
     expect(w.wallet.MTL).toBe(200 + 100);
   });
@@ -176,6 +178,21 @@ describe('partidas guardadas', () => {
       expect(repair(w).sectors.find(x => x.id === 'voragine')?.owner).toBe('player');
       expect(w.sectors).toHaveLength(5);
     }
+  });
+});
+
+describe('una sola cuenta de monedas', () => {
+  it('una partida vieja pasa su XLM y su USDC simulados a STAR una sola vez', () => {
+    const w = createWorld(3), usdc = spotPrice(w, 'USDC', 'STAR');
+    Object.assign(w.wallet, { XLM: 100, USDC: 20, STAR: 5 });
+    Object.assign(w.orders[0], { pay: 'USDC', reward: 10 });
+    repair(w);
+    expect(w.wallet.STAR).toBeGreaterThan(5 + 99);
+    expect(w.wallet).toMatchObject({ XLM: 0, USDC: 0 });
+    expect(w.orders[0].pay).toBe('STAR');
+    expect(w.orders[0].reward).toBeCloseTo(10 * usdc, 1);
+    const star = w.wallet.STAR;
+    expect(repair(w).wallet.STAR).toBe(star);
   });
 });
 

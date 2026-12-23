@@ -1,5 +1,5 @@
 // El DEX real: Soroswap, un exchange de terceros que ya vive en Stellar testnet. Sus mercados cobran 0,30 % y siguen
-// x·y=k, igual que la práctica del juego, así que la cotización se calcula aquí con las reservas leídas de la red. Quien
+// x·y=k, igual que las cuentas de `economy.ts`, así que la cotización se calcula aquí con las reservas leídas de la red. Quien
 // decide es el contrato: si el resultado baja del mínimo que vio el jugador, la transacción falla y no se mueve nada.
 import { Address, Contract, nativeToScVal } from '@stellar/stellar-sdk';
 import type { Asset, Market, Pool } from '../world/economy';
@@ -26,11 +26,11 @@ export function poolOf(a: Asset, [r0, r1]: [bigint, bigint]): Pool {
   return { a, b: 'XLM', ra: Number(first ? r0 : r1) / ONE, rb: Number(first ? r1 : r0) / ONE };
 }
 
-/** reservas de los mercados y saldo de la wallet: lo mismo que usa la práctica, pero leído de Stellar */
-export async function readMarket(id: string): Promise<Market> {
-  const [funds, ...pools] = await Promise.all([readFunds(id), ...Object.entries(pairs).map(async ([a, pair]) =>
+/** reservas de los mercados y saldo de la wallet; sin wallet se ven los precios con el saldo en cero */
+export async function readMarket(id: string | null): Promise<Market> {
+  const [funds, ...pools] = await Promise.all([id ? readFunds(id) : null, ...Object.entries(pairs).map(async ([a, pair]) =>
     poolOf(a as Asset, await read(new Contract(pair).call('get_reserves')) as [bigint, bigint]))] as const);
-  return { wallet: funds.coins, pools };
+  return { wallet: funds?.coins ?? Object.fromEntries(COINS.map(a => [a, 0])) as Record<Asset, number>, pools };
 }
 
 /** cambia de verdad, firmado con la passkey; devuelve lo recibido y el comprobante */

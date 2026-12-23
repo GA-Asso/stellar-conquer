@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { layoutAtlas, type RavenSnapshot } from '../src/world/atlas';
 import raven from '../src/world/data/raven.json';
-import { createWorld } from '../src/world/economy';
+import { START_STAR, createWorld } from '../src/world/economy';
 import { CURATED_INNER, CURATED_SLUGS, GALAXIES } from '../src/world/ecosystem';
 import { chooseFaction, claimPlanet, initialOwner, ownerOf, SIEGE_STAR, siegeLevel, tally } from '../src/world/factions';
 
@@ -32,9 +32,9 @@ describe('bandos', () => {
     chooseFaction(w, 'nova');
     expect(claimPlanet(w, 'blend', 'Blend', 'normal', 'pulsar').ok).toBe(true);
     expect(ownerOf(w, 'blend', 'pulsar')).toBe('nova');
-    expect(w.wallet.STAR).toBe(SIEGE_STAR.normal);
+    expect(w.wallet.STAR).toBe(START_STAR + SIEGE_STAR.normal);
     expect(claimPlanet(w, 'blend', 'Blend', 'normal', 'pulsar').ok).toBe(false);
-    expect(w.wallet.STAR).toBe(SIEGE_STAR.normal);
+    expect(w.wallet.STAR).toBe(START_STAR + SIEGE_STAR.normal);
   });
 
   it('lo conquistado sobrevive a guardar y cargar', () => {

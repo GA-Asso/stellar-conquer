@@ -15,10 +15,10 @@ export const ASSET_INFO: Record<Asset, { name: string; color: string; use: strin
   LMN: { name: tr('Oro estelar'), color: '#ff9d3d', use: tr('Fabrica planos. Las estaciones lo compran.'), get: tr('Botín al ganar la Guerra total.') },
   MTL: { name: tr('Metal'), color: '#c98a62', use: tr('Fabrica escuadras. Las estaciones lo compran.'), get: tr('Lo que te sobra en la Guerra total.') },
   NRG: { name: tr('Energía'), color: '#5cc8ff', use: tr('Fabrica escuadras. Las estaciones la compran.'), get: tr('Lo que te sobra en la Guerra total.') },
-  XLM: { name: tr('Lumen (XLM)'), color: '#e8e8f0', use: tr('El puente: casi todos los cambios pasan por él.'), get: tr('Empiezas con 100 de práctica. Vende lo que ganes en el DEX.') },
-  USDC: { name: tr('USD Coin'), color: '#4d96e0', use: tr('Dólar digital: sirve para guardar valor.'), get: tr('Entrega encargos en el Puerto Comercial.') },
+  XLM: { name: tr('Lumen (XLM)'), color: '#e8e8f0', use: tr('La moneda de Stellar. Sirve para apostar y para cambiar por las demás.'), get: tr('Al crear tu wallet te llegan gratis.') },
+  USDC: { name: tr('USD Coin'), color: '#4d96e0', use: tr('Dólar digital. Sirve para apostar.'), get: tr('Cámbialo en el DEX o tráelo de otra red.') },
 };
-/** monedas propias del juego; XLM y USDC son aquí saldos de práctica, distintos de los de la wallet */
+/** lo que se gana y se gasta jugando. XLM y USDC solo existen en la wallet: aquí quedan como referencia de precio */
 export const GAME_ASSETS: Asset[] = ['STAR', 'LMN', 'MTL', 'NRG'];
 
 /** comisión de los pools de liquidez nativos de Stellar: 30 puntos básicos */
@@ -98,12 +98,15 @@ const newSectors = (): Sector[] => [
   { id: 'abismo', name: tr('Abismo Galáctico'), difficulty: 'dificil', owner: 'rival' },
 ];
 
+/** alcanza para el primer casco */
+export const START_STAR = 20;
+
 export function createWorld(seed = 2026): WorldState {
   const w: WorldState = {
     version: 1,
     ledger: 0,
     rng: seed >>> 0,
-    wallet: { XLM: 100, USDC: 20, STAR: 0, LMN: 200, MTL: 200, NRG: 100 },
+    wallet: { XLM: 0, USDC: 0, STAR: START_STAR, LMN: 200, MTL: 200, NRG: 100 },
     pools: [
       { a: 'XLM', b: 'USDC', ra: 200_000, rb: 50_000 },
       { a: 'STAR', b: 'XLM', ra: 100_000, rb: 100_000 },
@@ -235,7 +238,7 @@ export function fmt(n: number): string {
 
 export function buyFromShop(w: WorldState, id: string): Result {
   const def = itemDef(id);
-  if (w.wallet.STAR < def.price) return { ok: false, msg: `${tr('Necesitas {0} STAR (cámbialos en el DEX)', def.price)}` };
+  if (w.wallet.STAR < def.price) return { ok: false, msg: `${tr('Necesitas {0} STAR. Conquista planetas o entrega encargos.', def.price)}` };
   w.wallet.STAR = round(w.wallet.STAR - def.price);
   // igual que Armory.buy: la mitad se quema y la otra va al tesoro
   w.stats.burned += def.price / 2;
@@ -334,7 +337,7 @@ function newOrder(w: WorldState) {
   const { r, done } = rngOf(w);
   const want = (['LMN', 'MTL', 'NRG'] as Asset[])[r.int(0, 2)];
   const amount = r.int(4, 20) * 25;
-  const pay: Asset = r.next() < 0.6 ? 'USDC' : 'STAR';
+  const pay: Asset = 'STAR';
   // paga un 15–35 % por encima del valor de mercado: el margen es el negocio del comerciante
   const value = spotPrice(w, want, pay) * amount;
   w.orders.push({
@@ -356,7 +359,7 @@ export function fulfillOrder(w: WorldState, orderId: number): Result {
   return { ok: true, msg: `${tr('{0} te pagó {1} {2}.', stationName(o), fmt(o.reward), o.pay)}` };
 }
 
-/** cuánto más paga un encargo que vender lo mismo en el DEX (0,2 = 20 %) */
+/** cuánto más paga un encargo que el precio normal de lo que pide (0,2 = 20 %) */
 export const premium = (w: WorldState, o: Order) => o.reward / (spotPrice(w, o.want, o.pay) * o.amount) - 1;
 
 export interface Sourcing { from: Asset; in: number; out: number; path: Asset[]; /** ganancia estimada en la moneda que das */ gain: number }
@@ -366,11 +369,11 @@ export function sourceOrder(w: WorldState, o: Order): Sourcing | null {
   const need = o.amount - w.wallet[o.want];
   if (need <= 0) return null;
   let best: Sourcing | null = null, bestCost = Infinity;
-  for (const from of ASSETS) {
+  for (const from of GAME_ASSETS) {
     if (from === o.want) continue;
     const q = quoteReceive(w, from, o.want, need * 1.002);
     if (!q || q.in > w.wallet[from]) continue;
-    const cost = q.in * spotPrice(w, from, 'USDC');
+    const cost = q.in * spotPrice(w, from, 'STAR');
     if (cost >= bestCost) continue;
     bestCost = cost;
     const used = Math.max(0, w.wallet[o.want]) * spotPrice(w, o.want, from);
@@ -492,6 +495,11 @@ export function repair(w: WorldState): WorldState {
   // las partidas viejas guardaron estos nombres ya traducidos: se cambian por un número
   for (const l of w.listings) if (typeof l.seller !== 'number') l.seller = l.id;
   for (const o of w.orders) if (typeof o.station !== 'number') o.station = o.id;
+  // antes había XLM y USDC simulados, que se confundían con los de la wallet: pasan a STAR al precio del juego
+  for (const a of ['XLM', 'USDC'] as Asset[]) {
+    if (w.wallet[a] > 0) { w.wallet.STAR = round(w.wallet.STAR + w.wallet[a] * spotPrice(w, a, 'STAR'), 2); w.wallet[a] = 0; }
+  }
+  for (const o of w.orders) if (o.pay !== 'STAR') { o.reward = round(o.reward * spotPrice(w, o.pay, 'STAR'), 2); o.pay = 'STAR'; }
   return w;
 }
 
