@@ -11,11 +11,11 @@ export type Asset = 'XLM' | 'USDC' | 'STAR' | 'LMN' | 'MTL' | 'NRG';
 export const ASSETS: Asset[] = ['XLM', 'USDC', 'STAR', 'LMN', 'MTL', 'NRG'];
 /** `use` y `get` son lo que el jugador necesita saber: para qué le sirve y cómo se consigue */
 export const ASSET_INFO: Record<Asset, { name: string; color: string; use: string; get: string }> = {
-  STAR: { name: tr('Star'), color: '#fdda24', use: tr('Compra cascos, escuadras y planos.'), get: tr('Conquista planetas o gana la Guerra total.') },
+  STAR: { name: tr('Star'), color: '#fdda24', use: tr('Compra cascos, escuadras y planos.'), get: tr('Conquista planetas, gana la Guerra total, visita proyectos y responde en las estaciones.') },
   LMN: { name: tr('Oro estelar'), color: '#ff9d3d', use: tr('Fabrica planos. Las estaciones lo compran.'), get: tr('Botín al ganar la Guerra total.') },
   MTL: { name: tr('Metal'), color: '#c98a62', use: tr('Fabrica escuadras. Las estaciones lo compran.'), get: tr('Lo que te sobra en la Guerra total.') },
   NRG: { name: tr('Energía'), color: '#5cc8ff', use: tr('Fabrica escuadras. Las estaciones la compran.'), get: tr('Lo que te sobra en la Guerra total.') },
-  XLM: { name: tr('Lumen (XLM)'), color: '#e8e8f0', use: tr('El puente: casi todos los cambios pasan por él.'), get: tr('Visita proyectos y responde en las estaciones.') },
+  XLM: { name: tr('Lumen (XLM)'), color: '#e8e8f0', use: tr('El puente: casi todos los cambios pasan por él.'), get: tr('Empiezas con 100 de práctica. Vende lo que ganes en el DEX.') },
   USDC: { name: tr('USD Coin'), color: '#4d96e0', use: tr('Dólar digital: sirve para guardar valor.'), get: tr('Entrega encargos en el Puerto Comercial.') },
 };
 /** monedas propias del juego; XLM y USDC son aquí saldos de práctica, distintos de los de la wallet */
@@ -425,13 +425,13 @@ export function discover(w: WorldState, nodeId: string, reward: { asset: Asset; 
 }
 
 /** recompensa por visitar por primera vez un proyecto del atlas */
-export const VISIT_XLM = 0.2;
+export const VISIT_STAR = 0.2;
 
 export function visitProject(w: WorldState, slug: string): boolean {
   w.visited ??= [];
   if (w.visited.includes(slug)) return false;
   w.visited.push(slug);
-  w.wallet.XLM = round(w.wallet.XLM + VISIT_XLM);
+  w.wallet.STAR = round(w.wallet.STAR + VISIT_STAR);
   return true;
 }
 

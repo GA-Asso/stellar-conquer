@@ -161,7 +161,7 @@ function cargoPort(core: THREE.Mesh, ring: THREE.Mesh): Structure {
 function observatory(core: THREE.Mesh, ring: THREE.Mesh): Structure {
   const k = K(), g = new THREE.Group(), lights: { o: THREE.Object3D; p: number }[] = [];
   const dishGeo = new THREE.SphereGeometry(12, 36, 10, 0, Math.PI * 2, 0, Math.PI * 0.3);
-  const dishMat = new THREE.MeshStandardMaterial({ color: 0xe7ebf3, metalness: 0.6, roughness: 0.3, side: THREE.DoubleSide });
+  const dishMat = new THREE.MeshStandardMaterial({ ...panels(), color: 0xe7ebf3, metalness: 0.4, roughness: 0.75, bumpScale: 1.2, side: THREE.DoubleSide });
   const dish = (scale: number) => {
     const piv = new THREE.Group();
     const d = new THREE.Mesh(dishGeo, dishMat);

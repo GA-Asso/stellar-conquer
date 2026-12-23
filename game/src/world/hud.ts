@@ -25,7 +25,7 @@ import { CATALOG_SLUGS, catalogEntry, chooseFaction, factionOf, FACTIONS, ownerO
 import {
   ASSETS, ASSET_INFO, GAME_ASSETS, ITEMS, MAX_LOADOUT, ROYALTY, addToLoadout, buyFromShop, buyListing, cancelListing,
   discover, equipSkin, fmt, fulfillOrder, itemDef, listItem, premium, removeFromLoadout, sellerName, sourceAndFulfill, sourceOrder, stationName,
-  visitProject, VISIT_XLM, type ItemCategory, type Order, type Result, type Sector, type WorldState,
+  visitProject, VISIT_STAR, type ItemCategory, type Order, type Result, type Sector, type WorldState,
 } from './economy';
 import './hud.css';
 import { DISCOVERABLE, galaxyOf, nodeSlug, type Galaxy, type WorldNode } from './ecosystem';
@@ -391,7 +391,7 @@ export class WorldHud {
     this.star = s;
     if (s && s.kind === 'project' && this.atlas) {
       const p = this.atlas.projects[s.index];
-      if (visitProject(this.w, p.s)) { this.toast(`${tr('Visitaste {0} (simulado): +{1} XLM', p.n, VISIT_XLM)}`, 'good'); this.ev.onChange(); }
+      if (visitProject(this.w, p.s)) { this.toast(`${tr('Visitaste {0}: +{1} STAR', p.n, VISIT_STAR)}`, 'good'); this.ev.onChange(); }
     }
     if (!this.node) this.renderPanel();
   }
@@ -401,7 +401,7 @@ export class WorldHud {
     this.node = n;
     const slug = n && nodeSlug(n.id);
     const p = slug && this.atlas?.projects.find(x => x.s === slug);
-    if (p && visitProject(this.w, p.s)) { this.toast(`${tr('Visitaste {0} (simulado): +{1} XLM', p.n, VISIT_XLM)}`, 'good'); this.ev.onChange(); }
+    if (p && visitProject(this.w, p.s)) { this.toast(`${tr('Visitaste {0}: +{1} STAR', p.n, VISIT_STAR)}`, 'good'); this.ev.onChange(); }
     this.tab = '';
     this.renderPanel();
   }

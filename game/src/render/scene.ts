@@ -79,6 +79,9 @@ export class OrbitRig {
     this.goal.yaw = yaw; this.goal.pitch = pitch; this.goal.distance = distance;
     if (instant) { this.yaw = yaw; this.pitch = pitch; this.distance = distance; this.target.copy(this.goal.target); }
   }
+  /** plano de cine: la cámara deja la órbita y se pone aquí; `k` 1 → 0 la devuelve poco a poco */
+  pose: { eye: THREE.Vector3; look: THREE.Vector3; k: number } | null = null;
+  private seen = new THREE.Vector3();
   /** velocidad con la que la cámara llega a su encuadre; más bajo = movimiento más largo y suave */
   glide = 10;
   /** encuadre al que va la cámara (no el actual) */
@@ -103,7 +106,9 @@ export class OrbitRig {
       this.target.y + sp * this.distance,
       this.target.z + Math.cos(this.yaw) * cp * this.distance,
     );
-    this.camera.lookAt(this.target);
+    this.seen.copy(this.target);
+    if (this.pose) { this.camera.position.lerp(this.pose.eye, this.pose.k); this.seen.lerp(this.pose.look, this.pose.k); }
+    this.camera.lookAt(this.seen);
     if (this.trauma > 0.001) {
       this.shakeT += dt;
       const a = this.trauma * this.trauma * this.distance * 0.025;

@@ -99,7 +99,7 @@ export class Guide {
     this.el.classList.toggle('talking', this.shown < s.length);
   }
   private type() {
-    if (this.shown >= this.step.say.length) return;
+    if (this.shown >= this.step.say.length || this.host.classList.contains('cinema')) return;
     this.shown = Math.min(this.step.say.length, this.shown + LETTERS_PER_SECOND / 30);
     this.paint();
   }

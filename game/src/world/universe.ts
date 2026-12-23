@@ -12,6 +12,8 @@ import { PLANET_SCALE, STATUS_INFO, constellationEdges, layoutAtlas, type RavenS
 import { catalogEntry, factionOf, FACTIONS, initialOwner, ownerOf, siegeLevel, tally, type Control, type FactionId } from './factions';
 import { buildDisc, type Disc } from './galaxyDisc';
 import { Assault } from './assault';
+import { buildHangar, type Hangar } from './hangar';
+import { calm, Launch } from './launch';
 import { buildMothership, type Mothership } from './mothership';
 import { Scouts } from './scouts';
 import { PlanetField } from './planetField';
@@ -97,6 +99,11 @@ export class Universe {
   frozen = false;
   private scouts: Scouts | null = null;
   private strike: Assault | null = null;
+  private takeoff: Launch | null = null;
+  private bay: Hangar;
+  /** compuertas del hangar: 1 abiertas, y se cierran solas tras el despegue */
+  private gate = 0;
+  private get cinema() { return this.strike || this.takeoff; }
 
   constructor(private space: SpaceScene, private world: WorldState, private host: HTMLElement, private ev: UniverseEvents, private atlas: RavenSnapshot | null = null) {
     space.scene.add(this.root);
@@ -167,7 +174,9 @@ export class Universe {
     const yaw = space.rig.yaw;
     this.ship.position.set(Math.sin(yaw) * 80, 4, Math.cos(yaw) * 80);
     this.ship.rotation.y = yaw + Math.PI;
-    this.root.add(this.ship, this.fx.group);
+    this.bay = buildHangar(this.sideColor());
+    this.bay.group.rotation.y = yaw;
+    this.root.add(this.ship, this.fx.group, this.bay.group);
     this.trail.reset(this.ship.position);
     this.root.add(this.trail.points);
     this.refresh();
@@ -261,17 +270,29 @@ export class Universe {
 
   /** suelta exploradores hacia los planetas ajenos más cercanos; devuelve cuántos salieron (0 = siguen fuera) */
   deployScouts(): number {
-    if (this.scouts || this.strike) return 0;
+    if (this.scouts || this.cinema) return 0;
     const list = this.prey(4);
     this.scouts = new Scouts(this.root, this.pilot, this.fx, this.sideColor(), list, s => this.ev.onScout?.(s));
     return list.length;
   }
   private sideColor() { return new THREE.Color(factionOf(this.world.faction)?.color ?? '#9fe0ff'); }
 
+  /** la nodriza sale del hangar del Observatorio; al terminar, el jugador toma el mando */
+  launch(): Promise<void> {
+    const me = factionOf(this.world.faction);
+    if (!me || this.cinema || calm()) return Promise.resolve();
+    this.takeoff = new Launch({
+      host: this.host, scene: this.space.scene, root: this.root, rig: this.space.rig, fx: this.fx, ship: this.pilot, bay: this.bay,
+      color: me.color, commander: COMMANDERS[me.id], projects: this.projects.length,
+    });
+    this.trail.reset(this.ship.position);
+    return this.takeoff.done;
+  }
+
   /** la nodriza ataca el planeta; termina cuando hay que pasar a la batalla */
   assault(s: Star): Promise<void> {
     const me = factionOf(this.world.faction), owner = factionOf(this.siege(s)?.owner);
-    if (!me || this.strike) return Promise.resolve();
+    if (!me || this.cinema) return Promise.resolve();
     this.clearRoute();
     this.autopilot = null; this.shipVel.set(0, 0, 0); this.keys.clear();
     this.frozen = true;
@@ -460,7 +481,7 @@ export class Universe {
 
   /** botones de la cámara: acercar, alejar o (0) volver a la vista con la que se empieza */
   view(f: number) {
-    if (this.strike) return;
+    if (this.cinema) return;
     const rig = this.space.rig;
     if (f) rig.zoom(f); else rig.frame(rig.aim.yaw, 0.58, 170);
     if (this.freeView && !f) this.freeView = { pitch: 0.58, distance: 170 };
@@ -483,14 +504,14 @@ export class Universe {
       if (finger && fingers.size === 2) {
         const before = spread();
         finger.x = e.clientX; finger.y = e.clientY;
-        if (!this.strike) this.space.rig.zoom(before / spread());
+        if (!this.cinema) this.space.rig.zoom(before / spread());
         return;
       }
       if (e.pointerId !== down.id) return;
       const dx = e.clientX - down.x, dy = e.clientY - down.y;
       // un dedo nunca se queda tan quieto como un ratón
       if (Math.abs(dx) + Math.abs(dy) > (e.pointerType === 'touch' ? 12 : 4)) down.moved = true;
-      if (down.moved && !this.strike) {
+      if (down.moved && !this.cinema) {
         this.space.rig.rotate(-dx * 0.005, dy * 0.004);
         down.x = e.clientX; down.y = e.clientY;
       }
@@ -498,10 +519,10 @@ export class Universe {
     const onUp = (e: PointerEvent) => {
       fingers.delete(e.pointerId);
       if (e.pointerId !== down?.id) return;
-      if (e.type === 'pointerup' && !down.moved && down.button === 0 && !this.frozen) this.click(e);
+      if (e.type === 'pointerup' && !down.moved && down.button === 0 && !this.frozen && !this.cinema) this.click(e);
       down = null;
     };
-    const onWheel = (e: WheelEvent) => { if (!this.strike) this.space.rig.wheel(e); e.preventDefault(); };
+    const onWheel = (e: WheelEvent) => { if (!this.cinema) this.space.rig.wheel(e); e.preventDefault(); };
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'SELECT') return;
@@ -580,7 +601,7 @@ export class Universe {
   }
 
   /** la nave está quieta y no hay ninguna animación importante en marcha */
-  get resting() { return !this.autopilot && !this.party && !this.scouts && !this.strike && this.shipVel.lengthSq() < 4; }
+  get resting() { return !this.autopilot && !this.party && !this.scouts && !this.cinema && this.shipVel.lengthSq() < 4; }
 
   update(dt: number) {
     this.t += dt;
@@ -589,9 +610,9 @@ export class Universe {
     const f = (this.keys.has('w') || this.keys.has('arrowup') ? 1 : 0) - (this.keys.has('s') || this.keys.has('arrowdown') ? 1 : 0);
     const r = (this.keys.has('d') || this.keys.has('arrowright') ? 1 : 0) - (this.keys.has('a') || this.keys.has('arrowleft') ? 1 : 0);
     const want = new THREE.Vector3();
-    const st = this.stick, pushed = !this.frozen && (st.x || st.y), push = Math.hypot(st.x, st.y);
+    const st = this.stick, held = this.frozen || !!this.takeoff, pushed = !held && (st.x || st.y), push = Math.hypot(st.x, st.y);
     this.boost = pushed && push > 0.97 ? Math.min(BOOST, this.boost + dt * 0.8) : 1;
-    if (!this.frozen && (f || r || pushed)) {
+    if (!held && (f || r || pushed)) {
       this.autopilot = null;
       this.chosen = null; this.toObservatory = false;
       if (this.route) this.clearRoute();
@@ -617,7 +638,8 @@ export class Universe {
       const yaw = Math.atan2(this.shipVel.x, this.shipVel.z);
       this.ship.rotation.y += (Math.atan2(Math.sin(yaw - this.ship.rotation.y), Math.cos(yaw - this.ship.rotation.y))) * Math.min(1, dt * 6);
     }
-    if (this.strike) this.strike.update(dt); else this.frameVisit();
+    const film = this.cinema;
+    if (film) film.update(dt); else this.frameVisit();
     if (this.scouts) { this.scouts.update(dt); if (this.scouts.done) { this.scouts.dispose(); this.scouts = null; } }
     if (this.route) {
       const { target, marker, line } = this.route;
@@ -642,15 +664,19 @@ export class Universe {
     this.field?.update(this.t, dt);
     this.celebrate(dt);
     this.fx.update(dt);
-    this.pilot.tick(this.t, Math.min(1, this.shipVel.length() / SHIP_SPEED), Math.max(this.strike?.alert ?? 0, this.scouts?.alert ?? 0));
-    this.trail.update(dt, this.ship.localToWorld(this.tailWorld.copy(this.pilot.tail)), this.shipVel.length());
+    const pace = this.takeoff ? this.takeoff.speed * SHIP_SPEED : this.shipVel.length();
+    this.pilot.tick(this.t, Math.min(1, pace / SHIP_SPEED), Math.max(film?.alert ?? 0, this.scouts?.alert ?? 0));
+    this.trail.update(dt, this.ship.localToWorld(this.tailWorld.copy(this.pilot.tail)), pace);
     // sensación de velocidad: el campo de visión se abre y los bordes se oscurecen al acelerar
-    const k = THREE.MathUtils.smoothstep(this.shipVel.length() / SHIP_SPEED, 0.45, 1);
+    const k = THREE.MathUtils.smoothstep(pace / SHIP_SPEED, 0.45, 1);
     this.warp += (k - this.warp) * Math.min(1, dt * 3);
     const cam = this.space.camera;
-    const fov = 50 + this.warp * 8;
+    const fov = (this.takeoff?.fov ?? 50) + this.warp * 8;
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
     this.space.setWarp(this.warp);
+    if (this.takeoff) { if (!this.takeoff.over) return; this.takeoff = null; this.gate = 1; }
+    this.gate = Math.max(0, this.gate - dt / 4);
+    this.bay.update(this.t, 1, this.gate, 1);
 
     // nodo y galaxia donde está la nave
     let near: NodeView | null = null, best = Infinity;
@@ -752,7 +778,7 @@ export class Universe {
   }
 
   dispose() {
-    this.strike?.dispose();
+    this.strike?.dispose(); this.takeoff?.dispose();
     this.scouts?.dispose();
     this.clearRoute();
     this.cleanup.forEach(f => f());

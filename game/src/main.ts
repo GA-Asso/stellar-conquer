@@ -301,7 +301,7 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null)
   // solo en desarrollo: acceso desde la consola para probar (p. ej. __cosmos.universe.flyTo(...))
   if (import.meta.env.DEV) (window as unknown as { __cosmos: Cosmos }).__cosmos = cosmos;
   guardExit(() => void leaveUniverseTo());
-  if (back) universe.arrive(back.slug, back.won);
+  if (back) universe.arrive(back.slug, back.won); else void universe.launch();
   save();
   mapRead = syncMap(cosmos);
 }
