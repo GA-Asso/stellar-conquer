@@ -12,16 +12,19 @@ flowchart LR
   S([24 h session key]) --> W
   W -->|start · conquer · resign| G[Galaxy]
   W -->|open · bet| D[Duel XLM / USDC]
+  W -->|open · bet| F[Forecast]
   W -->|build| M[Mine]
   D -->|start · outcome| G
+  F -->|planet| G
   M -->|planet| G
   D <-->|stakes and payouts| T[(XLM · USDC)]
+  F <-->|prizes, bets and payouts| T
   M -->|mint · burn| R[(LITHIUM · HELIUM3 · TITANIUM · ICE)]
   A([Admin]) -->|announce, wait 24 h, apply| G
 ```
 
-**Galaxy is the only source of truth.** It decides who won by replaying the battle. Duel and Mine ask Galaxy; they never
-trust the browser, and neither has an admin. That makes Galaxy the contract to protect.
+**Galaxy is the only source of truth.** It decides who won by replaying the battle. Duel, Forecast and Mine ask Galaxy; they never
+trust the browser, and none of them has an admin. That makes Galaxy the contract to protect.
 
 A second group, **Conquest, Armory and Vault**, is the economy of the long strategy mode. It is deployed and tested, but
 the game doesn't call it yet.
@@ -30,6 +33,7 @@ the game doesn't call it yet.
 |---|---|---|---|---|
 | Galaxy | No | Yes, with 24 h notice | Yes, with 24 h notice | Nobody |
 | Duel | Yes: open pots | No | No | Galaxy, the token |
+| Forecast | Yes: prizes and bets | No | No | Galaxy, the token |
 | Mine | No, but it is the only minter | No | No | Galaxy |
 | Conquest | Yes: STAR rewards and bonds | Yes | Yes | An off-chain verifier's signature |
 | Armory | Items on sale | Yes | Yes | Its admin |
@@ -94,6 +98,25 @@ Predictions on a live battle. There is one instance per currency.
 - Each side accepts at most what the pilot staked.
 - State is saved before money moves, and Soroban doesn't allow a contract to be re-entered.
 
+## Forecast
+
+A market on which side will hold a planet at a given hour. It runs in XLM.
+
+| Function | Who signs | What it does |
+|---|---|---|
+| `open` | Sponsor's passkey | Puts up a prize of 1 to 500 on a planet, for 10 minutes to 23 hours |
+| `bet` | Bettor's passkey | Stakes 1 to 500 on Nova, Pulsar or Quasar, during the first half |
+| `observe` | Nobody | Writes down who holds the planet now, as evidence for the close |
+| `settle` | Nobody | After the hour, decides the result from Galaxy |
+| `claim` | Nobody | Settles if needed and pays `who` their share. Money can only go to `who` |
+| `forecast` · `bet_of` · `recent` | Nobody | Reads |
+
+- **How it knows who held the planet at the hour.** Galaxy stores when the current owner arrived. If that was before the
+  hour, they held it. If the planet changed hands later, the contract uses the last observation, but only when it proves
+  nothing happened in between.
+- **When in doubt, it refunds.** If the owner can't be proven, or nobody was right, bets go back and so does the prize.
+- Winners recover their stake and share the prize and the losing bets in proportion. The 2% fee applies to the losing bets only.
+
 ## Mine
 
 Conquered planets produce game resources, issued as Stellar assets.
@@ -148,6 +171,10 @@ We also checked that the testnet bytecode matched the repository and that both i
 
 ## Risks we know and accept on testnet
 
+- **Forecast is newer than this review.** It was written on 23 December 2026 and has 12 tests, but it wasn't part of the
+  line-by-line review above.
+- **A late attack can force a refund in Forecast.** If a planet changes hands right after the hour and nobody had called
+  `observe`, the result can't be proven and everyone is refunded. Nobody can steal the pot that way.
 - **A pilot can lose on purpose** with an accomplice betting against them. The cap per side limits the damage but doesn't
   prevent it.
 - **The rival is predictable.** With the seed, a program can look for a winning match before the 90 seconds end. A pilot
@@ -174,7 +201,7 @@ We also checked that the testnet bytecode matched the repository and that both i
 
 ```bash
 cd contracts
-cargo test                                      # 48 tests
+cargo test                                      # 60 tests
 stellar contract build
 cargo test -p galaxy -- --ignored --nocapture   # real cost of the longest battles
 ```

@@ -43,6 +43,7 @@ Un solo camino, de menos a más:
 | Datos de los proyectos | **Reales**, instantánea de Stellar Scout |
 | Wallet del jugador | **Real en testnet**: cuenta-contrato de OpenZeppelin controlada con una passkey. Friendbot le da XLM de prueba |
 | Duelos en vivo | **Reales en testnet**, contrato Duel [`CAUKL27D…75MH`](https://stellar.expert/explorer/testnet/contract/CAUKL27DXQJZE2A5Y33TQTEDNBGDTKGLT27QFJGJOCCPU5HC77DO75MH). Se apuesta XLM o USDC de prueba, sin valor. La versión en USDC es [`CATWSW7R…7B5Z`](https://stellar.expert/explorer/testnet/contract/CATWSW7RFMATBKDFTQNTZB2EEJU7YIDUVO7SK2WETNLIXNRNRY7F7B5Z) |
+| Mercado de planetas | **Real en testnet**, con XLM de prueba sin valor: [`CDMHXWUZ…6XET`](https://stellar.expert/explorer/testnet/contract/CDMHXWUZIOSU7SNWUS6O3YQXCHONOOAA7YQ3YGNL6UBC2OSJIXHC6XET) |
 | Recursos espaciales, robots y satélites | **Tokens reales en testnet**, emitidos por [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7). Son del juego: no representan litio, satélites ni robots de verdad y nada los respalda |
 | USDC desde otras redes | **Real en redes de prueba** con CCTP de Circle. Transferencia completa probada desde Arc; ver [qué se probó](#usdc-desde-otras-redes) |
 | Comisiones de red | En testnet las paga una cuenta de gas desechable que crea el navegador. En mainnet haría falta un relayer con servidor; todavía no existe |
@@ -71,7 +72,7 @@ Lo que lo hace distinto:
 - **Ecosistema real.** Los 897 proyectos activos de Stellar, con su financiación del SCF, su TVL y sus
   auditorías, vienen de Stellar Scout, la misma fuente que usa Raven. `pnpm snapshot` los refresca.
 - **La red hace el trabajo pesado.** STAR y los recursos son activos clásicos de Stellar: se negocian en el
-  DEX y los pools AMM nativos y se ven en cualquier wallet. Hay seis contratos Soroban.
+  DEX y los pools AMM nativos y se ven en cualquier wallet. Hay siete contratos Soroban.
 - **Resultados verificables.** En la conquista de planetas no hay árbitro: el contrato simula la batalla
   completa. En la guerra total, demasiado larga para un contrato, el diseño prevé un verificador que firme el
   resultado y una ventana de disputa; el contrato está listo y el servicio verificador aún no existe.
@@ -147,6 +148,10 @@ Qué pasa en la red:
 2. **Jugar.** La batalla corre en el navegador con esa semilla. Solo se guardan las órdenes del jugador.
 3. **Cerrar.** `conquer` recibe las órdenes, repite la partida completa dentro del contrato moviendo él mismo
    al rival, y cambia el dueño solo si el resultado es una victoria y pasó el tiempo que dura la batalla.
+
+| | |
+|---|---|
+| ![Victoria](docs/img/victory.jpg) **Ganes o pierdas, se ve.** Cae el Núcleo, habla tu comandante y la cámara gira alrededor del planeta. | ![Repetición](docs/img/replay.jpg) **Sin esperar en blanco.** Mientras Stellar comprueba la victoria, ves la misma batalla a cámara rápida. |
 
 Ejemplo real: [conquista de 5x-crypto](https://stellar.expert/explorer/testnet/tx/d9f8eda49e95a0aabfb4541e733db80ba44e4aac562f01f19bd8f2dbe36480e0).
 Medimos 80 millones de instrucciones en esa transacción y 161 millones en la más larga de las 90 partidas de
@@ -374,6 +379,34 @@ Límites conocidos: un piloto puede perder a propósito con un cómplice en cont
 contrato no lo impide; lo acota, porque cada lado acepta como máximo lo que puso el piloto. Con dinero real haría
 falta resolver esto y revisar la regulación de apuestas de cada país. Hoy es solo testnet.
 
+### Mercado de planetas
+
+![Mercado de planetas](docs/img/market.jpg)
+
+¿Qué bando tendrá este planeta cuando se acabe el tiempo? Cualquiera abre un mercado sobre un planeta poniendo un premio, y
+dura de 10 minutos a 23 horas. Se apuesta durante la primera mitad, y después cada quien puede ir a pelear por ese planeta.
+
+A la hora exacta, el contrato **Forecast** lee el dueño en Galaxy. Si no puede demostrar quién lo tenía en ese momento,
+devuelve todo en vez de adivinar. No hay oráculo ni administrador.
+
+**¿Poco tiempo?** [`/?ruta`](https://stellar-conquer.vercel.app/?ruta) es un recorrido guiado de cuatro pasos: crear la wallet,
+hacer un pronóstico, conquistar el planeta y cobrar. Toma unos 15 minutos, porque el mercado más corto dura 10.
+
+Recorrido completo con una wallet nuestra de prueba, 23 de diciembre de 2026: [apuesta de 5 XLM](https://stellar.expert/explorer/testnet/tx/3dfb9e4e84ff8583e4e2961cff8e2ed146de85aa1ff7be8f419324e6a9b577f8),
+[conquista](https://stellar.expert/explorer/testnet/tx/4b750ff9d7c8196a36ae4d8559ffda974b9461ee39dec0e1435026821f783859) y [cobro de 15 XLM](https://stellar.expert/explorer/testnet/tx/e9ea83196d8e77ed9a1c4c69d570c86bf07a848fd8934193631288332ab9071b): lo apostado más un premio de 10.
+
+### De dónde sale el dinero
+
+Siempre de los jugadores: la casa nunca paga y no se emite nada para cubrir una apuesta. Todo es dinero de prueba.
+
+| Situación | Duelo: el piloto apuesta por sí mismo | Mercado de planetas |
+|---|---|---|
+| Nadie apuesta al otro lado | Se devuelve todo, gane o pierda, sin comisión | Quien acierta cobra lo suyo y el premio del patrocinador |
+| Aciertas | Recuperas lo tuyo y una parte de lo que puso el lado perdedor | Recuperas lo tuyo y una parte del premio y de las apuestas perdedoras |
+| Fallas | Lo tuyo se reparte entre quienes fueron en tu contra | Lo tuyo se reparte entre quienes acertaron |
+| Nadie acierta | No puede pasar: el piloto gana o no gana | Se devuelven las apuestas y el premio vuelve a quien lo puso |
+| Comisión | 2 % del lado perdedor, para la tesorería del juego | Igual. El premio no paga comisión |
+
 ### Planetas que producen
 
 Cada planeta da uno de cuatro recursos: litio, helio-3, titanio o hielo. Conquistarlo entrega 25 unidades y después 10
@@ -496,13 +529,14 @@ El juego sigue en testnet: mover dinero real exige antes una auditoría independ
 
 ## Contratos desplegados en testnet
 
-Seis contratos Soroban escritos en Rust. Las direcciones están en
+Siete contratos Soroban escritos en Rust. Las direcciones están en
 [`game/src/chain/deployment.testnet.json`](game/src/chain/deployment.testnet.json).
 
 | Contrato | Para qué sirve | Dirección |
 |---|---|---|
 | **Galaxy** | Mapa compartido: abre batallas, las repite y cambia el dueño de los planetas | [`CBSMPIM3…SK4Y`](https://stellar.expert/explorer/testnet/contract/CBSMPIM3K57XJ5OXI52MFLF5YMZLTRBS6ASXLMDOY7GVC6TACQR4SK4Y) |
 | **Duel** | Pronósticos sobre batallas en curso; Galaxy decide el resultado. Uno por moneda | XLM [`CAUKL27D…75MH`](https://stellar.expert/explorer/testnet/contract/CAUKL27DXQJZE2A5Y33TQTEDNBGDTKGLT27QFJGJOCCPU5HC77DO75MH)<br>USDC [`CATWSW7R…7B5Z`](https://stellar.expert/explorer/testnet/contract/CATWSW7RFMATBKDFTQNTZB2EEJU7YIDUVO7SK2WETNLIXNRNRY7F7B5Z) |
+| **Forecast** | Mercado sobre qué bando tendrá un planeta; Galaxy decide el resultado | [`CDMHXWUZ…6XET`](https://stellar.expert/explorer/testnet/contract/CDMHXWUZIOSU7SNWUS6O3YQXCHONOOAA7YQ3YGNL6UBC2OSJIXHC6XET) |
 | **Mine** | Recursos que producen los planetas, robots y satélites | [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7) |
 | **Armory** | Ítems, tienda oficial y mercado P2P con regalía | [`CBTEP7D3…3SVD`](https://stellar.expert/explorer/testnet/contract/CBTEP7D3PBXYIU5NR5MVWZ5QYYMWWJVN2CY4JPZNTS5Q4YIKNAOD3SVD) |
 | **Conquest** | Resultados verificables, disputas y recompensas en STAR | [`CDLYRDS5…MH4F`](https://stellar.expert/explorer/testnet/contract/CDLYRDS54S4JORCXDG2WEI4WQM2UHJNTWNPAWRWRM7OOYKNOH3UOMH4F) |
@@ -574,6 +608,16 @@ Actualización con el aviso de 24 h: [d0571017](https://stellar.expert/explorer/
 | `bet` | `bettor, pilot, id, win, amount` | Apuesta a favor o en contra durante los primeros 90 segundos |
 | `claim` | `who, pilot, id` | Paga lo que toque cuando Galaxy ya tiene resultado |
 | `duel` · `bet_of` · `recent` | — | Lecturas |
+
+### Forecast
+
+| Función | Argumentos | Qué hace |
+|---|---|---|
+| `open` | `sponsor, prize, seconds, planet, level, initial, proof` | Abre un mercado con un premio de 1 a 500 XLM. Dura de 10 minutos a 23 horas |
+| `bet` | `bettor, id, faction, amount` | Apuesta de 1 a 500 XLM por un bando, durante la primera mitad |
+| `observe` · `settle` | `id` | Anota quién tiene el planeta ahora · cierra el mercado pasada la hora |
+| `claim` | `who, id` | Cierra si hace falta y paga lo que toque. No pide firma |
+| `forecast` · `bet_of` · `recent` | — | Lecturas |
 
 ### Mine
 
@@ -754,7 +798,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 100 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 101 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
@@ -782,7 +826,7 @@ Para ver una base completa al instante, abre `http://localhost:5174/?vitrina`, d
 
 ```bash
 cd contracts
-cargo test                       # 48 pruebas
+cargo test                       # 60 pruebas
 stellar contract build           # WASM optimizado
 DISPUTE_WINDOW=600 ../infra/deploy.sh   # despliega la economía en testnet
 GALAXY=C... ISSUER=sc-recursos ../infra/deploy-mine.sh   # despliega Mine y sus recursos
@@ -808,7 +852,7 @@ game/
   src/i18n/      inglés y español
   scripts/       instantánea del ecosistema (pnpm snapshot)
   test/          pruebas
-contracts/       contratos Soroban en Rust: galaxy, duel, mine, conquest, armory, vault
+contracts/       contratos Soroban en Rust: galaxy, duel, forecast, mine, conquest, armory, vault
 infra/           despliegue con la CLI de Stellar
 docs/            documentación del ecosistema y capturas (docs/img)
 ```

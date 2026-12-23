@@ -12,15 +12,18 @@ flowchart LR
   S([Llave de sesión, 24 h]) --> W
   W -->|start · conquer · resign| G[Galaxy]
   W -->|open · bet| D[Duel XLM / USDC]
+  W -->|open · bet| F[Forecast]
   W -->|build| M[Mine]
   D -->|start · outcome| G
+  F -->|planet| G
   M -->|planet| G
   D <-->|apuestas y pagos| T[(XLM · USDC)]
+  F <-->|premios, apuestas y pagos| T
   M -->|emite · quema| R[(LITHIUM · HELIUM3 · TITANIUM · ICE)]
   A([Administrador]) -->|anuncia, espera 24 h, aplica| G
 ```
 
-**Galaxy es la única fuente de verdad.** Decide quién ganó repitiendo la batalla. Duel y Mine le preguntan a Galaxy: nunca
+**Galaxy es la única fuente de verdad.** Decide quién ganó repitiendo la batalla. Duel, Forecast y Mine le preguntan a Galaxy: nunca
 confían en el navegador y ninguno tiene administrador. Por eso Galaxy es el contrato que más hay que proteger.
 
 Un segundo grupo, **Conquest, Armory y Vault**, es la economía del modo largo de estrategia. Está desplegado y probado, pero
@@ -30,6 +33,7 @@ el juego todavía no lo llama.
 |---|---|---|---|---|
 | Galaxy | No | Sí, con 24 h de aviso | Sí, con 24 h de aviso | Nadie |
 | Duel | Sí: los botes abiertos | No | No | Galaxy y el token |
+| Forecast | Sí: premios y apuestas | No | No | Galaxy y el token |
 | Mine | No, pero es el único emisor | No | No | Galaxy |
 | Conquest | Sí: recompensas en STAR y fianzas | Sí | Sí | La firma de un verificador externo |
 | Armory | Los ítems a la venta | Sí | Sí | Su administrador |
@@ -94,6 +98,24 @@ Pronósticos sobre una batalla en vivo. Hay una copia por moneda.
 - Cada lado acepta como máximo lo que puso el piloto.
 - El estado se guarda antes de mover dinero, y Soroban no permite volver a entrar en un contrato a medias.
 
+## Forecast
+
+Un mercado sobre qué bando tendrá un planeta a una hora dada. Funciona en XLM.
+
+| Función | Quién firma | Qué hace |
+|---|---|---|
+| `open` | Passkey del patrocinador | Pone un premio de 1 a 500 sobre un planeta, por 10 minutos a 23 horas |
+| `bet` | Passkey de quien apuesta | Pone de 1 a 500 por Nova, Pulsar o Quásar, durante la primera mitad |
+| `observe` | Nadie | Anota quién tiene el planeta ahora, como prueba para el cierre |
+| `settle` | Nadie | Pasada la hora, decide el resultado según Galaxy |
+| `claim` | Nadie | Cierra si hace falta y paga a `who` lo suyo. El dinero solo puede ir a `who` |
+| `forecast` · `bet_of` · `recent` | Nadie | Lecturas |
+
+- **Cómo sabe quién lo tenía a la hora exacta.** Galaxy guarda cuándo llegó el dueño actual. Si llegó antes de la hora, lo
+  tenía. Si el planeta cambió de manos después, usa la última observación, pero solo cuando demuestra que no pasó nada en medio.
+- **Ante la duda, devuelve.** Si no se puede demostrar el dueño, o nadie acertó, vuelven las apuestas y también el premio.
+- Quien acierta recupera lo suyo y se reparte el premio y las apuestas perdedoras en proporción. El 2 % solo se cobra de estas últimas.
+
 ## Mine
 
 Los planetas conquistados producen recursos del juego, emitidos como activos de Stellar.
@@ -149,6 +171,10 @@ dos cuentas emisoras estaban bloqueadas.
 
 ## Riesgos conocidos que aceptamos en testnet
 
+- **Forecast es posterior a esta revisión.** Se escribió el 23 de diciembre de 2026 y tiene 12 pruebas, pero no entró en la
+  revisión línea por línea de arriba.
+- **Un ataque tardío puede forzar la devolución en Forecast.** Si un planeta cambia de manos justo después de la hora y nadie
+  llamó a `observe`, el resultado no se puede demostrar y se devuelve todo. Nadie puede quedarse el bote así.
 - **Un piloto puede perder a propósito** con un cómplice en contra. El tope por lado limita el daño, pero no lo evita.
 - **El rival es predecible.** Con la semilla, un programa puede buscar una partida ganadora antes de que terminen los 90
   segundos. Un piloto también puede descartar una batalla y pedir otra semilla. Con dinero real haría falta un azar que se
@@ -175,7 +201,7 @@ dos cuentas emisoras estaban bloqueadas.
 
 ```bash
 cd contracts
-cargo test                                      # 48 pruebas
+cargo test                                      # 60 pruebas
 stellar contract build
 cargo test -p galaxy -- --ignored --nocapture   # costo real de las batallas más largas
 ```

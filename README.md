@@ -22,6 +22,7 @@ Soroban contract replays, move by move, before changing its owner on a map share
 | | |
 |---|---|
 | ![Universe](docs/img/universe-en.jpg) **The universe.** Every planet is a Stellar project; the halo shows who controls it. Your mothership sends scouts to find targets and launches its squadrons when you attack. | ![Battle](docs/img/battle-en.jpg) **A battle for a planet.** The contract replays it before changing the owner. |
+| ![Victory](docs/img/victory-en.jpg) **Win or lose, you see it.** The Core falls, your commander speaks and the camera circles the planet. | ![Replay](docs/img/replay-en.jpg) **No blank wait.** While Stellar verifies a win, you watch the same battle in fast forward. |
 | ![Attack](docs/img/attack-en.jpg) **The attack.** While Stellar opens the battle, your mothership breaks the planet's shield. | **Scouts.** Press E: they scan the nearest planets you don't hold and report their owner, defense and reward. |
 | ![Wallet](docs/img/wallet-en.jpg) **Your wallet.** One passkey, no extension. | ![Observatory](docs/img/observatory-en.jpg) **Observatory.** SCF funding, TVL and audits. |
 | ![All-out war](docs/img/war-en.jpg) **All-out war.** Robots take a planet by orbiting it. | **Leave whenever you want.** Battles and wars are saved in your browser: going back asks first, and the menu lets you continue where you left off. |
@@ -42,6 +43,8 @@ audits, developer activity and hackathons. The data is a snapshot from Stellar S
   including the rival, and only then changes the owner. Faking a win gets rejected.
 - **No oracle.** The **Duel** contract lets players predict live battles. It asks Galaxy who won, because Galaxy
   already replayed the match.
+- **A market that settles itself.** The **Forecast** contract takes predictions on which side will hold a planet at a given
+  hour. The answer is the planet's owner in Galaxy, so nobody has to report it.
 - **No extension, no seed phrase.** Each player gets an OpenZeppelin smart account controlled by a passkey. They sign
   once and play for 24 hours with a session key that can only call Galaxy.
 - **Funding from other networks.** Players bring USDC from Polygon, Base and others with the wallet they already use.
@@ -56,6 +59,7 @@ audits, developer activity and hackathons. The data is a snapshot from Stellar S
 |---|---|
 | Planet conquest and shared map | **Real on testnet**: [Galaxy](https://stellar.expert/explorer/testnet/contract/CBSMPIM3K57XJ5OXI52MFLF5YMZLTRBS6ASXLMDOY7GVC6TACQR4SK4Y) |
 | Live duels (predictions between players) | **Real on testnet** with valueless test money: [`CAUKL27D…75MH`](https://stellar.expert/explorer/testnet/contract/CAUKL27DXQJZE2A5Y33TQTEDNBGDTKGLT27QFJGJOCCPU5HC77DO75MH) (XLM) and [`CATWSW7R…7B5Z`](https://stellar.expert/explorer/testnet/contract/CATWSW7RFMATBKDFTQNTZB2EEJU7YIDUVO7SK2WETNLIXNRNRY7F7B5Z) (USDC) |
+| Planet market | **Real on testnet** with valueless test XLM: [`CDMHXWUZ…6XET`](https://stellar.expert/explorer/testnet/contract/CDMHXWUZIOSU7SNWUS6O3YQXCHONOOAA7YQ3YGNL6UBC2OSJIXHC6XET) |
 | Player wallet | **Real on testnet**: passkey smart account, funded by Friendbot |
 | Space resources, robots and satellites | **Real tokens on testnet**, minted by [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7). They belong to the game: they don't represent real lithium, satellites or robots, and nothing backs them |
 | USDC from other networks | **Real on testnets** through Circle's CCTP. Full transfer tested from Arc; see [what was tested](#usdc-from-other-networks) |
@@ -109,6 +113,34 @@ sequenceDiagram
 
 A pilot stakes test XLM or USDC on their own battle. For 90 seconds anyone can back them or bet against them. Those who are
 right share the losing side minus a 2% fee; if nobody takes the other side, everyone is refunded.
+
+### Planet market
+
+![Planet market](docs/img/market-en.jpg)
+
+Which side will hold this planet when time runs out? Anyone can open a market on a planet by putting up a prize, and it lasts
+from 10 minutes to 23 hours. Players bet during the first half, and then they can go and fight for the planet they bet on.
+
+At the exact hour, the **Forecast** contract reads the owner from Galaxy. If it can't prove who held the planet at that
+moment, it refunds everyone instead of guessing. It has no oracle and no admin.
+
+**Short on time?** [`/?ruta`](https://stellar-conquer.vercel.app/?ruta) is a guided route in four steps: create a wallet, make a
+prediction, conquer the planet and collect. It takes about 15 minutes, because the shortest market lasts 10.
+
+A complete run with our own test wallet, 23 December 2026: [bet of 5 XLM](https://stellar.expert/explorer/testnet/tx/3dfb9e4e84ff8583e4e2961cff8e2ed146de85aa1ff7be8f419324e6a9b577f8), [conquest](https://stellar.expert/explorer/testnet/tx/4b750ff9d7c8196a36ae4d8559ffda974b9461ee39dec0e1435026821f783859) and
+[payout of 15 XLM](https://stellar.expert/explorer/testnet/tx/e9ea83196d8e77ed9a1c4c69d570c86bf07a848fd8934193631288332ab9071b), the stake plus a prize of 10.
+
+### Where the money comes from
+
+Always from players, never from the house, and nothing is minted to pay a bet. All of it is test money.
+
+| Situation | Duel: a pilot bets on themselves | Planet market |
+|---|---|---|
+| Nobody bets the other way | Everything is refunded, win or lose, with no fee | Whoever is right collects their stake and the sponsor's prize |
+| You are right | Your stake back, plus a share of what the losing side put in | Your stake back, plus a share of the prize and of the losing bets |
+| You are wrong | Your stake goes to those who bet against you | Your stake goes to those who were right |
+| Nobody is right | It can't happen: the pilot wins or doesn't | Bets are refunded and the prize goes back to the sponsor |
+| Fee | 2% of the losing side, to the game treasury | The same. The prize pays no fee |
 
 ### Planets that produce
 
@@ -240,6 +272,7 @@ How each one works, how they fit together and what our review found: **[Contract
 |---|---|---|
 | **Galaxy** | Shared map: opens battles, replays them, changes planet owners | [`CBSMPIM3…SK4Y`](https://stellar.expert/explorer/testnet/contract/CBSMPIM3K57XJ5OXI52MFLF5YMZLTRBS6ASXLMDOY7GVC6TACQR4SK4Y) |
 | **Duel** | Predictions on live battles, settled by Galaxy. One instance per currency | XLM [`CAUKL27D…75MH`](https://stellar.expert/explorer/testnet/contract/CAUKL27DXQJZE2A5Y33TQTEDNBGDTKGLT27QFJGJOCCPU5HC77DO75MH)<br>USDC [`CATWSW7R…7B5Z`](https://stellar.expert/explorer/testnet/contract/CATWSW7RFMATBKDFTQNTZB2EEJU7YIDUVO7SK2WETNLIXNRNRY7F7B5Z) |
+| **Forecast** | Market on which side will hold a planet, settled by Galaxy | [`CDMHXWUZ…6XET`](https://stellar.expert/explorer/testnet/contract/CDMHXWUZIOSU7SNWUS6O3YQXCHONOOAA7YQ3YGNL6UBC2OSJIXHC6XET) |
 | **Mine** | Resources produced by conquered planets, robots and satellites | [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7) |
 | **Conquest** | Verifiable results, disputes and STAR rewards | [`CDLYRDS5…MH4F`](https://stellar.expert/explorer/testnet/contract/CDLYRDS54S4JORCXDG2WEI4WQM2UHJNTWNPAWRWRM7OOYKNOH3UOMH4F) |
 | **Armory** | Items, shop and player market | [`CBTEP7D3…3SVD`](https://stellar.expert/explorer/testnet/contract/CBTEP7D3PBXYIU5NR5MVWZ5QYYMWWJVN2CY4JPZNTS5Q4YIKNAOD3SVD) |
@@ -266,6 +299,7 @@ Resource assets: [LITHIUM](https://stellar.expert/explorer/testnet/contract/CAFN
 |---|---|
 | Galaxy | `start` opens a battle, `conquer` replays it, `outcome` tells other contracts who won, `resign` gives up |
 | Duel | `open` bets on yourself and starts the battle, `bet` takes a side for 90 seconds, `claim` pays |
+| Forecast | `open` puts up a prize on a planet, `bet` picks a side, `claim` settles and pays |
 | Mine | `mine` mints what a planet produced for its owner, `build` burns resources for a robot or satellite, `yields` reads production |
 
 Example: [a planet conquered with a passkey wallet and its session key](https://stellar.expert/explorer/testnet/tx/4b5d5a7cdfe4a9b17801f26de5c1fbe37d0b955d97db9d280a8c0596ca6df6fc).
@@ -274,7 +308,9 @@ Example: [a planet conquered with a passkey wallet and its session key](https://
 
 - The contract proves that the orders win, not that a human gave them. A bot could search for a winning match.
 - A pilot can lose on purpose with an accomplice betting against them. Duel limits it (each side accepts at most what
-  the pilot staked) but can't prevent it. Real money would need a solution to this and a review of gambling law.
+  the pilot staked) but can't prevent it. In the planet market, a strong player can bet and then take the planet; that is
+  part of the game, and it also means the odds aren't neutral. Real money would need a solution to this and a review of gambling law.
+- The shared map is young: most planets conquered so far come from our own test wallets.
 - Testnet storage fees rise when the network fills up. On 22 December 2026 uploading a small contract cost about 1,400
   test XLM. Players don't notice: the browser's gas account pays and is replaced when it runs low.
 - None of our contracts has had an independent audit. We did [our own review](docs/CONTRACTS.md#security-review), with its findings and
@@ -287,11 +323,11 @@ Node 22.12 or later, pnpm, and Rust with the Stellar CLI for the contracts.
 ```bash
 cd game && pnpm install
 pnpm dev      # open http://localhost:5174 (passkeys don't work on 127.0.0.1)
-pnpm test     # 100 tests
+pnpm test     # 101 tests
 pnpm build
 
 cd ../contracts
-cargo test    # 48 tests
+cargo test    # 60 tests
 stellar contract build
 ```
 
@@ -315,7 +351,7 @@ game/src/sim/       All-out war simulation and saved games
 game/src/render/    procedural 3D models with Three.js
 game/src/chain/     passkey wallet, session key, contract clients and CCTP
 game/src/i18n/      English and Spanish
-contracts/          Soroban contracts in Rust: galaxy, duel, mine, conquest, armory, vault
+contracts/          Soroban contracts in Rust: galaxy, duel, forecast, mine, conquest, armory, vault
 infra/              deployment scripts
 ```
 
@@ -323,7 +359,7 @@ infra/              deployment scripts
 
 - **Before (25 to 28 November 2026):** the 3D universe, the long strategy mode, and the Conquest, Armory and Vault contracts.
 - **During Stellar Hacks: Full Orbit (from 14 December 2026):** the quick conquest battle, the Galaxy contract and its
-  on-chain replay, the shared map, passkey wallets and sessions, the Duel and Mine contracts, USDC through CCTP, the new graphics and menu, and
+  on-chain replay, the shared map, passkey wallets and sessions, the Duel, Mine and Forecast contracts, USDC through CCTP, the new graphics and menu, and
   the English version. The commit history shows each step.
 
 ## License
