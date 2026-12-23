@@ -25,8 +25,9 @@ Soroban contract replays, move by move, before changing its owner on a map share
 | ![Victory](docs/img/victory-en.jpg) **Win or lose, you see it.** The Core falls, your commander speaks and the camera circles the planet. | ![Replay](docs/img/replay-en.jpg) **No blank wait.** While Stellar verifies a win, you watch the same battle in fast forward. |
 | ![Attack](docs/img/attack-en.jpg) **The attack.** While Stellar opens the battle, your mothership breaks the planet's shield. | **Scouts.** Press E: they scan the nearest planets you don't hold and report their owner, defense and reward. |
 | ![Wallet](docs/img/wallet-en.jpg) **Your wallet.** One passkey, no extension. | ![Observatory](docs/img/observatory-en.jpg) **Observatory.** SCF funding, TVL and audits. |
-| ![All-out war](docs/img/war-en.jpg) **All-out war.** Robots take a planet by orbiting it. Everything in production sits at the top left with its time bar; click to cancel. Double-click a building to give orders to all of its type. | **Leave whenever you want.** Battles and wars are saved in your browser: going back asks first, and the menu lets you continue where you left off. |
+| ![All-out war](docs/img/war-en.jpg) **All-out war.** Robots take a planet by orbiting it. Everything in production sits at the top left with its time bar; click to cancel. Double-click a building to select all of its type, marked in gold. A notice counts your idle drones; click it to select them. | **Leave whenever you want.** Battles and wars are saved in your browser: going back asks first, and the menu lets you continue where you left off. |
 | ![Coins](docs/img/coins-en.jpg) **Coins (M).** Your testnet wallet and the simulated in-game coins, side by side and labeled. [Swap for real](#a-real-dex) or craft squadrons. | ![Orders](docs/img/orders-en.jpg) **Orders.** Stations pay more than the simulated DEX; you see the route and the profit before accepting. |
+| ![Leaderboard](docs/img/leaderboard-en.jpg) **Leaderboard.** Wins the Galaxy contract verified and planets each player holds, read live from testnet. Several of the wallets are our own tests. | ![Profile](docs/img/profile-en.jpg) **Profile (P).** Your name, short bio, rank, planets, resources and items. |
 
 ## Explore the whole ecosystem
 
@@ -58,6 +59,8 @@ audits, developer activity and hackathons. The data is a snapshot from Stellar S
 | Part | Status |
 |---|---|
 | Planet conquest and shared map | **Real on testnet**: [Galaxy](https://stellar.expert/explorer/testnet/contract/CBSMPIM3K57XJ5OXI52MFLF5YMZLTRBS6ASXLMDOY7GVC6TACQR4SK4Y) |
+| Leaderboard | **Real on testnet**: wins and planets read from Galaxy. It lists players who hold a planet now, plus you |
+| Profile name and bio | **Saved only in your browser**; other players don't see them |
 | Live duels (predictions between players) | **Real on testnet** with valueless test money: [`CAUKL27D…75MH`](https://stellar.expert/explorer/testnet/contract/CAUKL27DXQJZE2A5Y33TQTEDNBGDTKGLT27QFJGJOCCPU5HC77DO75MH) (XLM) and [`CATWSW7R…7B5Z`](https://stellar.expert/explorer/testnet/contract/CATWSW7RFMATBKDFTQNTZB2EEJU7YIDUVO7SK2WETNLIXNRNRY7F7B5Z) (USDC) |
 | Planet market | **Real on testnet** with valueless test XLM: [`CDMHXWUZ…6XET`](https://stellar.expert/explorer/testnet/contract/CDMHXWUZIOSU7SNWUS6O3YQXCHONOOAA7YQ3YGNL6UBC2OSJIXHC6XET) |
 | Player wallet | **Real on testnet**: passkey smart account, funded by Friendbot |
@@ -323,7 +326,7 @@ Node 22.12 or later, pnpm, and Rust with the Stellar CLI for the contracts.
 ```bash
 cd game && pnpm install
 pnpm dev      # open http://localhost:5174 (passkeys don't work on 127.0.0.1)
-pnpm test     # 103 tests
+pnpm test     # 106 tests
 pnpm build
 
 cd ../contracts
@@ -344,7 +347,7 @@ The game is in English and Spanish; the switch is in the menu and in Help.
 
 ```
 game/src/landing/   landing page: scroll-driven film and screenshots; the 3D game only downloads on Play
-game/src/world/     universe, planets, HUD and panels (wallet, duels, resources, bridge)
+game/src/world/     universe, planets, HUD and panels (wallet, duels, resources, bridge, profile)
 game/src/ui/guide.ts spoken tutorial: your side's commander teaches each mode the first time you play it
 game/src/conquest/  quick battle: deterministic simulation, rival and screen
 game/src/sim/       All-out war simulation and saved games
