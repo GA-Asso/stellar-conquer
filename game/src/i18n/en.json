@@ -1348,5 +1348,9 @@
  "Lo que guardaste: +{0} STAR, +{1} MTL, +{2} NRG.": "What you kept: +{0} STAR, +{1} MTL, +{2} NRG.",
  "Botín: +{0} LMN.": "Loot: +{0} LMN.",
  "{0} STAR + botín en LMN y sobrante en MTL/NRG": "{0} STAR + LMN loot and leftover MTL/NRG",
- "Botín al ganar la Guerra total.": "Loot for winning All-out war."
+ "Botín al ganar la Guerra total.": "Loot for winning All-out war.",
+ "{0} drones sin trabajo": "{0} idle drones",
+ "1 dron sin trabajo": "1 idle drone",
+ "Clic: elegirlos todos": "Click: select them all",
+ "Tecla . : uno por uno": "Key . : one by one"
 }

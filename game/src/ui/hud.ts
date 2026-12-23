@@ -81,6 +81,7 @@ export class Hud {
   private lastAlert = 0;
   readonly tutorial: Tutorial;
   private production: ProductionBoard;
+  private idle = document.createElement('button');
   private tip: HTMLDivElement;
   private hoverLabel: HTMLDivElement;
   private highlight: string | undefined;
@@ -151,6 +152,9 @@ export class Hud {
     this.tip = this.root.querySelector('#tip')!;
     this.hoverLabel = this.root.querySelector('#hover')!;
     const left = this.root.querySelector<HTMLElement>('.wb-left')!;
+    this.idle.className = 'wb-idle slab'; this.idle.hidden = true;
+    this.idle.addEventListener('click', () => { this.input.selectIdleDrones(); this.idle.blur(); });
+    left.appendChild(this.idle);
     this.production = new ProductionBoard(left, side, send);
     this.tutorial = new Tutorial(left);
     wireCancel(this.el.sel, send);
@@ -307,12 +311,23 @@ export class Hud {
       : '';
     this.el.placing.classList.toggle('show', !!this.input.ui.buildMode);
     this.highlight = this.tutorial.update(s, this.side, this.input.ui.selected);
+    this.updateIdle();
     this.production.update(s);
     this.updateSelection(s);
     this.updateButtons(s);
     this.updateHover(s);
     this.drawMinimap(s);
     this.drawOverlay(s);
+  }
+
+  private idleList: Unit[] = [];
+  /** aviso de drones sin trabajo: cuántos son; al pulsarlo los elige a todos */
+  private updateIdle() {
+    this.idleList = this.input.idleDrones();
+    const n = this.idleList.length;
+    if (this.idle.dataset.n === String(n)) return;
+    this.idle.dataset.n = String(n); this.idle.hidden = !n;
+    if (n) this.idle.innerHTML = `<img src="${unitThumb('drone', this.side)}" alt=""><span><b>${n === 1 ? tr('1 dron sin trabajo') : tr('{0} drones sin trabajo', n)}</b><small>${tr('Clic: elegirlos todos')} · ${tr('Tecla . : uno por uno')}</small></span>`;
   }
 
   /** el ledger es el día de paga: cuánto falta y qué entra cuando se cierre */
@@ -672,6 +687,7 @@ export class Hud {
         const r = e.type === 'core' ? 7 : 4.5;
         c.fillRect(p.x - r, p.y - r, r * 2, r * 2);
         c.strokeStyle = 'rgba(5,6,12,0.9)'; c.lineWidth = 1.5; c.strokeRect(p.x - r, p.y - r, r * 2, r * 2);
+        if (this.input.ui.selected.has(e.id)) { c.strokeStyle = '#fdda24'; c.lineWidth = 2.5; c.strokeRect(p.x - r - 3, p.y - r - 3, r * 2 + 6, r * 2 + 6); }
       } else {
         const r = UNITS[e.type].cls === 'robot' ? 3.2 : e.type === 'drone' ? 2 : 2.6;
         c.beginPath(); c.arc(p.x, p.y, r, 0, Math.PI * 2); c.fill();
@@ -710,6 +726,33 @@ export class Hud {
     c.beginPath();
     for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + turn + (i * Math.PI) / 5, k = i % 2 ? r * 0.44 : r; c.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k * flat); }
     c.closePath(); c.fill();
+  }
+  /** edificios seleccionados: hexágono dorado en el suelo y flecha encima, para ver de un vistazo cuáles son */
+  private drawPicked(c: CanvasRenderingContext2D) {
+    const t = performance.now() / 1000;
+    for (const m of this.input.selectedModules()) {
+      const r = MODULES[m.type].radius * 1.32, pts = Array.from({ length: 6 }, (_, i) => this.input.toScreen(new Vector3(m.pos.x + Math.cos((i * Math.PI) / 3 + Math.PI / 6) * r, 0.6, m.pos.z + Math.sin((i * Math.PI) / 3 + Math.PI / 6) * r)));
+      if (pts.some(p => !p.visible)) continue;
+      c.beginPath(); for (const p of pts) c.lineTo(p.x, p.y); c.closePath();
+      c.fillStyle = 'rgba(253,218,36,0.16)'; c.fill();
+      c.strokeStyle = 'rgba(5,8,18,0.7)'; c.lineWidth = 6; c.stroke();
+      c.strokeStyle = '#fdda24'; c.lineWidth = 3; c.stroke();
+      const top = this.input.toScreen(new Vector3(m.pos.x, 23, m.pos.z)), y = top.y + (this.calm ? 0 : Math.sin(t * 4) * 3);
+      c.beginPath(); c.moveTo(top.x - 10, y - 13); c.lineTo(top.x + 10, y - 13); c.lineTo(top.x, y); c.closePath();
+      c.strokeStyle = 'rgba(5,8,18,0.8)'; c.lineWidth = 4; c.stroke(); c.fillStyle = '#fdda24'; c.fill();
+    }
+  }
+  /** signo sobre cada dron sin trabajo */
+  private drawIdle(c: CanvasRenderingContext2D) {
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = "800 14px 'Inter Tight', sans-serif";
+    for (const u of this.idleList) {
+      const w = this.view.worldPoint(u); w.y += 6;
+      const p = this.input.toScreen(w);
+      if (!p.visible) continue;
+      const y = p.y - 10;
+      c.beginPath(); c.arc(p.x, y, 9, 0, Math.PI * 2); c.fillStyle = '#ffb238'; c.fill(); c.strokeStyle = 'rgba(5,8,18,0.8)'; c.lineWidth = 2; c.stroke();
+      c.fillStyle = '#1b1000'; c.fillText('!', p.x, y + 0.5);
+    }
   }
   /** estrella que marca a dónde irán las unidades nuevas, unida a sus edificios */
   private drawRally(c: CanvasRenderingContext2D) {
@@ -756,6 +799,8 @@ export class Hud {
       c.fillStyle = k > 0.6 ? '#4ade80' : k > 0.3 ? '#fdda24' : '#ff5468';
       c.fillRect(sp.x - w / 2, sp.y, w * k, 3);
     }
+    this.drawPicked(c);
+    this.drawIdle(c);
     this.drawRally(c);
     const r = this.input.ui.dragRect;
     if (r) {

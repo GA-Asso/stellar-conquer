@@ -1,6 +1,6 @@
 // Entrada: selección, órdenes con clic derecho, modo de construcción y controles de cámara 3D.
 import * as THREE from 'three';
-import { MODULES, UNITS } from '../sim/defs';
+import { MODULES, TICK_HZ, UNITS } from '../sim/defs';
 import { worldToHex } from '../sim/hex';
 import { canPlace, coreOf, dist, freePorts, radiusOf } from '../sim/sim';
 import type { Command, Entity, Hex, Module, ModuleType, Side, SimState, Unit, Vec } from '../sim/types';
@@ -344,10 +344,29 @@ export class Input {
     if (same) this.centerOnSelection();
   }
 
+  private idleSince = new Map<number, number>();
+  /** drones que llevan más de un segundo sin nada que hacer (entre tarea y tarea también quedan libres un instante) */
+  idleDrones(): Unit[] {
+    const s = this.getSim(), out: Unit[] = [];
+    for (const e of s.entities.values()) {
+      if (e.kind !== 'unit' || e.side !== this.side || e.type !== 'drone') continue;
+      if (e.order.kind !== 'idle') { this.idleSince.delete(e.id); continue; }
+      const since = this.idleSince.get(e.id);
+      if (since === undefined) this.idleSince.set(e.id, s.tick); else if (s.tick - since >= TICK_HZ) out.push(e);
+    }
+    return out;
+  }
+  /** elige todos los drones sin trabajo y lleva la cámara a ellos */
+  selectIdleDrones() {
+    const idle = this.idleDrones();
+    if (!idle.length) return;
+    this.ui.buildMode = null;
+    this.ui.selected = new Set(idle.map(u => u.id));
+    this.centerOnSelection();
+  }
+
   private selectIdleDrone() {
-    const s = this.getSim();
-    const idle = [...s.entities.values()].filter((e): e is Unit =>
-      e.kind === 'unit' && e.side === this.side && e.type === 'drone' && e.order.kind === 'idle');
+    const idle = this.idleDrones();
     if (!idle.length) return;
     const u = idle[this.idleCycle++ % idle.length];
     this.ui.selected = new Set([u.id]);
