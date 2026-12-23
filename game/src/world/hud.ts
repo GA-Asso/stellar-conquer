@@ -12,6 +12,7 @@ import { duelPanel } from './duelPanel';
 import { forecastPanel } from './forecastPanel';
 import { onRoute, routePanel } from './route';
 import { minePanel } from './minePanel';
+import { Stick } from '../ui/stick';
 import { profilePanel, type ProfileTab } from './profilePanel';
 import { gem, kindOf, RESOURCES } from './resources';
 import { payout } from './payout';
@@ -101,6 +102,9 @@ export interface WorldHudEvents {
   /** índice del buscador (lo aporta el Universo, que conoce las posiciones) */
   searchTargets(): SearchTarget[];
   onNavigate(t: SearchTarget): void;
+  /** palanca táctil, de -1 a 1 en cada eje */
+  onSteer(x: number, y: number): void;
+  onSheet(open: boolean): void;
 }
 
 const DEFENSE: Record<SiegeLevel, string> = { facil: tr('baja'), normal: tr('media'), dificil: tr('alta') };
@@ -109,6 +113,9 @@ const COIN = Object.fromEntries(ASSETS.map(a => [a, ASSET_INFO[a].color]));
 
 /** el mercado de planetas solo aparece si su contrato está desplegado */
 const MARKET = !!deployment.contracts.forecast;
+
+/** se juega con el dedo; la misma condición que en hud.css */
+const TOUCH = '(max-width: 760px), (pointer: coarse)';
 
 export class WorldHud {
   private root = document.createElement('div');
@@ -143,7 +150,7 @@ export class WorldHud {
       <div class="u-galaxy" id="u-galaxy"></div>
       <section class="u-scouts" id="u-scouts" aria-live="polite"></section>
       <div class="u-panel" id="u-panel"></div>
-      <div class="u-goals"><button class="u-cta" id="u-next">${tr('Siguiente objetivo')}</button><button class="u-btn" id="u-scout" title="${tr('Exploradores que buscan y escanean los planetas ajenos más cercanos')}">${tr('Enviar exploradores')}</button><button class="u-btn" id="u-war" title="${tr('Partida larga: levanta una base y destruye el Núcleo rival')}">${tr('Guerra total')}</button><button class="u-btn" id="u-mine">${tr('Mis planetas')}</button><button class="u-btn" id="u-duels">${tr('Duelos en vivo')}</button>${MARKET ? `<button class="u-btn" id="u-market">${tr('Mercado')}</button>` : ''}</div>
+      <div class="u-goals"><button class="u-peek" id="u-peek"></button><button class="u-cta" id="u-next">${tr('Siguiente objetivo')}</button><button class="u-btn" id="u-scout" title="${tr('Exploradores que buscan y escanean los planetas ajenos más cercanos')}">${tr('Enviar exploradores')}</button><span class="u-more" id="u-more"><button class="u-btn" id="u-war" title="${tr('Partida larga: levanta una base y destruye el Núcleo rival')}">${tr('Guerra total')}</button><button class="u-btn" id="u-mine">${tr('Mis planetas')}</button><button class="u-btn" id="u-duels">${tr('Duelos en vivo')}</button>${MARKET ? `<button class="u-btn" id="u-market">${tr('Mercado')}</button>` : ''}${([['u-rank', tr('Clasificación')], ['u-obs', tr('Observatorio Raven')], ['u-inv', tr('Inventario')]] as const).map(([id, text]) => `<button class="u-btn u-only" data-go="${id}">${text}</button>`).join('')}</span><button class="u-btn" id="u-menu" aria-expanded="false">${tr('Más')}</button></div>
       <div class="u-zoom" role="group" aria-label="${tr('Distancia de la cámara')}"><button data-zoom="0.7" title="${tr('Acercar')}" aria-label="${tr('Acercar')}">+</button><button data-zoom="0" title="${tr('Vista normal')}">${tr('Centrar')}</button><button data-zoom="1.43" title="${tr('Alejar')}" aria-label="${tr('Alejar')}">−</button></div>
       <div class="u-legend" id="u-legend"></div>
       <div class="toasts"></div>
@@ -169,6 +176,11 @@ export class WorldHud {
     this.$('#u-war').addEventListener('click', () => this.ev.onWar());
     this.$('#u-next').addEventListener('click', () => this.ev.onNextTarget());
     this.$('#u-scout').addEventListener('click', () => this.sendScouts());
+    this.$('#u-menu').addEventListener('click', () => this.showMore(!this.root.classList.contains('more')));
+    this.$('#u-more').addEventListener('click', () => this.showMore(false));
+    this.root.querySelectorAll<HTMLElement>('[data-go]').forEach(b => b.addEventListener('click', () => this.$(`#${b.dataset.go}`).click()));
+    this.$('#u-peek').addEventListener('click', () => this.showSheet(true));
+    new Stick(this.root, tr('Palanca para mover la nave'), (x, y) => { if (x || y) this.showMore(false); this.ev.onSteer(x, y); });
     this.root.querySelectorAll<HTMLElement>('[data-zoom]').forEach(b => b.addEventListener('click', () => this.ev.onZoom(Number(b.dataset.zoom))));
     this.wireSearch();
     this.keyHandler = (e: KeyboardEvent) => {
@@ -190,13 +202,26 @@ export class WorldHud {
   }
   private keyHandler: (e: KeyboardEvent) => void;
 
+  /** en el teléfono la ficha empieza recogida en la barra de abajo, para no tapar el mapa */
+  private showSheet(open: boolean) { this.root.classList.toggle('sheet', open); this.ev.onSheet(open); }
+  private showMore(open: boolean) { this.root.classList.toggle('more', open); this.$('#u-menu').setAttribute('aria-expanded', String(open)); }
+  private peek(name: string, detail: string, action: string) {
+    this.$('#u-peek').innerHTML = `<span><b>${esc(name)}</b><small>${esc(detail)}</small></span><em>${action}</em>`;
+  }
+  /** lo que el tutorial señala; si en el teléfono está recogido, el botón que lo abre */
+  private pointAt(q: string): Element | null {
+    const el = this.root.querySelector(q);
+    if (!el || el.getClientRects().length) return el;
+    return el.closest('#u-panel') ? this.$('#u-peek') : el.closest('#u-more') ? this.$('#u-menu') : el;
+  }
+
   private guide: Guide | null = null;
   /** el comandante del bando enseña a explorar; sin datos de proyectos no hay nada que enseñar */
   private startGuide() {
     const side = factionOf(this.w.faction);
     if (!this.atlas || !side) return;
     this.guide?.destroy();
-    this.guide = new Guide(this.root.parentElement!, 'universe', side.id, universeTour(COMMANDERS[side.id].name, side.name, () => !!(this.star || this.node), q => this.root.querySelector(q)), true);
+    this.guide = new Guide(this.root.parentElement!, 'universe', side.id, universeTour(COMMANDERS[side.id].name, side.name, () => !!(this.star || this.node), q => this.pointAt(q), matchMedia(TOUCH).matches), true);
   }
   private conquer(s: Star, practice: boolean, stake?: number, coin?: Coin) {
     if (this.guide?.at('siege')) this.guide.advance();
@@ -388,6 +413,17 @@ export class WorldHud {
   }
 
   private renderPanel() {
+    this.fillPanel();
+    if (!this.panel.classList.contains('on')) { this.showSheet(false); return; }
+    const x = document.createElement('button');
+    x.className = 'u-x u-fold'; x.setAttribute('aria-label', tr('Cerrar ficha')); x.textContent = '×';
+    x.addEventListener('click', () => this.showSheet(false));
+    this.panel.prepend(x);
+    const k = !this.node && this.star ? this.ev.siege(this.star) : null;
+    if (this.node) this.peek(this.node.name, KIND_LABEL[this.node.kind], tr('Abrir'));
+    else if (this.star) this.peek(this.panel.querySelector('h2')?.textContent ?? '', k ? `${factionOf(k.owner)?.name ?? tr('libre')} · ${tr('defensa {0}', DEFENSE[k.level])}` : tr('Socio'), this.panel.querySelector('#u-siege') ? tr('Conquistar') : tr('Abrir'));
+  }
+  private fillPanel() {
     const n = this.node;
     if (!n && this.star && this.atlas) { this.renderStar(this.star); return; }
     if (!n) { this.panel.classList.remove('on'); this.panel.innerHTML = ''; return; }

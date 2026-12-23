@@ -137,7 +137,7 @@ export class Guide {
     if (t instanceof Element) { const r = t.getBoundingClientRect(); if (r.width) box = { x: r.left - 6, y: r.top - 6, w: r.width + 12, h: r.height + 12 }; }
     else if (t) box = { x: t.x - t.r, y: t.y - t.r, w: t.r * 2, h: t.r * 2 };
     this.ring.classList.toggle('on', !!box);
-    this.ring.classList.toggle('round', !!box && !(t instanceof Element));
+    this.ring.classList.toggle('round', !!box && !(t instanceof Element && !t.classList.contains('stick')));
     if (box) this.ring.style.cssText = `left:${box.x}px;top:${box.y}px;width:${box.w}px;height:${box.h}px`;
     const d = this.cheering ? null : s.drag?.() ?? null;
     this.hand.classList.toggle('on', !!d);

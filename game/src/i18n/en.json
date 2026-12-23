@@ -1411,5 +1411,12 @@
  "Todos verán tu nombre y tu bio, y se firma con tu huella. Aunque lo quites después, el historial de Stellar no se borra.": "Everyone will see your name and bio; you sign with your fingerprint. Even if you remove it later, Stellar's history can't be erased.",
  "Perfil publicado": "Profile published",
  "Tu perfil ya no se muestra": "Your profile is no longer shown",
- "Guarda el nombre y la bio que cada jugador decide publicar. Solo su dueño puede cambiarlos.": "Stores the name and bio each player chooses to publish. Only their owner can change them."
+ "Guarda el nombre y la bio que cada jugador decide publicar. Solo su dueño puede cambiarlos.": "Stores the name and bio each player chooses to publish. Only their owner can change them.",
+ "Palanca para mover la nave": "Stick to move the ship",
+ "Más": "More",
+ "Cerrar ficha": "Close card",
+ "Abrir": "Open",
+ "Conquistar": "Conquer",
+ "defensa {0}": "{0} defense",
+ "Primero, a volar. Arrastra este círculo para mover la nave: cuanto más lejos, más rápido. O toca un planeta y va sola.": "First, let's fly. Drag this circle to move the ship: the farther, the faster. Or tap a planet and it goes on its own."
 }

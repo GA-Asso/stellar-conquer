@@ -3,9 +3,10 @@ import { tr } from '../i18n';
 import type { GuideStep } from '../ui/guide';
 
 /** `visiting`: hay una ficha abierta; `find`: busca un elemento del HUD */
-export const universeTour = (commander: string, side: string, visiting: () => boolean, find: (q: string) => Element | null): GuideStep[] => [
+export const universeTour = (commander: string, side: string, visiting: () => boolean, find: (q: string) => Element | null, touch = false): GuideStep[] => [
   { say: tr('Soy {0} y comando la flota de {1}. Cada planeta que ves es un proyecto real de Stellar. Vamos a ganarlos para nuestro bando.', commander, side) },
-  { say: tr('Primero, a volar. Pulsa cualquier planeta y tu nave irá sola hasta él.'), done: visiting },
+  touch ? { say: tr('Primero, a volar. Arrastra este círculo para mover la nave: cuanto más lejos, más rápido. O toca un planeta y va sola.'), target: () => find('.stick'), done: visiting }
+    : { say: tr('Primero, a volar. Pulsa cualquier planeta y tu nave irá sola hasta él.'), done: visiting },
   { say: tr('Esta ficha te cuenta qué hace el proyecto y quién lo controla. El color de su halo también dice de quién es.'), target: () => find('#u-panel.on') },
   { say: tr('Busquemos uno que no sea nuestro. Pulsa «Siguiente objetivo» y te llevo al más fácil de cerca.'), target: () => find('#u-next'), done: () => !!find('#u-siege') },
   { id: 'siege', say: tr('¡Ese! Pulsa «Conquistar este planeta». Con tu huella creas una wallet gratis y la victoria queda en Stellar. También puedes practicar sin ella.'),

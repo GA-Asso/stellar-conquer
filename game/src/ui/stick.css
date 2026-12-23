@@ -1,0 +1,6 @@
+/* palanca táctil: solo donde se juega con el dedo (la muestra cada pantalla) */
+.stick { position: absolute; width: 124px; height: 124px; border-radius: 50%; display: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: radial-gradient(closest-side, rgba(8, 12, 24, 0.5) 60%, rgba(8, 12, 24, 0.78)); box-shadow: inset 0 0 0 2px rgba(190, 210, 250, 0.42); }
+.stick::before { content: ''; position: absolute; inset: 9px; background: conic-gradient(from -8deg, #dfe8fb 16deg, transparent 0 82deg, #dfe8fb 0 106deg, transparent 0 172deg, #dfe8fb 0 196deg, transparent 0 262deg, #dfe8fb 0 278deg, transparent 0); border-radius: 50%; -webkit-mask: radial-gradient(closest-side, transparent 88%, #000 89%); mask: radial-gradient(closest-side, transparent 88%, #000 89%); opacity: 0.7; }
+.stick i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fff2a8, var(--stellar) 55%, #d9ae08); box-shadow: 0 5px 14px rgba(0, 0, 0, 0.55); transition: transform 0.16s ease-out; }
+.stick.on i { transition: none; } .stick.on { box-shadow: inset 0 0 0 2px rgba(253, 218, 36, 0.75); } .stick.full { box-shadow: inset 0 0 0 4px var(--stellar); }
+@media (prefers-reduced-motion: reduce) { .stick i { transition: none; } }

@@ -20,6 +20,8 @@ import type { SearchTarget } from './search';
 import { COMMANDERS } from '../ui/guide';
 
 const SHIP_SPEED = 170;
+/** con la palanca a fondo, la nave acelera poco a poco hasta este múltiplo */
+const BOOST = 2.6;
 const ARRIVE = 22;
 /** a qué distancia se considera que la nave llegó: el Observatorio es mucho más grande que el resto */
 const reach = (n: WorldNode) => (n.kind === 'atlas' ? 66 : ARRIVE);
@@ -56,6 +58,12 @@ export class Universe {
   private galaxyLabels: { g: Galaxy; el: HTMLDivElement }[] = [];
   private labels: HTMLDivElement;
   private keys = new Set<string>();
+  /** palanca táctil: x a la derecha, y hacia delante; a fondo sube `boost` */
+  private stick = { x: 0, y: 0 };
+  private boost = 1;
+  steer(x: number, y: number) { this.stick = { x, y }; }
+  /** la ficha está desplegada sobre la parte baja de la pantalla (teléfono) */
+  covered = false;
   private current: WorldNode | null = null;
   private currentGalaxy: Galaxy | null = null;
   private discs: { g: Galaxy; disc: Disc; focus: number }[] = [];
@@ -460,19 +468,37 @@ export class Universe {
 
   private bindInput() {
     const el = this.space.renderer.domElement;
-    let down: { x: number; y: number; moved: boolean; button: number } | null = null;
-    const onDown = (e: PointerEvent) => { down = { x: e.clientX, y: e.clientY, moved: false, button: e.button }; };
+    let down: { id: number; x: number; y: number; moved: boolean; button: number } | null = null;
+    // dedos sobre el mapa: con dos se acerca o se aleja
+    const fingers = new Map<number, { x: number; y: number }>();
+    const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.size > 1) { if (down) down.moved = true; return; }
+      down = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, button: e.button };
+    };
     const onMove = (e: PointerEvent) => {
-      if (!down) { if (e.target === el && !this.frozen) this.hover(e); else this.hoverLabel.style.display = 'none'; return; }
+      if (!down) { if (e.target === el && !this.frozen && e.pointerType !== 'touch') this.hover(e); else this.hoverLabel.style.display = 'none'; return; }
+      const finger = fingers.get(e.pointerId);
+      if (finger && fingers.size === 2) {
+        const before = spread();
+        finger.x = e.clientX; finger.y = e.clientY;
+        if (!this.strike) this.space.rig.zoom(before / spread());
+        return;
+      }
+      if (e.pointerId !== down.id) return;
       const dx = e.clientX - down.x, dy = e.clientY - down.y;
-      if (Math.abs(dx) + Math.abs(dy) > 4) down.moved = true;
+      // un dedo nunca se queda tan quieto como un ratón
+      if (Math.abs(dx) + Math.abs(dy) > (e.pointerType === 'touch' ? 12 : 4)) down.moved = true;
       if (down.moved && !this.strike) {
         this.space.rig.rotate(-dx * 0.005, dy * 0.004);
         down.x = e.clientX; down.y = e.clientY;
       }
     };
     const onUp = (e: PointerEvent) => {
-      if (down && !down.moved && down.button === 0 && !this.frozen) this.click(e);
+      fingers.delete(e.pointerId);
+      if (e.pointerId !== down?.id) return;
+      if (e.type === 'pointerup' && !down.moved && down.button === 0 && !this.frozen) this.click(e);
       down = null;
     };
     const onWheel = (e: WheelEvent) => { if (!this.strike) this.space.rig.wheel(e); e.preventDefault(); };
@@ -486,6 +512,7 @@ export class Universe {
     el.addEventListener('pointerdown', onDown);
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
     el.addEventListener('wheel', onWheel, { passive: false });
     el.addEventListener('contextmenu', onCtx);
     window.addEventListener('keydown', onKey);
@@ -494,6 +521,7 @@ export class Universe {
       el.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
       el.removeEventListener('wheel', onWheel);
       el.removeEventListener('contextmenu', onCtx);
       window.removeEventListener('keydown', onKey);
@@ -508,12 +536,18 @@ export class Universe {
   }
 
   /** astro bajo el puntero; el margen hace que los pequeños también se puedan pulsar */
-  private pickStar(): Star | null {
+  private pickStar(touch = false): Star | null {
     const ray = this.raycaster.ray, p = new THREE.Vector3(), cam = this.space.camera.position;
     let best: Star | null = null, bd = Infinity;
     for (const st of this.stars) {
       p.set(st.x, 0, st.z);
       const d = p.distanceTo(cam);
+      // con el dedo vale el más cercano al toque: donde hay muchos juntos, el de delante taparía a los demás
+      if (touch) {
+        const off = ray.distanceToPoint(p) / d;
+        if (off < Math.max(st.size * 1.15 / d, 0.035) && off < bd) { best = st; bd = off; }
+        continue;
+      }
       if (d < bd && ray.distanceToPoint(p) < Math.max(st.size * 1.15, d * 0.011)) { best = st; bd = d; }
     }
     return best;
@@ -539,7 +573,7 @@ export class Universe {
       this.flyTo(v.node);
       return;
     }
-    const star = this.pickStar();
+    const star = this.pickStar(e.pointerType === 'touch');
     if (star) { this.flyToStar(star.kind, star.index); return; }
     const p = new THREE.Vector3();
     if (this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -4), p)) { this.clearRoute(); this.chosen = null; this.toObservatory = false; this.autopilot = p; }
@@ -555,11 +589,18 @@ export class Universe {
     const f = (this.keys.has('w') || this.keys.has('arrowup') ? 1 : 0) - (this.keys.has('s') || this.keys.has('arrowdown') ? 1 : 0);
     const r = (this.keys.has('d') || this.keys.has('arrowright') ? 1 : 0) - (this.keys.has('a') || this.keys.has('arrowleft') ? 1 : 0);
     const want = new THREE.Vector3();
-    if (!this.frozen && (f || r)) {
+    const st = this.stick, pushed = !this.frozen && (st.x || st.y), push = Math.hypot(st.x, st.y);
+    this.boost = pushed && push > 0.97 ? Math.min(BOOST, this.boost + dt * 0.8) : 1;
+    if (!this.frozen && (f || r || pushed)) {
       this.autopilot = null;
       this.chosen = null; this.toObservatory = false;
       if (this.route) this.clearRoute();
       want.set(Math.cos(rig.yaw) * r - Math.sin(rig.yaw) * f, 0, -Math.sin(rig.yaw) * r - Math.cos(rig.yaw) * f).normalize().multiplyScalar(SHIP_SPEED);
+      if (pushed) {
+        want.set(Math.cos(rig.yaw) * st.x - Math.sin(rig.yaw) * st.y, 0, -Math.sin(rig.yaw) * st.x - Math.cos(rig.yaw) * st.y).multiplyScalar(SHIP_SPEED * this.boost);
+        // la cámara gira con la nave: se conduce con un solo dedo
+        if (st.y > -0.35) rig.rotate(-st.x * dt * 1.1, 0);
+      }
     } else if (this.autopilot) {
       const d = this.autopilot.clone().sub(this.ship.position).setY(0);
       const len = d.length();
@@ -648,7 +689,7 @@ export class Universe {
       }
       // con la ficha abierta a la derecha (o abajo en el móvil) el planeta se centra en lo que queda libre
       const wide = this.space.renderer.domElement.clientWidth > 760, k = rig.aim.distance * (wide ? 0.17 : 0);
-      const back = wide ? 0 : rig.aim.distance * 0.3;
+      const back = wide ? 0 : rig.aim.distance * (this.covered ? 0.3 : 0.04);
       rig.lookAt(st.x + Math.cos(rig.yaw) * k + Math.sin(rig.yaw) * back, st.z - Math.sin(rig.yaw) * k + Math.cos(rig.yaw) * back);
       return;
     }

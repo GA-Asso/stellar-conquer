@@ -294,6 +294,8 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null)
     onFlyToStar: (kind, index) => universe.flyToStar(kind, index),
     searchTargets: () => universe.targets(),
     onNavigate: t => universe.navigate(t),
+    onSteer: (x, y) => universe.steer(x, y),
+    onSheet: open => { universe.covered = open; },
   }, atlas);
   cosmos = { world, universe, hud, ledgerAcc: 0 };
   // solo en desarrollo: acceso desde la consola para probar (p. ej. __cosmos.universe.flyTo(...))
