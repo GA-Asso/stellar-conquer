@@ -12,6 +12,7 @@ import { duelPanel } from './duelPanel';
 import { forecastPanel } from './forecastPanel';
 import { onRoute, routePanel } from './route';
 import { minePanel } from './minePanel';
+import { profilePanel, type ProfileTab } from './profilePanel';
 import { gem, kindOf, RESOURCES } from './resources';
 import { payout } from './payout';
 import { walletPanel } from './walletPanel';
@@ -129,6 +130,8 @@ export class WorldHud {
         <div class="ut-stats" id="u-progress"></div>
         <a class="ut-cell" id="u-net" href="https://stellar.expert/explorer/testnet/contract/${deployment.contracts.galaxy}" target="_blank" rel="noopener" title="${tr('Quién controla cada planeta vive en este contrato de Stellar (red de pruebas). El mercado de ítems y la Guerra total siguen siendo una simulación en tu navegador.')}"><b>…</b><small>${tr('Conectando con Stellar…')}</small></a>
         <button class="u-btn" id="u-obs"><i></i>${tr('Observatorio')} <span>Raven</span> <kbd>O</kbd></button>
+        <button class="u-btn" id="u-rank">${tr('Clasificación')}</button>
+        <button class="u-btn" id="u-me">${tr('Perfil')} <kbd>P</kbd></button>
         <button class="u-btn" id="u-inv">${tr('Inventario')} <kbd>I</kbd></button>
         <button class="u-btn" id="u-help">${tr('Ayuda')} <kbd>H</kbd></button>
       </div>
@@ -149,6 +152,8 @@ export class WorldHud {
     this.panel = this.$('#u-panel') as HTMLDivElement;
     this.toasts = this.$('.toasts') as HTMLDivElement;
     this.$('#u-inv').addEventListener('click', () => this.toggleInventory());
+    this.$('#u-me').addEventListener('click', () => this.openProfile());
+    this.$('#u-rank').addEventListener('click', () => this.openProfile('tabla'));
     this.$('#u-obs').addEventListener('click', () => this.toggleObservatory());
     if (atlas) {
       this.$('#u-legend').innerHTML = `<b>${tr('Cada planeta es un proyecto. El halo dice quién lo controla')}</b>${FACTIONS.map(f => `<span><i style="background:${f.color}"></i>${f.name}</span>`).join('')}<span><i style="background:#5d6275"></i>${tr('libre')}</span><span><i class="ring"></i>${tr('con auditoría')}</span><span><i class="dia"></i>${tr('socio')}</span><span class="u-legend-size">${tr('más grande = más financiación')}</span>`;
@@ -169,10 +174,11 @@ export class WorldHud {
     this.keyHandler = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (e.key === 'Escape') { this.closeModal(); return; }
-      if (tag === 'INPUT' || tag === 'SELECT') return;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       if (e.key === '/' || (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey))) { e.preventDefault(); (this.$('#u-q') as HTMLInputElement).focus(); return; }
       if (e.key === 'i' || e.key === 'I') this.toggleInventory();
       if ((e.key === 'm' || e.key === 'M') && !e.metaKey && !e.ctrlKey) this.toggleCoins();
+      if ((e.key === 'p' || e.key === 'P') && !e.metaKey && !e.ctrlKey) { if (this.$('#u-modal').classList.contains('on')) this.closeModal(); else this.openProfile(); }
       if (e.key === 'h' || e.key === 'H') this.toggleHelp();
       if (e.key === 'o' || e.key === 'O') this.toggleObservatory();
       if ((e.key === 'e' || e.key === 'E') && !e.metaKey && !e.ctrlKey) this.sendScouts();
@@ -626,6 +632,17 @@ export class WorldHud {
   private flyTo(slug?: string) {
     const i = this.atlas?.projects.findIndex(p => p.s === slug) ?? -1;
     if (i < 0) this.ev.onNextTarget(); else this.ev.onFlyToStar('project', i);
+  }
+  private openProfile(tab: ProfileTab = 'perfil') {
+    this.closeModal();
+    const card = this.openModal('<div class="pf-panel"></div>');
+    this.stopPanel = profilePanel(card.querySelector<HTMLElement>('.pf-panel')!, this.w, {
+      tab, map: () => this.map, planet: s => this.planetName(s),
+      funds: () => this.funds?.id === loadWallet()?.id ? this.funds : null,
+      onPlanet: s => { this.closeModal(); this.flyTo(s); },
+      onWallet: () => { this.closeModal(); this.openWallet(); },
+      onInventory: () => { this.closeModal(); this.toggleInventory(); },
+    });
   }
   private openMine() {
     const card = this.openModal('<div class="r-panel"></div>');

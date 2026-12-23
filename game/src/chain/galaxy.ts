@@ -85,14 +85,22 @@ export async function readMap(): Promise<Map<string, ChainPlanet>> {
   return out;
 }
 
-/** bando con el que una wallet ya juega en el contrato, o null si es nueva */
-export async function readPilot(id: string): Promise<number | null> {
-  const { entries } = await server.getLedgerEntries(xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
+/** bando y victorias de cada jugador, según el contrato; quien nunca abrió una batalla no aparece */
+export async function readPilots(ids: string[]): Promise<Map<string, { faction: number; wins: number }>> {
+  const out = new Map<string, { faction: number; wins: number }>(), keys = ids.map(id => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
     contract: new Address(CONTRACT).toScAddress(), key: nativeToScVal([xdr.ScVal.scvSymbol('Pilot'), new Address(id).toScVal()]), durability: xdr.ContractDataDurability.persistent,
   })));
-  const e = entries[0]?.val;
-  return e?.type === 'contractData' ? (scValToNative(e.contractData.val) as { faction: number }).faction : null;
+  const pages: xdr.LedgerKey[][] = [];
+  for (let i = 0; i < keys.length; i += 200) pages.push(keys.slice(i, i + 200));
+  for (const page of await Promise.all(pages.map(p => server.getLedgerEntries(...p)))) for (const e of page.entries) {
+    if (e.val.type !== 'contractData') continue;
+    const p = scValToNative(e.val.contractData.val) as { faction: number; wins: number };
+    out.set(String((scValToNative(e.val.contractData.key) as unknown[])[1]), { faction: p.faction, wins: p.wins });
+  }
+  return out;
 }
+/** bando con el que una wallet ya juega en el contrato, o null si es nueva */
+export const readPilot = async (id: string): Promise<number | null> => (await readPilots([id])).get(id)?.faction ?? null;
 
 export const txUrl = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 export const accountUrl = (id: string) => `https://stellar.expert/explorer/testnet/${id.startsWith('C') ? 'contract' : 'account'}/${id}`;
