@@ -355,6 +355,8 @@ Qué conviene saber:
 
 ![Duelos en vivo](docs/img/duels.jpg)
 
+**Es opcional.** Para jugar no hace falta wallet ni dinero: toda pantalla que lo pide se puede saltar.
+
 Un piloto puede apostar XLM o USDC de prueba a que conquista un planeta. Los demás tienen 90 segundos para decir si gana o
 pierde. El contrato **Duel** le pregunta el resultado a **Galaxy**, que repite la batalla entera: no hay oráculo, ni
 árbitro, ni administrador que pueda mover el dinero. Cómo funciona cada contrato y qué encontró nuestra revisión:
@@ -406,6 +408,8 @@ terceros que ya funciona en Stellar testnet, desde la wallet con passkey del jug
 | LMN / XLM | [`CAYGIJS6…O2B6`](https://stellar.expert/explorer/testnet/contract/CAYGIJS6XZ6YOGFC3B3Z3E2HNSALU4SIJ737O4KSDCHSWYLWPYVTO2B6) | La tesorería del juego: 15.000 LMN y 1.500 XLM |
 | MTL / XLM | [`CDA44KJM…GKLY`](https://stellar.expert/explorer/testnet/contract/CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY) | La tesorería del juego: 10.000 MTL y 1.500 XLM |
 | NRG / XLM | [`CDJUBKLH…6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | La tesorería del juego: 6.000 NRG y 1.500 XLM |
+
+Solo el DEX necesita estos fondos. Las apuestas no: quien acierta cobra de lo que puso el lado perdedor.
 
 Dos monedas sin mercado directo pasan por XLM en la misma transacción. Probado con una wallet con passkey:
 [50 XLM por STAR](https://stellar.expert/explorer/testnet/tx/7dba41bb2758840bd0cc2b93b5525e53b5d9abc834f355bb17ac06ddd107170e) y [20 STAR por LMN, pasando por XLM](https://stellar.expert/explorer/testnet/tx/2369bca02541b2a3bea3d24ab8a806fffa0c82cf07423cecc1ec99f8212eff08). Los mercados se abren con `infra/seed-dex.sh`.
@@ -664,7 +668,7 @@ Los recursos espaciales son otros cuatro activos, con su propio emisor bloqueado
 - Comprar en la tienda quema la mitad del pago, así que el suministro de STAR baja con el uso.
 - Los recursos que metes en una partida se queman.
 - Al liquidar se acuñan solo los recursos vendidos más un sobrante con tope, y el DEX nativo les da precio
-  frente a XLM y USDC. El despliegue siembra ofertas de 500.000 de cada recurso a 0,01 XLM.
+  frente a XLM y USDC. Los mercados están en Soroswap; las ofertas iniciales a 0,01 XLM se cancelaron el 23 de diciembre de 2026.
 
 ### Catálogo de ítems (Armory)
 
@@ -737,7 +741,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 99 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 100 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```

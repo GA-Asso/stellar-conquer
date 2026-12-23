@@ -27,6 +27,14 @@ Soroban contract replays, move by move, before changing its owner on a map share
 | ![All-out war](docs/img/war-en.jpg) **All-out war.** Robots take a planet by orbiting it. | **Leave whenever you want.** Battles and wars are saved in your browser: going back asks first, and the menu lets you continue where you left off. |
 | ![Coins](docs/img/coins-en.jpg) **Coins (M).** Your testnet wallet and the simulated in-game coins, side by side and labeled. [Swap for real](#a-real-dex) or craft squadrons. | ![Orders](docs/img/orders-en.jpg) **Orders.** Stations pay more than the simulated DEX; you see the route and the profit before accepting. |
 
+## Explore the whole ecosystem
+
+The map is also a way to discover Stellar. It places **897 projects and 43 partners** in galaxies by type. Fly to any of
+them, or press **/** to search, and its card shows what it does, its SCF funding, TVL, audits, code and website.
+
+The **Raven Observatory** (press **O**) shows the full picture: funding by category, TVL, stablecoins, real-world assets,
+audits, developer activity and hackathons. The data is a snapshot from Stellar Scout, the source Raven queries.
+
 ## Why it needs Stellar
 
 - **No referee.** The browser sends orders, not results. The **Galaxy** contract simulates the whole battle on-chain,
@@ -96,6 +104,8 @@ sequenceDiagram
 
 ![Live duels](docs/img/duels-en.jpg)
 
+**Optional.** Nobody needs a wallet or money to play: every screen that asks for one can be skipped.
+
 A pilot stakes test XLM or USDC on their own battle. For 90 seconds anyone can back them or bet against them. Those who are
 right share the losing side minus a 2% fee; if nobody takes the other side, everyone is refunded.
 
@@ -133,6 +143,8 @@ exchange already running on Stellar testnet, from the player's passkey wallet.
 | LMN / XLM | [`CAYGIJS6…O2B6`](https://stellar.expert/explorer/testnet/contract/CAYGIJS6XZ6YOGFC3B3Z3E2HNSALU4SIJ737O4KSDCHSWYLWPYVTO2B6) | The game treasury: 15,000 LMN and 1,500 XLM |
 | MTL / XLM | [`CDA44KJM…GKLY`](https://stellar.expert/explorer/testnet/contract/CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY) | The game treasury: 10,000 MTL and 1,500 XLM |
 | NRG / XLM | [`CDJUBKLH…6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | The game treasury: 6,000 NRG and 1,500 XLM |
+
+Only the DEX needs these pools. Bets don't: the winners are paid with what the losing side staked.
 
 Coins without a direct market go through XLM in the same transaction. Tested with a passkey wallet:
 [50 XLM for STAR](https://stellar.expert/explorer/testnet/tx/7dba41bb2758840bd0cc2b93b5525e53b5d9abc834f355bb17ac06ddd107170e) and [20 STAR for LMN, through XLM](https://stellar.expert/explorer/testnet/tx/2369bca02541b2a3bea3d24ab8a806fffa0c82cf07423cecc1ec99f8212eff08).
@@ -259,7 +271,7 @@ Node 22.12 or later, pnpm, and Rust with the Stellar CLI for the contracts.
 ```bash
 cd game && pnpm install
 pnpm dev      # open http://localhost:5174 (passkeys don't work on 127.0.0.1)
-pnpm test     # 99 tests
+pnpm test     # 100 tests
 pnpm build
 
 cd ../contracts
