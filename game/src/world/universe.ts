@@ -433,6 +433,14 @@ export class Universe {
     if (t) this.navigate(t);
   }
 
+  /** botones de la cámara: acercar, alejar o (0) volver a la vista con la que se empieza */
+  view(f: number) {
+    if (this.strike) return;
+    const rig = this.space.rig;
+    if (f) rig.zoom(f); else rig.frame(rig.aim.yaw, 0.58, 170);
+    if (this.freeView && !f) this.freeView = { pitch: 0.58, distance: 170 };
+  }
+
   private bindInput() {
     const el = this.space.renderer.domElement;
     let down: { x: number; y: number; moved: boolean; button: number } | null = null;

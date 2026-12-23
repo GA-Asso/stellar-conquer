@@ -144,7 +144,7 @@ export const NODES: WorldNode[] = [
 
   // ---------- Cúmulo de Pagos ----------
   { id: 'puerto', galaxy: 'pagos', name: tr('Puerto Comercial'), kind: 'trade', at: [0, 0],
-    desc: tr('Estaciones de toda la galaxia piden recursos y pagan en USDC o STAR por encima del mercado. Consigue lo que piden (minando en la Frontera o con un path payment en el DEX) y entrégalo.') },
+    desc: tr('Estaciones de toda la galaxia piden recursos y pagan en USDC o STAR. Entrega los tuyos o compra lo que falte aquí mismo.') },
   { id: 'usdc', galaxy: 'pagos', name: tr('USDC de Circle'), kind: 'info', at: [-95, 55],
     desc: tr('Circle emite USDC y EURC. En Stellar, USDC es un activo nativo de la red: se mueve en segundos por fracciones de céntimo y se cambia en el DEX.'),
     url: 'https://www.circle.com/usdc',

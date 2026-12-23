@@ -256,6 +256,7 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null)
     onChange: () => { save(); universe.refresh(); },
     onLaunch: sector => void launch(sector),
     onWar: () => universe.flyToWar(),
+    onZoom: f => universe?.view(f),
     onNextTarget: async () => {
       // con el mapa compartido ya leído: si no, puede mandar a un planeta que tu bando acaba de ganar
       await Promise.race([mapRead, new Promise(ok => setTimeout(ok, 4000))]);

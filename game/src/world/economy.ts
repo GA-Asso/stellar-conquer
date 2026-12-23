@@ -9,14 +9,17 @@ import { Rng } from '../sim/rng';
 
 export type Asset = 'XLM' | 'USDC' | 'STAR' | 'LMN' | 'MTL' | 'NRG';
 export const ASSETS: Asset[] = ['XLM', 'USDC', 'STAR', 'LMN', 'MTL', 'NRG'];
-export const ASSET_INFO: Record<Asset, { name: string; color: string; note: string }> = {
-  XLM: { name: tr('Lumen (XLM)'), color: '#e8e8f0', note: tr('activo nativo de Stellar: paga tarifas y es el puente entre mercados') },
-  USDC: { name: tr('USD Coin'), color: '#2775ca', note: tr('dólar digital emitido por Circle; entra y sale de la red por anclas') },
-  STAR: { name: tr('Star'), color: '#fdda24', note: tr('moneda del juego: tienda, mercado y recompensas de la Frontera') },
-  LMN: { name: tr('Lumen dorado'), color: '#ffc83d', note: tr('recurso minado en partida (no es XLM)') },
-  MTL: { name: tr('Metal'), color: '#c07a4e', note: tr('recurso de asteroides rocosos') },
-  NRG: { name: tr('Energía'), color: '#5cc8ff', note: tr('recurso de paneles solares') },
+/** `use` y `get` son lo que el jugador necesita saber: para qué le sirve y cómo se consigue */
+export const ASSET_INFO: Record<Asset, { name: string; color: string; use: string; get: string }> = {
+  STAR: { name: tr('Star'), color: '#fdda24', use: tr('Compra cascos, escuadras y planos.'), get: tr('Conquista planetas o gana la Guerra total.') },
+  LMN: { name: tr('Lumen dorado'), color: '#ff9d3d', use: tr('Fabrica planos. Las estaciones lo compran.'), get: tr('Lo que te sobra en la Guerra total.') },
+  MTL: { name: tr('Metal'), color: '#c98a62', use: tr('Fabrica escuadras. Las estaciones lo compran.'), get: tr('Lo que te sobra en la Guerra total.') },
+  NRG: { name: tr('Energía'), color: '#5cc8ff', use: tr('Fabrica escuadras. Las estaciones la compran.'), get: tr('Lo que te sobra en la Guerra total.') },
+  XLM: { name: tr('Lumen (XLM)'), color: '#e8e8f0', use: tr('El puente: casi todos los cambios pasan por él.'), get: tr('Visita proyectos y responde en las estaciones.') },
+  USDC: { name: tr('USD Coin'), color: '#4d96e0', use: tr('Dólar digital: sirve para guardar valor.'), get: tr('Entrega encargos en el Puerto Comercial.') },
 };
+/** monedas propias del juego; XLM y USDC son aquí saldos de práctica, distintos de los de la wallet */
+export const GAME_ASSETS: Asset[] = ['STAR', 'LMN', 'MTL', 'NRG'];
 
 /** comisión de los pools de liquidez nativos de Stellar: 30 puntos básicos */
 export const POOL_FEE = 0.003;
@@ -41,6 +44,12 @@ export const ITEMS: ItemDef[] = [
   { id: 'escuadra-mechas', name: tr('Escuadra de Mechas'), category: 'squadron', price: 45, desc: tr('Empiezas con 2 mechas que ya pueden conquistar planetas. Se consume.') },
   { id: 'plano-reservas', name: tr('Plano de Reservas'), category: 'blueprint', price: 20, desc: tr('Empiezas con +300 Lumens y +200 de metal. Se consume.') },
 ];
+/** lo que cuesta fabricar un ítem con los recursos que sobran de la Guerra total: algo menos que en la tienda */
+export const RECIPES: Record<string, Partial<Record<Asset, number>>> = {
+  'escuadra-interceptores': { MTL: 80, NRG: 50 },
+  'escuadra-mechas': { MTL: 140, NRG: 60 },
+  'plano-reservas': { LMN: 160 },
+};
 export const itemDef = (id: string) => ITEMS.find(i => i.id === id)!;
 
 export interface Listing { id: number; item: string; price: number; /** índice en NPCS: se guarda el número, no el nombre, para no fijar el idioma */ seller: number; mine: boolean; listedAt: number }
@@ -214,9 +223,7 @@ export function swap(w: WorldState, from: Asset, to: Asset, amountIn: number, mi
 }
 
 export function fmt(n: number): string {
-  if (n >= 1000) return Math.round(n).toLocaleString(LOCALE);
-  if (n >= 10) return n.toFixed(1).replace(/\.0$/, '');
-  return n.toFixed(n >= 1 ? 2 : 4).replace(/\.?0+$/, '') || '0';
+  return n.toLocaleString(LOCALE, { maximumFractionDigits: n >= 1000 ? 0 : n >= 10 ? 1 : n >= 1 ? 2 : 4 });
 }
 
 // ---------- Tienda y mercado (Armory) ----------
@@ -231,6 +238,18 @@ export function buyFromShop(w: WorldState, id: string): Result {
   w.inventory[id] = (w.inventory[id] ?? 0) + 1;
   note(w, `${tr('Compraste {0} por {1} STAR ({2} quemados)', def.name, def.price, def.price / 2)}`);
   return { ok: true, msg: `${tr('{0} es tuyo. Se quemaron {1} STAR.', def.name, def.price / 2)}` };
+}
+
+/** fabrica un ítem gastando recursos en vez de STAR */
+export function craft(w: WorldState, id: string): Result {
+  const cost = Object.entries(RECIPES[id] ?? {}) as [Asset, number][];
+  if (!cost.length) return { ok: false, msg: tr('Ese ítem no se puede fabricar') };
+  const short = cost.find(([a, n]) => w.wallet[a] < n);
+  if (short) return { ok: false, msg: `${tr('Te faltan {0} {1}', fmt(short[1] - w.wallet[short[0]]), short[0])}` };
+  for (const [a, n] of cost) w.wallet[a] = round(w.wallet[a] - n);
+  w.inventory[id] = (w.inventory[id] ?? 0) + 1;
+  note(w, `${tr('Fabricaste {0}', itemDef(id).name)}`);
+  return { ok: true, msg: `${tr('Fabricaste {0}. Está en tu inventario: añade el ítem a la carga antes de la próxima Guerra total.', itemDef(id).name)}` };
 }
 
 export function buyListing(w: WorldState, listingId: number): Result {
@@ -330,6 +349,39 @@ export function fulfillOrder(w: WorldState, orderId: number): Result {
   w.stats.orders++;
   note(w, `${tr('Entregaste {0} {1} a {2} por {3} {4}', o.amount, o.want, stationName(o), fmt(o.reward), o.pay)}`);
   return { ok: true, msg: `${tr('{0} te pagó {1} {2}.', stationName(o), fmt(o.reward), o.pay)}` };
+}
+
+/** cuánto más paga un encargo que vender lo mismo en el DEX (0,2 = 20 %) */
+export const premium = (w: WorldState, o: Order) => o.reward / (spotPrice(w, o.want, o.pay) * o.amount) - 1;
+
+export interface Sourcing { from: Asset; in: number; out: number; path: Asset[]; /** ganancia estimada en la moneda que das */ gain: number }
+
+/** la forma más barata de conseguir lo que falta para un encargo con lo que ya tienes */
+export function sourceOrder(w: WorldState, o: Order): Sourcing | null {
+  const need = o.amount - w.wallet[o.want];
+  if (need <= 0) return null;
+  let best: Sourcing | null = null, bestCost = Infinity;
+  for (const from of ASSETS) {
+    if (from === o.want) continue;
+    const q = quoteReceive(w, from, o.want, need * 1.002);
+    if (!q || q.in > w.wallet[from]) continue;
+    const cost = q.in * spotPrice(w, from, 'USDC');
+    if (cost >= bestCost) continue;
+    bestCost = cost;
+    const used = Math.max(0, w.wallet[o.want]) * spotPrice(w, o.want, from);
+    best = { from, in: q.in, out: q.out, path: q.path, gain: o.reward * spotPrice(w, o.pay, from) - q.in - used };
+  }
+  return best;
+}
+
+/** cambia lo que falta y entrega el encargo en un solo paso */
+export function sourceAndFulfill(w: WorldState, orderId: number): Result {
+  const o = w.orders.find(x => x.id === orderId);
+  if (!o) return { ok: false, msg: tr('Ese encargo ya no está') };
+  const s = sourceOrder(w, o);
+  if (!s) return { ok: false, msg: `${tr('No te alcanza para conseguir {0} {1}', fmt(Math.max(0, o.amount - w.wallet[o.want])), o.want)}` };
+  const r = swap(w, s.from, o.want, s.in);
+  return r.ok ? fulfillOrder(w, orderId) : r;
 }
 
 // ---------- Paso del mundo (un ledger ≈ 5 s) ----------

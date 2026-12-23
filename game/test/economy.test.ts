@@ -3,6 +3,7 @@ import {
   bestRoute, buyFromShop, buyListing, consumeLoadout, createWorld, discover, fulfillOrder, hopOut, listItem,
   removeFromLoadout, repair, sellerName, stationName,
   poolOf, quoteReceive, settleMatch, swap, tickLedger, addToLoadout, MAX_LOADOUT, POOL_FEE,
+  ASSETS, RECIPES, craft, itemDef, premium, sourceAndFulfill, sourceOrder, spotPrice,
 } from '../src/world/economy';
 import { NODES } from '../src/world/ecosystem';
 
@@ -94,6 +95,48 @@ describe('comercio, descubrimiento y Frontera', () => {
     expect(fulfillOrder(w, o.id).ok).toBe(true);
     expect(w.wallet[o.pay]).toBeCloseTo(before + o.reward);
     expect(w.wallet[o.want]).toBe(0);
+  });
+
+  it('conseguir lo que falta y entregar deja la ganancia anunciada', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const w = createWorld(seed), o = w.orders[0];
+      for (const a of ASSETS) w.wallet[a] = a === o.want ? 0 : a === 'XLM' ? 500 : 0;
+      const q = sourceOrder(w, o)!;
+      expect(q.from).toBe('XLM');
+      expect(premium(w, o)).toBeGreaterThan(0.1);
+      expect(q.gain).toBeGreaterThan(0);
+      const value = () => w.wallet.XLM + w.wallet[o.pay] * spotPrice(w, o.pay, 'XLM');
+      const before = value();
+      expect(sourceAndFulfill(w, o.id).ok).toBe(true);
+      // es una estimación: el propio cambio mueve un poco el precio con el que se valora el pago
+      expect(Math.abs(value() - before - q.gain)).toBeLessThan(q.gain * 0.1);
+      expect(w.orders.some(x => x.id === o.id)).toBe(false);
+    }
+  });
+
+  it('sin saldo no cambia nada ni entrega', () => {
+    const w = createWorld(3);
+    for (const a of ASSETS) w.wallet[a] = 0;
+    const before = structuredClone(w);
+    expect(sourceOrder(w, w.orders[0])).toBeNull();
+    expect(sourceAndFulfill(w, w.orders[0].id).ok).toBe(false);
+    expect(w).toEqual(before);
+  });
+
+  it('fabricar gasta recursos, da el ítem y cuesta menos que la tienda', () => {
+    for (const [id, cost] of Object.entries(RECIPES)) {
+      const w = createWorld(1);
+      const value = Object.entries(cost).reduce((t, [a, n]) => t + n * spotPrice(w, a as 'MTL', 'STAR'), 0);
+      expect(value).toBeLessThan(itemDef(id).price);
+      expect(craft(w, id).ok).toBe(true);
+      expect(w.inventory[id]).toBe(1);
+      expect(Object.values(w.wallet).every(n => n >= 0)).toBe(true);
+      while (craft(w, id).ok);
+      const wallet = { ...w.wallet };
+      expect(craft(w, id).ok).toBe(false);
+      expect(w.wallet).toEqual(wallet);
+    }
+    expect(craft(createWorld(1), 'casco-cian').ok).toBe(false);
   });
 
   it('cada nodo se descubre una sola vez', () => {
