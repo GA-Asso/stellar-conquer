@@ -169,7 +169,7 @@ button.ut-cell { cursor: pointer; } :is(button, a).ut-cell:hover small { color: 
 @media (max-width: 700px) { .u-hud .u-card:has(.pf-panel) { padding: 18px 16px; } .u-top :is(#u-inv) { display: none; } .pf-tabs button { font-size: 25px; } .pf-hero { min-height: 0; padding: 18px 16px 18px 104px; } .pf-hero:has(form) { padding-left: 16px; } .pf-hero:has(form) > img { display: none; } .pf-hero > img { left: 2px; width: 100px; height: 190px; } .u-hud .pf-hero h2 { font-size: 38px; } .pf-nums { gap: 8px 26px; } .pf-list li { grid-template-columns: 28px 36px minmax(0, 1fr) 54px 56px; gap: 8px; padding-right: 4px; } .pf-list img { width: 36px; } .pf-list .top .pf-place { font-size: 34px; } .pf-form > div { flex-wrap: wrap; } .pf-sides div { padding: 10px; } }
 
 /* en pantallas medianas la barra de abajo llega hasta la esquina: avisos y comandante van por encima */
-@media (min-width: 761px) and (max-width: 1640px) { .u-hud .toasts { bottom: 122px; } .gd.gd-universe { bottom: 112px; } }
+@media (min-width: 761px) and (max-width: 1640px) { .u-hud .toasts { bottom: 192px; } .gd.gd-universe { bottom: 112px; } }
 /* ---------- teléfono y dedo ---------- */
 .u-more { display: contents; } .u-peek, .u-hud .u-only, .u-fold { display: none; } [id='u-menu'] { display: none; }
 @media (max-width: 760px), (pointer: coarse) { .u-hud .stick { display: block; left: 16px; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 4; } .u-hud:is(.sheet, .more, :has(.u-modal.on)) .stick { display: none; } }
@@ -212,6 +212,8 @@ button.ut-cell { cursor: pointer; } :is(button, a).ut-cell:hover small { color: 
 /* acceso directo al DEX sobre el mapa */
 .u-dex { position: absolute; left: 16px; bottom: 72px; display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; min-height: 54px; padding: 0 12px 0 11px; border: 1px solid rgba(253, 218, 36, 0.55); background: linear-gradient(100deg, rgba(253, 218, 36, 0.2), rgba(8, 12, 25, 0.94) 62%); color: #fff; font: inherit; text-align: left; cursor: pointer; pointer-events: auto; } .u-dex:hover { background: linear-gradient(100deg, rgba(253, 218, 36, 0.36), rgba(18, 26, 48, 0.96) 70%); }
 .u-dex .coin { grid-row: 1 / 3; } .u-dex .coin + .coin { margin-left: -9px; } .u-dex b { align-self: end; margin-left: 11px; font: 800 23px/0.9 var(--display); } .u-dex small { grid-column: 3; align-self: start; margin: 3px 0 0 11px; font-size: 13px; line-height: 1; color: #cdd6ea; } .u-dex kbd { grid-row: 1 / 3; grid-column: 4; margin-left: 14px; }
+@media (min-width: 1641px) { .u-hud .toasts { bottom: 138px; } }
+.u-panel .u-meta + .u-siege { margin-top: 16px; }
 .cinema .u-dex { display: none; } .u-panel.on ~ .u-dex { bottom: 126px; } @media (max-width: 1080px) { .u-dex { bottom: 126px; } }
 @media (max-width: 760px), (pointer: coarse) { .u-dex, .u-panel.on ~ .u-dex { left: auto; right: 10px; bottom: calc(86px + env(safe-area-inset-bottom)); } .u-dex kbd { display: none; } .u-hud:is(.sheet, .more, :has(.u-modal.on)) .u-dex { display: none; } }
 @media (max-width: 560px) { .c-table td { padding-left: 12px; font-size: 23px; } .c-table td:first-child { align-items: start; } .c-table td span { display: none; } }

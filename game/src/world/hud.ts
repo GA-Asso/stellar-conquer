@@ -249,7 +249,9 @@ export class WorldHud {
     const side = factionOf(this.w.faction);
     const html = `${side ? `<div class="ut-cell" style="--f:${side.color}"><b>${this.held()}</b><small>${tr('Planetas de {0}', side.name)}</small></div>` : ''}<div class="ut-cell"><b>${this.w.discovered.length}/${DISCOVERABLE.length}</b><small>${tr('Nodos')}</small></div>`;
     if (html !== this.lastTop) this.$('#u-progress').innerHTML = this.lastTop = html;
-    const coins = `<b>${GAME_ASSETS.map(a => `<span><i style="background:${ASSET_INFO[a].color}"></i>${fmt(this.w.wallet[a])} <em>${a}</em></span>`).join('')}</b><small>${tr('Ganado jugando')}</small>`;
+    // con wallet mandan sus saldos en Stellar; lo ganado que aún no está allí va debajo
+    const real = this.funds && this.funds.id === loadWallet()?.id ? this.funds.coins : null, have = real ?? this.w.wallet;
+    const coins = `<b>${GAME_ASSETS.map(a => `<span><i style="background:${ASSET_INFO[a].color}"></i>${fmt(have[a])} <em>${a}</em></span>`).join('')}</b><small>${real ? `${tr('En tu wallet')} · ${tr('{0} STAR más en el juego', fmt(this.w.wallet.STAR))}` : tr('Ganado jugando')}</small>`;
     if (coins !== this.lastCoins) this.$('#u-coins').innerHTML = this.lastCoins = coins;
   }
 
@@ -723,7 +725,7 @@ export class WorldHud {
       const f = await (await import('../chain/dex')).readFunds(w.id);
       if (loadWallet()?.id !== w.id) return;
       this.funds = f;
-      if (this.root.isConnected) this.showWallet();
+      if (this.root.isConnected) { this.showWallet(); this.update(); }
     } catch { /* sin red */ }
   }
 
