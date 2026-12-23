@@ -12,7 +12,7 @@ const slug = process.argv[2] ?? chain.PLANETS.find(p => p[1] === 0 && p[2] === 3
 const level = ['facil', 'normal', 'dificil'][chain.PLANETS.find(p => p[0] === slug)[1]];
 for (let attempt = 0; attempt < 3; attempt++) {
   const { seed, hash } = await chain.startBattle(slug, 0), began = Date.now();
-  const s = sim.createState(seed);
+  const s = sim.createState(seed, await chain.mapOnChain(seed));
   while (s.winner === null) { ai.think(s, 0, 'dificil'); ai.think(s, 1, level); sim.step(s); }
   console.log(`batalla por ${slug} (${level}) · semilla ${seed} · ${s.tick / 10} s · gana ${s.winner} · start ${hash}`);
   if (s.winner !== 0) continue;

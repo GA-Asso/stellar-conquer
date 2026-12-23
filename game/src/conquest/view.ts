@@ -4,6 +4,7 @@ import type { SpaceScene } from '../render/scene';
 import { Effects } from './fx';
 import { bomber, BUILDING_MODEL, citadel, fighter, flagship, materials, NEUTRAL_COLOR, TEAM, type Model, type Slot } from './models';
 import { buildPlanet, type PlanetMesh, type World } from './planet';
+import { buildScenery, dressTrait, fortress, gateLink, THEMES } from './scenery';
 import { MAP, NEUTRAL, TICK_HZ, total, type Building, type Fleet, type Owner, type Planet, type Ships, type Side, type State } from './sim';
 
 export const radiusOf = (p: Planet) => [0, 4.3, 5.7, 7.2, 8][p.size];
@@ -12,6 +13,12 @@ const SHIP_SCALE = { fighters: 0.7, bombers: 0.82, flagships: 0.85 };
 const KINDS = ['fighters', 'bombers', 'flagships'] as const;
 const LIMIT = { fighters: 700, bombers: 90, flagships: 40 };
 export const colorOf = (o: Owner) => (o === NEUTRAL ? NEUTRAL_COLOR : TEAM[o as Side]);
+
+/** parte del camino recorrida por una flota. Entre portales no se vuela: entra por uno y sale por el otro */
+export function progress(a: Planet, b: Planet, f: Fleet, now: number): number {
+  const k = THREE.MathUtils.clamp((now - f.start) / (f.arrive - f.start), 0, 1);
+  return a.trait === 'gate' && b.trait === 'gate' ? (k < 0.5 ? k * 0.12 : 1 - (1 - k) * 0.12) : k;
+}
 
 export interface Shot { x: number; z: number; yaw: number; pitch: number; distance: number }
 
@@ -48,7 +55,7 @@ class Trails {
   end() { this.mesh.count = this.n; this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor!.needsUpdate = true; }
 }
 
-interface Site { mesh: PlanetMesh; r: number; base: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; mount: THREE.Group; building: Building | null; owner: Owner; ring?: THREE.Group; grow: number }
+interface Site { mesh: PlanetMesh; r: number; base: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; mount: THREE.Group; building: Building | null; owner: Owner; ring?: THREE.Group; tick?: (t: number) => void; grow: number }
 
 export class ConquestView {
   readonly fx = new Effects();
@@ -62,6 +69,7 @@ export class ConquestView {
   private models = new Map<Building, Model>();
   private t = 0; private yaw = 0; private shotClock = 0;
   private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private p = new THREE.Vector3(); private d = new THREE.Vector3(); private s = new THREE.Vector3();
+  private spin: THREE.Object3D[] = []; private link?: ReturnType<typeof gateLink>;
   private up = new THREE.Vector3(0, 1, 0);
 
   constructor(private space: SpaceScene, state: State, worlds: World[]) {
@@ -72,11 +80,13 @@ export class ConquestView {
     scene.fog = null;
     space.bloom.strength = 0.3; space.bloom.radius = 0.45;
     for (const o of scene.children) if (o instanceof THREE.DirectionalLight) o.intensity = 0;
-    const key = new THREE.DirectionalLight(0xfff0dc, 3.4);
+    const map = state.map ?? 0, theme = THEMES[map];
+    space.setSky(theme.sky);
+    const key = new THREE.DirectionalLight(theme.sun, theme.power);
     key.position.copy(this.sun).multiplyScalar(180);
     key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.05;
     Object.assign(key.shadow.camera, { left: -105, right: 105, top: 80, bottom: -80, near: 20, far: 360 });
-    const fill = new THREE.DirectionalLight(0x7a8cff, 0.9); fill.position.set(80, 40, -90);
+    const fill = new THREE.DirectionalLight(theme.fill, 0.9); fill.position.set(80, 40, -90);
     this.root.add(key, fill, this.fx.group);
 
     const make = (o: Owner) => ({
@@ -87,9 +97,12 @@ export class ConquestView {
     const ship = { fighters: fighter(), bombers: bomber(), flagships: flagship() };
     this.swarms = { 0: make(0), 1: make(1), [-1]: make(-1) } as typeof this.swarms;
     this.trails = new Trails(this.root);
-    this.dust();
+    const scenery = buildScenery(map);
+    this.root.add(scenery.group); this.spin = scenery.spin;
 
-    for (const p of state.planets) this.sites.push(this.site(p, worlds[p.id], state.seed + p.id * 31));
+    for (const p of state.planets) this.sites.push(this.site(p, worlds[p.id], state.seed + p.id * 31, theme.accent));
+    const gates = state.planets.filter(p => p.trait === 'gate');
+    if (gates.length === 2) { this.link = gateLink(new THREE.Vector3(gates[0].x, 0, gates[0].z), new THREE.Vector3(gates[1].x, 0, gates[1].z), theme.accent); this.root.add(this.link); }
     this.aim = this.aimLine();
     rig.setFov(FOV); rig.minDist = 60; rig.maxDist = 900;
     this.frameCamera(true);
@@ -120,7 +133,7 @@ export class ConquestView {
     for (const s of this.sites) { s.mount.quaternion.setFromUnitVectors(this.up, n); s.mount.position.copy(n).multiplyScalar(s.r * 0.97); }
   }
 
-  private site(p: Planet, world: World, seed: number): Site {
+  private site(p: Planet, world: World, seed: number, accent: string): Site {
     const r = radiusOf(p), mesh = buildPlanet(world, r, seed, this.sun);
     mesh.group.position.set(p.x, 0, p.z);
     // plataforma de territorio: dice de quién es el planeta sin leer nada
@@ -139,7 +152,9 @@ export class ConquestView {
     this.root.add(mesh.group, base);
     const mount = new THREE.Group(); mesh.group.add(mount);
     const site: Site = { mesh, r, base, mount, building: null, owner: 5 as Owner, grow: 1 };
-    if (p.core) { site.ring = new THREE.Group(); site.ring.rotation.x = 0.12; mesh.group.add(site.ring); }
+    if (p.core || p.trait === 'fort') { site.ring = new THREE.Group(); site.ring.rotation.x = 0.12; mesh.group.add(site.ring); }
+    const dress = p.trait && dressTrait(p.trait, r, seed, accent);
+    if (dress) { mesh.group.add(dress.group); site.tick = dress.tick; }
     return site;
   }
 
@@ -149,20 +164,6 @@ export class ConquestView {
       const m = new THREE.Mesh(geo, this.mats[owner][slot]);
       m.castShadow = m.receiveShadow = slot !== 'glow' && slot !== 'engine'; parent.add(m);
     }
-  }
-
-  /** rocas y polvo a la deriva bajo el plano de juego: dan profundidad sin estorbar */
-  private dust() {
-    const g = new THREE.IcosahedronGeometry(1, 2), pos = g.attributes.position, v = new THREE.Vector3();
-    for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); const k = 0.72 + 0.4 * Math.abs(Math.sin(v.x * 5.1 + v.y * 3.7) * Math.cos(v.z * 4.3 - v.x * 2)); pos.setXYZ(i, v.x * k, v.y * k * 0.8, v.z * k); }
-    g.computeVertexNormals();
-    const rocks = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0x24222c, roughness: 0.95, metalness: 0.1, flatShading: true }), 260);
-    for (let i = 0; i < 260; i++) {
-      const u = (i / 260) * 2 - 1, z = Math.sin(u * 2.4) * 34 + (Math.random() + Math.random() - 1) * 26;
-      this.p.set(u * 150, -34 - Math.random() * 30, z); this.q.random(); this.s.setScalar(0.3 + Math.random() ** 5 * 3);
-      rocks.setMatrixAt(i, this.m.compose(this.p, this.q, this.s));
-    }
-    this.root.add(rocks);
   }
 
   private aimLine() {
@@ -241,17 +242,20 @@ export class ConquestView {
           if (!this.models.has(p.building)) this.models.set(p.building, BUILDING_MODEL[p.building]());
           this.place(site.mount, this.models.get(p.building)!, p.owner);
         } else site.mount.clear();
-        if (site.ring) this.place(site.ring, this.ringModel ??= citadel(site.r * 1.52), p.owner);
+        if (site.ring) this.place(site.ring, p.core ? this.ringModel ??= citadel(site.r * 1.52) : this.wall[site.r] ??= fortress(site.r * 1.3), p.owner);
         if (first) site.mesh.update(t, 10);
       }
       site.grow = Math.min(1, site.grow + dt * 1.6);
       const e = 1 - (1 - site.grow) ** 3; site.mount.scale.setScalar(Math.max(0.01, e * (0.92 + p.size * 0.14)));
       site.mesh.update(t, dt);
       if (site.ring) site.ring.rotation.y = t * 0.05;
+      site.tick?.(t);
       const u = site.base.material.uniforms;
       u.uT.value = t; u.uC.value.lerp(colorOf(p.owner), Math.min(1, dt * 5)); u.uSel.value += ((selected === p.id ? 1 : 0) - u.uSel.value) * Math.min(1, dt * 10); u.uOwned.value = p.owner === NEUTRAL ? 0 : 1;
     }
 
+    for (const o of this.spin) o.rotation.y = t * 0.012;
+    if (this.link) this.link.material.uniforms.uT.value = t;
     this.trails.begin();
     for (const o of [0, 1, -1] as Owner[]) for (const k of KINDS) this.swarms[o][k].begin();
     for (const p of s.planets) this.orbit(p, t);
@@ -264,11 +268,11 @@ export class ConquestView {
     this.aim.material.uniforms.uT.value = t;
     this.fx.update(dt);
   }
-  private ringModel?: Model;
+  private ringModel?: Model; private wall: Record<number, Model> = {};
 
   /** la guarnición patrulla alrededor de su planeta */
   private orbit(p: Planet, t: number) {
-    const r = radiusOf(p) * (p.core ? 1.95 : 1.5);
+    const r = radiusOf(p) * (p.core ? 1.95 : p.trait === 'fort' ? 1.72 : 1.5);
     const show = { fighters: Math.min(p.fighters, 26), bombers: Math.min(p.bombers, 8), flagships: Math.min(p.flagships, 4) };
     for (const kind of KINDS) for (let i = 0; i < show[kind]; i++) {
       const lane = kind === 'fighters' ? i % 2 : kind === 'bombers' ? 2 : 3, dir = p.owner === NEUTRAL ? 0.4 : 1;
@@ -294,7 +298,7 @@ export class ConquestView {
 
   private fly(s: State, f: Fleet, now: number, shoot: boolean) {
     const a = s.planets[f.from], b = s.planets[f.to], c = TEAM[f.side];
-    const k = THREE.MathUtils.clamp((now - f.start) / (f.arrive - f.start), 0, 1);
+    const k = progress(a, b, f, now);
     const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l;
     const ra = radiusOf(a) * 1.3, rb = radiusOf(b) * 1.15, run = l - ra - rb, lift = Math.min(13, l * 0.17);
     const open = Math.min(1, k * 5), show = { flagships: Math.min(f.flagships, 6), bombers: Math.min(f.bombers, 14), fighters: Math.min(f.fighters, 60) };

@@ -24,7 +24,7 @@ type Phase = 'fall' | 'replay' | 'hold' | 'stamp' | 'rest';
 class Replay {
   readonly state: State;
   private i = 0; private acc = 0;
-  constructor(seed: number, private log: LoggedCommand[], private rate: number) { this.state = createState(seed); }
+  constructor(seed: number, map: number, private log: LoggedCommand[], private rate: number) { this.state = createState(seed, map); }
   get done() { return this.state.winner !== null || this.state.tick >= MAX_TICKS; }
   get alpha() { return this.done ? 0 : this.acc; }
   run(dt: number, hurry: boolean, view: ConquestView) {
@@ -106,7 +106,7 @@ export class Finale {
       if (this.t > FALL) {
         if (!this.chain) this.rest();
         else if (this.confirmed !== null) this.stamp();
-        else { this.replay = new Replay(this.state.seed, this.state.log, Math.max(40, this.state.tick / REPLAY)); this.from = this.view.shot; this.go('replay'); }
+        else { this.replay = new Replay(this.state.seed, this.state.map ?? 0, this.state.log, Math.max(40, this.state.tick / REPLAY)); this.from = this.view.shot; this.go('replay'); }
       }
     } else if (this.phase === 'replay') {
       const r = this.replay!;

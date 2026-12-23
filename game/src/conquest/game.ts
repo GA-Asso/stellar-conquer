@@ -6,11 +6,12 @@ import './conquest.css';
 import type { SpaceScene } from '../render/scene';
 import { think, type Level } from './ai';
 import { assignProjects, type Place, type Project } from './projects';
+import { LAYOUTS, TRAIT_INFO } from './maps';
 import { apply, attackPower, canAfford, capOf, COST, createState, defensePower, ENERGY, LEDGER_TICKS, MATCH_LEDGERS, NEUTRAL, step, TICK_HZ, total, type Building, type Command, type LoggedCommand, type Planet, type Special, type State } from './sim';
 import { setTeamColors } from './models';
 import type { World } from './planet';
 import { Finale, type Ending } from './finale';
-import { ConquestView } from './view';
+import { ConquestView, progress } from './view';
 
 const ME = 0;
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -56,8 +57,8 @@ export class ConquestGame {
   private abort = new AbortController();
   private canvas: HTMLCanvasElement;
 
-  constructor(private host: HTMLElement, space: SpaceScene, private level: Level, projects: Project[], seed: number, private onExit: (again: boolean, won: boolean) => void, private siege: Siege | null = null, private side?: FactionId, resume: State | null = null) {
-    this.state = resume ?? createState(seed);
+  constructor(private host: HTMLElement, space: SpaceScene, private level: Level, projects: Project[], seed: number, private onExit: (again: boolean, won: boolean) => void, private siege: Siege | null = null, private side?: FactionId, resume: State | null = null, map = 0) {
+    this.state = resume ?? createState(seed, map);
     if (siege) setTeamColors(siege.me.color, siege.foe.color);
     this.places = assignProjects(this.state, projects, siege ?? undefined);
     this.view = new ConquestView(space, this.state, this.places.map(p => p.world));
@@ -74,6 +75,7 @@ export class ConquestGame {
         <div class="cq-right"><div class="cq-time"><b id="cq-time">5:00</b><span id="cq-ledger">${tr('ledger 0/{0}', MATCH_LEDGERS)}</span></div>
           <button class="cq-icon" id="cq-pause" aria-label="${tr('Pausar')}">❚❚</button><button class="cq-icon" id="cq-exit" aria-label="${tr('Salir')}">✕</button></div>
       </header>
+      ${resume ? '' : `<div class="cq-map"><b>${LAYOUTS[map].name}</b><span>${LAYOUTS[map].hint}</span></div>`}
       <div class="cq-toast" id="cq-toast" role="status"></div>
       <footer class="cq-panel" id="cq-panel" hidden>
         <div class="cq-info" id="cq-info"></div>
@@ -84,7 +86,7 @@ export class ConquestGame {
     host.appendChild(this.el);
     const tags = this.$('.cq-tags');
     for (const p of this.state.planets) {
-      const l = document.createElement('div'); l.className = 'cq-label'; l.innerHTML = `<b></b><span>${esc(this.places[p.id].name)}</span>`; tags.appendChild(l); this.labels.push(l);
+      const l = document.createElement('div'); l.className = 'cq-label'; l.innerHTML = `<b></b><span>${p.trait ? `<i class="cq-t ${p.trait}">${TRAIT_INFO[p.trait].name}</i> ` : ''}${esc(this.places[p.id].name)}</span>`; tags.appendChild(l); this.labels.push(l);
     }
     this.bind();
     if (!guideDone('battle')) this.startGuide(siege?.me.id ?? side);
@@ -250,7 +252,7 @@ export class ConquestGame {
     while (this.tags.length < s.fleets.length) { const t = document.createElement('div'); this.$('.cq-tags').appendChild(t); this.tags.push(t); }
     this.tags.forEach((t, i) => {
       const f = s.fleets[i]; t.hidden = !f; if (!f) return;
-      const a = s.planets[f.from], b = s.planets[f.to], k = Math.min(1, (s.tick + (again?.alpha ?? this.acc * TICK_HZ) - f.start) / (f.arrive - f.start));
+      const a = s.planets[f.from], b = s.planets[f.to], k = progress(a, b, f, s.tick + (again?.alpha ?? this.acc * TICK_HZ));
       const at = this.view.screen(a.x + (b.x - a.x) * k, 5 + Math.sin(k * Math.PI) * 13, a.z + (b.z - a.z) * k);
       t.className = `cq-fleet o${f.side}`; t.textContent = String(total(f)); t.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -150%)`;
     });
@@ -268,7 +270,7 @@ export class ConquestGame {
       el.classList.toggle('own', own);
       const facts = pr ? [pr.t[0] ?? pr.c, pr.tvl ? `${tr('{0} de TVL', money(pr.tvl))}` : '', pr.scf ? `${tr('{0} del SCF', money(pr.scf))}` : ''].filter(Boolean).join(' · ') : own ? tr('Si lo pierdes, se acaba la partida') : tr('Conquístalo para ganar');
       const status = own ? `${tr('{0}/{1} cazas', p.fighters, capOf(p))}` : `${tr('{0} · defensa {1}{2}', p.owner === NEUTRAL ? tr('Neutral') : tr('Del rival'), Math.ceil(defensePower(p) / 10), p.building === 'shield' ? ' ' + tr('· con escudo') : '')}`;
-      this.$('#cq-info').innerHTML = `<strong>${esc(pl.name)}</strong><span>${esc(facts)}</span><em>${status}</em>`;
+      this.$('#cq-info').innerHTML = `<strong>${esc(pl.name)}</strong><span>${p.trait ? `<i class="cq-t ${p.trait}">${TRAIT_INFO[p.trait].name}</i> ${TRAIT_INFO[p.trait].what}` : esc(facts)}</span><em>${status}</em>`;
     }
     this.el.querySelectorAll<HTMLButtonElement>('[data-id]').forEach(b => {
       const id = b.dataset.id as Building | Special, built = p.building === id;

@@ -130,7 +130,7 @@ void main() {
 // fbm de ruido de valor sobre la dirección: nubes violetas con vetas doradas al estilo Stellar
 const nebulaFrag = /* glsl */ `
 varying vec3 vDir;
-uniform float uTime;
+uniform float uTime; uniform vec3 uBlue, uViolet, uVein; uniform float uShift;
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x) {
   vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -140,17 +140,14 @@ float noise(vec3 x) {
 float fbm(vec3 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 6; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
 void main() {
   vec3 d = normalize(vDir);
-  float n = fbm(d * 2.4 + vec3(0.0, uTime * 0.004, 0.0));
-  float m = fbm(d * 5.0 - vec3(uTime * 0.003));
+  float n = fbm(d * 2.4 + uShift + vec3(0.0, uTime * 0.004, 0.0));
+  float m = fbm(d * 5.0 + uShift - vec3(uTime * 0.003));
   float band = exp(-pow(d.y * 2.2 + 0.25 * sin(d.x * 3.0), 2.0));
   vec3 deep = vec3(0.012, 0.012, 0.03);
-  vec3 violet = vec3(0.22, 0.09, 0.42);
-  vec3 blue = vec3(0.04, 0.1, 0.26);
-  vec3 gold = vec3(0.99, 0.85, 0.14);
   vec3 col = deep;
-  col = mix(col, blue, smoothstep(0.35, 0.8, n) * 0.7);
-  col = mix(col, violet, smoothstep(0.45, 0.9, n * band + m * 0.3) * 0.85);
-  col += gold * pow(smoothstep(0.62, 0.95, m * band), 3.0) * 0.35;
+  col = mix(col, uBlue, smoothstep(0.35, 0.8, n) * 0.7);
+  col = mix(col, uViolet, smoothstep(0.45, 0.9, n * band + m * 0.3) * 0.85);
+  col += uVein * pow(smoothstep(0.62, 0.95, m * band), 3.0) * 0.35;
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -181,7 +178,14 @@ const FinishShader = {
 /** en pantallas Retina, dibujar a 2× cuesta más del doble que a 1.25× y con el suavizado de bordes casi no se nota */
 const MAX_PIXEL_RATIO = 1.25;
 
+/** colores del cielo: nubes frías, nubes cálidas y vetas */
+export interface SkyColors { blue: string; violet: string; vein: string; /** mueve las nubes */ shift: number }
+/** el del Universo, ya en valores lineales */
+const SKY = { uBlue: new THREE.Color(0.04, 0.1, 0.26), uViolet: new THREE.Color(0.22, 0.09, 0.42), uVein: new THREE.Color(0.99, 0.85, 0.14) };
+
 export interface SpaceScene {
+  /** vuelve a pintar el cielo con otros colores */
+  setSky(c: SkyColors): void;
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
@@ -216,12 +220,15 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
   const rig = new OrbitRig(camera);
 
   // el cielo se pinta una sola vez en un cubo: calcular su ruido en cada píxel y cada cuadro calentaba el equipo
-  const nebula = new THREE.ShaderMaterial({ vertexShader: nebulaVert, fragmentShader: nebulaFrag, side: THREE.BackSide, uniforms: { uTime: { value: 0 } } });
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), nebula);
   const cube = new THREE.WebGLCubeRenderTarget(1024, { type: THREE.HalfFloatType });
-  new THREE.CubeCamera(0.1, 100, cube).update(renderer, new THREE.Scene().add(sky));
+  const paintSky = (c: typeof SKY, shift = 0) => {
+    const nebula = new THREE.ShaderMaterial({ vertexShader: nebulaVert, fragmentShader: nebulaFrag, side: THREE.BackSide, uniforms: { uTime: { value: 0 }, uBlue: { value: c.uBlue }, uViolet: { value: c.uViolet }, uVein: { value: c.uVein }, uShift: { value: shift } } });
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), nebula);
+    new THREE.CubeCamera(0.1, 100, cube).update(renderer, new THREE.Scene().add(sky));
+    sky.geometry.dispose(); nebula.dispose();
+  };
+  paintSky(SKY);
   scene.background = cube.texture;
-  sky.geometry.dispose(); nebula.dispose();
 
   // sol lejano: luz principal y un halo que el bloom hace brillar
   const sun = new THREE.DirectionalLight(0xfff1d0, 1.8);
@@ -265,6 +272,7 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
   let t = 0;
   return {
     renderer, scene, camera, rig, composer, bloom, resize,
+    setSky(c) { paintSky({ uBlue: new THREE.Color(c.blue), uViolet: new THREE.Color(c.violet), uVein: new THREE.Color(c.vein) }, c.shift); },
     setLightBloom(on) { bloomScale = on ? 0.5 : 1; resize(); },
     setWarp(k: number) { finish.uniforms.uWarp.value = k; },
     render(dt: number) {

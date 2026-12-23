@@ -23,7 +23,7 @@ import { galaxyForProject, starSize, type RavenSnapshot } from './world/atlas';
 import { showMenu } from './world/menu';
 import { Universe } from './world/universe';
 import type { ConquestGame, Siege } from './conquest/game';
-import { encodeOrders, TICK_HZ as BATTLE_HZ, type State as BattleState } from './conquest/sim';
+import { encodeOrders, mapOf, TICK_HZ as BATTLE_HZ, type State as BattleState } from './conquest/sim';
 import { catalogEntry, claimPlanet, factionIndex, factionOf, FACTIONS, ownerOf, SIEGE_STAR, siegeLevel, syncOwners, type FactionId, type SiegeLevel } from './world/factions';
 import { worldOfGalaxy } from './world/planets';
 import type { Project } from './conquest/projects';
@@ -190,7 +190,11 @@ async function giveUp() {
 async function startConquest(level: Difficulty, seed = (Math.random() * 2 ** 31) >>> 0, target: SiegeTarget | null = null, saved: BattleSave<BattleState, SiegeTarget> | null = null, /** semilla si la batalla ya se abrió en la red */ ready?: number | null) {
   leaveLobby();
   const [{ ConquestGame }, atlas, net] = await Promise.all([import('./conquest/game'), loadAtlas(), saved ? null : target?.duel ? target.duel.seed : ready !== undefined ? ready : target ? openBattle(target) : null]);
-  const onChain = saved ? saved.onChain : net !== null, battle = target && buildSiege(atlas, target, onChain);
+  // en la red manda el mapa que repetirá el contrato; sin él sale de la semilla
+  let onChain = saved ? saved.onChain : net !== null, map = mapOf(seed);
+  if (onChain && !saved) try { map = await import('./chain/galaxy').then(c => c.mapOnChain(net!)); } catch (e) { console.warn('Sin saber el mapa de la red:', e); onChain = false; }
+  if (import.meta.env.DEV && query.has('mapa')) map = Number(query.get('mapa'));
+  const battle = target && buildSiege(atlas, target, onChain);
   const real = battle?.level ?? level;
   const quit = async (again: boolean, won: boolean) => {
     saveBattle = () => false;  // que el guardado de última hora no la reviva
@@ -215,7 +219,7 @@ async function startConquest(level: Difficulty, seed = (Math.random() * 2 ** 31)
     if (pick === 'drop') void quit(false, false);
     else if (pick === 'save') { store(); if (target) try { sessionStorage.setItem(RETURN_KEY, '1'); } catch { /* vuelve al menú */ } home(); }
   };
-  conquest = new ConquestGame(app, space, real, (atlas?.projects ?? []) as unknown as Project[], net ?? seed, (again, won) => { if (conquest && !conquest.over) void leave(); else void quit(again, won); }, battle?.siege ?? null, savedWorld()?.faction, saved?.state ?? null);
+  conquest = new ConquestGame(app, space, real, (atlas?.projects ?? []) as unknown as Project[], net ?? seed, (again, won) => { if (conquest && !conquest.over) void leave(); else void quit(again, won); }, battle?.siege ?? null, savedWorld()?.faction, saved?.state ?? null, map);
   setLive('battle');
   guardExit(() => void leave(), () => !!conquest && !conquest.over);
   if (import.meta.env.DEV) (window as unknown as { __conquest: ConquestGame }).__conquest = conquest;

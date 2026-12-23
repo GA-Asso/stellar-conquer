@@ -5,7 +5,8 @@ import { Address, Contract, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import catalog from './catalog.json';
 import deployment from './deployment.testnet.json';
 import { merkle, type CatalogEntry } from './merkle';
-import { ChainError, stored, submit, type Sent } from './net';
+import { mapOf } from '../conquest/sim';
+import { ChainError, read, stored, submit, type Sent } from './net';
 import { loadWallet, saveWallet } from './session';
 
 export const CONTRACT = deployment.contracts.galaxy;
@@ -55,6 +56,17 @@ export async function startBattle(slug: string, faction: number, onReady?: () =>
   const w = loadWallet();
   if (w) saveWallet({ ...w, faction });
   return { seed: Number(r.value), hash: r.hash };
+}
+
+/** mapa que el contrato usará con una semilla. La versión de Galaxy anterior a los mapas no tiene `maps`: siempre es el 0 */
+export async function mapOnChain(seed: number): Promise<number> {
+  for (let i = 0; ; i++) {
+    try { await read(contract.call('maps')); return mapOf(seed); } catch (e) {
+      if (e instanceof ChainError && /non-existent contract function|MissingValue/i.test(e.message)) return 0;
+      if (i === 3) throw e;
+      await new Promise(ok => setTimeout(ok, 1500));
+    }
+  }
 }
 
 /** envía las órdenes de la batalla; el contrato la repite y, si ganas, cambia el dueño del planeta */

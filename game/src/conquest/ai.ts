@@ -47,7 +47,7 @@ export function think(s: State, side: Side, level: Level) {
       if (power * 100 < need * cfg.margin) continue;
       // nunca deja su núcleo sin guardia, salvo que el golpe gane la partida
       if (from.core && !to.core && percent === 100) continue;
-      const value = to.size * 60 + (to.owner === rival ? 80 : 0) + (to.core ? 400 : 0);
+      const value = to.size * 60 + (to.owner === rival ? 80 : 0) + (to.core ? 400 : 0) + (to.trait === 'crystal' ? 90 : 0);
       best = pick(best, { kind: 'send', from: from.id, to: to.id, percent }, value * 4 - ticks * 4 - Math.floor(need / 4));
     }
     if (from.fighters >= capOf(from)) {

@@ -1,12 +1,16 @@
 //! Reglas de Conquista: la misma simulación que `game/src/conquest/sim.ts` y su rival `ai.ts`, línea por
 //! línea y solo con enteros. Si cambia una, tiene que cambiar la otra: `test.rs` compara partidas reales.
 
-pub const N: usize = 11;
+/// sitio para los planetas del mapa más grande; cada partida usa los `n` primeros
+pub const N: usize = 14;
 pub const LEDGER_TICKS: i32 = 50;
 pub const MAX_TICKS: i32 = LEDGER_TICKS * 60;
 pub const NEUTRAL: i8 = -1;
 const ENERGY: i32 = 100;
 const CORE_WALL: i32 = 300;
+const FORT_WALL: i32 = 150;
+const CRYSTAL_INCOME: i32 = 6;
+const GATE_TICKS: i32 = 12;
 const FLEETS_PER_SIDE: usize = 32;
 const SHIP_COST: i32 = 240;
 const SHIP_RATE: [i32; 5] = [0, 9, 13, 18, 22];
@@ -19,6 +23,24 @@ const fn cost(w: What) -> i32 { match w { Mine => 40, Yard => 50, Shield => 40, 
 
 #[derive(Clone, Copy)]
 pub enum Cmd { Send { from: usize, to: usize, all: bool }, Buy { planet: usize, what: What } }
+
+/// lo que tiene de especial un planeta
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Trait { None, Crystal, Fort, Gate }
+use Trait::{Crystal, Fort, Gate};
+
+/// un mapa: tu Núcleo, el planeta del centro (tamaño, rasgo y guarnición) y uno de cada pareja de gemelos
+struct Layout { core: (i32, i32), center: Option<(usize, Trait, i32)>, pairs: &'static [(i32, i32, usize, Trait)] }
+/// los mismos números que `game/src/conquest/maps.ts`; el 0 reparte sus planetas al azar
+const LAYOUTS: [Layout; 6] = [
+    Layout { core: (-74, 22), center: Some((3, Trait::None, 26)), pairs: &[] },
+    Layout { core: (-74, 0), center: Some((3, Crystal, 32)), pairs: &[(-48, -24, 2, Trait::None), (-48, 24, 1, Trait::None), (-38, 0, 1, Trait::None), (-18, -29, 2, Trait::None)] },
+    Layout { core: (-74, 0), center: Some((2, Trait::None, 12)), pairs: &[(-46, -28, 1, Trait::None), (-46, 28, 1, Trait::None), (-30, 0, 2, Fort), (-13, -28, 2, Trait::None), (-13, 28, 1, Crystal)] },
+    Layout { core: (-74, 20), center: None, pairs: &[(-60, -8, 1, Trait::None), (-46, 27, 1, Trait::None), (-38, 5, 1, Trait::None), (-44, -29, 1, Trait::None), (-17, 22, 2, Trait::None), (-14, -15, 1, Crystal)] },
+    Layout { core: (-74, -18), center: Some((3, Trait::None, 28)), pairs: &[(-50, 26, 2, Gate), (-46, -26, 1, Trait::None), (-40, 2, 1, Trait::None), (-16, -26, 2, Trait::None), (-20, 22, 1, Trait::None)] },
+    Layout { core: (-70, 28), center: Some((3, Fort, 26)), pairs: &[(-42, 22, 1, Trait::None), (-56, -8, 2, Trait::None), (-34, -20, 2, Trait::None), (-6, 29, 1, Crystal)] },
+];
+pub const MAPS: u32 = LAYOUTS.len() as u32;
 
 #[derive(Clone, Copy, Default)]
 pub struct Ships { pub fighters: i32, pub bombers: i32, pub flagships: i32 }
@@ -36,12 +58,12 @@ impl Ships {
 #[derive(Clone, Copy)]
 pub struct Planet {
     pub x: i32, pub z: i32, pub size: usize, pub core: bool, pub owner: i8,
-    pub building: Option<What>, pub progress: i32, pub ships: Ships,
+    pub special: Trait, pub building: Option<What>, pub progress: i32, pub ships: Ships,
 }
 impl Planet {
     fn cap(&self) -> i32 { CAP[self.size] * (if self.building == Some(Yard) { 150 } else { 100 }) / 100 }
     fn defense(&self) -> i32 {
-        self.ships.fighters * 10 + self.ships.bombers * 10 + self.ships.flagships * 200 + if self.core { CORE_WALL } else { 0 }
+        self.ships.fighters * 10 + self.ships.bombers * 10 + self.ships.flagships * 200 + if self.core { CORE_WALL } else if self.special == Fort { FORT_WALL } else { 0 }
     }
 }
 
@@ -49,7 +71,7 @@ impl Planet {
 pub struct Fleet { side: i8, from: usize, to: usize, arrive: i32, ships: Ships }
 
 pub struct State {
-    pub seed: u32, pub tick: i32, pub planets: [Planet; N], pub energy: [i32; 2], pub winner: Option<i8>,
+    pub seed: u32, pub tick: i32, pub planets: [Planet; N], pub n: usize, pub energy: [i32; 2], pub winner: Option<i8>,
     fleets: [Fleet; FLEETS_PER_SIDE * 2], flying: usize,
     /// ticks de viaje entre cada par de planetas, calculados una vez
     travel: [[i32; N]; N],
@@ -70,19 +92,29 @@ impl Random {
     }
 }
 
-const fn planet(x: i32, z: i32, size: usize, owner: i8, fighters: i32) -> Planet {
-    Planet { x, z, size, core: size == 4, owner, building: None, progress: 0, ships: Ships { fighters, bombers: 0, flagships: 0 } }
+const fn planet(x: i32, z: i32, size: usize, owner: i8, fighters: i32, special: Trait) -> Planet {
+    Planet { x, z, size, core: size == 4, owner, special, building: None, progress: 0, ships: Ships { fighters, bombers: 0, flagships: 0 } }
 }
 
 impl State {
     pub fn new(seed: u32) -> State {
         let mut rnd = Random(if seed == 0 { 0x9e37_79b9 } else { seed });
-        let mut planets = [planet(0, 0, 1, NEUTRAL, 0); N];
-        planets[0] = planet(-74, 22, 4, 0, 20);
-        planets[1] = planet(74, -22, 4, 1, 20);
-        planets[2] = planet(0, 0, 3, NEUTRAL, 26);
-        let mut n = 3;
-        for size in [1usize, 2, 3, 2] {
+        let (map, none) = ((seed % MAPS) as usize, Trait::None);
+        let Layout { core, center, pairs } = &LAYOUTS[map];
+        let flip = if map > 0 && rnd.range(0, 1) == 1 { -1 } else { 1 };
+        let mut planets = [planet(0, 0, 1, NEUTRAL, 0, none); N];
+        planets[0] = planet(core.0, core.1 * flip, 4, 0, 20, none);
+        planets[1] = planet(-core.0, -core.1 * flip, 4, 1, 20, none);
+        let mut n = 2;
+        if let Some((size, special, guard)) = *center { planets[n] = planet(0, 0, size, NEUTRAL, guard, special); n += 1; }
+        for &(px, pz, size, special) in pairs.iter() {
+            let (x, z) = (px + rnd.range(-2, 2), (pz + rnd.range(-2, 2)) * flip);
+            let guard = size as i32 * 5 + rnd.range(0, 4);
+            planets[n] = planet(x, z, size, NEUTRAL, guard, special);
+            planets[n + 1] = planet(-x, -z, size, NEUTRAL, guard, special);
+            n += 2;
+        }
+        for &size in if map == 0 { &[1usize, 2, 3, 2][..] } else { &[] } {
             let (mut best, mut best_gap) = ((0, 0), -1);
             for _ in 0..60 {
                 let (x, z) = (rnd.range(-76, -4), rnd.range(-36, 36));
@@ -95,17 +127,18 @@ impl State {
                 if gap >= 27 * 27 { break; }
             }
             let guard = size as i32 * 5 + rnd.range(0, 4);
-            planets[n] = planet(best.0, best.1, size, NEUTRAL, guard);
-            planets[n + 1] = planet(-best.0, -best.1, size, NEUTRAL, guard);
+            planets[n] = planet(best.0, best.1, size, NEUTRAL, guard, none);
+            planets[n + 1] = planet(-best.0, -best.1, size, NEUTRAL, guard, none);
             n += 2;
         }
         let mut travel = [[0; N]; N];
-        for a in 0..N { for b in 0..a {
+        for a in 0..n { for b in 0..a {
             let (dx, dz) = (planets[a].x - planets[b].x, planets[a].z - planets[b].z);
-            let t = (isqrt((dx * dx + dz * dz) * 100) / 13).max(8);
+            let gates = planets[a].special == Gate && planets[b].special == Gate;
+            let t = if gates { GATE_TICKS } else { (isqrt((dx * dx + dz * dz) * 100) / 13).max(8) };
             travel[a][b] = t; travel[b][a] = t;
         } }
-        State { seed, tick: 0, planets, energy: [40 * ENERGY; 2], winner: None, fleets: [Fleet::default(); FLEETS_PER_SIDE * 2], flying: 0, travel }
+        State { seed, tick: 0, planets, n, energy: [40 * ENERGY; 2], winner: None, fleets: [Fleet::default(); FLEETS_PER_SIDE * 2], flying: 0, travel }
     }
 
     fn afford(&self, side: i8, w: What) -> bool { self.energy[side as usize] >= cost(w) * ENERGY }
@@ -115,7 +148,7 @@ impl State {
         if self.winner.is_some() { return false; }
         match cmd {
             Cmd::Send { from, to, all } => {
-                if from >= N || to >= N || from == to || self.planets[from].owner != side { return false; }
+                if from >= self.n || to >= self.n || from == to || self.planets[from].owner != side { return false; }
                 if self.fleets[..self.flying].iter().filter(|f| f.side == side).count() >= FLEETS_PER_SIDE { return false; }
                 let s = &mut self.planets[from].ships;
                 let fighters = if all { s.fighters } else { (s.fighters + 1) / 2 };
@@ -126,7 +159,7 @@ impl State {
                 self.flying += 1;
             }
             Cmd::Buy { planet, what } => {
-                if planet >= N || self.planets[planet].owner != side || !self.afford(side, what) { return false; }
+                if planet >= self.n || self.planets[planet].owner != side || !self.afford(side, what) { return false; }
                 let p = &mut self.planets[planet];
                 match what {
                     Bomber => p.ships.bombers += 1,
@@ -159,9 +192,9 @@ impl State {
     pub fn step(&mut self) {
         if self.winner.is_some() { return; }
         self.tick += 1;
-        for p in self.planets.iter_mut() {
+        for p in self.planets[..self.n].iter_mut() {
             if p.owner == NEUTRAL { continue; }
-            self.energy[p.owner as usize] += 2 + if p.building == Some(Mine) { 10 } else { 0 };
+            self.energy[p.owner as usize] += 2 + if p.building == Some(Mine) { 10 } else { 0 } + if p.special == Crystal { CRYSTAL_INCOME } else { 0 };
             if p.ships.fighters >= p.cap() { p.progress = 0; continue; }
             p.progress += SHIP_RATE[p.size] * (if p.building == Some(Yard) { 180 } else { 100 }) / 100;
             if p.progress >= SHIP_COST { p.progress -= SHIP_COST; p.ships.fighters += 1; }
@@ -180,7 +213,7 @@ impl State {
     }
 
     fn score(&self, side: i8) -> i32 {
-        self.planets.iter().filter(|p| p.owner == side).map(|p| 10_000 + p.ships.total()).sum::<i32>()
+        self.planets[..self.n].iter().filter(|p| p.owner == side).map(|p| 10_000 + p.ships.total()).sum::<i32>()
             + self.fleets[..self.flying].iter().filter(|f| f.side == side).map(|f| f.ships.total()).sum::<i32>()
     }
 
@@ -198,15 +231,15 @@ impl State {
         if spend { if let Some(c) = self.spend(side) { self.apply(side, c); } }
         // lo que va en camino a cada planeta no cambia mientras decide
         let mut ours = [0; N]; let mut theirs = [0; N];
-        for i in 0..N { ours[i] = self.incoming(i, side); theirs[i] = self.incoming(i, rival); }
+        for i in 0..self.n { ours[i] = self.incoming(i, side); theirs[i] = self.incoming(i, rival); }
         let mut best: Option<(Cmd, i32)> = None;
         let mut pick = |cmd: Cmd, score: i32| { if best.is_none_or(|b| score > b.1) { best = Some((cmd, score)); } };
-        for from in 0..N {
+        for from in 0..self.n {
             let a = &self.planets[from];
             if a.owner != side { continue; }
             if theirs[from] > 0 && theirs[from] >= a.defense() { continue; }
             let half = Ships { fighters: (a.ships.fighters + 1) / 2, ..a.ships };
-            for to in 0..N {
+            for to in 0..self.n {
                 if to == from { continue; }
                 let (b, ticks) = (&self.planets[to], self.travel[from][to]);
                 if b.owner == side {
@@ -219,13 +252,13 @@ impl State {
                 let all = half.attack(shielded) * 100 < need * margin;
                 if all && a.ships.attack(shielded) * 100 < need * margin { continue; }
                 if a.core && !b.core && all { continue; }
-                let value = b.size as i32 * 60 + (if b.owner == rival { 80 } else { 0 }) + if b.core { 400 } else { 0 };
+                let value = b.size as i32 * 60 + (if b.owner == rival { 80 } else { 0 }) + if b.core { 400 } else { 0 } + if b.special == Crystal { 90 } else { 0 };
                 pick(Cmd::Send { from, to, all }, value * 4 - ticks * 4 - need / 4);
             }
             if a.ships.fighters >= a.cap() {
-                if let Some(goal) = (0..N).find(|&i| self.planets[i].core && self.planets[i].owner == rival) {
+                if let Some(goal) = (0..self.n).find(|&i| self.planets[i].core && self.planets[i].owner == rival) {
                     let mut front = N;
-                    for i in 0..N {
+                    for i in 0..self.n {
                         if self.planets[i].owner != side { continue; }
                         if front == N || self.reach(i, goal) < self.reach(front, goal) { front = i; }
                     }
@@ -242,7 +275,7 @@ impl State {
         let (mut mines, mut yards) = (0, 0);
         // primero y último de los planetas sin edificio, ordenados de mayor a menor y por número
         let (mut first, mut last, mut strongest) = (N, N, N);
-        for (i, p) in self.planets.iter().enumerate() {
+        for (i, p) in self.planets[..self.n].iter().enumerate() {
             if p.owner != side { continue; }
             match p.building { Some(Mine) => mines += 1, Some(Yard) => yards += 1, _ => {} }
             if p.building.is_none() {
@@ -257,7 +290,7 @@ impl State {
             if mines + yards < 4 { return None; }
         }
         if strongest == N { return None; }
-        if self.planets.iter().any(|p| p.owner != side && p.building == Some(Shield)) && self.afford(side, Bomber) {
+        if self.planets[..self.n].iter().any(|p| p.owner != side && p.building == Some(Shield)) && self.afford(side, Bomber) {
             return Some(Cmd::Buy { planet: strongest, what: Bomber });
         }
         if self.afford(side, Flagship) { return Some(Cmd::Buy { planet: strongest, what: Flagship }); }
@@ -269,7 +302,7 @@ impl State {
         let mut h: u32 = 0x811c_9dc5;
         let mut mix = |n: i32| for b in (n as u32).to_le_bytes() { h = (h ^ b as u32).wrapping_mul(0x0100_0193); };
         mix(self.seed as i32); mix(self.tick); mix(self.energy[0]); mix(self.energy[1]); mix(self.winner.map_or(9, |w| w as i32));
-        for p in &self.planets {
+        for p in &self.planets[..self.n] {
             let b = match p.building { None => 0, Some(Mine) => 1, Some(Yard) => 2, Some(Shield) => 3, _ => 9 };
             for n in [p.x, p.z, p.owner as i32, p.ships.fighters, p.ships.bombers, p.ships.flagships, p.progress, b] { mix(n); }
         }

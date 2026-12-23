@@ -1,4 +1,5 @@
 import { tr } from '../i18n';
+import { LAYOUTS, MAPS, type Trait } from './maps';
 // Conquista: reglas de la partida corta. Solo usa enteros (sin coma flotante ni trigonometría), así que
 // la misma semilla y los mismos comandos dan el mismo resultado en cualquier navegador y en el contrato
 // `contracts/galaxy`, que repite la partida entera. Si cambias una regla aquí o en ai.ts, cámbiala también en
@@ -39,12 +40,14 @@ const SPEED = 13;
 const ATTACK = { fighters: 10, bombers: 40, flagships: 200 };
 /** los muros del núcleo resisten siempre: evita que un ataque relámpago decida la partida */
 export const CORE_WALL = 300;
+/** muros de un planeta fortaleza, energía extra del de cristal y ticks para cruzar entre los dos portales */
+const FORT_WALL = 150, CRYSTAL_INCOME = 6, GATE_TICKS = 12;
 const DEFENSE = { fighters: 10, bombers: 10, flagships: 200 };
 
 export interface Ships { fighters: number; bombers: number; flagships: number }
 export interface Planet extends Ships {
   id: number; x: number; z: number; size: 1 | 2 | 3 | 4; core: boolean;
-  owner: Owner; building: Building | null; progress: number;
+  owner: Owner; building: Building | null; progress: number; trait?: Trait;
 }
 export interface Fleet extends Ships { id: number; side: Side; from: number; to: number; start: number; arrive: number }
 
@@ -63,6 +66,8 @@ export type GameEvent =
   | { kind: 'trained'; planet: number; side: Side; unit: Special };
 
 export interface State {
+  /** número de mapa (maps.ts); las partidas guardadas antes de que hubiera varios no lo llevan */
+  map?: number;
   seed: number; tick: number; nextFleet: number;
   planets: Planet[]; fleets: Fleet[]; energy: [number, number];
   winner: Owner | null; reason: '' | 'core' | 'time';
@@ -91,24 +96,34 @@ function randomizer(seed: number) {
 export const total = (s: Ships) => s.fighters + s.bombers + s.flagships;
 export const capOf = (p: Planet) => div(CAP[p.size] * (p.building === 'yard' ? 150 : 100), 100);
 export const travelTicks = (a: Planet, b: Planet) =>
-  Math.max(8, div(isqrt(((a.x - b.x) ** 2 + (a.z - b.z) ** 2) * 100), SPEED));
+  a.trait === 'gate' && b.trait === 'gate' ? GATE_TICKS : Math.max(8, div(isqrt(((a.x - b.x) ** 2 + (a.z - b.z) ** 2) * 100), SPEED));
 export const defensePower = (p: Planet) =>
-  p.fighters * DEFENSE.fighters + p.bombers * DEFENSE.bombers + p.flagships * DEFENSE.flagships + (p.core ? CORE_WALL : 0);
+  p.fighters * DEFENSE.fighters + p.bombers * DEFENSE.bombers + p.flagships * DEFENSE.flagships + (p.core ? CORE_WALL : p.trait === 'fort' ? FORT_WALL : 0);
 export function attackPower(f: Ships, shielded: boolean) {
   const soft = f.fighters * ATTACK.fighters + f.flagships * ATTACK.flagships;
   return (shielded ? div(soft, 2) : soft) + f.bombers * ATTACK.bombers;
 }
 
-export function createState(seed: number): State {
+/** mapa que le toca a una semilla */
+export const mapOf = (seed: number) => (seed >>> 0) % MAPS;
+
+export function createState(seed: number, map = 0): State {
+  const { core, center, pairs } = LAYOUTS[map];
   const rnd = randomizer(seed);
   const planets: Planet[] = [];
-  const add = (x: number, z: number, size: Planet['size'], owner: Owner, fighters: number) =>
-    planets.push({ id: planets.length, x, z, size, core: size === 4, owner, fighters, bombers: 0, flagships: 0, building: null, progress: 0 });
-  add(-MAP.x + 6, 22, 4, 0, 20);
-  add(MAP.x - 6, -22, 4, 1, 20);
-  add(0, 0, 3, NEUTRAL, 26);
-  // el mapa es simétrico: cada planeta tiene su gemelo, así ningún bando sale con ventaja
-  const sizes: Planet['size'][] = [1, 2, 3, 2];
+  const add = (x: number, z: number, size: Planet['size'], owner: Owner, fighters: number, trait?: Trait) =>
+    planets.push({ id: planets.length, x: x + 0, z: z + 0, size, core: size === 4, owner, fighters, bombers: 0, flagships: 0, building: null, progress: 0, ...(trait && { trait }) });
+  const flip = map && rnd(0, 1) ? -1 : 1; // media de las veces, reflejado
+  add(core[0], core[1] * flip, 4, 0, 20);
+  add(-core[0], -core[1] * flip, 4, 1, 20);
+  if (center) add(0, 0, center.size, NEUTRAL, center.guard, center.trait);
+  for (const [px, pz, size, trait] of pairs) {
+    const x = px + rnd(-2, 2), z = (pz + rnd(-2, 2)) * flip, guard = size * 5 + rnd(0, 4);
+    add(x, z, size, NEUTRAL, guard, trait);
+    add(-x, -z, size, NEUTRAL, guard, trait);
+  }
+  // en el mapa 0, cada planeta tiene su gemelo, así ningún bando sale con ventaja
+  const sizes: Planet['size'][] = map ? [] : [1, 2, 3, 2];
   for (const size of sizes) {
     let best: [number, number] = [0, 0], bestGap = -1;
     for (let i = 0; i < 60; i++) {
@@ -123,7 +138,7 @@ export function createState(seed: number): State {
     add(best[0], best[1], size, NEUTRAL, guard);
     add(-best[0], -best[1], size, NEUTRAL, guard);
   }
-  return { seed, tick: 0, nextFleet: 1, planets, fleets: [], energy: [40 * ENERGY, 40 * ENERGY], winner: null, reason: '', events: [], log: [] };
+  return { map, seed, tick: 0, nextFleet: 1, planets, fleets: [], energy: [40 * ENERGY, 40 * ENERGY], winner: null, reason: '', events: [], log: [] };
 }
 
 export const canAfford = (s: State, side: Side, what: Building | Special) => s.energy[side] >= COST[what] * ENERGY;
@@ -194,7 +209,7 @@ export function step(s: State) {
   s.tick++;
   for (const p of s.planets) {
     if (p.owner === NEUTRAL) continue;
-    s.energy[p.owner as Side] += BASE_INCOME + (p.building === 'mine' ? MINE_INCOME : 0);
+    s.energy[p.owner as Side] += BASE_INCOME + (p.building === 'mine' ? MINE_INCOME : 0) + (p.trait === 'crystal' ? CRYSTAL_INCOME : 0);
     if (p.fighters >= capOf(p)) { p.progress = 0; continue; }
     p.progress += div(SHIP_RATE[p.size] * (p.building === 'yard' ? YARD_PCT : 100), 100);
     if (p.progress >= SHIP_COST) { p.progress -= SHIP_COST; p.fighters++; }
@@ -217,8 +232,8 @@ export function score(s: State, side: Side): number {
 }
 
 /** repite una partida completa a partir de la semilla y los comandos guardados */
-export function replay(seed: number, log: LoggedCommand[], untilTick: number): State {
-  const s = createState(seed);
+export function replay(seed: number, log: LoggedCommand[], untilTick: number, map = 0): State {
+  const s = createState(seed, map);
   let i = 0;
   while (s.winner === null && s.tick < untilTick) {
     while (i < log.length && log[i].tick === s.tick) {

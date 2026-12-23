@@ -245,6 +245,8 @@ impl Galaxy {
     pub fn planet(env: Env, planet: String) -> Option<Planet> { env.storage().persistent().get(&Key::Planet(planet)) }
     pub fn pilot(env: Env, player: Address) -> Option<Pilot> { env.storage().persistent().get(&Key::Pilot(player)) }
     pub fn battle(env: Env, player: Address) -> Option<Battle> { env.storage().temporary().get(&Key::Battle(player)) }
+    /// cuántos mapas de batalla hay; a cada semilla le toca `semilla % maps`
+    pub fn maps() -> u32 { sim::MAPS }
     pub fn catalog(env: Env) -> BytesN<32> { env.storage().instance().get(&Key::Catalog).unwrap() }
 
     /// Anuncia un cambio y devuelve cuándo se podrá aplicar. Sustituye al anuncio anterior y la espera vuelve a empezar.
