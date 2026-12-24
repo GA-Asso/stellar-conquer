@@ -246,13 +246,29 @@ dos cuentas emisoras estaban bloqueadas.
   revele al cerrar las apuestas.
 - **Una persona puede tener varias cuentas** y pasarse un planeta entre bandos para repetir el botín. Cada vuelta cuesta una
   batalla completa, y los recursos no valen nada.
-- **Conquest, Armory y Vault conservan un administrador sin aviso previo** y dependen de una sola llave de verificador.
-  Necesitan una firma múltiple antes de usarse.
+- **En testnet, Vault todavía acepta cambios del administrador sin aviso.** Quien robara esa llave podría emitir LMN, MTL y NRG sin
+  límite y vendérselos a la reserva de Anchor. El código de este repositorio ya hace esperar 24 horas a todo cambio, como Galaxy
+  (`announce`, `apply`, `cancel`, `notice`); el contrato desplegado aún no se ha actualizado.
+- **Conquest y Armory conservan un administrador sin aviso previo**, y Conquest y Vault dependen de una sola llave de
+  verificador. Necesitan una firma múltiple antes de usarse. El juego no los llama y Conquest no guarda STAR.
+- **La tesorería y la administración dependen de una sola llave cada una.** Necesitan varias firmas antes de manejar dinero real.
 - **Una llave de sesión robada** puede jugar, rendirse o sustituir batallas hasta 24 horas, y eso podría perder un duelo
   abierto. No puede mover fondos.
 - **Todo en la red tiene un plazo de vida.** En testnet una entrada nueva dura 7 días y se puede alargar hasta 180; los datos temporales duran al menos 1 hora. Al vencer, los contratos y saldos se archivan, no se pierden: la siguiente llamada que los necesite los restaura y paga la renta. El juego guarda los planetas 90 días y una batalla abierta 2 horas. `node infra/keep-alive.mjs status` muestra cuánto le queda a cada contrato, activo y saldo; `renew` los alarga. (Valores de la red leídos el 23 dic 2026.)
 - **Testnet se borra** de dos a cuatro veces al año, con aviso de al menos dos semanas. La documentación de Stellar no lista más reinicios en 2026 ni fechas para 2027. Después de un reinicio hay que desplegar otra vez los contratos. Los servidores RPC públicos guardan unos 7 días de transacciones; los exploradores, las anteriores.
 - **Smart Account Kit**, el cliente de passkeys, no ha completado una auditoría pública.
+
+## La web
+
+Revisada el 23 de diciembre de 2026 con la guía de seguridad de Stellar que ofrece Raven.
+
+- **Solo se ejecuta código propio.** Una política de seguridad bloquea el código inyectado y cualquier conexión a un servidor que el
+  juego no use. Lo comprobamos con la compilación de producción: un código inyectado no se ejecutó y una petición a otro sitio fue rechazada.
+- **Nadie puede meter el juego dentro de otra página** para engañar a un jugador y que firme.
+- **El texto que viene de fuera nunca se trata como código:** nombres de pilotos, planetas y mensajes de error. No encontramos forma
+  de aprovecharlo antes, pero algunos mensajes de error no se filtraban.
+- **Lo que guarda el navegador:** una llave de sesión de 24 horas que solo puede llamar a Galaxy y una cuenta desechable de testnet
+  que paga comisiones. La llave de la wallet es la passkey y nunca sale del dispositivo.
 
 ## Revisado sin encontrar problemas
 
@@ -267,7 +283,7 @@ dos cuentas emisoras estaban bloqueadas.
 
 ```bash
 cd contracts
-cargo test                                      # 73 pruebas
+cargo test                                      # 75 pruebas
 stellar contract build
 cargo test -p galaxy -- --ignored --nocapture   # costo real de las batallas más largas
 ```

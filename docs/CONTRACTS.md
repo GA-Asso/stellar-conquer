@@ -246,13 +246,29 @@ We also checked that the testnet bytecode matched the repository and that both i
   can also discard a battle and ask for another seed. Real money would need randomness revealed after bets close.
 - **One person can have several accounts** and pass a planet between sides to repeat the loot. Each round costs a full
   battle, and resources are worth nothing.
-- **Conquest, Armory and Vault keep an admin without notice period**, and depend on one verifier key. They need a multisig
-  before being used.
+- **On testnet, Vault still accepts admin changes without notice.** Whoever stole that key could mint LMN, MTL and NRG without limit
+  and sell them to Anchor's reserve. The code in this repository already makes every change wait 24 hours, like Galaxy
+  (`announce`, `apply`, `cancel`, `notice`); the deployed contract hasn't been upgraded yet.
+- **Conquest and Armory keep an admin without notice period**, and Conquest and Vault depend on one verifier key. They need a
+  multisig before being used. The game doesn't call them and Conquest holds no STAR.
+- **The treasury and the admin are controlled by one key each.** They need several signers before handling real money.
 - **A stolen session key** can play, resign or replace battles for up to 24 hours, which could lose an open duel. It can't
   move funds.
 - **Everything on chain has a lifetime.** On testnet a new entry lasts 7 days and can be extended up to 180; temporary data lasts at least 1 hour. When it ends, contracts and balances are archived, not lost: the next call that needs them restores them and pays the rent. The game keeps planets for 90 days and an open battle for 2 hours. `node infra/keep-alive.mjs status` lists what is left for every contract, asset and balance; `renew` extends them. (Network values read on Dec 23, 2026.)
 - **Testnet is wiped** two to four times a year, announced at least two weeks ahead. Stellar's docs list no more resets for 2026 and no 2027 dates yet. After a wipe, the contracts must be deployed again. Public RPC servers keep about 7 days of transactions; explorers keep the older ones.
 - **Smart Account Kit**, the passkey client, hasn't completed a public audit.
+
+## The website
+
+Reviewed on 23 December 2026 with the Stellar security guide that Raven serves.
+
+- **Only our own code runs.** A content security policy blocks injected scripts and any connection to a server the game doesn't use.
+  We checked it on the production build: an injected script didn't run and a request to another site was refused.
+- **Nobody can embed the game** in another page to trick a player into signing.
+- **Text from outside is never treated as code:** pilot names, planets and error messages. We found no way to exploit it before,
+  but some error messages weren't filtered.
+- **What the browser keeps:** a 24-hour session key that can only call Galaxy, and a throwaway testnet account that pays fees. The
+  wallet's own key is the passkey and never leaves the device.
 
 ## Checked, no problem found
 
@@ -267,7 +283,7 @@ We also checked that the testnet bytecode matched the repository and that both i
 
 ```bash
 cd contracts
-cargo test                                      # 73 tests
+cargo test                                      # 75 tests
 stellar contract build
 cargo test -p galaxy -- --ignored --nocapture   # real cost of the longest battles
 ```

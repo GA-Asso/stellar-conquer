@@ -410,7 +410,7 @@ pnpm test     # 119 tests
 pnpm build
 
 cd ../contracts
-cargo test    # 73 tests
+cargo test    # 75 tests
 stellar contract build
 ```
 

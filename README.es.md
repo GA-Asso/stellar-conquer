@@ -928,7 +928,7 @@ y luego su destino; con dos dedos mueves el mapa.
 
 ```bash
 cd contracts
-cargo test                       # 73 pruebas
+cargo test                       # 75 pruebas
 stellar contract build           # WASM optimizado
 DISPUTE_WINDOW=600 ../infra/deploy.sh   # despliega la economía en testnet
 GALAXY=C... ISSUER=sc-recursos ../infra/deploy-mine.sh   # despliega Mine y sus recursos
