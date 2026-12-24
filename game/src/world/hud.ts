@@ -1,5 +1,6 @@
 // Interfaz del Universo Stellar: wallet, panel del nodo cercano (descubrimiento, DEX, mercado, puerto
 // comercial y Frontera), inventario con la carga de partida y registro de operaciones.
+import { esc } from '../ui/esc';
 import { COMMANDERS, Guide, guideDone, resetGuides } from '../ui/guide';
 import { universeTour } from './tour';
 import { langButton, LOCALE, tr, wireLang } from '../i18n';
@@ -50,7 +51,6 @@ const PARTNER_ES: Record<string, string> = {
   'asset-issuer': tr('Emisor de activos'), other: tr('Otros'),
 };
 
-const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const KIND_LABEL: Record<WorldNode['kind'], string> = {
   info: tr('Nodo'), dex: tr('Exchange'), market: tr('Mercado'), trade: tr('Puerto'), frontier: tr('Sector'), atlas: tr('Datos'),
 };

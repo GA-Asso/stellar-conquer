@@ -1,4 +1,5 @@
 // Controlador de Conquista: arrastrar para mandar flotas, panel de mejoras, tutorial del comandante y final.
+import { esc } from '../ui/esc';
 import { soundButton } from '../ui/audio';
 import { LOCALE, tr } from '../i18n';
 import { Guide, guideDone } from '../ui/guide';
@@ -15,7 +16,6 @@ import { Finale, type Ending } from './finale';
 import { ConquestView, progress } from './view';
 
 const ME = 0;
-const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const money = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}K` : `$${n}`);
 /** proyectos cuya web ya abrió el jugador; se guardan en este navegador */
 const MET = 'stellar-conquer.met', visit = new Set<string>();

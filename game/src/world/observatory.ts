@@ -2,11 +2,11 @@
 // sola serie (dorado Stellar; el texto usa siempre los colores de texto, nunca el de la barra), con
 // valor en la punta, tooltip al pasar el ratón y fuente y fecha en cada gráfico. Las barras de
 // proyectos llevan a su astro en el universo.
+import { esc } from '../ui/esc';
 import { LOCALE, tr } from '../i18n';
 import { ATLAS_GALAXIES, galaxyForProject, usd, type RavenSnapshot } from './atlas';
 import { GALAXIES } from './ecosystem';
 
-const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 // separador de miles también en números de 4 cifras (en español no se agrupan por defecto)
 const int = (n: number | null | undefined) => (n == null ? '—' : new Intl.NumberFormat(LOCALE, { useGrouping: 'always' } as unknown as Intl.NumberFormatOptions).format(Math.round(n)));
 // una fecha sin hora ("2026-11-02") se lee como día local, no como medianoche UTC

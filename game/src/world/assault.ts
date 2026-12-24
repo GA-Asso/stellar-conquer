@@ -1,5 +1,6 @@
 // Comienzo de una conquista: la nodriza suelta sus escuadrones, rompe el escudo del planeta y empieza la guerra. Dura
 // unos seis segundos, los mismos en que Stellar abre la batalla, y se puede saltar.
+import { esc } from '../ui/esc';
 import * as THREE from 'three';
 import './assault.css';
 import { tr } from '../i18n';
@@ -17,7 +18,6 @@ export interface AssaultScene {
 const LAUNCH = 0.7, BLAST = 3.5, DIVE = 5.4, END = 6.2, ATTACKERS = 15, GUARDS = 6;
 const smooth = (t: number, a: number, b: number) => THREE.MathUtils.smoothstep(t, a, b);
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const esc = (s: string) => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 
 export class Assault {
   readonly done: Promise<void>;

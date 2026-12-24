@@ -1,4 +1,5 @@
 // Duelos en vivo: batallas en las que el piloto apostó por sí mismo. Se actualiza sola mientras está abierta.
+import { esc } from '../ui/esc';
 import type { Coin, Duel } from '../chain/duel';
 import { loadWallet, short } from '../chain/session';
 import { LOCALE, tr } from '../i18n';
@@ -25,7 +26,7 @@ export function duelPanel(root: HTMLElement, o: DuelPanelOptions): () => void {
     if (busy) return;
     if (!loadWallet()?.funded) { o.onWallet(); return; }
     busy = id; note = ''; draw();
-    try { note = await f(); good = true; } catch (e) { note = e instanceof Error ? e.message : tr('No se pudo completar'); good = false; }
+    try { note = await f(); good = true; } catch (e) { note = e instanceof Error ? esc(e.message) : tr('No se pudo completar'); good = false; }
     busy = '';
     await read();
   };

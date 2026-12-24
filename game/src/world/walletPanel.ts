@@ -1,5 +1,6 @@
 // Pantalla de la wallet: tres pasos seguidos, cada uno con su botón (el navegador solo deja usar la passkey tras un
 // clic). El SDK de Stellar se descarga al abrirla, no antes.
+import { esc } from '../ui/esc';
 import { LOCALE, tr } from '../i18n';
 import { canPlayOnChain, forgetWallet, loadWallet, passkeysHere, sessionReady, short, type Wallet } from '../chain/session';
 import logo from '../assets/logo.svg';
@@ -32,7 +33,7 @@ export function walletPanel(root: HTMLElement, o: WalletPanelOptions) {
   const run = async (f: (c: Awaited<typeof chain>) => Promise<unknown>) => {
     if (busy) return;
     busy = true; error = ''; draw();
-    try { await f(await chain); } catch (e) { error = e instanceof Error ? e.message : tr('No se pudo completar'); }
+    try { await f(await chain); } catch (e) { error = e instanceof Error ? esc(e.message) : tr('No se pudo completar'); }
     busy = false; draw(); o.onChange(); void ask();
   };
 

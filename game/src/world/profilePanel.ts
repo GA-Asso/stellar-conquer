@@ -1,4 +1,5 @@
 // Panel con dos pestañas: el perfil del piloto (datos, victorias, objetos y recursos) y la clasificación de jugadores.
+import { esc } from '../ui/esc';
 import { LOCALE, tr } from '../i18n';
 import type { ChainPlanet } from '../chain/galaxy';
 import type { Funds } from '../chain/dex';
@@ -25,7 +26,6 @@ export interface ProfileOptions {
   onInventory(): void;
 }
 const FIGURE = { nova, pulsar, quasar };
-const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const n = (v: number, digits = 2) => v.toLocaleString(LOCALE, { maximumFractionDigits: digits });
 const account = (id: string) => `https://stellar.expert/explorer/testnet/${id.startsWith('C') ? 'contract' : 'account'}/${id}`;
 const SHOWN = 50, PLANETS_SHOWN = 12;

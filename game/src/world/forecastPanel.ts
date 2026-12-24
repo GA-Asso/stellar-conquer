@@ -1,4 +1,5 @@
 // Mercado de planetas: qué bando controlará un planeta a cierta hora. Quien acierta cobra el premio y lo del resto.
+import { esc } from '../ui/esc';
 import type { Forecast } from '../chain/forecast';
 import { loadWallet, short } from '../chain/session';
 import { LOCALE, tr } from '../i18n';
@@ -67,9 +68,9 @@ export function forecastPanel(root: HTMLElement, o: ForecastPanelOptions): () =>
     const get = f.state === 'open' ? null : (f.mine ? forecastPayout(f.pots, f.prize, f.mine, f.state === 'paid' ? f.holder : -1) : 0) + (f.state === 'refunded' && f.prizeBack ? f.prize : 0);
     const owed = over && (get === null ? !!f.mine || f.prizeBack : get > 0);
     return `<li class="${over ? '' : 'open'}">
-      <div class="f-head"><div><button class="f-name" data-go="${f.planet}">${o.planet(f.planet)}</button><span>${status}</span></div><p><small>${tr('Premio')}</small><b>${xlm(f.prize)}</b></p></div>
+      <div class="f-head"><div><button class="f-name" data-go="${esc(f.planet)}">${o.planet(f.planet)}</button><span>${status}</span></div><p><small>${tr('Premio')}</small><b>${xlm(f.prize)}</b></p></div>
       <div class="f-sides">${sides(f, betting)}</div>
-      <div class="f-foot"><span>${put ? tr('Pusiste {0}', put) : tr('Premio de {0}', short(f.sponsor))}</span>${owed ? `<button class="u-cta" data-claim="${f.id}" ${busy ? 'disabled' : ''}>${spin(`c${f.id}`, get === null ? tr('Cerrar y cobrar') : tr('Cobrar {0}', xlm(get)))}</button>` : over ? '' : `<button class="u-btn" data-go="${f.planet}">${tr('Ir al planeta')}</button>`}</div></li>`;
+      <div class="f-foot"><span>${put ? tr('Pusiste {0}', put) : tr('Premio de {0}', short(f.sponsor))}</span>${owed ? `<button class="u-cta" data-claim="${f.id}" ${busy ? 'disabled' : ''}>${spin(`c${f.id}`, get === null ? tr('Cerrar y cobrar') : tr('Cobrar {0}', xlm(get)))}</button>` : over ? '' : `<button class="u-btn" data-go="${esc(f.planet)}">${tr('Ir al planeta')}</button>`}</div></li>`;
   }
 
   const pick = (name: string, label: string, values: [number, string][], on: number) => `<div class="d-amt" role="group" aria-label="${label}"><span>${label}</span>${values.map(([v, t]) => `<button data-${name}="${v}" class="${v === on ? 'on' : ''}" aria-pressed="${v === on}">${t}</button>`).join('')}</div>`;
@@ -84,7 +85,7 @@ export function forecastPanel(root: HTMLElement, o: ForecastPanelOptions): () =>
   function draw() {
     root.innerHTML = `<h2>${tr('Mercado de planetas')}</h2>
       <p class="u-lead">${tr('¿Qué bando tendrá el planeta cuando llegue la hora? Apuesta y después ve a pelear por él.')}</p>
-      ${note ? `<p class="${good ? 'd-ok' : 'w-error'}" role="status">${note}${hash ? ` <a href="${txUrl(hash)}" target="_blank" rel="noopener">${tr('Ver en Stellar')}</a>` : ''}</p>` : ''}
+      ${note ? `<p class="${good ? 'd-ok' : 'w-error'}" role="status">${esc(note)}${hash ? ` <a href="${txUrl(hash)}" target="_blank" rel="noopener">${tr('Ver en Stellar')}</a>` : ''}</p>` : ''}
       ${making && o.slug ? form(o.slug) : `<button class="u-btn" id="f-new">${tr('Abrir un mercado')}</button>`}
       ${list?.length ? `${list.some(f => f.state === 'open' && now() < f.closes) ? pick('amt', tr('Cuánto apostar'), AMOUNTS.map(a => [a, num(a)]), amount) : ''}<ul class="f-list">${list.map(row).join('')}</ul>` : `<p class="d-empty">${failed ? tr('No se pudieron leer los mercados') : list ? tr('Todavía no hay mercados. Abre el primero con un planeta que quieras defender o atacar.') : tr('Leyendo los mercados en Stellar…')}</p>`}
       <p class="u-note">${tr('El dueño lo dice el contrato Galaxy, que repite cada batalla. Quien acierta se reparte el premio y lo que puso el resto, menos un 2 % de esa parte. Si nadie acierta o no se puede demostrar quién lo tenía, se devuelve todo. Son monedas de prueba.')}</p>`;

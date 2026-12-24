@@ -1,5 +1,6 @@
 // Mis planetas: lo que produce cada planeta que conquistaste, para extraerlo y mejorarlo. El contador avanza solo con la
 // tarifa del contrato; el número que manda es el de la red, que se vuelve a leer tras cada acción.
+import { esc } from '../ui/esc';
 import type { Craft, Site } from '../chain/mine';
 import { loadWallet } from '../chain/session';
 import { LOCALE, tr } from '../i18n';
@@ -36,7 +37,7 @@ export function minePanel(root: HTMLElement, o: MinePanelOptions): () => void {
   const run = async (id: string, f: () => Promise<string>) => {
     if (busy) return;
     busy = id; note = ''; draw();
-    try { note = await f(); good = true; } catch (e) { note = e instanceof Error ? e.message : tr('No se pudo completar'); good = false; }
+    try { note = await f(); good = true; } catch (e) { note = e instanceof Error ? esc(e.message) : tr('No se pudo completar'); good = false; }
     busy = '';
     await load();
   };
