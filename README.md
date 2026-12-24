@@ -11,7 +11,7 @@
 A 3D universe where every planet is a real Stellar project. You conquer it in a 3 to 5 minute battle that a
 Soroban contract replays, move by move, before changing its owner on a map shared by every player.
 
-[**Play now**](https://stellar-conquer.vercel.app) · [How it works](#how-it-works) · [Contracts](#contracts-on-testnet) · [Run it](#run-it-locally)
+[**Play now**](https://stellar-conquer.vercel.app) · [How it works](#how-it-works) · [Contracts](#contracts-on-testnet) · [How to run](#how-to-run)
 
 ![Landing page](docs/img/landing-en.jpg)
 
@@ -35,6 +35,12 @@ linked gates let a fleet cross the map in a second. The Galaxy contract source r
 public 24-hour upgrade is applied, battles recorded on Stellar use the first one.
 
 ![The six battle maps](docs/img/maps-en.jpg)
+
+## Who it's for
+
+- **Players** who want a free strategy game, without buying coins or installing an extension.
+- **Stellar newcomers** who want to see what is being built. To win planets, they meet the projects behind them.
+- **Ecosystem projects** that need people to find them. They can put up a prize on their own planet.
 
 ## Explore the whole ecosystem
 
@@ -399,18 +405,27 @@ Example: [a planet conquered with a passkey wallet and its session key](https://
 - None of our contracts has had an independent audit. We did [our own review](docs/CONTRACTS.md#security-review), with its findings and
   the risks that remain. Smart Account Kit, the passkey client, hasn't completed a public audit either.
 
-## Run it locally
+## How to run
+
+**Nothing to install:** play the [live version](https://stellar-conquer.vercel.app), or take the [guided tour](https://stellar-conquer.vercel.app/?ruta).
+
+**Locally,** one command starts it and there are no environment variables:
+
+```bash
+cd game && pnpm install && pnpm dev   # then open http://localhost:5174
+```
 
 Node 22.12 or later, pnpm, and Rust with the Stellar CLI for the contracts.
 
+Passkeys work on `localhost`, not on `127.0.0.1`. To run the tests and build everything:
+
 ```bash
-cd game && pnpm install
-pnpm dev      # open http://localhost:5174 (passkeys don't work on 127.0.0.1)
+cd game
 pnpm test     # 125 tests
 pnpm build
 
 cd ../contracts
-cargo test    # 75 tests
+cargo test    # 77 tests
 stellar contract build
 ```
 
@@ -435,7 +450,7 @@ game/src/sim/       All-out war simulation and saved games
 game/src/render/    procedural 3D models with Three.js
 game/src/chain/     passkey wallet, session key, contract clients and CCTP
 game/src/i18n/      English and Spanish
-contracts/          Soroban contracts in Rust: galaxy, duel, forecast, mine, profile, rewards, conquest, armory, vault
+contracts/          Soroban contracts in Rust: galaxy, duel, forecast, mine, profile, rewards, anchor, conquest, armory, vault
 infra/              deployment scripts
 ```
 
@@ -443,9 +458,11 @@ infra/              deployment scripts
 
 - **Before (25 to 28 November 2026):** the 3D universe, the long strategy mode, and the Conquest, Armory and Vault contracts.
 - **During Stellar Hacks: Full Orbit (from 14 December 2026):** the quick conquest battle, the Galaxy contract and its
-  on-chain replay, the shared map, passkey wallets and sessions, the Duel, Mine, Forecast, Profile and Rewards contracts, USDC through CCTP, the new graphics and menu, and
+  on-chain replay, the shared map, passkey wallets and sessions, the Duel, Mine, Forecast, Profile, Rewards and Anchor contracts, the 24-hour notice for admin changes, USDC through CCTP, the new graphics and menu, and
   the English version. The commit history shows each step.
+- **AI tools:** we wrote the code with help from Claude. Landing art comes from Kling AI; voices and music, from ElevenLabs.
 
 ## License
 
-[MIT](LICENSE). Project names and logos belong to their owners.
+[MIT](LICENSE) for the code. The [media files](MEDIA-LICENSE.md) (music, voices, videos and images) aren't covered by it. Project names
+and logos belong to their owners; appearing on the map doesn't mean they are affiliated with us or endorse the game.

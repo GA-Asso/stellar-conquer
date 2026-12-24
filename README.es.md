@@ -764,9 +764,12 @@ lecturas se simulan y no crean transacción.
 | `get_match` | `match_id` | Estado de una partida registrada | _lectura_ |
 | `stats` | `player` | Victorias, derrotas y STAR ganados | _lectura_ |
 | `config` | — | Configuración del contrato | _lectura_ |
-| `set_verifier` | `verifier` | Cambia la clave del verificador (admin) | [48638d81](https://stellar.expert/explorer/testnet/tx/48638d8198d01f2c583a045871b296ec91e60b2785eb8dddeb6bd4c83b857eba) |
-| `set_admin` | `admin` | Cambia el administrador | _no probada en la red_ |
-| `upgrade` | `wasm_hash` | Actualiza el código sin cambiar la dirección (admin) | _no probada en la red_ |
+| `announce` | `change` | Anuncia un cambio de código, verificador o administrador; empieza la espera de 24 h (admin) | _no probada en la red_ |
+| `apply` | — | Aplica el cambio anunciado, pasadas las 24 h (admin) | _no probada en la red_ |
+| `cancel` | — | Retira el cambio anunciado (admin) | _no probada en la red_ |
+| `notice` | — | El cambio anunciado y cuándo se podrá aplicar | _lectura_ |
+
+Hasta el 23 de diciembre de 2026 los cambios eran inmediatos ([cambio de verificador](https://stellar.expert/explorer/testnet/tx/48638d8198d01f2c583a045871b296ec91e60b2785eb8dddeb6bd4c83b857eba)).
 
 ### Vault
 
@@ -930,7 +933,7 @@ y luego su destino; con dos dedos mueves el mapa.
 
 ```bash
 cd contracts
-cargo test                       # 75 pruebas
+cargo test                       # 77 pruebas
 stellar contract build           # WASM optimizado
 DISPUTE_WINDOW=600 ../infra/deploy.sh   # despliega la economía en testnet
 GALAXY=C... ISSUER=sc-recursos ../infra/deploy-mine.sh   # despliega Mine y sus recursos
@@ -956,7 +959,7 @@ game/
   src/i18n/      inglés y español
   scripts/       instantánea del ecosistema (pnpm snapshot)
   test/          pruebas
-contracts/       contratos Soroban en Rust: galaxy, duel, forecast, mine, profile, conquest, armory, vault
+contracts/       contratos Soroban en Rust: galaxy, duel, forecast, mine, profile, rewards, anchor, conquest, armory, vault
 infra/           despliegue con la CLI de Stellar
 docs/            documentación del ecosistema y capturas (docs/img)
 ```
@@ -971,4 +974,7 @@ docs/            documentación del ecosistema y capturas (docs/img)
 
 ## Licencia
 
-[MIT](LICENSE). Los nombres y logos de los proyectos son de sus dueños.
+[MIT](LICENSE) para el código. Los [archivos multimedia](MEDIA-LICENSE.md) (música, voces, videos e imágenes) no entran en ella. Los nombres
+y logos de los proyectos son de sus dueños; aparecer en el mapa no significa que estén afiliados ni que respalden el juego.
+
+**Herramientas de IA:** escribimos el código con ayuda de Claude. El arte de la portada es de Kling AI; las voces y la música, de ElevenLabs.
