@@ -49,6 +49,21 @@ public 24-hour upgrade is applied, battles recorded on Stellar use the first one
 The map is also a way to discover Stellar. It places **897 projects and 43 partners** in galaxies by type. Fly to any of
 them, or press **/** to search, and its card shows what it does, its SCF funding, TVL, audits, code and website.
 
+### Land and learn
+
+Ten of the big projects have a world you can walk: **Blend, Soroswap, Aquarius, DeFindex, Reflector, Freighter (now Varial),
+MoneyGram, USDC, Etherfuse and Benji**. Your dropship crosses the atmosphere, the ramp opens and your robots step out. Then
+you are free to explore. Four towers tell the steps of how that project really works, and they only light up in the right
+order. The floating golden crystals hold facts about the project from the Raven directory snapshot.
+
+| | |
+|---|---|
+| ![Landing on Blend](docs/img/landing-world-en.jpg) | ![Lighting the towers on Blend](docs/img/world-en.jpg) |
+
+Choose **Explore worlds** on the map, or go straight to one: [Blend](https://stellar-conquer.vercel.app/?mundo=blend).
+
+### The Raven Observatory
+
 At the center of the map stands the **Raven Observatory**, a giant dish that receives a signal from every galaxy. Tap its
 sign, or press **O**, to see the full picture: funding by category, TVL, stablecoins, real-world assets,
 audits, developer activity and hackathons. The data is a snapshot from Stellar Scout, the source Raven queries.
@@ -85,6 +100,7 @@ audits, developer activity and hackathons. The data is a snapshot from Stellar S
 | Landing page journey and tutorial commanders | **Concept art**: images and clips generated with Kling AI. The screenshots below the journey are real captures of the game |
 | Commander voices and music | Generated with ElevenLabs, in English and Spanish. The speaker button mutes everything |
 | Project data | **Real** snapshot from Stellar Scout |
+| Walkable worlds | **They run in the browser**. The steps were written from each project's public documentation; the landscapes are invented. The STAR they pay is counted in the browser |
 | Initial owner of each planet | Simulated distribution |
 | DEX | **Real on testnet**: swaps on Soroswap, signed with the passkey. See [the markets](#a-real-dex) |
 | Prizes for conquering | **Real on testnet**: 10 STAR, 20 LMN, 20 MTL and 10 NRG per win proven by Galaxy, paid by [`CAZFCGUV…WNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7) |
@@ -423,7 +439,7 @@ Passkeys work on `localhost`, not on `127.0.0.1`. To run the tests and build eve
 
 ```bash
 cd game
-pnpm test     # 125 tests
+pnpm test     # 132 tests
 pnpm build
 
 cd ../contracts
@@ -440,6 +456,7 @@ The game is in English and Spanish; the switch is in the menu and in Help.
 | Coins | **X** DEX · **M** balances and crafting |
 | Panels | **O** Observatory · **I** Inventory · **H** Help · **/** search |
 | Battle | Drag from your planets to a target |
+| Worlds | WASD to walk · **Space** to fly · drag to look · **E** to light a tower. On a phone, stick and fly button |
 
 ## Code map
 
@@ -448,6 +465,7 @@ game/src/landing/   landing page: scroll-driven film and screenshots; the 3D gam
 game/src/world/     universe, planets, HUD and panels (wallet, duels, resources, bridge, profile)
 game/src/ui/guide.ts spoken tutorial: your side's commander teaches each mode the first time you play it
 game/src/conquest/  quick battle: deterministic simulation, rival and screen
+game/src/surface/   walkable worlds: landscape, robots, landing and what each project teaches
 game/src/sim/       All-out war simulation and saved games
 game/src/render/    procedural 3D models with Three.js
 game/src/chain/     passkey wallet, session key, contract clients and CCTP

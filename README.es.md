@@ -38,6 +38,17 @@ Un solo camino, de menos a más:
    entera con tus órdenes y solo entonces el planeta cambia de dueño para todos los jugadores.
 3. **Guerra total en la Frontera.** La partida larga: base, flota, colosos y el Núcleo rival.
 
+### Aterriza y aprende
+
+Diez de los proyectos grandes tienen un mundo que se recorre a pie: **Blend, Soroswap, Aquarius, DeFindex, Reflector, Freighter
+(ahora Varial), MoneyGram, USDC, Etherfuse y Benji**. La nave atraviesa la atmósfera, se abre la rampa y bajan los robots.
+Después exploras a tu aire. Cuatro torres cuentan los pasos de cómo funciona de verdad ese proyecto y solo se encienden en el
+orden correcto. Los cristales dorados que flotan guardan datos del proyecto, tomados del directorio de Raven.
+
+![Aterrizaje en Blend, en inglés](docs/img/landing-world-en.jpg)
+
+Se entra con **Explorar mundos** en el mapa, o directo a uno: [Blend](https://stellar-conquer.vercel.app/?mundo=blend).
+
 ### Qué es real y qué es simulado
 
 | Parte | Estado |
@@ -46,6 +57,7 @@ Un solo camino, de menos a más:
 | Clasificación | **Real en testnet**: victorias y planetas leídos de Galaxy. Salen quienes tienen algún planeta ahora, y tú |
 | Nombre y bio del perfil | Se guardan en tu navegador. **Reales en testnet** si decides publicarlos: [`CDFRCGCZ…YLVP`](https://stellar.expert/explorer/testnet/contract/CDFRCGCZMWF3DD7BEPIAE6UXVDXLEHTRAB54RFEP2CC24Q2RTYJRYLVP) |
 | Datos de los proyectos | **Reales**, instantánea de Stellar Scout |
+| Mundos que se recorren a pie | **Funcionan en el navegador**. Los pasos se escribieron con la documentación pública de cada proyecto; los paisajes son inventados. El STAR que pagan lo cuenta el navegador |
 | Wallet del jugador | **Real en testnet**: cuenta-contrato de OpenZeppelin controlada con una passkey. Friendbot le da XLM de prueba |
 | Duelos en vivo | **Reales en testnet**, contrato Duel [`CAUKL27D…75MH`](https://stellar.expert/explorer/testnet/contract/CAUKL27DXQJZE2A5Y33TQTEDNBGDTKGLT27QFJGJOCCPU5HC77DO75MH). Se apuesta XLM o USDC de prueba, sin valor. La versión en USDC es [`CATWSW7R…7B5Z`](https://stellar.expert/explorer/testnet/contract/CATWSW7RFMATBKDFTQNTZB2EEJU7YIDUVO7SK2WETNLIXNRNRY7F7B5Z) |
 | Mercado de planetas | **Real en testnet**, con XLM de prueba sin valor: [`CDMHXWUZ…6XET`](https://stellar.expert/explorer/testnet/contract/CDMHXWUZIOSU7SNWUS6O3YQXCHONOOAA7YQ3YGNL6UBC2OSJIXHC6XET) |
@@ -905,7 +917,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 125 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 132 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
