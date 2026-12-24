@@ -1493,5 +1493,8 @@
  "Cantidad": "Amount",
  "Parte": "Share",
  "Lo que guarda cada mercado": "What each market holds",
- "Son monedas de prueba, sin valor real. Casi todo está en manos del proyecto; antes de usar dinero real, la tesorería tendría que repartirse con reglas públicas.": "These are test coins with no real value. The project holds almost everything; before using real money, the treasury would have to be distributed under public rules."
+ "Son monedas de prueba, sin valor real. Casi todo está en manos del proyecto; antes de usar dinero real, la tesorería tendría que repartirse con reglas públicas.": "These are test coins with no real value. The project holds almost everything; before using real money, the treasury would have to be distributed under public rules.",
+ "Hay una versión nueva": "A new version is out",
+ "Actualizando el juego. Tu avance está guardado.": "Updating the game. Your progress is saved.",
+ "No se pudo cargar la batalla. Revisa tu conexión y vuelve a intentarlo.": "The battle could not load. Check your connection and try again."
 }

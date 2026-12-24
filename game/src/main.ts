@@ -15,6 +15,7 @@ import { Guide, guideDone } from './ui/guide';
 import { ask, type Choice } from './ui/dialog';
 import { setMusic } from './ui/audio';
 import { guardExit, PLAY, releaseExit } from './ui/exit';
+import { beforeRefresh } from './ui/fresh';
 import { loadBattle, loadWar, packWar, storeBattle, storeWar, unpackWar, type BattleSave, type WarSave } from './sim/save';
 import { Input } from './ui/input';
 import { kindOf, RESOURCES } from './world/resources';
@@ -50,6 +51,20 @@ function setLive(what: 'war' | 'battle' | null) { try { if (what) sessionStorage
 function reload() { releaseExit(); setLive(null); location.reload(); }
 /** igual, pero sin ?conquista en la dirección: si no, abriría otra batalla */
 function home() { history.replaceState(null, '', `${location.pathname}${PLAY}`); reload(); }
+/** hay una versión nueva publicada: se guarda y se vuelve al mismo sitio. Con la batalla ya terminada no: se cobra primero */
+beforeRefresh(() => {
+  if (conquest?.over || game?.ended) return false;
+  flush();
+  if (cosmos) try { sessionStorage.setItem(RETURN_KEY, '1'); } catch { /* sin almacenamiento: vuelve al menú */ }
+  releaseExit();
+  showLoader(app, tr('Hay una versión nueva'), tr('Actualizando el juego. Tu avance está guardado.'));
+  return true;
+});
+/** trae en segundo plano lo que se usa bajo demanda: nada tarda al pulsarlo ni falla si se publica otra versión */
+function warmUp() {
+  const parts = [() => import('./conquest/game'), () => import('./chain/galaxy'), () => import('./chain/wallet'), () => import('./chain/mine'), () => import('./chain/rewards'), () => import('./chain/duel'), () => import('./chain/forecast'), () => import('./chain/dex'), () => import('./chain/anchor'), () => import('./chain/supply'), () => import('./chain/profile'), () => import('./chain/bridge')];
+  void (async () => { for (const load of parts) { await new Promise(ok => setTimeout(ok, 250)); await load().catch(() => { /* se vuelve a pedir al usarlo */ }); } })();
+}
 const clock = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
 
 /** colores de los dos lados: el tuyo es el de tu bando en todos los modos */
@@ -291,13 +306,15 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null)
         if (!pick) return;
         if (pick === 'yes') { leaveUniverse(); void resumeBattle(half); return; }
       }
+      // sin el juego descargado no se apuesta ni se ataca
+      try { await import('./conquest/game'); } catch { hud?.warn(tr('No se pudo cargar la batalla. Revisa tu conexión y vuelve a intentarlo.')); return; }
       let duel;
       if (stake) {
         try { duel = await openStake(k.slug, stake, coin); } catch (e) { hud?.warn(e instanceof Error ? e.message : tr('No se pudo completar')); return; }
       }
       // el ataque se ve mientras la red abre la batalla y se descarga el juego
       const target: SiegeTarget = { slug: k.slug, initial: k.initial, practice, duel }, show = universe.assault(s);
-      const [seed] = await Promise.all([duel ? duel.seed : openBattle(target, show), show, import('./conquest/game')]);
+      const [seed] = await Promise.all([duel ? duel.seed : openBattle(target, show), show]);
       if (cosmos?.universe !== universe) return;
       leaveUniverse();
       void startConquest(k.level, undefined, target, null, seed);
@@ -317,6 +334,7 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null)
   save();
   mapRead = syncMap(cosmos);
   void collectPrizes(cosmos);
+  setTimeout(warmUp, 4000);
 }
 
 /** trae el mapa compartido de la red y lo repite cada minuto mientras se juega */
