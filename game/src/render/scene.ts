@@ -1,11 +1,8 @@
 // Escena espacial: cámara orbital, nebulosa procedural y bloom (sin campos de estrellas).
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { MAP_HALF } from '../sim/defs';
 
 export const STELLAR_GOLD = new THREE.Color('#fdda24');
@@ -153,11 +150,13 @@ void main() {
 
 // pasada final, después del tone mapping: gradación de color (sombras hacia el azul, luces hacia el oro),
 // viñeta, aberración cromática solo en los bordes y un grano muy fino que quita el aspecto plano del CG
+/** todo lo que va después de dibujar la escena, en un solo pase: suma el resplandor, ajusta el tono y da el acabado.
+ *  Antes eran cuatro pases a pantalla completa, varios con suavizado de bordes, y costaban más que la propia escena */
 const FinishShader = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uWarp: { value: 0 }, uAspect: { value: 1 } },
+  uniforms: { tDiffuse: { value: null as THREE.Texture | null }, tBloom: { value: null as THREE.Texture | null }, uTime: { value: 0 }, uWarp: { value: 0 }, uAspect: { value: 1 } },
   vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse; uniform float uTime; uniform float uWarp; uniform float uAspect; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform sampler2D tBloom; uniform float uTime; uniform float uWarp; uniform float uAspect; varying vec2 vUv;
     float rnd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
       vec2 c = vUv - 0.5;
@@ -165,6 +164,10 @@ const FinishShader = {
       // aberración cromática que crece hacia los bordes (y un poco más a toda velocidad)
       vec2 off = c * (0.0016 + uWarp * 0.004) * smoothstep(0.15, 0.75, r);
       vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
+      gl_FragColor = vec4(col + texture2D(tBloom, vUv).rgb, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      col = gl_FragColor.rgb;
       float l = dot(col, vec3(0.299, 0.587, 0.114));
       col = mix(col, col * vec3(0.92, 0.98, 1.12), (1.0 - smoothstep(0.0, 0.45, l)) * 0.6);
       col = mix(col, col * vec3(1.06, 1.02, 0.92), smoothstep(0.55, 1.0, l) * 0.5);
@@ -190,7 +193,6 @@ export interface SpaceScene {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   rig: OrbitRig;
-  composer: EffectComposer;
   bloom: UnrealBloomPass;
   /** 0..1: intensidad del efecto de velocidad (viñeta y aberración) */
   setWarp(k: number): void;
@@ -201,7 +203,7 @@ export interface SpaceScene {
 }
 
 export function createSpaceScene(host: HTMLElement): SpaceScene {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -241,8 +243,6 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
 
   // con posprocesado el canvas pierde su antialiasing: el render target lleva su propio MSAA
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: renderer.capabilities.isWebGL2 ? 4 : 0 });
-  const composer = new EffectComposer(renderer, target);
-  composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.6, 0.35, 1.0);
   // Un solo punto inválido (NaN o infinito) en la escena se extendería con el resplandor a toda la pantalla y la dejaría
   // negra. Aquí se descarta mirando sus bits: comparar o acotar no basta, porque el compilador puede dar por hecho que no existe
@@ -250,17 +250,19 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
   high.fragmentShader = high.fragmentShader.replace('float v = luminance', `uvec3 bits = floatBitsToUint(texel.rgb) & 0x7f800000u;
 			if (any(equal(bits, uvec3(0x7f800000u)))) texel = vec4(0.0, 0.0, 0.0, 1.0);
 			float v = luminance`);
+  high.uniforms = { ...bloom.highPassUniforms, tDiffuse: { value: target.texture } };
   high.needsUpdate = true;
-  composer.addPass(bloom);
-  composer.addPass(new OutputPass());
-  const finish = new ShaderPass(FinishShader);
-  composer.addPass(finish);
+  // el pase quiere sumar su resultado a la imagen; se le da un destino de un píxel y lo suma el acabado, que sale más barato
+  const nowhere = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
+  const finish = new THREE.ShaderMaterial({ ...FinishShader, depthTest: false, depthWrite: false }), screen = new FullScreenQuad(finish);
+  finish.uniforms.tDiffuse.value = target.texture; finish.uniforms.tBloom.value = bloom.renderTargetsHorizontal[0].texture;
 
   let bloomScale = 1;
   const resize = () => {
     const w = host.clientWidth, h = host.clientHeight;
     renderer.setSize(w, h);
-    composer.setSize(w, h);
+    const k = renderer.getPixelRatio();
+    target.setSize(Math.max(1, Math.floor(w * k)), Math.max(1, Math.floor(h * k)));
     bloom.setSize(w * bloomScale, h * bloomScale);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -271,7 +273,7 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
 
   let t = 0;
   return {
-    renderer, scene, camera, rig, composer, bloom, resize,
+    renderer, scene, camera, rig, bloom, resize,
     setSky(c) { paintSky({ uBlue: new THREE.Color(c.blue), uViolet: new THREE.Color(c.violet), uVein: new THREE.Color(c.vein) }, c.shift); },
     setLightBloom(on) { bloomScale = on ? 0.5 : 1; resize(); },
     setWarp(k: number) { finish.uniforms.uWarp.value = k; },
@@ -279,7 +281,9 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
       t += dt;
       finish.uniforms.uTime.value = t;
       rig.update(dt);
-      composer.render(dt);
+      renderer.setRenderTarget(target); renderer.render(scene, camera);
+      bloom.render(renderer, nowhere, nowhere, dt, false);
+      renderer.setRenderTarget(null); screen.render(renderer);
     },
   };
 }
