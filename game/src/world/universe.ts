@@ -18,6 +18,7 @@ import { buildMothership, type Mothership } from './mothership';
 import { Scouts } from './scouts';
 import { OWN_LOOK, PlanetField } from './planetField';
 import { Scenery, Trail } from './spacecraft';
+import { buildResearchShip, RESEARCH_SLUG, type ResearchShip } from './researchShip';
 import { buildStructure, partnerMeshes } from './stations';
 import type { SearchTarget } from './search';
 import { COMMANDERS } from '../ui/guide';
@@ -77,6 +78,8 @@ export class Universe {
   private stars: Star[] = [];
   /** planetas de los proyectos; `projects[i]` es el astro del planeta i del campo y `start[i]` su dueño inicial */
   private field: PlanetField | null = null;
+  /** Lumen Loop: se conquista como un planeta, pero es una nave de investigación */
+  private research: { i: number; ship: ResearchShip } | null = null;
   private projects: Star[] = [];
   private start: (FactionId | null)[] = [];
   private shown: (FactionId | null)[] = [];
@@ -194,10 +197,17 @@ export class Universe {
     this.projects = this.stars.filter(s => s.kind === 'project');
     this.projects.forEach((s, i) => this.rank.set(s, i));
     if (this.projects.length) {
-      this.field = new PlanetField(this.projects.map(s => ({ look: OWN_LOOK.has(atlas.projects[s.index].s) ? atlas.projects[s.index].s : s.galaxy, x: s.x, z: s.z, size: s.size, seed: s.index, dim: !!atlas.projects[s.index].down })), SUN);
+      this.field = new PlanetField(this.projects.map(s => ({ look: OWN_LOOK.has(atlas.projects[s.index].s) ? atlas.projects[s.index].s : s.galaxy, x: s.x, z: s.z, size: s.size, vessel: atlas.projects[s.index].s === RESEARCH_SLUG, seed: s.index, dim: !!atlas.projects[s.index].down })), SUN);
       this.root.add(this.field.group);
+      const at = this.projects.findIndex(s => atlas.projects[s.index].s === RESEARCH_SLUG), loop = this.projects[at];
+      if (loop) {
+        this.research = { i: at, ship: buildResearchShip() };
+        const g = this.research.ship.group;
+        g.position.set(loop.x, 0, loop.z); g.scale.setScalar(loop.size * 0.11);
+        this.root.add(g);
+      }
       this.start = this.projects.map(s => { const known = catalogEntry(atlas.projects[s.index].s); if (known) return known.initial; const c = galaxyOf(s.galaxy).center; return initialOwner(atlas.projects[s.index].s, s.galaxy, s.x - c[0], s.z - c[1]); });
-      this.projects.forEach((_, i) => { this.shown[i] = this.start[i]; this.field!.setOwner(i, factionOf(this.start[i])?.color ?? null, true); });
+      this.projects.forEach((_, i) => { this.shown[i] = this.start[i]; this.tintPlanet(i, factionOf(this.start[i])?.color ?? null, true); });
     }
     // el proyecto Raven es el Observatorio: se conquista como los demás, pero su planeta es la estación del centro
     const raven = atlas.projects.findIndex(p => p.s === 'raven'), at = NODES.find(n => n.kind === 'atlas')!, known = catalogEntry('raven');
@@ -252,6 +262,11 @@ export class Universe {
   }
 
   // ---------- dueños ----------
+
+  private tintPlanet(i: number, color: string | null, instant = false) {
+    this.field!.setOwner(i, color, instant);
+    if (this.research?.i === i) this.research.ship.paint(color);
+  }
 
   /** el Observatorio visto como planeta conquistable (el proyecto Raven) */
   home: Star | null = null;
@@ -341,7 +356,7 @@ export class Universe {
     this.space.rig.frame(this.space.rig.yaw, 0.58, 170, true);
     if (!won) return;
     const color = factionOf(this.world.faction)?.color ?? null;
-    this.field!.setOwner(i, factionOf(this.start[i])?.color ?? null, true);
+    this.tintPlanet(i, factionOf(this.start[i])?.color ?? null, true);
     this.shown[i] = this.start[i];
     this.party = { i, color, wait: 0.9 };
   }
@@ -353,7 +368,7 @@ export class Universe {
     this.party = null;
     const s = this.projects[p.i], at = new THREE.Vector3(s.x, 0, s.z), c = new THREE.Color(p.color ?? '#ffffff');
     this.shown[p.i] = this.world.faction ?? null;
-    this.field!.setOwner(p.i, p.color);
+    this.tintPlanet(p.i, p.color);
     this.fx.wave(at, c, s.size * 5, 1.6);
     this.fx.wave(at, c, s.size * 3.2, 1.1);
     this.fx.explode(at.setY(s.size), c, 9);
@@ -473,7 +488,7 @@ export class Universe {
       const owner = this.siege(st)!.owner;
       if (owner === this.shown[i]) return;
       this.shown[i] = owner;
-      this.field!.setOwner(i, factionOf(owner)?.color ?? null, true);
+      this.tintPlanet(i, factionOf(owner)?.color ?? null, true);
     });
   }
 
@@ -676,6 +691,11 @@ export class Universe {
     this.scenery.update(dt, this.t);
     this.beacon?.update(this.t);
     this.field?.update(this.t, dt);
+    if (this.research) {
+      const g = this.research.ship.group;
+      // de lejos es un punto: no hace falta animarla
+      if (g.position.distanceTo(this.space.camera.position) < 700) { this.research.ship.tick(this.t); g.rotation.set(Math.sin(this.t * 0.31) * 0.05, 0.7 + this.t * 0.02, Math.sin(this.t * 0.23) * 0.06); g.position.y = Math.sin(this.t * 0.5) * 0.8; }
+    }
     this.celebrate(dt);
     this.fx.update(dt);
     const pace = this.takeoff ? this.takeoff.speed * SHIP_SPEED : this.shipVel.length();

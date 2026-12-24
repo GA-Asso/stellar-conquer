@@ -9,7 +9,7 @@ export interface Structure { obj: THREE.Group; core: THREE.Mesh; ring: THREE.Mes
 
 // ---------- materiales ----------
 
-type Slot = 'hull' | 'dark' | 'gold' | 'win' | 'lamp' | 'red' | 'solar' | 'accent' | 'c0' | 'c1' | 'c2' | 'c3';
+export type Slot = 'hull' | 'dark' | 'gold' | 'win' | 'lamp' | 'red' | 'solar' | 'accent' | 'c0' | 'c1' | 'c2' | 'c3';
 
 /** textura pintada en un lienzo, que se repite */
 function paint(n: number, repeat: number, draw: (g: CanvasRenderingContext2D) => void) {
@@ -47,23 +47,23 @@ export const stationMats = () => (mats ??= makeMats());
 
 // ---------- piezas ----------
 
-type Parts = Partial<Record<Slot, THREE.BufferGeometry>>;
-const kit = (uv = 0.05) => new Kit<Slot>(uv);
-const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
-const ball = (r: number, w = 10, h = 8) => new THREE.SphereGeometry(r, w, h);
+export type Parts = Partial<Record<Slot, THREE.BufferGeometry>>;
+export const kit = (uv = 0.05) => new Kit<Slot>(uv);
+export const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
+export const ball = (r: number, w = 10, h = 8) => new THREE.SphereGeometry(r, w, h);
 const can = (a: number, b: number, h: number, seg = 16) => new THREE.CylinderGeometry(a, b, h, seg);
 const polar = (a: number, r: number, y = 0): V3 => [Math.cos(a) * r, y, Math.sin(a) * r];
 /** cuerpo torneado: perfil [radio, altura] de abajo arriba; con pocos lados queda facetado */
-const turn = (pts: [number, number][], seg = 32, start = 0, arc = TAU) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg, start, arc);
+export const turn = (pts: [number, number][], seg = 32, start = 0, arc = TAU) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg, start, arc);
 /** aro de sección rectangular con las esquinas cortadas */
-const hoop = (r0: number, r1: number, h: number, seg = 72, start = 0, arc = TAU) => { const c = Math.min(r1 - r0, h) * 0.28; return turn([[r0, -h / 2 + c], [r0 + c, -h / 2], [r1 - c, -h / 2], [r1, -h / 2 + c], [r1, h / 2 - c], [r1 - c, h / 2], [r0 + c, h / 2], [r0, h / 2 - c], [r0, -h / 2 + c]], seg, start, arc); };
-function strut(k: Kit<Slot>, slot: Slot, a: V3, b: V3, r: number, seg = 5) {
+export const hoop = (r0: number, r1: number, h: number, seg = 72, start = 0, arc = TAU) => { const c = Math.min(r1 - r0, h) * 0.28; return turn([[r0, -h / 2 + c], [r0 + c, -h / 2], [r1 - c, -h / 2], [r1, -h / 2 + c], [r1, h / 2 - c], [r1 - c, h / 2], [r0 + c, h / 2], [r0, h / 2 - c], [r0, -h / 2 + c]], seg, start, arc); };
+export function strut(k: Kit<Slot>, slot: Slot, a: V3, b: V3, r: number, seg = 5) {
   const p = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(p), len = d.length(), e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.clone().normalize()));
   const m = p.addScaledVector(d, 0.5);
   k.add(slot, can(r, r, len, seg), [m.x, m.y, m.z], [e.x, e.y, e.z]);
 }
 /** celosía de cuatro largueros con diagonales */
-function truss(k: Kit<Slot>, a: V3, b: V3, w: number, slot: Slot = 'dark') {
+export function truss(k: Kit<Slot>, a: V3, b: V3, w: number, slot: Slot = 'dark') {
   const p = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(p), len = d.length(); d.normalize();
   const u = new THREE.Vector3().crossVectors(d, Math.abs(d.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : UP).normalize(), v = new THREE.Vector3().crossVectors(d, u), n = Math.max(1, Math.round(len / (w * 1.5)));
   const at = (i: number, c: number): V3 => { const q = p.clone().addScaledVector(d, len * i / n).addScaledVector(u, (c === 0 || c === 3 ? -1 : 1) * w / 2).addScaledVector(v, (c < 2 ? -1 : 1) * w / 2); return [q.x, q.y, q.z]; };
@@ -84,7 +84,7 @@ function wings(k: Kit<Slot>, span: number, chord: number, y: number, from = 2, p
   }
 }
 /** antena parabólica con grosor, costillas por detrás y trípode; mira hacia +y con el vértice en el origen */
-function dish(R: number): Kit<Slot> {
+export function dish(R: number): Kit<Slot> {
   const k = kit(0.05 * 12 / R), f = R * 0.52, y = (r: number) => r * r / (4 * f), t = R * 0.022, n = 7;
   const pts: [number, number][] = [];
   for (let i = 0; i <= n; i++) pts.push([R * i / n, y(R * i / n) - t]);
@@ -123,7 +123,7 @@ function cargo(k: Kit<Slot>, at: V3, turnY: number, nx: number, ny: number, nz: 
 /** la geometría de cada tipo se hace una vez: hay 26 nodos de información y cinco formas */
 const cache = new Map<string, Parts>();
 const once = (id: string, make: () => Kit<Slot>): Parts => { if (!cache.has(id)) cache.set(id, make().build()); return cache.get(id)!; };
-function assemble(parts: Parts, accent: THREE.Material, y = 0): THREE.Group {
+export function assemble(parts: Parts, accent: THREE.Material, y = 0): THREE.Group {
   const g = new THREE.Group(), m = stationMats();
   for (const [slot, geo] of Object.entries(parts) as [Slot, THREE.BufferGeometry][]) g.add(new THREE.Mesh(geo, slot === 'accent' ? accent : m[slot]));
   g.position.y = y;

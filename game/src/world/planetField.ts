@@ -23,7 +23,7 @@ const LOOKS: Record<string, Look> = {
 /** proyectos cuyo planeta no usa el aspecto de su galaxia */
 export const OWN_LOOK: ReadonlySet<string> = new Set(['baf']);
 
-export interface FieldPlanet { /** clave de LOOKS: la galaxia o, si tiene aspecto propio, su slug */ look: string; x: number; z: number; size: number; seed: number; dim: boolean }
+export interface FieldPlanet { /** no es un planeta sino una nave: aquí solo se dibuja su resplandor */ vessel?: boolean; /** clave de LOOKS: la galaxia o, si tiene aspecto propio, su slug */ look: string; x: number; z: number; size: number; seed: number; dim: boolean }
 /** color del bando, o null si el planeta está libre */
 export type OwnerColor = string | null;
 
@@ -66,7 +66,8 @@ export class PlanetField {
       const hero = OWN_LOOK.has(look), meshes = [make(hero ? fine : body, surface), make(hero ? fine : sky, air)];
       ids.forEach((i, k) => {
         const p = planets[i];
-        m.makeScale(p.size, p.size, p.size).setPosition(p.x, 0, p.z);
+        const r = p.vessel ? 0 : p.size;
+        m.makeScale(r, r, r).setPosition(p.x, 0, p.z);
         for (const mesh of meshes) mesh.setMatrixAt(k, m);
         info.setXY(k, (p.seed % 97) * 1.37, p.dim ? 1 : 0);
         this.slots[i] = { own, k };
