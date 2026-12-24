@@ -209,8 +209,8 @@ handling real money, the contracts need one.
 We also checked that the testnet bytecode matched the repository and that both issuing accounts were locked.
 
 > **Status:** every finding below is fixed in this repository. Galaxy and Duel run the fixed
-> version on testnet since 23 December 2026 ([upgrade](https://stellar.expert/explorer/testnet/tx/d057101765405198f7853e1350973cbe8336fe1b05a34a5efb25ebbbd41bd805)). Vault followed the
-> same day. Conquest and Armory still run the previous one there, but the game doesn't call them.
+> version on testnet since 23 December 2026 ([upgrade](https://stellar.expert/explorer/testnet/tx/d057101765405198f7853e1350973cbe8336fe1b05a34a5efb25ebbbd41bd805)). Vault and
+> Conquest followed the same day. Armory still runs the previous one there, but the game doesn't call it.
 
 ## Findings
 
@@ -249,9 +249,10 @@ We also checked that the testnet bytecode matched the repository and that both i
 - **Vault's admin has to wait.** Until 23 December 2026 a stolen key could mint LMN, MTL and NRG without limit and sell them to
   Anchor's reserve. Now every change is announced and waits 24 hours, like in Galaxy ([upgrade](https://stellar.expert/explorer/testnet/tx/7356f9e312bcd320e42d5ae1f853e7c71bb7b1f4af9d807aa3fd6e7565b75d36)).
   That gives time to react, but a stolen key still has to be replaced within that day.
-- **Conquest and Armory keep an admin without notice period**, and Conquest and Vault depend on one verifier key. They need a
-  multisig before being used. The game doesn't call them, but Conquest holds the season fund
-  (40 million STAR): whoever stole the admin key could replace its code and take it.
+- **Conquest's admin has to wait too** ([upgrade](https://stellar.expert/explorer/testnet/tx/756868b3f51efe1761299df4b66938bcff52671a213278534bf50a5ce618174d)). It holds the season fund, 40 million STAR, and a stolen key could
+  have taken it at once.
+- **Armory keeps an admin without notice period**, and Conquest and Vault depend on one verifier key. They need a multisig before
+  being used. The game doesn't call them.
 - **The treasury and the admin are controlled by one key each.** They need several signers before handling real money.
 - **A stolen session key** can play, resign or replace battles for up to 24 hours, which could lose an open duel. It can't
   move funds.
@@ -284,7 +285,7 @@ Reviewed on 23 December 2026 with the Stellar security guide that Raven serves.
 
 ```bash
 cd contracts
-cargo test                                      # 75 tests
+cargo test                                      # 77 tests
 stellar contract build
 cargo test -p galaxy -- --ignored --nocapture   # real cost of the longest battles
 ```

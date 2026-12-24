@@ -209,8 +209,8 @@ partidas nuevas entre TypeScript y Rust. También comprobamos que el código en 
 dos cuentas emisoras estaban bloqueadas.
 
 > **Estado:** todos los hallazgos de abajo están corregidos en este repositorio. Galaxy y Duel ya usan la versión
-> corregida en testnet desde el 23 de diciembre de 2026 ([actualización](https://stellar.expert/explorer/testnet/tx/d057101765405198f7853e1350973cbe8336fe1b05a34a5efb25ebbbd41bd805)). Vault se
-> actualizó el mismo día. Conquest y Armory siguen allí con la anterior, pero el juego no los llama.
+> corregida en testnet desde el 23 de diciembre de 2026 ([actualización](https://stellar.expert/explorer/testnet/tx/d057101765405198f7853e1350973cbe8336fe1b05a34a5efb25ebbbd41bd805)). Vault y
+> Conquest se actualizaron el mismo día. Armory sigue allí con la anterior, pero el juego no lo llama.
 
 ## Hallazgos
 
@@ -249,9 +249,10 @@ dos cuentas emisoras estaban bloqueadas.
 - **El administrador de Vault tiene que esperar.** Hasta el 23 de diciembre de 2026, una llave robada podía emitir LMN, MTL y NRG sin
   límite y vendérselos a la reserva de Anchor. Ahora todo cambio se anuncia y espera 24 horas, como en Galaxy
   ([actualización](https://stellar.expert/explorer/testnet/tx/7356f9e312bcd320e42d5ae1f853e7c71bb7b1f4af9d807aa3fd6e7565b75d36)). Da tiempo a reaccionar, pero hay que cambiar la llave robada dentro de ese día.
-- **Conquest y Armory conservan un administrador sin aviso previo**, y Conquest y Vault dependen de una sola llave de
-  verificador. Necesitan una firma múltiple antes de usarse. El juego no los llama, pero Conquest guarda el fondo de temporada
-  (40 millones de STAR): quien robara la llave del administrador podría cambiar su código y llevárselo.
+- **El administrador de Conquest también tiene que esperar** ([actualización](https://stellar.expert/explorer/testnet/tx/756868b3f51efe1761299df4b66938bcff52671a213278534bf50a5ce618174d)). Guarda el fondo de temporada, 40 millones de
+  STAR, y una llave robada se lo habría podido llevar al momento.
+- **Armory conserva un administrador sin aviso previo**, y Conquest y Vault dependen de una sola llave de verificador. Necesitan
+  una firma múltiple antes de usarse. El juego no los llama.
 - **La tesorería y la administración dependen de una sola llave cada una.** Necesitan varias firmas antes de manejar dinero real.
 - **Una llave de sesión robada** puede jugar, rendirse o sustituir batallas hasta 24 horas, y eso podría perder un duelo
   abierto. No puede mover fondos.
@@ -284,7 +285,7 @@ Revisada el 23 de diciembre de 2026 con la guía de seguridad de Stellar que ofr
 
 ```bash
 cd contracts
-cargo test                                      # 75 pruebas
+cargo test                                      # 77 pruebas
 stellar contract build
 cargo test -p galaxy -- --ignored --nocapture   # costo real de las batallas más largas
 ```
