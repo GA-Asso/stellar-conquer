@@ -4,7 +4,7 @@ use super::*;
 use armory::{Armory, ArmoryClient as Items, Category, Config as ArmoryConfig};
 use ed25519_dalek::{Signer, SigningKey};
 use soroban_sdk::{
-    testutils::Address as _,
+    testutils::{Address as _, Ledger as _},
     token::{StellarAssetClient, TokenClient},
     vec, Address, BytesN, Env, String,
 };
@@ -127,4 +127,39 @@ fn settles_per_day_capped() {
         let r = t.vault.try_settle(&s, &sign(&t, &s));
         if seed < 5 { assert!(r.is_ok()) } else { assert_eq!(r, Err(Ok(Error::TooManySettles))) }
     }
+}
+
+#[test]
+fn changes_wait_a_day() {
+    let t = setup();
+    let wait = |s: u64| t.env.ledger().with_mut(|l| l.timestamp += s);
+    let (old, new) = (t.vault.config().verifier, BytesN::from_array(&t.env, &[7; 32]));
+    assert_eq!(t.vault.try_apply(), Err(Ok(Error::NoChange)));
+    t.vault.announce(&Change::Verifier(new.clone()));
+    wait(NOTICE - 1);
+    assert_eq!((t.vault.try_apply(), t.vault.config().verifier), (Err(Ok(Error::TooSoon)), old.clone()));
+    // anunciar otra cosa no hereda la espera ya cumplida
+    t.vault.announce(&Change::Verifier(new.clone()));
+    wait(1);
+    assert_eq!(t.vault.try_apply(), Err(Ok(Error::TooSoon)));
+    t.vault.cancel();
+    wait(NOTICE);
+    assert_eq!((t.vault.try_apply(), t.vault.config().verifier), (Err(Ok(Error::NoChange)), old));
+    t.vault.announce(&Change::Verifier(new.clone()));
+    wait(NOTICE);
+    t.vault.apply();
+    assert_eq!((t.vault.config().verifier, t.vault.notice()), (new, None));
+}
+
+#[test]
+fn only_the_admin_changes_things() {
+    let t = setup();
+    let next = Address::generate(&t.env);
+    t.vault.announce(&Change::Admin(next.clone()));
+    t.env.ledger().with_mut(|l| l.timestamp += NOTICE);
+    t.vault.apply();
+    assert_eq!(t.vault.config().admin, next);
+    t.vault.announce(&Change::Code(BytesN::from_array(&t.env, &[1; 32])));
+    t.env.set_auths(&[]);
+    assert!(t.vault.try_announce(&Change::Admin(next)).is_err() && t.vault.try_apply().is_err() && t.vault.try_cancel().is_err());
 }

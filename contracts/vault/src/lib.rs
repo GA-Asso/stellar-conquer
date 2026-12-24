@@ -14,6 +14,8 @@
 //! Protecciones: lo vendido debe coincidir con lo registrado, tope de sobrante por recurso, máximo
 //! de liquidaciones por jugador al día y tope global diario de acuñación por recurso (contadores en
 //! almacenamiento temporal, que caduca solo).
+//! El administrador no puede cambiar nada de golpe: el código, el verificador y el propio administrador se anuncian y
+//! esperan 24 h a la vista de todos. Sin esa espera, una llave robada podría emitir los tres recursos sin límite.
 #![no_std]
 
 use soroban_sdk::{
@@ -22,6 +24,7 @@ use soroban_sdk::{
 };
 
 const DAY: u64 = 86_400;
+const NOTICE: u64 = DAY;
 const DAY_LEDGERS: u32 = 17_280;
 const TTL: u32 = DAY_LEDGERS * 30;
 const RESOURCES: u32 = 3;
@@ -71,6 +74,24 @@ enum Key {
     Session(BytesN<32>),
     Settles(Address, u64),
     Minted(u32, u64),
+    /// cambio anunciado por el administrador
+    Next,
+}
+
+/// lo único que puede cambiar el administrador
+#[contracttype]
+#[derive(Clone, Debug, PartialEq)]
+pub enum Change {
+    Code(BytesN<32>),
+    Verifier(BytesN<32>),
+    Admin(Address),
+}
+
+#[contracttype]
+#[derive(Clone, Debug, PartialEq)]
+pub struct Notice {
+    pub change: Change,
+    pub ready_at: u64,
 }
 
 #[contracterror]
@@ -87,6 +108,10 @@ pub enum Error {
     SoldMismatch = 8,
     TooManySettles = 9,
     DailyMintCap = 10,
+    /// no hay ningún cambio anunciado
+    NoChange = 11,
+    /// todavía no pasan las 24 h del aviso
+    TooSoon = 12,
 }
 
 #[contractevent]
@@ -117,6 +142,19 @@ pub struct Settled {
     #[topic]
     pub player: Address,
     pub minted: Vec<i128>,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, PartialEq)]
+pub struct Announced {
+    pub change: Change,
+    pub ready_at: u64,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, PartialEq)]
+pub struct Applied {
+    pub change: Change,
 }
 
 #[contract]
@@ -276,16 +314,47 @@ impl Vault {
         cfg(&env)
     }
 
-    pub fn set_verifier(env: Env, verifier: BytesN<32>) {
-        let mut c = cfg(&env);
-        c.admin.require_auth();
-        c.verifier = verifier;
-        env.storage().instance().set(&Key::Config, &c);
+    /// Anuncia un cambio y devuelve cuándo se podrá aplicar. Sustituye al anuncio anterior y la espera vuelve a empezar.
+    pub fn announce(env: Env, change: Change) -> u64 {
+        cfg(&env).admin.require_auth();
+        let ready_at = env.ledger().timestamp() + NOTICE;
+        env.storage().instance().set(&Key::Next, &Notice { change: change.clone(), ready_at });
+        Announced { change, ready_at }.publish(&env);
+        ready_at
     }
 
-    pub fn upgrade(env: Env, wasm_hash: BytesN<32>) {
+    /// aplica el cambio anunciado, pasada la espera
+    pub fn apply(env: Env) -> Result<(), Error> {
+        let mut c = cfg(&env);
+        c.admin.require_auth();
+        let n: Notice = env.storage().instance().get(&Key::Next).ok_or(Error::NoChange)?;
+        if env.ledger().timestamp() < n.ready_at {
+            return Err(Error::TooSoon);
+        }
+        env.storage().instance().remove(&Key::Next);
+        match n.change.clone() {
+            Change::Code(hash) => env.deployer().update_current_contract_wasm(hash),
+            Change::Verifier(key) => {
+                c.verifier = key;
+                env.storage().instance().set(&Key::Config, &c);
+            }
+            Change::Admin(who) => {
+                c.admin = who;
+                env.storage().instance().set(&Key::Config, &c);
+            }
+        }
+        Applied { change: n.change }.publish(&env);
+        Ok(())
+    }
+
+    pub fn cancel(env: Env) {
         cfg(&env).admin.require_auth();
-        env.deployer().update_current_contract_wasm(wasm_hash);
+        env.storage().instance().remove(&Key::Next);
+    }
+
+    /// el cambio anunciado, para que cualquiera lo vigile
+    pub fn notice(env: Env) -> Option<Notice> {
+        env.storage().instance().get(&Key::Next)
     }
 }
 
