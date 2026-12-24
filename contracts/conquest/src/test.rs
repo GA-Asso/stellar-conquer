@@ -239,3 +239,40 @@ fn rewards_never_spend_the_bonds() {
     c.resolve(&bad.match_id, &false);
     assert_eq!(star.balance(&ch), 100 * STAR);
 }
+
+#[test]
+fn changes_wait_a_day() {
+    let t = setup();
+    let c = ConquestClient::new(&t.env, &t.id);
+    let wait = |s: u64| advance(&t, s);
+    let (old, new) = (c.config().verifier, BytesN::from_array(&t.env, &[7; 32]));
+    assert_eq!(c.try_apply(), Err(Ok(Error::NoChange)));
+    c.announce(&Change::Verifier(new.clone()));
+    wait(NOTICE - 1);
+    assert_eq!((c.try_apply(), c.config().verifier), (Err(Ok(Error::TooSoon)), old.clone()));
+    // anunciar otra cosa no hereda la espera ya cumplida
+    c.announce(&Change::Verifier(new.clone()));
+    wait(1);
+    assert_eq!(c.try_apply(), Err(Ok(Error::TooSoon)));
+    c.cancel();
+    wait(NOTICE);
+    assert_eq!((c.try_apply(), c.config().verifier), (Err(Ok(Error::NoChange)), old));
+    c.announce(&Change::Verifier(new.clone()));
+    wait(NOTICE);
+    c.apply();
+    assert_eq!((c.config().verifier, c.notice()), (new, None));
+}
+
+#[test]
+fn only_the_admin_changes_things() {
+    let t = setup();
+    let c = ConquestClient::new(&t.env, &t.id);
+    let next = Address::generate(&t.env);
+    c.announce(&Change::Admin(next.clone()));
+    advance(&t, NOTICE);
+    c.apply();
+    assert_eq!(c.config().admin, next);
+    c.announce(&Change::Code(BytesN::from_array(&t.env, &[1; 32])));
+    t.env.set_auths(&[]);
+    assert!(c.try_announce(&Change::Admin(next)).is_err() && c.try_apply().is_err() && c.try_cancel().is_err());
+}

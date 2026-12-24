@@ -10,6 +10,9 @@
 //!   solo hace `transfer`, sin lógica de token propia.
 //! - Los contadores diarios viven en almacenamiento *temporal*: caducan solos y no pagan renta.
 //! - La firma usa ed25519 nativo del host (`ed25519_verify`), la misma curva que las cuentas Stellar.
+//!
+//! El administrador no puede cambiar nada de golpe: el código, el verificador y el propio administrador se anuncian y
+//! esperan 24 h a la vista de todos. Sin esa espera, una llave robada podría llevarse el fondo entero.
 #![no_std]
 
 use soroban_sdk::{
@@ -18,6 +21,7 @@ use soroban_sdk::{
 };
 
 const DAY: u64 = 86_400;
+const NOTICE: u64 = DAY;
 const DAY_LEDGERS: u32 = 17_280; // ~5 s por ledger
 const MATCH_TTL: u32 = DAY_LEDGERS * 30;
 const INSTANCE_TTL: u32 = DAY_LEDGERS * 30;
@@ -97,6 +101,24 @@ enum Key {
     SpentAi(u64),
     PlayerDay(Address, u64),
     Pair(Address, Address, u64),
+    /// cambio anunciado por el administrador
+    Next,
+}
+
+/// lo único que puede cambiar el administrador
+#[contracttype]
+#[derive(Clone, Debug, PartialEq)]
+pub enum Change {
+    Code(BytesN<32>),
+    Verifier(BytesN<32>),
+    Admin(Address),
+}
+
+#[contracttype]
+#[derive(Clone, Debug, PartialEq)]
+pub struct Notice {
+    pub change: Change,
+    pub ready_at: u64,
 }
 
 #[contracterror]
@@ -109,6 +131,10 @@ pub enum Error {
     BadStatus = 4,
     WindowOpen = 5,
     WindowClosed = 6,
+    /// no hay ningún cambio anunciado
+    NoChange = 7,
+    /// todavía no pasan las 24 h del aviso
+    TooSoon = 8,
 }
 
 #[contractevent]
@@ -136,6 +162,19 @@ pub struct Claimed {
     #[topic]
     pub winner: Address,
     pub amount: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, PartialEq)]
+pub struct Announced {
+    pub change: Change,
+    pub ready_at: u64,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, PartialEq)]
+pub struct Applied {
+    pub change: Change,
 }
 
 #[contract]
@@ -348,25 +387,47 @@ impl Conquest {
         cfg(&env)
     }
 
-    /// rota la clave del verificador (p. ej. si se compromete)
-    pub fn set_verifier(env: Env, verifier: BytesN<32>) {
-        let mut c = cfg(&env);
-        c.admin.require_auth();
-        c.verifier = verifier;
-        env.storage().instance().set(&Key::Config, &c);
-    }
-
-    pub fn set_admin(env: Env, admin: Address) {
-        let mut c = cfg(&env);
-        c.admin.require_auth();
-        c.admin = admin;
-        env.storage().instance().set(&Key::Config, &c);
-    }
-
-    /// actualiza el WASM sin cambiar la dirección del contrato
-    pub fn upgrade(env: Env, wasm_hash: BytesN<32>) {
+    /// Anuncia un cambio y devuelve cuándo se podrá aplicar. Sustituye al anuncio anterior y la espera vuelve a empezar.
+    pub fn announce(env: Env, change: Change) -> u64 {
         cfg(&env).admin.require_auth();
-        env.deployer().update_current_contract_wasm(wasm_hash);
+        let ready_at = env.ledger().timestamp() + NOTICE;
+        env.storage().instance().set(&Key::Next, &Notice { change: change.clone(), ready_at });
+        Announced { change, ready_at }.publish(&env);
+        ready_at
+    }
+
+    /// aplica el cambio anunciado, pasada la espera
+    pub fn apply(env: Env) -> Result<(), Error> {
+        let mut c = cfg(&env);
+        c.admin.require_auth();
+        let n: Notice = env.storage().instance().get(&Key::Next).ok_or(Error::NoChange)?;
+        if env.ledger().timestamp() < n.ready_at {
+            return Err(Error::TooSoon);
+        }
+        env.storage().instance().remove(&Key::Next);
+        match n.change.clone() {
+            Change::Code(hash) => env.deployer().update_current_contract_wasm(hash),
+            Change::Verifier(key) => {
+                c.verifier = key;
+                env.storage().instance().set(&Key::Config, &c);
+            }
+            Change::Admin(who) => {
+                c.admin = who;
+                env.storage().instance().set(&Key::Config, &c);
+            }
+        }
+        Applied { change: n.change }.publish(&env);
+        Ok(())
+    }
+
+    pub fn cancel(env: Env) {
+        cfg(&env).admin.require_auth();
+        env.storage().instance().remove(&Key::Next);
+    }
+
+    /// el cambio anunciado, para que cualquiera lo vigile
+    pub fn notice(env: Env) -> Option<Notice> {
+        env.storage().instance().get(&Key::Next)
     }
 }
 
