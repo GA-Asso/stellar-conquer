@@ -11,7 +11,9 @@
 A 3D universe where every planet is a real Stellar project. You conquer it in a 3 to 5 minute battle that a
 Soroban contract replays, move by move, before changing its owner on a map shared by every player.
 
-[**Play now**](https://stellar-conquer.vercel.app) · [How it works](#how-it-works) · [Contracts](#contracts-on-testnet) · [How to run](#how-to-run)
+[**Play now**](https://stellar-conquer.vercel.app) · [Watch the video](https://youtu.be/AncF9chrrzU) · [How it works](#how-it-works) · [Contracts](#contracts-on-testnet) · [How to run](#how-to-run)
+
+[![Demo video: three minutes of Stellar Conquer](docs/img/video.jpg)](https://youtu.be/AncF9chrrzU)
 
 ![Landing page](docs/img/landing-en.jpg)
 
