@@ -85,12 +85,32 @@ void main() {
   float px = length(fwidth(vP)); fine = smoothstep(0.045, 0.012, px); OCT = px > 0.05 ? 3 : px > 0.02 ? 4 : 6;
   vec3 col; float gloss = 0.0, night = 0.0, fire = 0.0;
   if (uBands > 0.5) {
-    vec3 q = p + 0.12 * vec3(fbm(p * 3.0 + uSeed, 4), 0.0, fbm(p * 3.0 + uSeed + 5.0, 4));
-    float turb = fbm(vec3(q.x * 2.0, q.y * 9.0, q.z * 2.0) + uSeed + uTime * 0.01, 5);
-    float b = 0.5 + 0.5 * sin((q.y * 11.0 + turb * 5.0) + uSeed);
-    col = mix(uDeep, uLow, smoothstep(0.0, 0.45, b)); col = mix(col, uHigh, smoothstep(0.4, 0.8, b)); col = mix(col, uPeak, smoothstep(0.78, 1.0, b) * 0.7);
-    float storm = smoothstep(0.34, 0.05, length((p - normalize(vec3(0.6, 0.35, 0.7))) * vec3(1.0, 2.0, 1.0)));
-    col = mix(col, uPeak, storm * (0.5 + 0.5 * sin(storm * 16.0 - uTime * 0.6)) * 0.7);
+    // gigante gaseoso: corrientes de ancho desigual, bordes rizados, tormenta ovalada y polos oscuros
+    float r1 = fract(uSeed * 0.619), r2 = fract(uSeed * 0.377), drift = uTime * 0.012;
+    vec3 eye = normalize(vec3(0.6, r1 > 0.5 ? 0.34 : -0.3, 0.7)), d = (p - eye) * vec3(1.0, 1.75, 1.0);
+    float r = length(d), near = exp(-r * r * 16.0);
+    vec3 q = p; q.y += near * 0.1 * clamp((p.y - eye.y) * 9.0, -1.0, 1.0);
+    // remolinos grandes que empujan a los pequeños: los bordes de cada franja se enroscan
+    vec3 w = vec3(vn(q * vec3(4.0, 9.0, 4.0) + uSeed), vn(q * vec3(4.0, 9.0, 4.0) + uSeed + 5.2 + drift), vn(q * vec3(9.0, 20.0, 9.0) + uSeed + drift)) - 0.5;
+    float curl = fbm(q * vec3(7.0, 15.0, 7.0) + w * 2.6 + uSeed + drift, OCT > 4 ? 4 : 2) - 0.5;
+    float y = q.y + w.x * 0.05 + curl * 0.085;
+    float wide = vn(vec3(y * mix(5.5, 9.0, r2) + uSeed, uSeed * 1.7, 2.0)), thin = vn(vec3(y * 24.0 + uSeed * 3.0, 4.0, uSeed));
+    float b = clamp((wide - 0.5) * 1.75 + (thin - 0.5) * 0.55 + curl * 0.35 + 0.5, 0.0, 1.0);
+    col = mix(uDeep, uLow, smoothstep(0.02, 0.36, b)); col = mix(col, uHigh, smoothstep(0.38, 0.68, b)); col = mix(col, uPeak, smoothstep(0.7, 1.0, b) * 0.6);
+    // hebras finas a lo largo del viento, solo de cerca
+    float silk = fine > 0.0 ? (fbm(vec3(q.x * 5.0, y * 62.0, q.z * 5.0) + w * 3.0 + uSeed, 2) - 0.5) * fine : 0.0;
+    col *= 1.0 + silk * 0.7 + curl * 0.45;
+    // rosario de óvalos claros en una franja
+    float lon = atan(p.z, p.x + 1e-5) * 1.7507 + uSeed, cell = floor(lon), spot = h31(vec3(mod(cell - floor(uSeed), 11.0), 3.0, floor(uSeed)));
+    vec2 o = vec2((fract(lon) - 0.5) * 0.52, (q.y + eye.y * 1.25 + (spot - 0.5) * 0.05) * 1.9);
+    col = mix(col, uPeak * 0.9, smoothstep(0.075, 0.03, length(o)) * step(0.45, spot) * 0.7);
+    // la gran tormenta: collar oscuro, espiral que gira y centro encendido
+    float arm = 0.5 + 0.5 * sin(r * 46.0 - atan(d.y, dot(d, normalize(vec3(eye.z, 0.0, -eye.x))) + 1e-5) * 2.0 - uTime * 0.5 + curl * 5.0);
+    float storm = smoothstep(0.3, 0.22, r);
+    col = mix(col, uDeep, smoothstep(0.4, 0.29, r) * (1.0 - storm) * 0.6);
+    col = mix(col, mix(mix(uHigh, uGlow, 0.45), uPeak, arm * 0.65) * (0.72 + 0.28 * arm), storm * 0.9);
+    // bruma fría hacia los polos
+    col = mix(col, uDeep * 1.25 + vec3(0.01, 0.02, 0.05), smoothstep(0.6, 0.97, abs(p.y) + curl * 0.12) * 0.75);
   } else {
     float h = land(p), e = 0.012;
     vec3 t1 = normalize(cross(p, vec3(0.13, 1.0, 0.21))), t2 = cross(p, t1);
