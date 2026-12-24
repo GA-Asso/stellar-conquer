@@ -250,7 +250,8 @@ dos cuentas emisoras estaban bloqueadas.
   Necesitan una firma múltiple antes de usarse.
 - **Una llave de sesión robada** puede jugar, rendirse o sustituir batallas hasta 24 horas, y eso podría perder un duelo
   abierto. No puede mover fondos.
-- **El código de un contrato caduca** si nadie paga su renta. No se pierde: se puede restaurar. `infra/keep-alive.mjs` lo alarga.
+- **Todo en la red tiene un plazo de vida.** En testnet una entrada nueva dura 7 días y se puede alargar hasta 180; los datos temporales duran al menos 1 hora. Al vencer, los contratos y saldos se archivan, no se pierden: la siguiente llamada que los necesite los restaura y paga la renta. El juego guarda los planetas 90 días y una batalla abierta 2 horas. `node infra/keep-alive.mjs status` muestra cuánto le queda a cada contrato, activo y saldo; `renew` los alarga. (Valores de la red leídos el 23 dic 2026.)
+- **Testnet se borra** de dos a cuatro veces al año, con aviso de al menos dos semanas. La documentación de Stellar no lista más reinicios en 2026 ni fechas para 2027. Después de un reinicio hay que desplegar otra vez los contratos. Los servidores RPC públicos guardan unos 7 días de transacciones; los exploradores, las anteriores.
 - **Smart Account Kit**, el cliente de passkeys, no ha completado una auditoría pública.
 
 ## Revisado sin encontrar problemas

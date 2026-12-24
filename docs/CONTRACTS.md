@@ -250,7 +250,8 @@ We also checked that the testnet bytecode matched the repository and that both i
   before being used.
 - **A stolen session key** can play, resign or replace battles for up to 24 hours, which could lose an open duel. It can't
   move funds.
-- **Contract code expires** if nobody pays its rent. It isn't lost: it can be restored. `infra/keep-alive.mjs` extends it.
+- **Everything on chain has a lifetime.** On testnet a new entry lasts 7 days and can be extended up to 180; temporary data lasts at least 1 hour. When it ends, contracts and balances are archived, not lost: the next call that needs them restores them and pays the rent. The game keeps planets for 90 days and an open battle for 2 hours. `node infra/keep-alive.mjs status` lists what is left for every contract, asset and balance; `renew` extends them. (Network values read on Dec 23, 2026.)
+- **Testnet is wiped** two to four times a year, announced at least two weeks ahead. Stellar's docs list no more resets for 2026 and no 2027 dates yet. After a wipe, the contracts must be deployed again. Public RPC servers keep about 7 days of transactions; explorers keep the older ones.
 - **Smart Account Kit**, the passkey client, hasn't completed a public audit.
 
 ## Checked, no problem found
