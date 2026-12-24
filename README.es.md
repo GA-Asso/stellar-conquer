@@ -780,8 +780,10 @@ lecturas se simulan y no crean transacción.
 | `settle` | `settlement, signature` | Liquida con la firma del verificador y acuña lo vendido más el sobrante | [94323d34](https://stellar.expert/explorer/testnet/tx/94323d347efe421c817f657a04287d02deae6420e88ca2b27d9ebc62216ed463) |
 | `get_session` | `session` | Estado de una partida | _lectura_ |
 | `config` | — | Configuración de la bóveda | _lectura_ |
-| `set_verifier` | `verifier` | Cambia la clave del verificador (admin) | _no probada en la red_ |
-| `upgrade` | `wasm_hash` | Actualiza el código sin cambiar la dirección (admin) | _no probada en la red_ |
+| `announce` | `change` | Anuncia un cambio de código, verificador o administrador; empieza la espera de 24 h (admin) | _no probada en la red_ |
+| `apply` | — | Aplica el cambio anunciado, pasadas las 24 h (admin) | _no probada en la red_ |
+| `cancel` | — | Retira el cambio anunciado (admin) | _no probada en la red_ |
+| `notice` | — | El cambio anunciado y cuándo se podrá aplicar | _lectura_ |
 
 ### DEX nativo
 

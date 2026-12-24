@@ -209,8 +209,8 @@ partidas nuevas entre TypeScript y Rust. También comprobamos que el código en 
 dos cuentas emisoras estaban bloqueadas.
 
 > **Estado:** todos los hallazgos de abajo están corregidos en este repositorio. Galaxy y Duel ya usan la versión
-> corregida en testnet desde el 23 de diciembre de 2026 ([actualización](https://stellar.expert/explorer/testnet/tx/d057101765405198f7853e1350973cbe8336fe1b05a34a5efb25ebbbd41bd805)). Conquest,
-> Armory y Vault siguen allí con la anterior, pero el juego no los llama.
+> corregida en testnet desde el 23 de diciembre de 2026 ([actualización](https://stellar.expert/explorer/testnet/tx/d057101765405198f7853e1350973cbe8336fe1b05a34a5efb25ebbbd41bd805)). Vault se
+> actualizó el mismo día. Conquest y Armory siguen allí con la anterior, pero el juego no los llama.
 
 ## Hallazgos
 
@@ -246,9 +246,9 @@ dos cuentas emisoras estaban bloqueadas.
   revele al cerrar las apuestas.
 - **Una persona puede tener varias cuentas** y pasarse un planeta entre bandos para repetir el botín. Cada vuelta cuesta una
   batalla completa, y los recursos no valen nada.
-- **En testnet, Vault todavía acepta cambios del administrador sin aviso.** Quien robara esa llave podría emitir LMN, MTL y NRG sin
-  límite y vendérselos a la reserva de Anchor. El código de este repositorio ya hace esperar 24 horas a todo cambio, como Galaxy
-  (`announce`, `apply`, `cancel`, `notice`); el contrato desplegado aún no se ha actualizado.
+- **El administrador de Vault tiene que esperar.** Hasta el 23 de diciembre de 2026, una llave robada podía emitir LMN, MTL y NRG sin
+  límite y vendérselos a la reserva de Anchor. Ahora todo cambio se anuncia y espera 24 horas, como en Galaxy
+  ([actualización](https://stellar.expert/explorer/testnet/tx/7356f9e312bcd320e42d5ae1f853e7c71bb7b1f4af9d807aa3fd6e7565b75d36)). Da tiempo a reaccionar, pero hay que cambiar la llave robada dentro de ese día.
 - **Conquest y Armory conservan un administrador sin aviso previo**, y Conquest y Vault dependen de una sola llave de
   verificador. Necesitan una firma múltiple antes de usarse. El juego no los llama y Conquest no guarda STAR.
 - **La tesorería y la administración dependen de una sola llave cada una.** Necesitan varias firmas antes de manejar dinero real.

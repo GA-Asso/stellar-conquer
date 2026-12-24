@@ -209,8 +209,8 @@ handling real money, the contracts need one.
 We also checked that the testnet bytecode matched the repository and that both issuing accounts were locked.
 
 > **Status:** every finding below is fixed in this repository. Galaxy and Duel run the fixed
-> version on testnet since 23 December 2026 ([upgrade](https://stellar.expert/explorer/testnet/tx/d057101765405198f7853e1350973cbe8336fe1b05a34a5efb25ebbbd41bd805)). Conquest, Armory and Vault still
-> run the previous one there, but the game doesn't call them.
+> version on testnet since 23 December 2026 ([upgrade](https://stellar.expert/explorer/testnet/tx/d057101765405198f7853e1350973cbe8336fe1b05a34a5efb25ebbbd41bd805)). Vault followed the
+> same day. Conquest and Armory still run the previous one there, but the game doesn't call them.
 
 ## Findings
 
@@ -246,9 +246,9 @@ We also checked that the testnet bytecode matched the repository and that both i
   can also discard a battle and ask for another seed. Real money would need randomness revealed after bets close.
 - **One person can have several accounts** and pass a planet between sides to repeat the loot. Each round costs a full
   battle, and resources are worth nothing.
-- **On testnet, Vault still accepts admin changes without notice.** Whoever stole that key could mint LMN, MTL and NRG without limit
-  and sell them to Anchor's reserve. The code in this repository already makes every change wait 24 hours, like Galaxy
-  (`announce`, `apply`, `cancel`, `notice`); the deployed contract hasn't been upgraded yet.
+- **Vault's admin has to wait.** Until 23 December 2026 a stolen key could mint LMN, MTL and NRG without limit and sell them to
+  Anchor's reserve. Now every change is announced and waits 24 hours, like in Galaxy ([upgrade](https://stellar.expert/explorer/testnet/tx/7356f9e312bcd320e42d5ae1f853e7c71bb7b1f4af9d807aa3fd6e7565b75d36)).
+  That gives time to react, but a stolen key still has to be replaced within that day.
 - **Conquest and Armory keep an admin without notice period**, and Conquest and Vault depend on one verifier key. They need a
   multisig before being used. The game doesn't call them and Conquest holds no STAR.
 - **The treasury and the admin are controlled by one key each.** They need several signers before handling real money.
