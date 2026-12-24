@@ -250,7 +250,8 @@ dos cuentas emisoras estaban bloqueadas.
   límite y vendérselos a la reserva de Anchor. Ahora todo cambio se anuncia y espera 24 horas, como en Galaxy
   ([actualización](https://stellar.expert/explorer/testnet/tx/7356f9e312bcd320e42d5ae1f853e7c71bb7b1f4af9d807aa3fd6e7565b75d36)). Da tiempo a reaccionar, pero hay que cambiar la llave robada dentro de ese día.
 - **Conquest y Armory conservan un administrador sin aviso previo**, y Conquest y Vault dependen de una sola llave de
-  verificador. Necesitan una firma múltiple antes de usarse. El juego no los llama y Conquest no guarda STAR.
+  verificador. Necesitan una firma múltiple antes de usarse. El juego no los llama, pero Conquest guarda el fondo de temporada
+  (40 millones de STAR): quien robara la llave del administrador podría cambiar su código y llevárselo.
 - **La tesorería y la administración dependen de una sola llave cada una.** Necesitan varias firmas antes de manejar dinero real.
 - **Una llave de sesión robada** puede jugar, rendirse o sustituir batallas hasta 24 horas, y eso podría perder un duelo
   abierto. No puede mover fondos.

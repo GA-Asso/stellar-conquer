@@ -406,7 +406,7 @@ Node 22.12 or later, pnpm, and Rust with the Stellar CLI for the contracts.
 ```bash
 cd game && pnpm install
 pnpm dev      # open http://localhost:5174 (passkeys don't work on 127.0.0.1)
-pnpm test     # 119 tests
+pnpm test     # 125 tests
 pnpm build
 
 cd ../contracts

@@ -250,7 +250,8 @@ We also checked that the testnet bytecode matched the repository and that both i
   Anchor's reserve. Now every change is announced and waits 24 hours, like in Galaxy ([upgrade](https://stellar.expert/explorer/testnet/tx/7356f9e312bcd320e42d5ae1f853e7c71bb7b1f4af9d807aa3fd6e7565b75d36)).
   That gives time to react, but a stolen key still has to be replaced within that day.
 - **Conquest and Armory keep an admin without notice period**, and Conquest and Vault depend on one verifier key. They need a
-  multisig before being used. The game doesn't call them and Conquest holds no STAR.
+  multisig before being used. The game doesn't call them, but Conquest holds the season fund
+  (40 million STAR): whoever stole the admin key could replace its code and take it.
 - **The treasury and the admin are controlled by one key each.** They need several signers before handling real money.
 - **A stolen session key** can play, resign or replace battles for up to 24 hours, which could lose an open duel. It can't
   move funds.
