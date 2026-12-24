@@ -1,0 +1,117 @@
+// Los mundos donde se puede aterrizar. Cada uno enseña cómo funciona un proyecto: cuatro torres que hay que encender en
+// el orden real de sus pasos. Datos contrastados el 24 dic 2026 con el directorio Raven, la documentación de Stellar y las
+// auditorías publicadas. Sin Three.js: lo leen también el mapa y las pruebas.
+import { tr } from '../i18n';
+import type { Terrain } from './ground';
+
+export type Prop = 'rock' | 'crystal' | 'bulb' | 'pine' | 'basalt' | 'coral';
+export interface Land extends Terrain {
+  /** suelo: bajo, medio, alto y ladera */
+  ground: [string, string, string, string];
+  sky: { top: string; low: string; sun: string; moon: string; clouds: number };
+  /** color de las torres y del polvo del aire */
+  accent: string;
+  liquid?: { color: string; glow: number };
+  props: { kind: Prop; n: number; size: number; color: string; glow?: number }[];
+}
+export interface SurfaceWorld {
+  /** nodo del mapa (ecosystem.ts): de ahí salen el nombre, la pregunta y el premio */
+  node: string; place: string; goal: string;
+  /** en su orden de verdad */
+  steps: { name: string; text: string }[];
+  land: Land;
+}
+
+export const WORLDS: SurfaceWorld[] = [
+  { node: 'blend', place: tr('Las Terrazas del Préstamo'), goal: tr('Sigue el camino de un préstamo, desde el fondo común hasta la devolución.'),
+    steps: [
+      { name: tr('Nace un pool'), text: tr('Cualquiera puede crear un pool de préstamos y decidir qué activos acepta. Cada pool está aislado: si uno tiene problemas, los demás siguen igual.') },
+      { name: tr('Unos depositan'), text: tr('Con el pool ya creado, quienes tienen activos los depositan. Ese dinero queda disponible para prestar y gana intereses.') },
+      { name: tr('Otros piden prestado'), text: tr('Quien necesita fondos deja primero una garantía que vale más que lo que pide. Así, lo que depositaron los demás queda respaldado.') },
+      { name: tr('Se devuelve o se liquida'), text: tr('Al devolver el préstamo con intereses se recupera la garantía. Si la garantía pierde demasiado valor, se subasta para cubrir la deuda.') },
+    ],
+    land: { seed: 11, amp: 20, freq: 0.011, ridge: 6, step: 5, ground: ['#33205c', '#5b3d98', '#a68be0', '#2a1a4a'], sky: { top: '#130a35', low: '#a56bd0', sun: '#ffd9b0', moon: '#8f6bff', clouds: 0.5 }, accent: '#b98cff',
+      props: [{ kind: 'crystal', n: 130, size: 2.4, color: '#a77bff', glow: 0.7 }, { kind: 'rock', n: 150, size: 1.5, color: '#4a3277' }, { kind: 'bulb', n: 60, size: 3, color: '#ff8ad2', glow: 0.25 }] } },
+  { node: 'soroswap', place: tr('El Cruce de Caminos'), goal: tr('Acompaña un cambio de moneda, desde que se pide hasta que llega.'),
+    steps: [
+      { name: tr('Pides un cambio'), text: tr('Eliges qué moneda entregas y cuál quieres recibir. Todavía no se mueve nada: solo preguntas cuánto te darían.') },
+      { name: tr('Se comparan mercados'), text: tr('Con tu pedido, el agregador mira varios mercados de Stellar a la vez, no solo los pools de Soroswap.') },
+      { name: tr('Se elige la ruta'), text: tr('Con los precios delante se arma el mejor camino. Puede pasar por otra moneda en medio o repartir el cambio entre varios mercados.') },
+      { name: tr('Firmas y llega'), text: tr('Al firmar, toda la ruta va en una sola transacción: o se cumple completa o no se mueve nada.') },
+    ],
+    land: { seed: 27, amp: 9, freq: 0.012, ridge: 24, step: 0, ground: ['#0f3a3c', '#1f7a66', '#8fe0a4', '#17474a'], sky: { top: '#06263a', low: '#58c9b0', sun: '#fff1c4', moon: '#4fd0ff', clouds: 0.7 }, accent: '#5dffb8',
+      props: [{ kind: 'pine', n: 190, size: 5, color: '#2fae80' }, { kind: 'rock', n: 120, size: 1.7, color: '#2c5a58' }, { kind: 'bulb', n: 70, size: 2.4, color: '#c8ff7a', glow: 0.3 }] } },
+  { node: 'aquarius', place: tr('Las Mareas de AQUA'), goal: tr('Descubre cómo decide la comunidad a dónde van los premios.'),
+    steps: [
+      { name: tr('Tienes AQUA'), text: tr('AQUA es la moneda de Aquarius. Quien la tiene puede opinar sobre qué mercados necesitan más liquidez.') },
+      { name: tr('Votas por un mercado'), text: tr('Usas tu AQUA para votar por un par de monedas. Los votos de todos se suman.') },
+      { name: tr('Los premios se reparten'), text: tr('Con los votos contados, los mercados elegidos reciben AQUA como premio para quien ponga liquidez en ellos.') },
+      { name: tr('Llega la liquidez'), text: tr('Atraídas por esos premios, más personas aportan sus monedas al mercado. Con más liquidez, cambiar sale mejor para todos.') },
+    ],
+    land: { seed: 39, amp: 13, freq: 0.012, ridge: 5, step: 0, sea: 0, ground: ['#d8c48a', '#4f9a5a', '#2d6e4e', '#8a7a58'], sky: { top: '#0b3d8c', low: '#9be3ff', sun: '#fff6d8', moon: '#c58bff', clouds: 0.8 }, accent: '#ffdf5e', liquid: { color: '#1390b8', glow: 0 },
+      props: [{ kind: 'coral', n: 130, size: 2.6, color: '#ff7d9c', glow: 0.15 }, { kind: 'bulb', n: 90, size: 3.6, color: '#5fd08a' }, { kind: 'rock', n: 110, size: 1.5, color: '#7d7660' }] } },
+  { node: 'defindex', place: tr('La Colina de las Bóvedas'), goal: tr('Mira qué pasa con un ahorro desde que entra en la app.'),
+    steps: [
+      { name: tr('La app conecta'), text: tr('Una wallet o una app integra DeFindex. Sus usuarios ven un botón de ahorro y no necesitan saber qué hay detrás.') },
+      { name: tr('Ahorras en una bóveda'), text: tr('Desde la app, tu depósito entra en una bóveda: un contrato que te da participaciones a cambio. Nadie más guarda tus fondos.') },
+      { name: tr('La bóveda invierte'), text: tr('La bóveda reparte lo depositado entre estrategias, por ejemplo prestar en un mercado de Stellar para ganar intereses.') },
+      { name: tr('Retiras con lo ganado'), text: tr('Cuando quieres salir, devuelves tus participaciones y recibes tu parte de lo que la bóveda tenga en ese momento.') },
+    ],
+    land: { seed: 52, amp: 26, freq: 0.009, ridge: 0, step: 0, ground: ['#5a7a2c', '#9fbf45', '#e9e08a', '#6a5a3a'], sky: { top: '#2a5fa8', low: '#ffd9a0', sun: '#ffe9b8', moon: '#ff9f7a', clouds: 0.7 }, accent: '#ffb84a',
+      props: [{ kind: 'bulb', n: 130, size: 4.2, color: '#ff9a4a' }, { kind: 'pine', n: 110, size: 4.4, color: '#5f9a3e' }, { kind: 'rock', n: 90, size: 1.6, color: '#8a7f66' }] } },
+  { node: 'reflector', place: tr('El Valle de los Espejos'), goal: tr('Averigua cómo entra un precio de fuera en la red sin que mande uno solo.'),
+    steps: [
+      { name: tr('Los nodos observan'), text: tr('Organizaciones conocidas de Stellar mantienen nodos. Cada uno recoge precios por su cuenta, dentro y fuera de la red.') },
+      { name: tr('Comparan resultados'), text: tr('Con sus datos ya recogidos, los nodos los limpian, los combinan y calculan el precio.') },
+      { name: tr('La mayoría firma'), text: tr('El precio calculado solo vale si lo firma más de la mitad de los nodos. Uno solo no puede inventarlo.') },
+      { name: tr('Los contratos lo leen'), text: tr('Ya firmado, el precio queda guardado en el contrato del oráculo. Un mercado de préstamos, por ejemplo, lo consulta para valorar garantías.') },
+    ],
+    land: { seed: 68, amp: 12, freq: 0.014, ridge: 14, step: 0, sea: -2, ground: ['#b9c6e6', '#dfe8fa', '#ffffff', '#6f7fa8'], sky: { top: '#101c4a', low: '#b8c8ff', sun: '#ffffff', moon: '#ffb0e0', clouds: 0.35 }, accent: '#7fd6ff', liquid: { color: '#6f8fd8', glow: 0 },
+      props: [{ kind: 'crystal', n: 150, size: 3.4, color: '#bfe6ff', glow: 0.3 }, { kind: 'basalt', n: 70, size: 3, color: '#7e8bb5' }] } },
+  { node: 'freighter', place: tr('El Glaciar de las Llaves'), goal: tr('Recorre lo que pasa al usar una wallet donde las llaves son tuyas.'),
+    steps: [
+      { name: tr('Creas tus llaves'), text: tr('La wallet crea una llave pública, que puedes compartir, y una secreta que solo tienes tú. Guarda bien tu frase de recuperación.') },
+      { name: tr('Una app te pide permiso'), text: tr('Con tu cuenta lista, te conectas a una app. Ella propone una transacción, pero no puede mover nada por sí misma.') },
+      { name: tr('Revisas y firmas'), text: tr('Lees lo que la app propuso y decides. Si aceptas, tu llave firma dentro de la wallet: la app nunca la ve.') },
+      { name: tr('La red lo confirma'), text: tr('La transacción firmada va a los validadores. En unos cinco segundos queda en el ledger.') },
+    ],
+    land: { seed: 74, amp: 22, freq: 0.010, ridge: 14, step: 0, ground: ['#7fb8dc', '#cfeafc', '#ffffff', '#4a7fa8'], sky: { top: '#0a2c5a', low: '#a8e6ff', sun: '#fff4e0', moon: '#7fa8ff', clouds: 0.5 }, accent: '#4fe0ff',
+      props: [{ kind: 'pine', n: 200, size: 5.6, color: '#d8f0f8' }, { kind: 'crystal', n: 80, size: 2.8, color: '#6fe0ff', glow: 0.5 }, { kind: 'rock', n: 100, size: 1.8, color: '#6d8fae' }] } },
+  { node: 'moneygram', place: tr('El Puerto del Efectivo'), goal: tr('Convierte billetes en dólares digitales, y al revés.'),
+    steps: [
+      { name: tr('Pides ingresar efectivo'), text: tr('Desde una wallet compatible eliges cuánto quieres ingresar y completas tus datos en la pantalla de MoneyGram.') },
+      { name: tr('Vas a una agencia'), text: tr('Con la solicitud hecha, entregas los billetes en una agencia de MoneyGram que participe.') },
+      { name: tr('Recibes USDC'), text: tr('Una vez entregado el efectivo, llega a tu wallet la misma cantidad en USDC, menos las comisiones. Ya puedes enviarlo por Stellar.') },
+      { name: tr('Otra persona lo cobra'), text: tr('Quien recibe ese USDC puede hacer el camino contrario: pedir un retiro y recoger efectivo en una agencia de su país.') },
+    ],
+    land: { seed: 86, amp: 15, freq: 0.013, ridge: 0, step: 3.5, sea: 0, ground: ['#e8d29a', '#6fbf6a', '#3d8f56', '#b0895a'], sky: { top: '#1a5fc0', low: '#ffe3b0', sun: '#fff0c8', moon: '#ffd07a', clouds: 0.9 }, accent: '#ff6a5a', liquid: { color: '#1fa6a0', glow: 0 },
+      props: [{ kind: 'pine', n: 130, size: 4.6, color: '#2f9e5a' }, { kind: 'coral', n: 70, size: 2, color: '#ffb05a' }, { kind: 'rock', n: 120, size: 1.6, color: '#a08a6a' }] } },
+  { node: 'usdc', place: tr('El Archipiélago del Dólar'), goal: tr('Sigue la vida de un dólar digital, desde que nace hasta que desaparece.'),
+    steps: [
+      { name: tr('Entra un dólar'), text: tr('Una empresa cliente de Circle entrega dólares. Circle los guarda como reserva.') },
+      { name: tr('Nace un USDC'), text: tr('Con el dólar ya en la reserva, Circle emite un USDC en Stellar. Por eso cada USDC está respaldado.') },
+      { name: tr('Viaja por la red'), text: tr('El USDC emitido pasa de cuenta en cuenta en segundos y por una fracción de céntimo. En una cuenta clásica, antes hay que aceptar el activo con una línea de confianza.') },
+      { name: tr('Se cambia de vuelta'), text: tr('Al final, un cliente de Circle devuelve el USDC. Circle lo destruye y entrega el dólar de la reserva.') },
+    ],
+    land: { seed: 95, amp: 17, freq: 0.015, ridge: 0, step: 0, sea: 1, ground: ['#cfe0e8', '#3f9f8a', '#1f6f78', '#5a7f8a'], sky: { top: '#0a3a7a', low: '#8fe8e0', sun: '#fff8e0', moon: '#8fb8ff', clouds: 0.8 }, accent: '#4aa8ff', liquid: { color: '#1f6fd0', glow: 0 },
+      props: [{ kind: 'bulb', n: 120, size: 4, color: '#3fc8b0' }, { kind: 'basalt', n: 60, size: 2.6, color: '#5f7f90' }, { kind: 'coral', n: 80, size: 2.2, color: '#8fd0ff', glow: 0.2 }] } },
+  { node: 'etherfuse', place: tr('El Cañón de los Bonos'), goal: tr('Mira cómo un bono del gobierno acaba en una wallet.'),
+    steps: [
+      { name: tr('Un gobierno emite deuda'), text: tr('México vende CETES: le prestas dinero al gobierno y te lo devuelve con intereses. Hasta aquí no hay ninguna blockchain.') },
+      { name: tr('Se guardan de respaldo'), text: tr('Etherfuse reúne esos bonos ya emitidos y los mantiene como respaldo.') },
+      { name: tr('Nace el Stablebond'), text: tr('Sobre los bonos guardados se emite un token en Stellar. Tener el token es tener exposición a ese bono.') },
+      { name: tr('Llega a cualquiera'), text: tr('El token ya emitido se puede comprar en cantidades pequeñas, guardar en una wallet y ganar el rendimiento del bono.') },
+    ],
+    land: { seed: 103, amp: 30, freq: 0.009, ridge: 10, step: 6, ground: ['#a8482c', '#d87a48', '#f6c98a', '#7a2c20'], sky: { top: '#3a1f5a', low: '#ffb07a', sun: '#fff0c0', moon: '#ff7a5a', clouds: 0.4 }, accent: '#ffd24a',
+      props: [{ kind: 'basalt', n: 90, size: 3.4, color: '#a5472c' }, { kind: 'rock', n: 170, size: 1.8, color: '#b85c3a' }, { kind: 'coral', n: 70, size: 2.6, color: '#7fc060' }] } },
+  { node: 'benji', place: tr('La Mesa de Franklin'), goal: tr('Descubre cómo vive en Stellar un fondo de inversión de toda la vida.'),
+    steps: [
+      { name: tr('Existe un fondo'), text: tr('Franklin Templeton gestiona un fondo del mercado monetario que invierte sobre todo en deuda del gobierno de Estados Unidos.') },
+      { name: tr('Un inversor entra'), text: tr('En ese fondo se invierte desde la app Benji, después de verificar la identidad. Es un producto regulado.') },
+      { name: tr('Su parte se registra'), text: tr('La participación del inversor se anota en Stellar como un token BENJI. Fue el primer fondo registrado en Estados Unidos en usar una red pública para esto.') },
+      { name: tr('Gana rendimiento'), text: tr('Con su participación registrada, el inversor recibe lo que rinde el fondo, y se le paga en más tokens.') },
+    ],
+    land: { seed: 117, amp: 24, freq: 0.010, ridge: 0, step: 9, ground: ['#7a4a3a', '#c08a62', '#ecd8b0', '#5a3230'], sky: { top: '#22305a', low: '#ffc4a0', sun: '#ffe8c8', moon: '#d8c0ff', clouds: 0.6 }, accent: '#8fb0ff',
+      props: [{ kind: 'rock', n: 170, size: 2, color: '#a06a4c' }, { kind: 'pine', n: 90, size: 4, color: '#7a8a4a' }, { kind: 'crystal', n: 50, size: 2.2, color: '#9fb8ff', glow: 0.5 }] } },
+];
+export const surfaceOf = (node: string) => WORLDS.find(w => w.node === node) ?? null;

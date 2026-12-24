@@ -32,6 +32,7 @@ import {
 } from './economy';
 import './hud.css';
 import { DISCOVERABLE, galaxyOf, nodeSlug, type Galaxy, type WorldNode } from './ecosystem';
+import { surfaceOf } from '../surface/worlds';
 import { STATUS_INFO, galaxyForProject, galaxyStats, projectUrl, usd, type RavenProject, type RavenSnapshot, type Star } from './atlas';
 import { observatoryHtml, wireObservatory } from './observatory';
 import { searchTargets, type SearchTarget } from './search';
@@ -101,6 +102,10 @@ export interface WorldHudEvents {
   onConquer(s: Star, practice: boolean, stake?: number, coin?: Coin): void;
   /** la wallet cambió: puede venir con bando propio */
   onWallet(): void;
+  /** baja a pie al mundo de un nodo */
+  onLand(node: string): void;
+  /** pone rumbo al mundo sin completar más cercano */
+  onWorlds(): void;
   setFrozen(f: boolean): void;
   onFlyToStar(kind: Star['kind'], index: number): void;
   /** índice del buscador (lo aporta el Universo, que conoce las posiciones) */
@@ -155,7 +160,7 @@ export class WorldHud {
       <div class="u-galaxy" id="u-galaxy"></div>
       <section class="u-scouts" id="u-scouts" aria-live="polite"></section>
       <div class="u-panel" id="u-panel"></div>
-      <div class="u-goals"><button class="u-peek" id="u-peek"></button><button class="u-cta" id="u-next">${tr('Siguiente objetivo')}</button><button class="u-btn" id="u-scout" title="${tr('Exploradores que buscan y escanean los planetas ajenos más cercanos')}">${tr('Enviar exploradores')}</button><span class="u-more" id="u-more"><button class="u-btn" id="u-war" title="${tr('Partida larga: levanta una base y destruye el Núcleo rival')}">${tr('Guerra total')}</button><button class="u-btn" id="u-mine">${tr('Mis planetas')}</button><button class="u-btn" id="u-duels">${tr('Duelos en vivo')}</button>${MARKET ? `<button class="u-btn" id="u-market">${tr('Mercado')}</button>` : ''}${([['u-rank', tr('Clasificación')], ['u-obs', tr('Observatorio Raven')], ['u-inv', tr('Inventario')]] as const).map(([id, text]) => `<button class="u-btn u-only" data-go="${id}">${text}</button>`).join('')}</span><button class="u-btn" id="u-menu" aria-expanded="false">${tr('Más')}</button></div>
+      <div class="u-goals"><button class="u-peek" id="u-peek"></button><button class="u-cta" id="u-next">${tr('Siguiente objetivo')}</button><button class="u-btn" id="u-scout" title="${tr('Exploradores que buscan y escanean los planetas ajenos más cercanos')}">${tr('Enviar exploradores')}</button><span class="u-more" id="u-more"><button class="u-btn" id="u-war" title="${tr('Partida larga: levanta una base y destruye el Núcleo rival')}">${tr('Guerra total')}</button><button class="u-btn" id="u-worlds" title="${tr('Baja a pie a los mundos de los proyectos grandes y aprende cómo funcionan')}">${tr('Explorar mundos')}</button><button class="u-btn" id="u-mine">${tr('Mis planetas')}</button><button class="u-btn" id="u-duels">${tr('Duelos en vivo')}</button>${MARKET ? `<button class="u-btn" id="u-market">${tr('Mercado')}</button>` : ''}${([['u-rank', tr('Clasificación')], ['u-obs', tr('Observatorio Raven')], ['u-inv', tr('Inventario')]] as const).map(([id, text]) => `<button class="u-btn u-only" data-go="${id}">${text}</button>`).join('')}</span><button class="u-btn" id="u-menu" aria-expanded="false">${tr('Más')}</button></div>
       <div class="u-zoom" role="group" aria-label="${tr('Distancia de la cámara')}"><button data-zoom="0.7" title="${tr('Acercar')}" aria-label="${tr('Acercar')}">+</button><button data-zoom="0" title="${tr('Vista normal')}">${tr('Centrar')}</button><button data-zoom="1.43" title="${tr('Alejar')}" aria-label="${tr('Alejar')}">−</button></div>
       <button class="u-dex" id="u-dex" title="${tr('Cambia XLM, USDC y las monedas del juego')}">${coin('XLM', 26)}${coin('STAR', 26)}<b>DEX</b><small>${tr('Cambiar monedas')}</small><kbd>X</kbd></button>
       <div class="u-legend" id="u-legend"></div>
@@ -177,6 +182,7 @@ export class WorldHud {
     this.$('#u-dex').addEventListener('click', () => this.toggleDex());
     this.$('#u-duels').addEventListener('click', () => this.openDuels());
     this.$('#u-mine').addEventListener('click', () => this.openMine());
+    this.$('#u-worlds').addEventListener('click', () => this.ev.onWorlds());
     this.root.querySelector('#u-market')?.addEventListener('click', () => this.openMarket());
     this.showWallet();
     void this.readFunds();
@@ -470,7 +476,7 @@ export class WorldHud {
     // los nodos que son proyectos del directorio listan sus fuentes en projectFacts; el resto, su enlace propio
     const link = !proj && n.url ? sources([{ label: n.url.includes('developers.stellar.org') ? tr('Documentación de Stellar') : tr('Web oficial'), url: n.url, state: 'ok' }]) : '';
     let body = '';
-    if (n.kind === 'info') body = this.projectFacts(n) + this.infoBody(n);
+    if (n.kind === 'info') body = this.landBox(n) + this.projectFacts(n) + this.infoBody(n);
     if (n.kind === 'dex') body = this.infoBody(n) + '<div id="dx-box"></div>';
     if (n.kind === 'market') body = this.marketBody();
     if (n.kind === 'trade') body = this.tradeBody();
@@ -481,6 +487,12 @@ export class WorldHud {
     this.panel.classList.add('on');
     if (home) this.wireSiege(home);
     this.wire(n);
+  }
+
+  /** los proyectos grandes tienen un mundo que se recorre a pie */
+  private landBox(n: WorldNode): string {
+    const w = surfaceOf(n.id);
+    return w ? `<div class="u-land"><button class="u-cta big" data-land><span>${tr('Aterrizar en este mundo')}</span></button><p>${esc(w.goal)}</p></div>` : '';
   }
 
   private infoBody(n: WorldNode): string {
@@ -836,6 +848,7 @@ export class WorldHud {
       if (Number(b.dataset.quiz) === n.quiz!.answer) this.act(discover(this.w, n.id, n.reward!));
       else { b.classList.add('wrong'); this.toast(tr('No es esa. Vuelve a leer la descripción.'), 'bad'); }
     }));
+    p.querySelector('[data-land]')?.addEventListener('click', () => this.ev.onLand(n.id));
     const box = p.querySelector<HTMLElement>('#dx-box');
     if (box) dexBox(box, this.swap, this.dexOptions);
     p.querySelectorAll<HTMLButtonElement>('[data-shop]').forEach(b => b.addEventListener('click', () => void this.pay(b.dataset.shop!, { STAR: itemDef(b.dataset.shop!).price }, () => buyFromShop(this.w, b.dataset.shop!))));

@@ -8,7 +8,7 @@ watchVersion();
 const note = (key: string) => { try { return sessionStorage.getItem(key) !== null; } catch { return false; } };
 const query = new URLSearchParams(location.search);
 
-if (location.hash === PLAY || query.has('conquista') || query.has('vitrina') || query.has('ruta') || note('stellar-conquer.return') || note('stellar-conquer.conquest')) {
+if (location.hash === PLAY || query.has('conquista') || query.has('vitrina') || query.has('ruta') || query.has('mundo') || note('stellar-conquer.return') || note('stellar-conquer.conquest')) {
   if (location.hash !== PLAY) history.replaceState(null, '', PLAY);
   void import('./main');
 } else {

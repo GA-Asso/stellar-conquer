@@ -19,7 +19,7 @@ import { beforeRefresh } from './ui/fresh';
 import { loadBattle, loadWar, packWar, storeBattle, storeWar, unpackWar, type BattleSave, type WarSave } from './sim/save';
 import { Input } from './ui/input';
 import { kindOf, RESOURCES } from './world/resources';
-import { consumeLoadout, loadWorld, savedWorld, saveWorld, settleMatch, tickLedger, type MatchLoadout, type Sector, type WorldState } from './world/economy';
+import { consumeLoadout, discover, loadWorld, savedWorld, saveWorld, settleMatch, tickLedger, type MatchLoadout, type Sector, type WorldState } from './world/economy';
 import { WorldHud } from './world/hud';
 import { galaxyForProject, starSize, type RavenSnapshot } from './world/atlas';
 import { showMenu } from './world/menu';
@@ -29,10 +29,14 @@ import { encodeOrders, mapOf, TICK_HZ as BATTLE_HZ, type State as BattleState } 
 import { catalogEntry, claimPlanet, factionIndex, factionOf, FACTIONS, ownerOf, SIEGE_STAR, siegeLevel, syncOwners, type FactionId, type SiegeLevel } from './world/factions';
 import { worldOfGalaxy } from './world/planets';
 import type { Project } from './conquest/projects';
+import { nodeSlug, NODES } from './world/ecosystem';
+import type { SurfaceGame } from './surface/game';
+import { surfaceOf, WORLDS as SURFACES } from './surface/worlds';
 
 const LOCAL: Side = 0;
 const app = document.getElementById('app')!;
 const space = createSpaceScene(app);
+if (import.meta.env.DEV) (window as unknown as { __space: typeof space }).__space = space;  // para medir cuánto cuesta un cuadro
 
 interface Game { sim: SimState; ai: AiMemory; view: GameView; input: Input; hud: Hud; guide: Guide | null; pending: Command[]; ended: boolean; /** escaparate de diseños: no se guarda */ demo: boolean }
 let game: Game | null = null;
@@ -62,7 +66,7 @@ beforeRefresh(() => {
 });
 /** trae en segundo plano lo que se usa bajo demanda: nada tarda al pulsarlo ni falla si se publica otra versión */
 function warmUp() {
-  const parts = [() => import('./conquest/game'), () => import('./chain/galaxy'), () => import('./chain/wallet'), () => import('./chain/mine'), () => import('./chain/rewards'), () => import('./chain/duel'), () => import('./chain/forecast'), () => import('./chain/dex'), () => import('./chain/anchor'), () => import('./chain/supply'), () => import('./chain/profile'), () => import('./chain/bridge')];
+  const parts = [() => import('./conquest/game'), () => import('./surface/game'), () => import('./chain/galaxy'), () => import('./chain/wallet'), () => import('./chain/mine'), () => import('./chain/rewards'), () => import('./chain/duel'), () => import('./chain/forecast'), () => import('./chain/dex'), () => import('./chain/anchor'), () => import('./chain/supply'), () => import('./chain/profile'), () => import('./chain/bridge')];
   void (async () => { for (const load of parts) { await new Promise(ok => setTimeout(ok, 250)); await load().catch(() => { /* se vuelve a pedir al usarlo */ }); } })();
 }
 const clock = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
@@ -262,7 +266,35 @@ async function loadAtlas(): Promise<RavenSnapshot | null> {
   try { return (await import('./world/data/raven.json')).default as unknown as RavenSnapshot; } catch { return null; }
 }
 
-async function enterUniverse(back: { slug: string; won: boolean } | null = null) {
+// Mundos: se baja a pie a un proyecto grande. No recarga la página: el universo se guarda y se vuelve a montar al salir
+let surface: SurfaceGame | null = null;
+async function landOn(id: string) {
+  const node = NODES.find(n => n.id === id), spot = surfaceOf(id);
+  if (!node || !spot) return;
+  const from = cosmos?.universe;
+  let parts;
+  // primero se descarga: sin el mundo no se abandona el universo
+  try { parts = await Promise.all([import('./surface/game'), loadAtlas()]); } catch { cosmos?.hud.toast(tr('No se pudo cargar este mundo. Revisa tu conexión y vuelve a intentarlo.'), 'bad'); return; }
+  if (from !== cosmos?.universe) return;
+  const [{ SurfaceGame }, atlas] = parts;
+  await from?.dive(id);
+  if (from !== cosmos?.universe) return;
+  leaveLobby(); leaveUniverse(); surface?.dispose();
+  setMusic('universe');
+  const world = loadWorld(), slug = nodeSlug(id), open = SURFACES.find(w => w.node !== id && !world.discovered.includes(w.node));
+  const next = open && NODES.find(n => n.id === open.node);
+  surface = new SurfaceGame(app, space, {
+    world: spot, node, project: atlas?.projects.find(p => p.s === slug) ?? null, color: (factionOf(world.faction) ?? FACTIONS[0]).color,
+    next: next ? { node: next.id, name: next.name } : null,
+    onSolved() { const w = loadWorld(), r = discover(w, id, node.reward!); if (r.ok) saveWorld(w); return r.ok ? r.msg : null; },
+    onLeave(to) { if (to) { void landOn(to); return; } surface?.dispose(); surface = null; void enterUniverse(null, id); },
+  });
+  guardExit(() => surface?.leave(null));
+  if (import.meta.env.DEV) (window as unknown as { __surface: SurfaceGame }).__surface = surface;
+}
+
+/** `at`: nodo junto al que aparece la nave al salir de un mundo */
+async function enterUniverse(back: { slug: string; won: boolean } | null = null, at: string | null = null) {
   leaveLobby();
   setMusic('universe');
   const wait = showLoader(app, tr('Entrando al universo'));
@@ -319,6 +351,8 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null)
       leaveUniverse();
       void startConquest(k.level, undefined, target, null, seed);
     },
+    onLand: id => void landOn(id),
+    onWorlds: () => { const n = universe.nextWorld(); if (n) universe.flyTo(n); },
     setFrozen: f => { universe.frozen = f; },
     onFlyToStar: (kind, index) => universe.flyToStar(kind, index),
     searchTargets: () => universe.targets(),
@@ -330,7 +364,7 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null)
   // solo en desarrollo: acceso desde la consola para probar (p. ej. __cosmos.universe.flyTo(...))
   if (import.meta.env.DEV) (window as unknown as { __cosmos: Cosmos }).__cosmos = cosmos;
   guardExit(() => void leaveUniverseTo());
-  if (back) universe.arrive(back.slug, back.won); else void universe.launch();
+  if (back) universe.arrive(back.slug, back.won); else if (at) universe.warpTo(at); else void universe.launch();
   save();
   mapRead = syncMap(cosmos);
   void collectPrizes(cosmos);
@@ -519,7 +553,7 @@ for (const type of ['pointermove', 'pointerdown', 'wheel', 'keydown'] as const) 
 function targetFps(now: number): number {
   if (!document.hasFocus()) return 15;
   if (now - touched < 2500) return 60;
-  const resting = conquest ? conquest.resting : cosmos ? cosmos.universe.resting : !game || paused || game.ended;
+  const resting = conquest ? conquest.resting : surface ? surface.resting : cosmos ? cosmos.universe.resting : !game || paused || game.ended;
   return resting ? 30 : 60;
 }
 
@@ -558,6 +592,8 @@ function frame(now: number) {
     conquest.update(dt);
     battleSave += dt;
     if (battleSave > 5) { battleSave = 0; if (conquest.over) storeBattle(null); else saveBattle(); }
+  } else if (surface) {
+    surface.update(dt);
   } else if (cosmos) {
     cosmos.universe.update(dt);
     cosmos.ledgerAcc += dt;
@@ -588,6 +624,7 @@ const query = new URLSearchParams(location.search);
 // enlace directo: ?conquista (y opcionalmente &nivel=normal&semilla=42)
 const direct = query.has('conquista') ? query.get('nivel') ?? 'facil' : null;
 if (direct) void startConquest((['facil', 'normal', 'dificil'].includes(direct) ? direct : 'facil') as Difficulty, Number(query.get('semilla')) || undefined);
+else if (surfaceOf(query.get('mundo') ?? '')) void landOn(query.get('mundo')!);
 else if (again) void startConquest(again.level, undefined, again.target);
 else if (back) void enterUniverse(typeof back === 'object' ? back : null);
 else if (live === 'war' && loadWar()) resumeWar(loadWar()!);

@@ -408,7 +408,7 @@ a.u-srcl:hover { background: rgba(255,255,255,0.09); border-color: rgba(255,255,
 
 
 .u-goals { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; white-space: nowrap; }
-:is(#u-war, #u-duels, #u-mine) { font: inherit; font-size: 15px; font-weight: 650; padding: 11px 20px; border-radius: 99px; color: #eef2ff; background: rgba(14, 18, 36, 0.88); border: 1px solid rgba(255, 255, 255, 0.25); cursor: pointer; } :is(#u-war, #u-duels, #u-mine):hover { border-color: #fff; }
+:is(#u-war, #u-worlds, #u-duels, #u-mine) { font: inherit; font-size: 15px; font-weight: 650; padding: 11px 20px; border-radius: 99px; color: #eef2ff; background: rgba(14, 18, 36, 0.88); border: 1px solid rgba(255, 255, 255, 0.25); cursor: pointer; } :is(#u-war, #u-worlds, #u-duels, #u-mine):hover { border-color: #fff; }
 
 /* avisos del universo: abajo a la izquierda, lejos del planeta y de la ficha */
 .u-hud .toasts { top: auto; right: auto; left: 0; bottom: 62px; align-items: flex-start; }
@@ -469,7 +469,7 @@ a.u-srcl:hover { background: rgba(255,255,255,0.09); border-color: rgba(255,255,
 @media (max-width: 640px) { .d-list li { grid-template-columns: 1fr; gap: 10px; } .u-goals .u-btn, .u-goals .u-cta { padding-inline: 13px; font-size: 13.5px; } }
 .u-stake button { padding: 0 9px; }
 @media (max-width: 900px) { .u-hud .toasts { bottom: 116px; } }
-@media (max-width: 480px) { .u-goals { gap: 6px; } .u-goals #u-next, .u-goals :is(#u-war, #u-duels, #u-mine) { padding: 11px 11px; font-size: 13px; } }
+@media (max-width: 480px) { .u-goals { gap: 6px; } .u-goals #u-next, .u-goals :is(#u-war, #u-worlds, #u-duels, #u-mine) { padding: 11px 11px; font-size: 13px; } }
 
 /* ---------- recursos y puente ---------- */
 .r-gem { flex: none; vertical-align: -4px; } .r-kind { min-height: 22px; margin: 8px 0 0; font-size: 14.5px; color: #dfe5f5; }

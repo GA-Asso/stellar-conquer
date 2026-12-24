@@ -21,6 +21,7 @@ import { Scenery, Trail } from './spacecraft';
 import { buildResearchShip, RESEARCH_SLUG, type ResearchShip } from './researchShip';
 import { buildStructure, partnerMeshes } from './stations';
 import type { SearchTarget } from './search';
+import { surfaceOf } from '../surface/worlds';
 import { COMMANDERS } from '../ui/guide';
 
 const SHIP_SPEED = 170;
@@ -503,6 +504,25 @@ export class Universe {
     this.shipVel.set(0, 0, 0);
   }
 
+  /** la cámara cae en picada sobre un nodo; termina cuando las nubes tapan la pantalla */
+  dive(id: string): Promise<void> {
+    const n = NODES.find(x => x.id === id);
+    if (!n || calm()) return Promise.resolve();
+    const [x, z] = nodeWorldPos(n), clouds = document.createElement('i');
+    this.clearRoute(); this.autopilot = null; this.frozen = true; this.freeView = null; this.falling = [x, z];
+    this.space.rig.frame(this.space.rig.aim.yaw + 0.5, 1.1, 14);
+    clouds.className = 'sf-dive'; this.host.append(clouds);
+    this.cleanup.push(() => clouds.remove());
+    return new Promise(ok => setTimeout(ok, 760));
+  }
+  private falling: [number, number] | null = null;
+  /** el mundo para recorrer a pie que queda más cerca y no se ha completado */
+  nextWorld(): WorldNode | null {
+    const from = this.ship.position, far = (n: WorldNode) => { const [x, z] = nodeWorldPos(n); return Math.hypot(x - from.x, z - from.z); };
+    const all = NODES.filter(n => surfaceOf(n.id) && n !== this.current), open = all.filter(n => !this.world.discovered.includes(n.id));
+    return (open.length ? open : all).sort((a, b) => far(a) - far(b))[0] ?? null;
+  }
+
   flyTo(n: WorldNode) {
     const t = this.targets().find(x => x.kind === 'node' && x.ref === n.id);
     if (t) this.navigate(t);
@@ -739,6 +759,7 @@ export class Universe {
 
   /** solo con el astro que elegiste (clic, buscador u objetivo), nunca al pasar cerca: al parar, la cámara baja y se acerca; al salir vuelve al encuadre que tenías */
   private frameVisit() {
+    if (this.falling) { this.space.rig.lookAt(...this.falling); return; }
     const rig = this.space.rig, dish = this.toObservatory && this.current?.kind === 'atlas' ? nodeWorldPos(this.current) : null;
     const st = dish ? { x: dish[0], z: dish[1], size: 56 } : this.currentStar === this.chosen ? this.chosen : null, still = this.shipVel.length() < 40 && !this.autopilot;
     if (st && still) {
