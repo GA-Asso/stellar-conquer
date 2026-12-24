@@ -975,6 +975,11 @@ docs/            documentación del ecosistema y capturas (docs/img)
 - Enseñar a la IA rival a usar el Mercado Central, los agujeros de gusano y las nebulosas.
 - Auditoría de los contratos antes de mainnet.
 
+## Equipo
+
+Hecho por [MarxMad](https://github.com/MarxMad), que también lleva [GA-Asso](https://github.com/GA-Asso), la cuenta donde vive este
+repositorio.
+
 ## Licencia
 
 [MIT](LICENSE) para el código. Los [archivos multimedia](MEDIA-LICENSE.md) (música, voces, videos e imágenes) no entran en ella. Los nombres

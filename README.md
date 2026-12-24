@@ -464,6 +464,11 @@ infra/              deployment scripts
   the English version. The commit history shows each step.
 - **AI tools:** we wrote the code with help from Claude. Landing art comes from Kling AI; voices and music, from ElevenLabs.
 
+## Team
+
+Built by [MarxMad](https://github.com/MarxMad), who also runs [GA-Asso](https://github.com/GA-Asso), the account that hosts this
+repository.
+
 ## License
 
 [MIT](LICENSE) for the code. The [media files](MEDIA-LICENSE.md) (music, voices, videos and images) aren't covered by it. Project names
