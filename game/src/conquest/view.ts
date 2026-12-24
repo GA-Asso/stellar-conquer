@@ -1,6 +1,7 @@
 // Escena de Conquista: planetas, naves en órbita, flotas en vuelo y batallas. Solo lee el estado.
 import * as THREE from 'three';
 import type { SpaceScene } from '../render/scene';
+import { buildBackdrop } from './backdrop';
 import { Effects } from './fx';
 import { bomber, BUILDING_MODEL, citadel, fighter, flagship, materials, NEUTRAL_COLOR, TEAM, type Model, type Slot } from './models';
 import { buildPlanet, type PlanetMesh, type World } from './planet';
@@ -69,6 +70,7 @@ export class ConquestView {
   private models = new Map<Building, Model>();
   private t = 0; private yaw = 0; private shotClock = 0;
   private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private p = new THREE.Vector3(); private d = new THREE.Vector3(); private s = new THREE.Vector3();
+  private backdrop: ReturnType<typeof buildBackdrop>;
   private spin: THREE.Object3D[] = []; private link?: ReturnType<typeof gateLink>;
   private up = new THREE.Vector3(0, 1, 0);
 
@@ -98,7 +100,8 @@ export class ConquestView {
     this.swarms = { 0: make(0), 1: make(1), [-1]: make(-1) } as typeof this.swarms;
     this.trails = new Trails(this.root);
     const scenery = buildScenery(map);
-    this.root.add(scenery.group); this.spin = scenery.spin;
+    this.backdrop = buildBackdrop(renderer, map);
+    this.root.add(scenery.group, this.backdrop.group); this.spin = scenery.spin;
 
     for (const p of state.planets) this.sites.push(this.site(p, worlds[p.id], state.seed + p.id * 31, theme.accent));
     const gates = state.planets.filter(p => p.trait === 'gate');
@@ -110,7 +113,7 @@ export class ConquestView {
   }
 
   private onResize = () => this.frameCamera(true);
-  dispose() { removeEventListener('resize', this.onResize); this.root.removeFromParent(); }
+  dispose() { removeEventListener('resize', this.onResize); this.backdrop.dispose(); this.root.removeFromParent(); }
 
   /** encuadre actual de la cámara, para que el final arranque desde él */
   get shot(): Shot { const r = this.space.rig; return { x: r.target.x, z: r.target.z, yaw: r.yaw, pitch: r.pitch, distance: r.distance }; }
@@ -255,6 +258,7 @@ export class ConquestView {
     }
 
     for (const o of this.spin) o.rotation.y = t * 0.012;
+    this.backdrop.tick(t);
     if (this.link) this.link.material.uniforms.uT.value = t;
     this.trails.begin();
     for (const o of [0, 1, -1] as Owner[]) for (const k of KINDS) this.swarms[o][k].begin();
