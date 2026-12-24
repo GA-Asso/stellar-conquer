@@ -12,6 +12,7 @@ Un universo 3D donde cada planeta es un proyecto real de Stellar. Se conquista e
 que un contrato de Soroban vuelve a jugar antes de cambiar el dueño en un mapa compartido por todos.
 
 [**Jugar ahora**](https://stellar-conquer.vercel.app) ·
+[Ver el video](https://youtu.be/AncF9chrrzU) ·
 [El universo](#el-universo) ·
 [Conquista](#conquistar-un-planeta) ·
 [Guerra total](#la-frontera-estrategia-en-tiempo-real) ·
@@ -19,6 +20,8 @@ que un contrato de Soroban vuelve a jugar antes de cambiar el dueño en un mapa 
 [Edificios](#edificios-de-la-estación) ·
 [Para la comunidad](#qué-aporta-a-la-comunidad-de-stellar) ·
 [Contratos](#contratos-desplegados-en-testnet)
+
+[![Video demo: tres minutos de Stellar Conquer, en inglés](docs/img/video.jpg)](https://youtu.be/AncF9chrrzU)
 
 ![Portada](docs/img/landing.jpg)
 
