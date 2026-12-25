@@ -57,6 +57,10 @@ export async function retry<T>(f: () => Promise<T>, times = 3): Promise<T> {
   }
 }
 
+/** la red la devolvió sin probarla: se puede volver a mandar sin riesgo de hacerla dos veces */
+export const busy = (r: Pick<rpc.Api.SendTransactionResponse, 'status' | 'errorResult'>) =>
+  r.status === 'TRY_AGAIN_LATER' || (r.status === 'ERROR' && /tx_bad_seq|tx_insufficient_fee/.test(JSON.stringify(r.errorResult ?? '')));
+
 export interface Sent { hash: string; ledger: number; value: unknown }
 type Sign = (entry: xdr.SorobanAuthorizationEntry) => Promise<xdr.SorobanAuthorizationEntry>;
 
@@ -64,8 +68,17 @@ type Sign = (entry: xdr.SorobanAuthorizationEntry) => Promise<xdr.SorobanAuthori
  * Envía una llamada pagada por la cuenta de gas. Con `sign`, primero simula para saber qué hay que autorizar, firma
  * cada autorización y vuelve a simular con las firmas: así la red cobra también lo que cuesta comprobarlas.
  */
-export async function submit(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[] = [], sign?: Sign): Promise<Sent> {
-  const kp = await gasStation(), source = await retry(() => server.getAccount(kp.publicKey()));
+export function submit(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[] = [], sign?: Sign): Promise<Sent> {
+  // de una en una: comparten la cuenta que paga, y Stellar rechaza dos transacciones suyas a la vez
+  const turn = line.then(() => deliver(func, auth, sign));
+  line = turn.catch(() => { /* lo recibe quien la pidió; las demás siguen */ });
+  return turn;
+}
+let line: Promise<unknown> = Promise.resolve();
+
+async function deliver(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], sign?: Sign): Promise<Sent> {
+  const kp = await gasStation();
+  let source = await retry(() => server.getAccount(kp.publicKey()));
   const build = (entries: xdr.SorobanAuthorizationEntry[]) => {
     // la cuenta se copia: construir una transacción avanza su número de secuencia
     const from = Object.assign(Object.create(Object.getPrototypeOf(source)), source) as typeof source;
@@ -81,10 +94,19 @@ export async function submit(func: xdr.HostFunction, auth: xdr.SorobanAuthorizat
     const first = await simulate(build([]));
     auth = await Promise.all((first.result?.auth ?? []).map(sign));
   }
-  const tx = build(auth), sim = await simulate(tx);
-  const ready = rpc.assembleTransaction(tx, sim).build() as Transaction;
-  ready.sign(kp);
-  const sent = await server.sendTransaction(ready);
+  const send = async () => {
+    const tx = build(auth), sim = await simulate(tx);
+    const ready = rpc.assembleTransaction(tx, sim).build() as Transaction;
+    ready.sign(kp);
+    return server.sendTransaction(ready);
+  };
+  let sent = await send();
+  // no llegó a entrar en la red (otra pestaña usó la misma cuenta, o va llena): con la secuencia nueva sirve la misma firma
+  for (let n = 1; n < 4 && busy(sent); n++) {
+    await new Promise(ok => setTimeout(ok, 2500 * n));
+    source = await retry(() => server.getAccount(kp.publicKey()));
+    sent = await send();
+  }
   if (sent.status === 'ERROR' || sent.status === 'TRY_AGAIN_LATER') throw new ChainError(tr('Stellar no aceptó la transacción'));
   const done = await retry(() => server.pollTransaction(sent.hash, { attempts: 30, sleepStrategy: () => 1000 }), 5);
   if (done.status !== 'SUCCESS') throw new ChainError(tr('La transacción no se confirmó'));

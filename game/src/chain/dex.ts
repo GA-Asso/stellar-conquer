@@ -34,7 +34,7 @@ export async function readMarket(id: string | null): Promise<Market> {
 }
 
 /** cambia de verdad, firmado con la passkey; devuelve lo recibido y el comprobante */
-export async function swapOnChain(path: Asset[], amount: number, min: number): Promise<{ received: number; hash: string }> {
+export async function swapOnChain(path: Asset[], amount: number, min: number, /** ya firmado: falta que la red lo confirme */ signed?: () => void): Promise<{ received: number; hash: string }> {
   const w = loadWallet();
   if (!w) throw new ChainError(tr('Primero crea tu wallet'));
   const { explain, passkeySign } = await import('./wallet');
@@ -42,7 +42,8 @@ export async function swapOnChain(path: Asset[], amount: number, min: number): P
     new Address(w.id).toScVal(), nativeToScVal(BigInt(Math.floor(Date.now() / 1000) + 600), { type: 'u64' }));
   if (op.body.type !== 'invokeHostFunction') throw new Error('invoke');
   try {
-    const r = await submit(op.body.invokeHostFunctionOp.hostFunction, [], await passkeySign());
+    const sign = await passkeySign();
+    const r = await submit(op.body.invokeHostFunctionOp.hostFunction, [], async e => { const done = await sign(e); signed?.(); return done; });
     return { received: Number((r.value as bigint[]).at(-1)) / ONE, hash: r.hash };
   } catch (e) {
     // el router no llegó al mínimo, o el token rechazó el pago
