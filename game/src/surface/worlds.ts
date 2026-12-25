@@ -4,7 +4,7 @@
 import { tr } from '../i18n';
 import type { Terrain } from './ground';
 
-export type Prop = 'rock' | 'crystal' | 'bulb' | 'pine' | 'basalt' | 'coral';
+export type Prop = 'rock' | 'crystal' | 'bulb' | 'pine' | 'basalt' | 'coral' | 'tuft' | 'flask';
 export interface Land extends Terrain {
   /** suelo: bajo, medio, alto y ladera */
   ground: [string, string, string, string];
@@ -17,21 +17,25 @@ export interface Land extends Terrain {
 export interface SurfaceWorld {
   /** nodo del mapa (ecosystem.ts): de ahí salen el nombre, la pregunta y el premio */
   node: string; place: string; goal: string;
+  /** pregunta final propia; si falta, se usa la del nodo */
+  quiz?: { q: string; options: string[]; answer: number };
   /** en su orden de verdad */
   steps: { name: string; text: string }[];
   land: Land;
 }
 
 export const WORLDS: SurfaceWorld[] = [
-  { node: 'blend', place: tr('Las Terrazas del Préstamo'), goal: tr('Sigue el camino de un préstamo, desde el fondo común hasta la devolución.'),
+  { node: 'blend', place: tr('El Gran Laboratorio'), goal: tr('Sigue el camino de un préstamo, desde el fondo común hasta la devolución.'),
     steps: [
       { name: tr('Nace un pool'), text: tr('Cualquiera puede crear un pool de préstamos y decidir qué activos acepta. Cada pool está aislado: si uno tiene problemas, los demás siguen igual.') },
       { name: tr('Unos depositan'), text: tr('Con el pool ya creado, quienes tienen activos los depositan. Ese dinero queda disponible para prestar y gana intereses.') },
       { name: tr('Otros piden prestado'), text: tr('Quien necesita fondos deja primero una garantía que vale más que lo que pide. Así, lo que depositaron los demás queda respaldado.') },
       { name: tr('Se devuelve o se liquida'), text: tr('Al devolver el préstamo con intereses se recupera la garantía. Si la garantía pierde demasiado valor, se subasta para cubrir la deuda.') },
     ],
-    land: { seed: 11, amp: 20, freq: 0.011, ridge: 6, step: 5, ground: ['#33205c', '#5b3d98', '#a68be0', '#2a1a4a'], sky: { top: '#130a35', low: '#a56bd0', sun: '#ffd9b0', moon: '#8f6bff', clouds: 0.5 }, accent: '#b98cff',
-      props: [{ kind: 'crystal', n: 130, size: 2.4, color: '#a77bff', glow: 0.7 }, { kind: 'rock', n: 150, size: 1.5, color: '#4a3277' }, { kind: 'bulb', n: 60, size: 3, color: '#ff8ad2', glow: 0.25 }] } },
+    quiz: { q: tr('Si un pool pierde dinero, ¿qué les pasa a los demás?'), options: [tr('Pagan la pérdida entre todos'), tr('Siguen igual: cada pool está aislado'), tr('Se cierran hasta que se arregle')], answer: 1 },
+    land: { seed: 11, amp: 20, freq: 0.011, ridge: 6, step: 5, sea: 0.4, sites: [{ x: 38, z: 58, r: 7 }, { x: -62, z: -16, r: 15 }, { x: 66, z: -82, r: 8 }],
+      ground: ['#1d4a3a', '#2f8a55', '#7fdc93', '#2c4150'], sky: { top: '#0d0f33', low: '#6d62c9', sun: '#fff3cf', moon: '#a26bf0', clouds: 0.55 }, accent: '#3fe07a', liquid: { color: '#12a94a', glow: 0.22 },
+      props: [{ kind: 'tuft', n: 900, size: 1.1, color: '#4fbf66' }, { kind: 'flask', n: 34, size: 2.6, color: '#a765ea', glow: 0.35 }, { kind: 'flask', n: 30, size: 2.2, color: '#3aa7e8', glow: 0.35 }, { kind: 'flask', n: 24, size: 2, color: '#f0913a', glow: 0.35 }, { kind: 'rock', n: 110, size: 1.6, color: '#3d5560' }, { kind: 'bulb', n: 60, size: 4.2, color: '#2fae74' }, { kind: 'bulb', n: 26, size: 3.4, color: '#8f5fe0', glow: 0.2 }] } },
   { node: 'soroswap', place: tr('El Cruce de Caminos'), goal: tr('Acompaña un cambio de moneda, desde que se pide hasta que llega.'),
     steps: [
       { name: tr('Pides un cambio'), text: tr('Eliges qué moneda entregas y cuál quieres recibir. Todavía no se mueve nada: solo preguntas cuánto te darían.') },
@@ -40,7 +44,7 @@ export const WORLDS: SurfaceWorld[] = [
       { name: tr('Firmas y llega'), text: tr('Al firmar, toda la ruta va en una sola transacción: o se cumple completa o no se mueve nada.') },
     ],
     land: { seed: 27, amp: 9, freq: 0.012, ridge: 24, step: 0, ground: ['#0f3a3c', '#1f7a66', '#8fe0a4', '#17474a'], sky: { top: '#06263a', low: '#58c9b0', sun: '#fff1c4', moon: '#4fd0ff', clouds: 0.7 }, accent: '#5dffb8',
-      props: [{ kind: 'pine', n: 190, size: 5, color: '#2fae80' }, { kind: 'rock', n: 120, size: 1.7, color: '#2c5a58' }, { kind: 'bulb', n: 70, size: 2.4, color: '#c8ff7a', glow: 0.3 }] } },
+      props: [{ kind: 'tuft', n: 800, size: 1.1, color: '#3aa873' }, { kind: 'pine', n: 190, size: 5, color: '#2fae80' }, { kind: 'rock', n: 120, size: 1.7, color: '#2c5a58' }, { kind: 'bulb', n: 70, size: 2.4, color: '#c8ff7a', glow: 0.3 }] } },
   { node: 'aquarius', place: tr('Las Mareas de AQUA'), goal: tr('Descubre cómo decide la comunidad a dónde van los premios.'),
     steps: [
       { name: tr('Tienes AQUA'), text: tr('AQUA es la moneda de Aquarius. Quien la tiene puede opinar sobre qué mercados necesitan más liquidez.') },
@@ -49,7 +53,7 @@ export const WORLDS: SurfaceWorld[] = [
       { name: tr('Llega la liquidez'), text: tr('Atraídas por esos premios, más personas aportan sus monedas al mercado. Con más liquidez, cambiar sale mejor para todos.') },
     ],
     land: { seed: 39, amp: 13, freq: 0.012, ridge: 5, step: 0, sea: 0, ground: ['#d8c48a', '#4f9a5a', '#2d6e4e', '#8a7a58'], sky: { top: '#0b3d8c', low: '#9be3ff', sun: '#fff6d8', moon: '#c58bff', clouds: 0.8 }, accent: '#ffdf5e', liquid: { color: '#1390b8', glow: 0 },
-      props: [{ kind: 'coral', n: 130, size: 2.6, color: '#ff7d9c', glow: 0.15 }, { kind: 'bulb', n: 90, size: 3.6, color: '#5fd08a' }, { kind: 'rock', n: 110, size: 1.5, color: '#7d7660' }] } },
+      props: [{ kind: 'tuft', n: 700, size: 1, color: '#6fae58' }, { kind: 'coral', n: 130, size: 2.6, color: '#ff7d9c', glow: 0.15 }, { kind: 'bulb', n: 90, size: 3.6, color: '#5fd08a' }, { kind: 'rock', n: 110, size: 1.5, color: '#7d7660' }] } },
   { node: 'defindex', place: tr('La Colina de las Bóvedas'), goal: tr('Mira qué pasa con un ahorro desde que entra en la app.'),
     steps: [
       { name: tr('La app conecta'), text: tr('Una wallet o una app integra DeFindex. Sus usuarios ven un botón de ahorro y no necesitan saber qué hay detrás.') },
@@ -58,7 +62,7 @@ export const WORLDS: SurfaceWorld[] = [
       { name: tr('Retiras con lo ganado'), text: tr('Cuando quieres salir, devuelves tus participaciones y recibes tu parte de lo que la bóveda tenga en ese momento.') },
     ],
     land: { seed: 52, amp: 26, freq: 0.009, ridge: 0, step: 0, ground: ['#5a7a2c', '#9fbf45', '#e9e08a', '#6a5a3a'], sky: { top: '#2a5fa8', low: '#ffd9a0', sun: '#ffe9b8', moon: '#ff9f7a', clouds: 0.7 }, accent: '#ffb84a',
-      props: [{ kind: 'bulb', n: 130, size: 4.2, color: '#ff9a4a' }, { kind: 'pine', n: 110, size: 4.4, color: '#5f9a3e' }, { kind: 'rock', n: 90, size: 1.6, color: '#8a7f66' }] } },
+      props: [{ kind: 'tuft', n: 900, size: 1.1, color: '#a8b84a' }, { kind: 'bulb', n: 130, size: 4.2, color: '#ff9a4a' }, { kind: 'pine', n: 110, size: 4.4, color: '#5f9a3e' }, { kind: 'rock', n: 90, size: 1.6, color: '#8a7f66' }] } },
   { node: 'reflector', place: tr('El Valle de los Espejos'), goal: tr('Averigua cómo entra un precio de fuera en la red sin que mande uno solo.'),
     steps: [
       { name: tr('Los nodos observan'), text: tr('Organizaciones conocidas de Stellar mantienen nodos. Cada uno recoge precios por su cuenta, dentro y fuera de la red.') },
@@ -85,7 +89,7 @@ export const WORLDS: SurfaceWorld[] = [
       { name: tr('Otra persona lo cobra'), text: tr('Quien recibe ese USDC puede hacer el camino contrario: pedir un retiro y recoger efectivo en una agencia de su país.') },
     ],
     land: { seed: 86, amp: 15, freq: 0.013, ridge: 0, step: 3.5, sea: 0, ground: ['#e8d29a', '#6fbf6a', '#3d8f56', '#b0895a'], sky: { top: '#1a5fc0', low: '#ffe3b0', sun: '#fff0c8', moon: '#ffd07a', clouds: 0.9 }, accent: '#ff6a5a', liquid: { color: '#1fa6a0', glow: 0 },
-      props: [{ kind: 'pine', n: 130, size: 4.6, color: '#2f9e5a' }, { kind: 'coral', n: 70, size: 2, color: '#ffb05a' }, { kind: 'rock', n: 120, size: 1.6, color: '#a08a6a' }] } },
+      props: [{ kind: 'tuft', n: 700, size: 1, color: '#5fa84f' }, { kind: 'pine', n: 130, size: 4.6, color: '#2f9e5a' }, { kind: 'coral', n: 70, size: 2, color: '#ffb05a' }, { kind: 'rock', n: 120, size: 1.6, color: '#a08a6a' }] } },
   { node: 'usdc', place: tr('El Archipiélago del Dólar'), goal: tr('Sigue la vida de un dólar digital, desde que nace hasta que desaparece.'),
     steps: [
       { name: tr('Entra un dólar'), text: tr('Una empresa cliente de Circle entrega dólares. Circle los guarda como reserva.') },
@@ -94,7 +98,7 @@ export const WORLDS: SurfaceWorld[] = [
       { name: tr('Se cambia de vuelta'), text: tr('Al final, un cliente de Circle devuelve el USDC. Circle lo destruye y entrega el dólar de la reserva.') },
     ],
     land: { seed: 95, amp: 17, freq: 0.015, ridge: 0, step: 0, sea: 1, ground: ['#cfe0e8', '#3f9f8a', '#1f6f78', '#5a7f8a'], sky: { top: '#0a3a7a', low: '#8fe8e0', sun: '#fff8e0', moon: '#8fb8ff', clouds: 0.8 }, accent: '#4aa8ff', liquid: { color: '#1f6fd0', glow: 0 },
-      props: [{ kind: 'bulb', n: 120, size: 4, color: '#3fc8b0' }, { kind: 'basalt', n: 60, size: 2.6, color: '#5f7f90' }, { kind: 'coral', n: 80, size: 2.2, color: '#8fd0ff', glow: 0.2 }] } },
+      props: [{ kind: 'tuft', n: 700, size: 1, color: '#3f9f86' }, { kind: 'bulb', n: 120, size: 4, color: '#3fc8b0' }, { kind: 'basalt', n: 60, size: 2.6, color: '#5f7f90' }, { kind: 'coral', n: 80, size: 2.2, color: '#8fd0ff', glow: 0.2 }] } },
   { node: 'etherfuse', place: tr('El Cañón de los Bonos'), goal: tr('Mira cómo un bono del gobierno acaba en una wallet.'),
     steps: [
       { name: tr('Un gobierno emite deuda'), text: tr('México vende CETES: le prestas dinero al gobierno y te lo devuelve con intereses. Hasta aquí no hay ninguna blockchain.') },

@@ -6,6 +6,8 @@ export interface Terrain {
   amp: number; freq: number; ridge: number; step: number;
   /** nivel del agua, si la hay */
   sea?: number;
+  /** claros llanos para lo propio de este mundo */
+  sites?: (Spot & { r: number })[];
 }
 export interface Spot { x: number; z: number }
 /** hasta dónde se puede caminar; más allá suben las montañas que cierran el horizonte */
@@ -61,7 +63,7 @@ export function makeGround(t: Terrain, towers: number): Ground {
     return h + smooth(r, EDGE - 4, EDGE + 42) * (16 + 46 * fbm(x * 0.022, z * 0.022, t.seed + 80, 3));
   };
   // claros llanos: el centro, la pista y las torres
-  const flats = [{ ...CENTER, r: 17 }, { ...PAD, r: 15 }, ...spots.map(s => ({ ...s, r: 6 }))].map(f => ({ ...f, y: Math.max(raw(f.x, f.z), sea + 1.4) }));
+  const flats = [{ ...CENTER, r: 17 }, { ...PAD, r: 15 }, ...spots.map(s => ({ ...s, r: 6 })), ...t.sites ?? []].map(f => ({ ...f, y: Math.max(raw(f.x, f.z), sea + 1.4) }));
   return {
     towers: spots,
     height(x, z) {

@@ -12,7 +12,8 @@ import { Stick } from '../ui/stick';
 import type { RavenProject } from '../world/atlas';
 import type { WorldNode } from '../world/ecosystem';
 import { buildStructure } from '../world/stations';
-import { ascent, descent, GONE, HOVER, LANDED, marching, RAMP, TOUCH } from './descent';
+import { ascent, BOARDED, descent, disembark, embark, GONE, HOVER, LANDED, RAMP, TOUCH, type Act } from './descent';
+import { EXTRAS, type Extra, type Poi } from './extras';
 import { clearance, dice, EDGE, makeGround, PAD, type Ground } from './ground';
 import { buildLandscape, type Landscape } from './land';
 import { buildLander, buildRobot, buildTower, type Lander, type Robot, type Tower } from './models';
@@ -31,6 +32,8 @@ export interface SurfaceOptions {
 }
 
 const RUN = 15, GRAVITY = 30, LIFT = 26, FUEL = 1.5, NEAR = 7.5, CORE_NEAR = 21, CORE_WALL = 11.5;
+const WALKED = 'stellar-conquer.walked';
+const touch = () => matchMedia('(max-width: 760px), (pointer: coarse)').matches;
 const smooth = THREE.MathUtils.smoothstep, UP = new THREE.Vector3(0, 1, 0);
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const money = (n: number) => `$${n.toLocaleString(LOCALE, { maximumFractionDigits: 0 })}`;
@@ -48,7 +51,7 @@ export function factsOf(p: RavenProject | null): string[] {
   ].filter((x): x is string => !!x).slice(0, 5);
 }
 
-interface Mate { robot: Robot; at: THREE.Vector3; yaw: number; speed: number; side: number }
+interface Mate { robot: Robot; at: THREE.Vector3; yaw: number; speed: number; side: number; down?: boolean }
 interface Mark { el: HTMLDivElement; at: THREE.Vector3; seen: string }
 type Phase = 'land' | 'free' | 'leave';
 
@@ -59,7 +62,14 @@ export class SurfaceGame {
   private towers: { t: Tower; at: THREE.Vector3; lit: boolean; read: boolean; mark: Mark }[] = [];
   private lines: { mesh: THREE.Mesh<THREE.TubeGeometry, THREE.ShaderMaterial>; k: number }[] = [];
   private orbs: { mesh: THREE.Mesh; at: THREE.Vector3; got: boolean }[] = [];
-  private monument: ReturnType<typeof buildStructure>; private core: Mark; private coreAt: THREE.Vector3;
+  private monument: ReturnType<typeof buildStructure> | null = null; private extra: Extra | null = null; private pois: { p: Poi; mark: Mark }[] = [];
+  private walls: [number, number, number, number][] = [];
+  /** lección de controles: paso actual (-1 = terminada), y cuánto se ha andado, girado y volado en él */
+  private lesson = -1; private done = 0; private seenAt = new THREE.Vector3(); private turned = 0;
+  private finaleAt = 0;
+  /** resumen final: `closed` si el jugador lo cerró junto al centro; `pinned` si salió lejos y espera a que lo lea */
+  private closed = false; private pinned = false;
+  private core: Mark; private coreAt: THREE.Vector3;
   private el = document.createElement('div');
   private keys = new Set<string>(); private stick = { x: 0, y: 0 }; private jump = false;
   private phase: Phase = 'land'; private t = 0; private clock = 0;
@@ -89,11 +99,15 @@ export class SurfaceGame {
     this.scenery = buildLandscape(renderer, scene, land, this.ground);
     scene.add(this.root.add(this.scenery.group, this.fx.group));
 
+    const y = this.ground.height(0, 0), own = EXTRAS[o.world.node];
+    this.root.add(this.plinth(y));
+    if (own) { this.extra = own({ floor: (x, z) => this.floor(x, z), accent: this.accent }); this.extra.power(0); this.root.add(this.extra.group); }
+    else {
     this.monument = buildStructure(o.node, land.accent);
-    const y = this.ground.height(0, 0);
     this.monument.obj.position.set(0, y + 7.6, 0); this.monument.obj.scale.setScalar(1.7);
     this.monument.obj.traverse(x => { const m = x as THREE.Mesh; if (m.isMesh && !(m.material as THREE.Material).transparent) m.castShadow = true; });
-    this.root.add(this.monument.obj, this.plinth(y));
+    this.root.add(this.monument.obj);
+    }
     this.coreAt = new THREE.Vector3(0, y + 20, 0);
 
     this.lander = buildLander(mats, mine); this.root.add(this.lander.group);
@@ -111,6 +125,10 @@ export class SurfaceGame {
       this.towers.push({ t, at, lit: false, read: false, mark: mark(at.clone().setY(at.y + 9.4)) });
     });
     this.core = mark(this.coreAt, 'core');
+    for (const p of this.extra?.pois ?? []) this.pois.push({ p, mark: mark(p.at, 'poi') });
+    const top = 1e3;
+    this.walls = [[0, 0, this.extra?.wall ?? CORE_WALL, this.coreAt.y], [PAD.x, PAD.z, 6.5, top], ...this.towers.map(t => [t.at.x, t.at.z, 3.3, t.at.y + 7] as [number, number, number, number]),
+      ...this.pois.flatMap(({ p }) => (p.walls ?? [[p.at.x, p.at.z, p.wall ?? 0]]).map(([x, z, r]) => [x, z, r, p.at.y] as [number, number, number, number]))];
     this.scatterFacts();
     this.bind();
     this.stage(0);
@@ -148,8 +166,10 @@ export class SurfaceGame {
         <div class="sf-tools">${soundButton('sf-btn')}<button class="sf-btn" data-do="leave">${tr('Volver a la nave')}</button></div></header>
       <div class="sf-facts" role="status"></div>
       <section class="sf-card" aria-live="polite"></section>
-      <p class="sf-keys">${tr('WASD para caminar · Espacio para volar · Arrastra para mirar')}</p>
-      <button class="sf-jump" aria-label="${tr('Volar')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 7-8 7 8M5 20l7-8 7 8"/></svg></button>
+      <div class="sf-ctl" aria-hidden="true"><div class="sf-pad">${key('w', 'W')}${key('a', 'A')}${key('s', 'S')}${key('d', 'D')}</div><span>${tr('Caminar')}</span>
+        <div>${key(' ', tr('Espacio'), 'wide')}<i class="sf-fuel"><b></b></i></div><span>${tr('Mantén para volar')}</span><div>${MOUSE}</div><span>${tr('Arrastra para mirar')}</span><div>${key('e', 'E')}</div><span>${tr('Usar')}</span></div>
+      <section class="sf-coach" aria-live="polite"></section>
+      <button class="sf-jump" aria-label="${tr('Volar')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 7-8 7 8M5 20l7-8 7 8"/></svg><span>${tr('Volar')}</span></button>
       <div class="sf-title"><small>${tr('Aterrizando en {0}', esc(node.name))}</small><strong>${esc(world.place)}</strong></div>
       <button class="sf-skip" data-do="skip">${tr('Saltar')}</button><i class="sf-cloud"></i>`;
     this.host.append(this.el);
@@ -175,7 +195,7 @@ export class SurfaceGame {
     el.addEventListener('pointerdown', e => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; }, o);
     addEventListener('pointermove', e => {
       if (drag?.id !== e.pointerId || this.phase !== 'free') return;
-      this.yaw -= (e.clientX - drag.x) * 0.005; this.pitch = THREE.MathUtils.clamp(this.pitch + (e.clientY - drag.y) * 0.004, -0.25, 1.2);
+      this.yaw -= (e.clientX - drag.x) * 0.005; this.turned += Math.abs(e.clientX - drag.x); this.pitch = THREE.MathUtils.clamp(this.pitch + (e.clientY - drag.y) * 0.004, -0.25, 1.2);
       drag.x = e.clientX; drag.y = e.clientY; this.touched = this.clock;
     }, o);
     for (const t of ['pointerup', 'pointercancel'] as const) addEventListener(t, e => { if (drag?.id === e.pointerId) drag = null; }, o);
@@ -186,11 +206,11 @@ export class SurfaceGame {
       if (this.phase !== 'free') { if (['escape', 'enter', ' '].includes(k)) { e.preventDefault(); this.skip(); } return; }
       // con un botón enfocado, el espacio lo pulsa; volar manda
       if (k === ' ' || k.startsWith('arrow')) e.preventDefault();
-      if (k === 'e' && !e.repeat) this.$('.sf-card.on [data-do="light"]')?.click();
-      this.keys.add(k);
+      if (k === 'e' && !e.repeat) this.$('.sf-card.on [data-key]')?.click();
+      this.keys.add(k); this.press(k, true);
     }, o);
-    addEventListener('keyup', e => { this.keys.delete(e.key.toLowerCase()); if (e.key === ' ') e.preventDefault(); }, o);
-    addEventListener('blur', () => { this.keys.clear(); this.jump = false; }, o);
+    addEventListener('keyup', e => { this.keys.delete(e.key.toLowerCase()); this.press(e.key.toLowerCase(), false); if (e.key === ' ') e.preventDefault(); }, o);
+    addEventListener('blur', () => { this.keys.clear(); this.jump = false; this.el.querySelectorAll('.sf-ctl .down').forEach(k => k.classList.remove('down')); }, o);
     const fly = this.$('.sf-jump');
     fly.addEventListener('pointerdown', e => { fly.setPointerCapture(e.pointerId); this.jump = true; }, o);
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) fly.addEventListener(t, () => { this.jump = false; }, o);
@@ -202,7 +222,10 @@ export class SurfaceGame {
       if (act === 'skip') this.skip();
       if (act === 'leave') this.leave(null);
       if (act === 'next') this.leave(this.o.next!.node);
-      if (act === 'stay') { this.show(''); this.card = 'done'; }
+      if (act === 'stay') { this.show(''); this.closed = true; this.pinned = false; }
+      if (act === 'again') this.restart();
+      if (act === 'coach') this.teach(-1);
+      if (act === 'poi') { this.pois[Number(b.dataset.i)].p.act?.(this.fx); this.touched = this.clock; }
       if (act === 'light') this.light(Number(b.dataset.i));
       if (act === 'answer') this.answer(b);
     }, o);
@@ -219,13 +242,15 @@ export class SurfaceGame {
     this.from = { eye: this.eye.clone(), look: this.look.clone(), t: 0 };
     this.el.classList.remove('landing', 'named');
     for (const g of this.wings) g.visible = false;
+    let known = false; try { known = localStorage.getItem(WALKED) !== null; } catch { /* sin almacenamiento */ }
+    if (!known) this.teach(0);
   }
   /** vuelve a la nave y despega; `to`: el mundo al que se va después, o null para el universo */
   leave(to: string | null) {
     if (this.phase === 'leave') return;
     this.goTo = to; this.phase = 'leave'; this.t = 0;
     this.show(''); this.el.classList.remove('landing', 'named'); this.el.classList.add('leaving');
-    for (const m of this.mates) m.robot.group.visible = false;
+    for (const m of this.mates) { m.robot.group.rotation.set(0, 0, 0); m.speed = 0; }
     for (const w of this.wings) w.visible = false;
     if (calm()) this.gone();
   }
@@ -256,22 +281,25 @@ export class SurfaceGame {
       g.position.set(s * (13 + peel * 12), 3 + peel * peel * 7, -9 + peel * peel * 22).applyQuaternion(this.q.setFromAxisAngle(UP, ship.rotation.y)).add(ship.position);
       g.rotation.set(ship.rotation.x - Math.min(0.6, peel * 0.5), ship.rotation.y, -s * Math.min(1.1, peel), 'YXZ'); g.visible = t < 7;
     });
-    // los robots bajan por la rampa
-    this.mates.forEach((m, i) => {
-      const k = marching(t, i), end = this.b.set(i ? m.side * 5 : 0, 0, PAD.z - (i ? 17.5 : 18.5));
-      m.robot.group.visible = k > 0;
-      const { hatch, foot } = this.lander, down = k < 0.36, u = down ? k / 0.36 : (k - 0.36) / 0.64;
-      if (down) m.at.copy(hatch).lerp(foot, u).add(this.c.set(PAD.x, floor, PAD.z)); else { m.at.set(PAD.x, 0, PAD.z + foot.z).lerp(end, u); m.at.y = this.floor(m.at.x, m.at.z); }
-      m.yaw = Math.PI; m.speed = k > 0 && k < 1 ? 0.62 : 0; m.robot.group.position.copy(m.at); m.robot.group.rotation.y = m.yaw;
-      m.robot.pose(dt, m.speed, 0, 0);
-    });
+    this.mates.forEach((m, i) => this.act(m, disembark(t, i), floor, dt));
 
     // planos: detrás de la nave con el mundo delante, desde el suelo, junto a la pista y frente a la rampa
     const s = ship.position;
     if (t < 3) { this.eye.set(-11 + t * 2.4, 6.5, -25 + t * 1.5).applyQuaternion(this.q.setFromAxisAngle(UP, ship.rotation.y)).add(s); this.look.set(0, -5, 26).applyQuaternion(this.q).add(s); }
     else if (t < HOVER) { this.stand(-24, 58, 3.2); this.look.copy(s).y += 2; }
     else if (t < OUTSHOT) { this.stand(17 - (t - HOVER) * 1.5, PAD.z - 15, 2.2); this.look.set(PAD.x, floor + 3.5 + (s.y - floor) * 0.6, PAD.z); }
-    else { const k = smooth(t, OUTSHOT, LANDED); this.stand(6.5 - k * 5, PAD.z - 27 + k * 0.5, 1.7 + k * 0.6); this.look.set(0, floor + 2.6, PAD.z - 11); }
+    else { const k = smooth(t, OUTSHOT, LANDED); this.stand(9.5 - k * 8, PAD.z - 24 - k * 4, 1.5 + k * 0.9); this.look.set(0, floor + 3.6 - k * 0.8, PAD.z - 10 - k * 3); }
+  }
+  /** pone un robot donde dice la película; las chispas y el golpe al caer salen de sus cambios */
+  private act(m: Mate, a: Act, floor: number, dt: number) {
+    const g = m.robot.group, x = PAD.x + a.x, z = PAD.z + a.z, was = m.at.y;
+    g.visible = a.seen; m.at.set(x, a.y + (a.z < -10 ? this.floor(x, z) : floor), z);
+    m.yaw = a.yaw; m.speed = a.speed; g.position.copy(m.at); g.rotation.y = a.yaw;
+    m.robot.pose(dt, a.speed, a.air, a.jet, a.squat);
+    if (!dt || !a.seen) return;
+    if (a.jet > 0.2) for (const s of [-1, 1]) this.fx.spark(this.a.set(s * 0.24, 1.1, -0.6).applyAxisAngle(UP, a.yaw).add(m.at), this.b.set(0, -11, 0), this.jetColor, 0.6, 0.35);
+    // se acaba de posar: onda, polvo y un golpe de cámara
+    if (a.squat > 0.9 && was > m.at.y + 0.01 && !m.down) { m.down = true; this.fx.wave(this.a.copy(m.at).setY(m.at.y + 0.25), this.jetColor, 10, 0.6); this.space.rig.shake(0.22); for (let i = 0; i < 16; i++) this.fx.spark(this.a.copy(m.at).setY(m.at.y + 0.2), this.b.randomDirection().setY(0.25).multiplyScalar(9), this.smoke, 1.1, 0.6); }
   }
   private q = new THREE.Quaternion();
   private stand(x: number, z: number, up: number) { this.eye.set(x, this.floor(x, z) + up, z); }
@@ -284,6 +312,32 @@ export class SurfaceGame {
   /** donde se pisa: el suelo o, en lo hondo, con el agua por las rodillas */
   private floor(x: number, z: number) { return Math.max(this.ground.height(x, z), (this.o.world.land.sea ?? -Infinity) - 0.75); }
 
+  /** enciende la tecla dibujada mientras se pulsa la de verdad */
+  private press(k: string, on: boolean) {
+    const name = ({ arrowup: 'w', arrowleft: 'a', arrowdown: 's', arrowright: 'd' } as Record<string, string>)[k] ?? k;
+    this.el.querySelectorAll<HTMLElement>('kbd[data-k]').forEach(b => { if (b.dataset.k === name) b.classList.toggle('down', on); });
+  }
+  /** pasos de la lección: caminar, mirar y volar. Avanza cuando el jugador lo hace, no cuando lo lee */
+  private teach(step: number) {
+    const el = this.$('.sf-coach'), me = this.mates[0].at; this.lesson = step; this.done = 0; this.seenAt.copy(me); this.turned = 0;
+    el.classList.toggle('on', step >= 0);
+    if (step < 0) { try { localStorage.setItem(WALKED, '1'); } catch { /* sin almacenamiento */ } return; }
+    const finger = touch(), [title, text, art] = [
+      [tr('Camina'), finger ? tr('Arrastra la palanca hacia donde quieras ir.') : tr('W avanza, S retrocede, A y D van a los lados.'), finger ? '' : `<div class="sf-pad">${key('w', 'W')}${key('a', 'A')}${key('s', 'S')}${key('d', 'D')}</div>`],
+      [tr('Mira alrededor'), finger ? tr('Arrastra el dedo por la pantalla.') : tr('Mantén el clic y arrastra. El robot camina hacia donde miras.'), finger ? '' : MOUSE],
+      [tr('Usa los propulsores'), finger ? tr('Mantén el botón de volar. Se recargan al tocar el suelo.') : tr('Mantén Espacio para subir y muévete en el aire. Se recargan al tocar el suelo.'), finger ? '' : key(' ', tr('Espacio'), 'wide')],
+    ][step];
+    el.innerHTML = `<div class="sf-art">${art}</div><div><small>${tr('Controles: {0} de {1}', step + 1, 3)}</small><h2>${title}</h2><p>${text}</p><i class="sf-bar"><b></b></i></div><button class="sf-btn" data-do="coach">${tr('Ya sé jugar')}</button>`;
+  }
+  private learn(dt: number) {
+    if (this.lesson < 0) return;
+    const me = this.mates[0].at, k = this.lesson === 0 ? Math.hypot(me.x - this.seenAt.x, me.z - this.seenAt.z) / 9 : this.lesson === 1 ? this.turned / 260 : 0;
+    this.done = this.lesson === 2 ? this.done + (this.jet > 0.5 ? dt / 1.1 : 0) : Math.max(this.done, k);
+    this.$('.sf-bar b').style.transform = `scaleX(${Math.min(1, this.done)})`;
+    if (this.done < 1) return;
+    if (this.lesson < 2) this.teach(this.lesson + 1); else { this.teach(-1); this.toast(tr('¡Listo! Sigue los haces de luz: cada torre cuenta un paso.')); }
+  }
+
   private walk(dt: number) {
     const me = this.mates[0], k = this.keys, has = (...x: string[]) => x.some(v => k.has(v)) ? 1 : 0;
     let x = has('d', 'arrowright') - has('a', 'arrowleft') + this.stick.x, z = has('w', 'arrowup') - has('s', 'arrowdown') + this.stick.y;
@@ -292,8 +346,8 @@ export class SurfaceGame {
       x /= len; z /= len;
       const dx = Math.cos(this.yaw) * x - Math.sin(this.yaw) * z, dz = -Math.sin(this.yaw) * x - Math.cos(this.yaw) * z, want = Math.atan2(dx, dz);
       me.yaw += Math.atan2(Math.sin(want - me.yaw), Math.cos(want - me.yaw)) * Math.min(1, dt * 11);
-      // con la palanca, la cámara sigue el giro: se juega con dos pulgares
-      if (this.stick.x && this.stick.y > -0.3) this.yaw -= this.stick.x * dt * 1.2;
+      // al ir de lado, la cámara acompaña el giro: se puede jugar sin tocar el ratón o con dos pulgares
+      if (z > -0.3) this.yaw -= x * dt * (this.stick.x ? 1.2 : 0.85);
       this.touched = this.clock;
     }
     me.speed += (push - me.speed) * Math.min(1, dt * 7);
@@ -301,9 +355,7 @@ export class SurfaceGame {
     me.at.x += Math.sin(me.yaw) * go * dt; me.at.z += Math.cos(me.yaw) * go * dt;
     // límites del mundo y cosas que no se atraviesan
     const r = Math.hypot(me.at.x, me.at.z); if (r > EDGE) { me.at.x *= EDGE / r; me.at.z *= EDGE / r; }
-    const wall = (cx: number, cz: number, rad: number, top: number) => { const ox = me.at.x - cx, oz = me.at.z - cz, d = Math.hypot(ox, oz); if (d < rad && me.at.y < top) { me.at.x = cx + ox / (d || 1) * rad; me.at.z = cz + oz / (d || 1) * rad; } };
-    wall(0, 0, CORE_WALL, this.coreAt.y); wall(PAD.x, PAD.z, 6.5, this.lander.group.position.y + 7);
-    for (const t of this.towers) wall(t.at.x, t.at.z, 3.3, t.at.y + 7);
+    for (const [cx, cz, rad, top] of this.walls) { const ox = me.at.x - cx, oz = me.at.z - cz, d = Math.hypot(ox, oz); if (d < rad && me.at.y < top) { me.at.x = cx + ox / (d || 1) * rad; me.at.z = cz + oz / (d || 1) * rad; } }
 
     const floor = this.floor(me.at.x, me.at.z), fly = (k.has(' ') || this.jump) && this.fuel > 0;
     if (fly) { this.fuel -= dt; this.vy = Math.min(12, this.vy + (LIFT + GRAVITY) * dt); this.touched = this.clock; }
@@ -311,12 +363,13 @@ export class SurfaceGame {
     this.jet += ((fly ? 1 : 0) - this.jet) * Math.min(1, dt * 14);
     // cuesta abajo se pega al suelo; solo despega si vuela
     if (me.at.y <= floor || (!fly && this.air < 0.5 && me.at.y - floor < 0.7 && this.vy <= 0)) {
-      if (this.vy < -13) { for (let i = 0; i < 14; i++) this.fx.spark(this.a.copy(me.at).setY(floor + 0.2), this.b.randomDirection().setY(0.2).multiplyScalar(7), this.smoke, 0.9, 0.5); }
+      if (this.vy < -13) { this.squat = 1; for (let i = 0; i < 14; i++) this.fx.spark(this.a.copy(me.at).setY(floor + 0.2), this.b.randomDirection().setY(0.2).multiplyScalar(7), this.smoke, 0.9, 0.5); }
       me.at.y = floor; this.vy = 0; this.fuel = Math.min(FUEL, this.fuel + dt * 1.8);
     }
     this.air += ((me.at.y - floor > 0.5 ? 1 : 0) - this.air) * Math.min(1, dt * 10);
     if (this.jet > 0.3) for (const s of [-1, 1]) this.fx.spark(this.a.set(s * 0.24, 1.1, -0.6).applyAxisAngle(UP, me.yaw).add(me.at), this.b.set(0, -9, 0), this.jetColor, 0.45, 0.3);
-    me.robot.group.position.copy(me.at); me.robot.group.rotation.y = me.yaw; me.robot.pose(dt, me.speed, this.air, this.jet);
+    me.robot.group.position.copy(me.at); me.robot.group.rotation.y = me.yaw; this.squat = Math.max(0, this.squat - dt * 3); me.robot.pose(dt, me.speed, this.air, this.jet, this.squat);
+    this.el.style.setProperty('--fuel', Math.max(0, this.fuel / FUEL).toFixed(2));
 
     // los compañeros siguen al piloto, cada uno por su lado, y se paran a su alrededor
     for (const m of this.mates.slice(1)) {
@@ -339,8 +392,7 @@ export class SurfaceGame {
     // si una torre o el monumento quedan en medio, la cámara se pone por delante de ellos
     const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw);
     const block = (x: number, z: number, r: number) => { far = Math.min(far, Math.max(2.5, (clearance(x - me.x, z - me.z, dx, dz, r) - 0.6) / Math.max(cp, 0.2))); };
-    for (const t of this.towers) block(t.at.x, t.at.z, 2.9);
-    block(0, 0, 9); block(PAD.x, PAD.z, 6);
+    for (const [x, z, r] of this.walls) block(x, z, r * 0.9);
     this.a.set(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp).multiplyScalar(far).add(this.b);
     this.a.y = Math.max(this.a.y, this.ground.height(this.a.x, this.a.z) + 1, (this.o.world.land.sea ?? -Infinity) + 0.6);
     if (this.from) { // del último plano de la película al hombro del robot
@@ -363,6 +415,7 @@ export class SurfaceGame {
     this.a.copy(t.at).y += 6.2;
     this.fx.explode(this.a, this.accent, 8); this.fx.wave(this.b.copy(t.at).setY(t.at.y + 1), this.accent, 22, 1.2); this.space.rig.shake(0.25);
     this.connect(this.a);
+    this.extra?.power(this.lit / this.towers.length);
     this.pips(); this.card = '';
     if (this.lit === this.towers.length) this.toast(tr('¡Todas encendidas! El centro ya tiene energía.'));
   }
@@ -377,18 +430,28 @@ export class SurfaceGame {
   }
 
   private answer(b: HTMLButtonElement) {
-    const q = this.o.node.quiz!;
+    const q = this.o.world.quiz ?? this.o.node.quiz!;
     if (Number(b.dataset.i) !== q.answer) { b.classList.add('wrong'); b.disabled = true; return; }
     this.solved = true;
-    const won = this.o.onSolved(), web = this.o.project?.down ? null : this.o.project?.web ?? this.o.node.url;
+    this.won = this.o.onSolved(); this.extra?.solved(); this.finaleAt = this.clock + 2.6; this.closed = this.pinned = false;
     for (const t of this.towers) this.fx.explode(this.a.copy(t.at).setY(t.at.y + 7), this.accent, 9);
     this.fx.explode(this.coreAt, this.accent, 14); this.fx.wave(this.a.copy(this.coreAt).setY(this.coreAt.y - 16), this.accent, 60, 2); this.space.rig.shake(0.35);
-    this.pips();
-    this.card = '';
+    this.pips(); this.show('');
+  }
+  /** apaga las torres para volver a hacer la misión; el premio solo se cobra una vez */
+  private restart() {
+    this.lit = 0; this.solved = false; this.won = null;
+    for (const t of this.towers) { t.lit = false; t.t.light(false); }
+    for (const l of this.lines) { l.mesh.removeFromParent(); l.mesh.geometry.dispose(); l.mesh.material.dispose(); }
+    this.lines = []; this.extra?.power(0); this.pips(); this.show('');
+  }
+  private won: string | null = null;
+  private summary() {
+    const won = this.won, web = this.o.project?.down ? null : this.o.project?.web ?? this.o.node.url;
     this.show('won', `<h2>${tr('Ya sabes cómo funciona {0}', esc(this.o.node.name))}</h2>${won ? `<p class="sf-won">${esc(won)}</p>` : ''}
       <ol>${this.o.world.steps.map(s => `<li>${esc(s.name)}</li>`).join('')}</ol>
       ${web ? `<a href="${esc(web)}" target="_blank" rel="noopener">${tr('Conocer el proyecto real')}</a>` : ''}
-      <div class="sf-row">${this.o.next ? `<button class="sf-main" data-do="next">${tr('Ir a {0}', esc(this.o.next.name))}</button>` : `<button class="sf-main" data-do="leave">${tr('Volver al universo')}</button>`}<button class="sf-btn" data-do="stay">${tr('Seguir explorando')}</button></div>`);
+      <div class="sf-row">${this.o.next ? `<button class="sf-main" data-do="next">${tr('Ir a {0}', esc(this.o.next.name))}</button>` : `<button class="sf-main" data-do="leave">${tr('Volver al universo')}</button>`}<button class="sf-btn" data-do="stay">${tr('Seguir explorando')}</button><button class="sf-btn" data-do="again">${tr('Repetir la misión')}</button></div>`);
   }
 
   /** qué ficha toca según lo que hay al lado */
@@ -401,12 +464,28 @@ export class SurfaceGame {
     }
     if (near >= 0) {
       const t = this.towers[near], s = this.o.world.steps[near];
-      this.show(`t${near}${t.lit}`, `<h2>${esc(s.name)}</h2><p>${esc(s.text)}</p>${t.lit ? `<p class="sf-lit">${tr('Paso {0}: encendido', near + 1)}</p>` : `<p class="sf-wrong" role="alert"></p><div class="sf-row"><button class="sf-main" data-do="light" data-i="${near}">${tr('Encender')} <kbd>E</kbd></button></div>`}`);
+      this.show(`t${near}${t.lit}`, `<h2>${esc(s.name)}</h2><p>${esc(s.text)}</p>${t.lit ? `<p class="sf-lit">${tr('Paso {0}: encendido', near + 1)}</p>` : `<p class="sf-wrong" role="alert"></p><div class="sf-row"><button class="sf-main" data-key data-do="light" data-i="${near}">${tr('Encender')} <kbd>E</kbd></button></div>`}`);
       return near;
     }
-    if (this.solved) { if (this.card !== 'won' && this.card !== 'done') this.show(''); return near; }
-    if (Math.hypot(me.x, me.z) < CORE_NEAR && this.o.node.quiz) {
-      const q = this.o.node.quiz;
+    const place = this.pois.findIndex(({ p }) => Math.hypot(p.at.x - me.x, p.at.z - me.z) < p.near);
+    if (place >= 0) {
+      const { p } = this.pois[place], c = p.card();
+      this.show(`p${place}:${p.id()}`, `<h2>${esc(p.name)}</h2><p>${esc(c.text)}</p>${c.extra ?? ''}${c.action ? `<div class="sf-row"><button class="sf-main" data-key data-do="poi" data-i="${place}">${esc(c.action)} <kbd>E</kbd></button></div>` : ''}`);
+      return near;
+    }
+    const middle = Math.hypot(me.x, me.z), q = this.o.world.quiz ?? this.o.node.quiz;
+    // con el mundo completado, el centro sigue abierto: al alejarse y volver, enseña otra vez el resumen
+    if (this.solved) {
+      if (this.clock < this.finaleAt) return near;
+      if (middle > CORE_NEAR + 3) {
+        if (this.finaleAt) { this.pinned = true; this.summary(); } else if (this.card !== 'won') this.pinned = false;
+        if (!this.pinned) this.show('');
+        this.closed = false;
+      } else if (!this.closed) this.summary();
+      this.finaleAt = 0;
+      return near;
+    }
+    if (middle < CORE_NEAR && q) {
       if (this.lit < this.towers.length) this.show('wait', `<h2>${tr('El centro está apagado')}</h2><p>${tr('Enciende las cuatro torres, en el orden en que pasan las cosas, y vuelve.')}</p>`);
       else this.show('quiz', `<h2>${esc(q.q)}</h2><div class="sf-opts">${q.options.map((x, i) => `<button data-do="answer" data-i="${i}">${esc(x)}</button>`).join('')}</div>`);
     } else this.show('');
@@ -435,7 +514,8 @@ export class SurfaceGame {
       m.el.style.transform = `translate(-50%, -100%) translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
     };
     this.towers.forEach((t, i) => { put(t.mark, t.read ? this.o.world.steps[i].name : tr('Torre sin leer'), free && i !== near && !t.lit); });
-    put(this.core, tr('Centro'), free && !this.solved && this.lit === this.towers.length && Math.hypot(me.x, me.z) > CORE_NEAR);
+    this.pois.forEach(({ p, mark }) => { const d = Math.hypot(p.at.x - me.x, p.at.z - me.z); put(mark, p.name, free && d > p.near && d < 75); });
+    put(this.core, tr('Centro'), free && this.lit === this.towers.length && Math.hypot(me.x, me.z) > CORE_NEAR);
   }
 
   /** no pasa nada: se puede dibujar a la mitad */
@@ -450,18 +530,22 @@ export class SurfaceGame {
       this.el.classList.toggle('named', this.t > 3.2 && this.t < 7.6);
       if (was < TOUCH && this.t >= TOUCH) { this.space.rig.shake(0.6); this.fx.wave(this.a.set(PAD.x, this.ground.height(PAD.x, PAD.z) + 0.5, PAD.z), this.smoke, 34, 1.1); }
       if (this.t >= LANDED) this.arrive();
-    } else if (this.phase === 'free') { this.walk(dt); this.camera(dt); near = this.around(); }
+    } else if (this.phase === 'free') { this.walk(dt); this.learn(dt); this.camera(dt); near = this.around(); }
     else {
       const t = (this.t += dt), floor = this.ground.height(PAD.x, PAD.z), g = this.lander.group;
-      ascent(t, g.position); g.position.y += floor; g.rotation.x = -0.5 * smooth(t, 1.9, 3.2);
-      this.lander.tick(smooth(t, 0.4, 1), 1 - smooth(t, 0, 0.7), 1 - smooth(t, 1.4, 2.2));
-      if (t > 0.5 && t < 2.2) this.dust(floor, 0.8);
-      this.stand(19, PAD.z - 21, 2.4); this.look.copy(g.position).y += 3;
+      const u = t - BOARDED;
+      ascent(t, g.position); g.position.y += floor; g.rotation.x = -0.5 * smooth(u, 1.3, 2.7);
+      this.lander.tick(smooth(u, -0.3, 0.4), 1 - smooth(u, -0.75, 0), 1 - smooth(u, 0.9, 1.7));
+      this.mates.forEach((m, i) => this.act(m, t < BOARDED ? embark(t, i) : { ...embark(t, i), seen: false }, floor, dt));
+      if (u > 0 && u < 1.8) this.dust(floor, 0.8);
+      if (u < 0) { this.stand(8.5 - t * 0.9, PAD.z - 21 + t * 1.2, 1.9); this.look.set(0, floor + 3.4, PAD.z - 8.5); }
+      else { this.stand(19, PAD.z - 21, 2.4); this.look.copy(g.position).y += 3; }
       if (t > GONE - 0.5) this.gone();
     }
     // el centro late más con cada torre
     const time = this.clock, power = this.lit / this.towers.length;
-    this.monument.tick(time * (0.25 + power));
+    this.monument?.tick(time * (0.25 + power));
+    this.extra?.tick(time, dt, this.mates[0].at, this.fx);
     this.towers.forEach((t, i) => t.t.tick(time + i, dt, i === near));
     for (const l of this.lines) { l.k = Math.min(1, l.k + dt * 0.8); l.mesh.material.uniforms.uT.value = time; l.mesh.material.uniforms.uK.value = l.k; }
     this.orbs.forEach((o, i) => { if (!o.got) { o.mesh.position.y = o.at.y + Math.sin(time * 1.4 + i) * 0.35; o.mesh.rotation.set(time * 0.7, time + i, 0); } });
@@ -472,6 +556,7 @@ export class SurfaceGame {
     this.pose.k = 1;
   }
 
+  private squat = 0;
   private jetColor = new THREE.Color('#ffd9a0');
 
   dispose() {
@@ -484,4 +569,6 @@ export class SurfaceGame {
     camera.fov = b.fov; camera.updateProjectionMatrix(); this.space.setLightBloom(false); rig.pose = null;
   }
 }
+const key = (k: string, text: string, cls = '') => `<kbd data-k="${k}" class="${cls}">${text}</kbd>`;
+const MOUSE = '<svg class="sf-mouse" viewBox="0 0 48 34" aria-hidden="true"><path d="M17 11a7 7 0 0 1 14 0v11a7 7 0 0 1-14 0z"/><path class="fill" d="M17 14v-3a7 7 0 0 1 7-7v10z"/><path d="M10 11l-6 6 6 6M38 11l6 6-6 6"/></svg>';
 const HEAT = new THREE.Color('#ff7a2e'), EMBER = new THREE.Color('#ffd08a'), GOLD = new THREE.Color('#fdda24'), OUTSHOT = 8.5;

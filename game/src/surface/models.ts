@@ -1,5 +1,6 @@
 // Robot explorador, nave de desembarco y torres. Usan las mismas piezas y materiales que las naves de Conquista.
 import * as THREE from 'three';
+import { DOOR } from './descent';
 import { box, cyl, Kit, loft, plate, ring, type Model, type Slot } from '../conquest/models';
 
 type Mats = Record<Slot, THREE.Material>;
@@ -53,8 +54,8 @@ const flameMat = (c: THREE.Color) => new THREE.MeshBasicMaterial({ color: c.clon
 
 export interface Robot {
   group: THREE.Group;
-  /** `speed` 0..1 al caminar; `air` 0..1 en el aire; `jet` 0..1 fuerza de los propulsores */
-  pose(dt: number, speed: number, air: number, jet: number): void;
+  /** `speed` 0..1 al caminar; `air` 0..1 en el aire; `jet` 0..1 fuerza de los propulsores; `squat` 0..1 agachado al caer */
+  pose(dt: number, speed: number, air: number, jet: number, squat?: number): void;
 }
 export function buildRobot(mats: Mats, color: THREE.Color): Robot {
   const p = robotParts(), group = new THREE.Group(), body = new THREE.Group(); group.add(body);
@@ -64,23 +65,23 @@ export function buildRobot(mats: Mats, color: THREE.Color): Robot {
   const mat = flameMat(color), jets = [1, -1].map(s => { const m = new THREE.Mesh(flameGeo, mat); m.position.set(s * 0.24, 0.32, -0.6); torso.add(m); return m; });
   let phase = Math.random() * 6, go = 0, up = 0, idle = Math.random() * 9;
   const HIP = 1.29;
-  return { group, pose(dt, speed, air, jet) {
+  return { group, pose(dt, speed, air, jet, squat = 0) {
     const k = Math.min(1, dt * 9);
     go += (speed - go) * k; up += (air - up) * k; idle += dt; phase += dt * (3 + go * 8.5);
     const walk = go * (1 - up), s = Math.sin(phase);
     for (const l of legs) {
       const w = Math.sin(phase + (l.s > 0 ? 0 : Math.PI)), lift = Math.max(0, Math.cos(phase + (l.s > 0 ? 0 : Math.PI)));
-      l.a.rotation.x = -w * 0.75 * walk - up * (l.s > 0 ? 0.55 : 0.1);
-      l.f.rotation.x = (0.12 + lift * 1.15) * walk + up * (l.s > 0 ? 0.95 : 0.4);
+      l.a.rotation.x = -w * 0.75 * walk - up * (l.s > 0 ? 0.55 : 0.1) - squat * 1.05;
+      l.f.rotation.x = (0.12 + lift * 1.15) * walk + up * (l.s > 0 ? 0.95 : 0.4) + squat * 1.75;
     }
     for (const a of arms) {
       const w = Math.sin(phase + (a.s > 0 ? Math.PI : 0));
-      a.a.rotation.set(-w * 0.65 * walk + up * 0.35, 0, a.s * (0.14 + up * 0.5 + Math.sin(idle * 1.3) * 0.02));
+      a.a.rotation.set(-w * 0.65 * walk + up * 0.35, 0, a.s * (0.14 + up * 0.5 + squat * 0.55 + Math.sin(idle * 1.3) * 0.02));
       a.f.rotation.x = -0.35 - 0.6 * walk - up * 0.3;
     }
     // el cuerpo baja cuando las dos piernas están abiertas
-    body.position.y = HIP + (Math.abs(Math.cos(phase)) - 1) * 0.13 * walk + Math.sin(idle * 1.7) * 0.012;
-    torso.rotation.set(0.16 * walk + 0.22 * up * go, s * 0.09 * walk, s * 0.035 * walk);
+    body.position.y = HIP + (Math.abs(Math.cos(phase)) - 1) * 0.13 * walk + Math.sin(idle * 1.7) * 0.012 - squat * 0.42;
+    torso.rotation.set(0.16 * walk + 0.22 * up * go + squat * 0.4, s * 0.09 * walk, s * 0.035 * walk);
     head.rotation.set(-0.1 * walk, Math.sin(idle * 0.6) * 0.35 * (1 - go), 0);
     for (const j of jets) { j.visible = jet > 0.03; j.scale.set(0.34, jet * (1.25 + Math.random() * 0.5), 0.34); }
   } };
@@ -88,7 +89,7 @@ export function buildRobot(mats: Mats, color: THREE.Color): Robot {
 
 // ---------- nave de desembarco ----------
 
-export interface Lander { group: THREE.Group; /** empuje 0..1, rampa 0..1 abierta, patas 0..1 fuera */ tick(thrust: number, ramp: number, legs: number): void; /** boca de la rampa y su pie, en coordenadas de la nave */ hatch: THREE.Vector3; foot: THREE.Vector3 }
+export interface Lander { group: THREE.Group; /** empuje 0..1, rampa 0..1 abierta, patas 0..1 fuera */ tick(thrust: number, ramp: number, legs: number): void; }
 /** la panza queda en y = 0 cuando está posada con las patas fuera */
 export function buildLander(mats: Mats, color: THREE.Color): Lander {
   const group = new THREE.Group(), hull = new Kit(0.2);
@@ -102,6 +103,9 @@ export function buildLander(mats: Mats, color: THREE.Color): Lander {
   hull.pair('glow', box(0.08, 0.22, 3), [2.82, 3.8, 0]);
   hull.add('gold', new THREE.TorusGeometry(2.75, 0.13, 8, 48), [0, 3.75, -4.4]);
   hull.pair('dark', cyl(0.1, 0.1, 2, 8), [1, 2.4, 6.2], [Math.PI / 2, 0, 0]);
+  // puerta trasera: un marco que sobresale, con luz dentro
+  hull.add('hull', box(3.1, 0.35, 1.3), [0, 5.5, -6.55]).pair('hull', box(0.35, 3.1, 1.3), [1.4, 4, -6.55]).add('hull', box(3.1, 0.3, 1.2), [0, 2.35, -6.5]);
+  hull.add('dark', box(2.5, 2.9, 0.2), [0, 3.95, -6.1]).pair('glow', box(0.07, 2.6, 0.07), [1.19, 3.9, -7.18]).add('glow', box(2.4, 0.07, 0.07), [0, 5.3, -7.18]);
   mount(hull.build(), mats, group);
   const pod = new Kit(0.3);
   pod.add('dark', cyl(0.95, 0.8, 2.2, 16)).add('hull', cyl(1.05, 1.05, 1.1, 16), [0, 0.3, 0]).add('team', cyl(1.09, 1.09, 0.2, 16), [0, 0.55, 0]).add('dark', ring(0.86, 0.12, Math.PI * 2, 24), [0, -1.1, 0]).add('engine', cyl(0.68, 0.68, 0.08, 16), [0, -1.1, 0]);
@@ -109,11 +113,13 @@ export function buildLander(mats: Mats, color: THREE.Color): Lander {
   for (const [x, z] of [[5.7, -2.4], [-5.7, -2.4], [4.7, 1.9], [-4.7, 1.9]]) { const g = mount(podModel, mats, group, [x, 4, z]); const f = new THREE.Mesh(flameGeo, mat); f.position.y = -1.1; g.add(f); flames.push(f); }
   const leg = new Kit(0.4); leg.add('hull', cyl(0.13, 0.16, 2, 8), [0, -0.9, 0]).add('dark', cyl(0.5, 0.65, 0.22, 10), [0, -1.95, 0]);
   const legModel = leg.build(), legs = [[2.5, 3], [-2.5, 3], [2.5, -3.4], [-2.5, -3.4]].map(([x, z]) => mount(legModel, mats, group, [x, 2.05, z]));
-  const door = new Kit(0.4); door.add('dark', box(2.5, 0.16, 3.8), [0, 0, -1.9]).pair('team', box(0.14, 0.2, 3.8), [1.18, 0.04, -1.9]).pair('glow', box(0.06, 0.05, 3.5), [0.95, 0.1, -1.9]);
-  const ramp = mount(door.build(), mats, group, [0, 2.5, -5.2]);
-  return { group, hatch: new THREE.Vector3(0, 2.5, -5.2), foot: new THREE.Vector3(0, 0, -9), tick(thrust, open, out) {
+  const door = new Kit(0.4); door.add('dark', box(2.4, 0.16, 3.6), [0, -0.08, -1.8]).pair('team', box(0.14, 0.2, 3.6), [1.13, -0.04, -1.8]).pair('glow', box(0.06, 0.05, 3.3), [0.92, 0.01, -1.8]);
+  for (let i = 0; i < 6; i++) door.add('hull', box(1.6, 0.05, 0.12), [0, 0.02, -0.45 - i * 0.55]);
+  const ramp = mount(door.build(), mats, group, [0, DOOR.y, DOOR.z]);
+  const slope = Math.asin(DOOR.y / 3.6), shut = 1.5;
+  return { group, tick(thrust, open, out) {
     for (const f of flames) { f.visible = thrust > 0.02; f.scale.set(1.25, thrust * (4.2 + Math.random() * 1.3), 1.25); }
-    ramp.rotation.x = 1.45 - open * 2.16;
+    ramp.rotation.x = shut - open * (shut + slope);
     for (const l of legs) { l.position.y = 2.05 + (1 - out) * 1.7; l.visible = out > 0.05; }
   } };
 }

@@ -353,7 +353,6 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null,
       void startConquest(k.level, undefined, target, null, seed);
     },
     onLand: id => void landOn(id),
-    onWorlds: () => { const n = universe.nextWorld(); if (n) universe.flyTo(n); },
     setFrozen: f => { universe.frozen = f; },
     onFlyToStar: (kind, index) => universe.flyToStar(kind, index),
     searchTargets: () => universe.targets(),

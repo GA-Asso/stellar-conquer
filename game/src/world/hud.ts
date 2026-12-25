@@ -31,8 +31,9 @@ import {
   visitProject, VISIT_STAR, type Asset, type ItemCategory, type Order, type Result, type Sector, type WorldState,
 } from './economy';
 import './hud.css';
-import { DISCOVERABLE, galaxyOf, nodeSlug, type Galaxy, type WorldNode } from './ecosystem';
-import { surfaceOf } from '../surface/worlds';
+import { NODES, DISCOVERABLE, galaxyOf, nodeSlug, type Galaxy, type WorldNode } from './ecosystem';
+import { surfaceOf, WORLDS } from '../surface/worlds';
+import { ICON } from './goalIcons';
 import { STATUS_INFO, galaxyForProject, galaxyStats, projectUrl, usd, type RavenProject, type RavenSnapshot, type Star } from './atlas';
 import { observatoryHtml, wireObservatory } from './observatory';
 import { searchTargets, type SearchTarget } from './search';
@@ -104,8 +105,6 @@ export interface WorldHudEvents {
   onWallet(): void;
   /** baja a pie al mundo de un nodo */
   onLand(node: string): void;
-  /** pone rumbo al mundo sin completar más cercano */
-  onWorlds(): void;
   setFrozen(f: boolean): void;
   onFlyToStar(kind: Star['kind'], index: number): void;
   /** índice del buscador (lo aporta el Universo, que conoce las posiciones) */
@@ -160,7 +159,10 @@ export class WorldHud {
       <div class="u-galaxy" id="u-galaxy"></div>
       <section class="u-scouts" id="u-scouts" aria-live="polite"></section>
       <div class="u-panel" id="u-panel"></div>
-      <div class="u-goals"><button class="u-peek" id="u-peek"></button><button class="u-cta" id="u-next">${tr('Siguiente objetivo')}</button><button class="u-btn" id="u-scout" title="${tr('Exploradores que buscan y escanean los planetas ajenos más cercanos')}">${tr('Enviar exploradores')}</button><span class="u-more" id="u-more"><button class="u-btn" id="u-war" title="${tr('Partida larga: levanta una base y destruye el Núcleo rival')}">${tr('Guerra total')}</button><button class="u-btn" id="u-worlds" title="${tr('Baja a pie a los mundos de los proyectos grandes y aprende cómo funcionan')}">${tr('Explorar mundos')}</button><button class="u-btn" id="u-mine">${tr('Mis planetas')}</button><button class="u-btn" id="u-duels">${tr('Duelos en vivo')}</button>${MARKET ? `<button class="u-btn" id="u-market">${tr('Mercado')}</button>` : ''}${([['u-rank', tr('Clasificación')], ['u-obs', tr('Observatorio Raven')], ['u-inv', tr('Inventario')]] as const).map(([id, text]) => `<button class="u-btn u-only" data-go="${id}">${text}</button>`).join('')}</span><button class="u-btn" id="u-menu" aria-expanded="false">${tr('Más')}</button></div>
+      <div class="u-goals"><button class="u-peek" id="u-peek"></button><button class="u-cta" id="u-next">${ICON.target}<span>${tr('Siguiente objetivo')}</span></button><button class="u-btn" id="u-scout" title="${tr('Exploradores que buscan y escanean los planetas ajenos más cercanos')}">${ICON.scout}<span>${tr('Exploradores')}</span></button><span class="u-more" id="u-more">
+        <button class="u-btn" id="u-worlds" title="${tr('Baja a pie a los mundos de los proyectos grandes y aprende cómo funcionan')}">${ICON.world}<span>${tr('Explorar mundos')}</span></button>
+        <button class="u-btn" id="u-war" title="${tr('Partida larga: levanta una base y destruye el Núcleo rival')}">${ICON.war}<span>${tr('Guerra total')}</span></button><button class="u-btn" id="u-duels" title="${tr('Pronostica quién gana las batallas de otros pilotos')}">${ICON.duel}<span>${tr('Duelos en vivo')}</span></button>
+        <button class="u-btn" id="u-mine" title="${tr('Recoge lo que producen los planetas que conquistaste')}">${ICON.mine}<span>${tr('Mis planetas')}</span></button>${MARKET ? `<button class="u-btn" id="u-market" title="${tr('Pronostica qué bando tendrá cada planeta')}">${ICON.market}<span>${tr('Mercado')}</span></button>` : ''}${([['u-rank', tr('Clasificación')], ['u-obs', tr('Observatorio Raven')], ['u-inv', tr('Inventario')]] as const).map(([id, text]) => `<button class="u-btn u-only" data-go="${id}">${text}</button>`).join('')}</span><button class="u-btn" id="u-menu" aria-expanded="false">${tr('Más')}</button></div>
       <div class="u-zoom" role="group" aria-label="${tr('Distancia de la cámara')}"><button data-zoom="0.7" title="${tr('Acercar')}" aria-label="${tr('Acercar')}">+</button><button data-zoom="0" title="${tr('Vista normal')}">${tr('Centrar')}</button><button data-zoom="1.43" title="${tr('Alejar')}" aria-label="${tr('Alejar')}">−</button></div>
       <button class="u-dex" id="u-dex" title="${tr('Cambia XLM, USDC y las monedas del juego')}">${coin('XLM', 26)}${coin('STAR', 26)}<b>DEX</b><small>${tr('Cambiar monedas')}</small><kbd>X</kbd></button>
       <div class="u-legend" id="u-legend"></div>
@@ -182,7 +184,7 @@ export class WorldHud {
     this.$('#u-dex').addEventListener('click', () => this.toggleDex());
     this.$('#u-duels').addEventListener('click', () => this.openDuels());
     this.$('#u-mine').addEventListener('click', () => this.openMine());
-    this.$('#u-worlds').addEventListener('click', () => this.ev.onWorlds());
+    this.$('#u-worlds').addEventListener('click', () => this.openWorlds());
     this.root.querySelector('#u-market')?.addEventListener('click', () => this.openMarket());
     this.showWallet();
     void this.readFunds();
@@ -724,6 +726,15 @@ export class WorldHud {
       onWallet: () => { this.closeModal(); this.openWallet(); },
       onInventory: () => { this.closeModal(); this.toggleInventory(); },
     });
+  }
+  /** los mundos que se recorren a pie, completados o no: siempre se puede volver */
+  private openWorlds() {
+    const done = (id: string) => this.w.discovered.includes(id), won = WORLDS.filter(w => done(w.node)).length;
+    const card = this.openModal(`<div class="wd-panel"><h2>${tr('Explorar mundos')}</h2><p class="u-lead">${tr('Aterriza y descubre cómo funciona cada proyecto. Completados: {0} de {1}.', won, WORLDS.length)}</p><div class="wd-grid">${WORLDS.map(w => {
+      const n = NODES.find(x => x.id === w.node)!, { sky, ground, accent } = w.land;
+      return `<button data-world="${w.node}" style="--a:${sky.top};--b:${sky.low};--c:${ground[1]};--d:${ground[2]};--e:${accent};--m:${sky.moon}"><i></i><b>${esc(n.name)}</b><span>${esc(w.place)}</span>${done(w.node) ? `<em>${tr('Completado')}</em>` : ''}</button>`;
+    }).join('')}</div></div>`);
+    card.querySelectorAll<HTMLElement>('[data-world]').forEach(b => b.addEventListener('click', () => { this.closeModal(); this.ev.onLand(b.dataset.world!); }));
   }
   private openMine() {
     const card = this.openModal('<div class="r-panel"></div>');

@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import * as THREE from 'three';
 import { BACKDROPS } from '../src/conquest/backdrop';
 import { MAPS } from '../src/conquest/maps';
-import { ascent, descent, LANDED, marching, TOUCH } from '../src/surface/descent';
+import { ascent, BOARDED, deck, descent, disembark, DOOR, embark, GONE, LANDED, POST, TOUCH } from '../src/surface/descent';
 import { CENTER, clearance, EDGE, makeGround, PAD } from '../src/surface/ground';
 import { surfaceOf, WORLDS } from '../src/surface/worlds';
 import { NODES } from '../src/world/ecosystem';
@@ -32,6 +32,13 @@ test('las torres se alcanzan, no se tocan y quedan en seco', () => {
   }
 });
 
+test('lo propio de cada mundo no estorba a las torres, la pista ni el centro', () => {
+  for (const { node, land } of WORLDS) { const g = makeGround(land, 4); for (const s of land.sites ?? []) {
+    for (const o of [CENTER, PAD, ...g.towers]) expect(Math.hypot(s.x - o.x, s.z - o.z), node).toBeGreaterThan(s.r + 20);
+    expect(Math.hypot(s.x, s.z), node).toBeLessThan(EDGE - 5); expect(g.height(s.x, s.z), node).toBeGreaterThan(land.sea ?? -Infinity);
+  } }
+});
+
 test('los suelos no tienen valores inválidos', () => {
   for (const { land } of WORLDS) { const g = makeGround(land, 4); for (let x = -200; x <= 200; x += 25) for (let z = -200; z <= 200; z += 25) expect(Number.isFinite(g.height(x, z))).toBe(true); }
 });
@@ -40,11 +47,17 @@ test('la nave baja sin saltos, se posa en la pista y nunca atraviesa el suelo', 
   const a = descent(0, new THREE.Vector3()), b = new THREE.Vector3();
   for (let t = 0.05; t <= LANDED; t += 0.05) { descent(t, b); expect(a.distanceTo(b)).toBeLessThan(12); expect(b.y).toBeGreaterThan(-1e-6); a.copy(b); }
   descent(TOUCH, b); expect(b.distanceTo(new THREE.Vector3(PAD.x, 0, PAD.z))).toBeLessThan(1e-6);
-  expect(ascent(0, b).y).toBe(0); expect(ascent(4, b).y).toBeGreaterThan(80);
+  expect(ascent(BOARDED, b).y).toBe(0); expect(ascent(GONE, b).y).toBeGreaterThan(80);
 });
 
-test('los tres robots terminan de bajar antes de dar el mando', () => {
-  for (const i of [0, 1, 2]) { expect(marching(TOUCH, i)).toBe(0); expect(marching(LANDED, i)).toBe(1); }
+test('los robots bajan y suben sin saltos ni atravesar el piso', () => {
+  for (const [film, end] of [[disembark, LANDED], [embark, BOARDED]] as const) for (const i of [0, 1, 2]) {
+    let a = film(0, i);
+    for (let t = 0.02; t <= end; t += 0.02) { const b = film(t, i); expect(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)).toBeLessThan(0.45); expect(b.y).toBeGreaterThanOrEqual(-1e-6); a = b; }
+  }
+  // al dar el mando están en el suelo, de pie y en su puesto; al despegar, dentro
+  for (const i of [0, 1, 2]) { const a = disembark(LANDED, i); expect([a.x, a.z, a.air, a.squat, a.speed]).toEqual([POST[i].x, POST[i].z, 0, 0, 0]); expect(embark(BOARDED, i).z).toBeGreaterThan(DOOR.z); }
+  expect(deck(DOOR.z)).toBe(DOOR.y); expect(deck(-20)).toBe(0);
 });
 
 test('hay un fondo por cada mapa de batalla', () => { expect(BACKDROPS).toHaveLength(MAPS); });

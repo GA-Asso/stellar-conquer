@@ -21,7 +21,6 @@ import { Scenery, Trail } from './spacecraft';
 import { buildResearchShip, RESEARCH_SLUG, type ResearchShip } from './researchShip';
 import { buildStructure, partnerMeshes } from './stations';
 import type { SearchTarget } from './search';
-import { surfaceOf } from '../surface/worlds';
 import { COMMANDERS } from '../ui/guide';
 
 const SHIP_SPEED = 170;
@@ -516,12 +515,6 @@ export class Universe {
     return new Promise(ok => setTimeout(ok, 760));
   }
   private falling: [number, number] | null = null;
-  /** el mundo para recorrer a pie que queda más cerca y no se ha completado */
-  nextWorld(): WorldNode | null {
-    const from = this.ship.position, far = (n: WorldNode) => { const [x, z] = nodeWorldPos(n); return Math.hypot(x - from.x, z - from.z); };
-    const all = NODES.filter(n => surfaceOf(n.id) && n !== this.current), open = all.filter(n => !this.world.discovered.includes(n.id));
-    return (open.length ? open : all).sort((a, b) => far(a) - far(b))[0] ?? null;
-  }
 
   flyTo(n: WorldNode) {
     const t = this.targets().find(x => x.kind === 'node' && x.ref === n.id);

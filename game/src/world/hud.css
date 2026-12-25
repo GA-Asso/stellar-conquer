@@ -52,8 +52,12 @@ button.ut-cell { cursor: pointer; } :is(button, a).ut-cell:hover small { color: 
 .u-hud .u-cta:focus-visible { outline: 0; box-shadow: inset 0 0 0 3px #171200; }
 .u-hud .u-btn { border-radius: 2px; }
 .u-hud .u-goals { gap: 0; background: var(--slab); border: 1px solid var(--edge); box-shadow: 0 14px 36px rgba(0,0,0,0.45); }
-.u-hud .u-goals :is(#u-scout, #u-war, #u-worlds, #u-mine, #u-duels, #u-market) { min-height: 50px; padding: 0 22px; border: 0; border-left: 1px solid var(--edge); border-radius: 0; background: none; font-size: 15.5px; font-weight: 650; } .u-hud .u-goals :is(#u-scout, #u-war, #u-worlds, #u-mine, #u-duels, #u-market):hover { background: rgba(150,175,230,0.14); }
-.u-hud .u-goals #u-next { min-height: 50px; padding: 0 26px; border-radius: 0; clip-path: none; font-size: 15.5px; }
+.u-hud .u-goals svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.u-hud .u-goals :is(#u-next, #u-scout, #u-war, #u-worlds, #u-mine, #u-duels, #u-market) { display: grid; justify-items: center; align-content: center; gap: 5px; min-height: 68px; padding: 0 15px; border: 0; border-radius: 0; font-size: 14.5px; font-weight: 650; line-height: 1.1; }
+.u-hud .u-goals :is(#u-scout, #u-war, #u-worlds, #u-mine, #u-duels, #u-market) { position: relative; background: none; } .u-hud .u-goals :is(#u-scout, #u-war, #u-worlds, #u-mine, #u-duels, #u-market) svg { color: #a9bbe6; transition: color 0.15s, transform 0.15s; }
+.u-hud .u-goals :is(#u-scout, #u-war, #u-worlds, #u-mine, #u-duels, #u-market):hover { background: rgba(150,175,230,0.14); } .u-hud .u-goals :is(#u-scout, #u-war, #u-worlds, #u-mine, #u-duels, #u-market):hover svg { color: var(--stellar); transform: translateY(-2px); }
+.u-hud .u-goals :is(#u-war, #u-mine)::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: rgba(190,208,245,0.3); }  /* explorar · pelear · ganar */
+.u-hud .u-goals #u-next { padding: 0 24px; clip-path: none; font-size: 15.5px; }
 
 @media (max-width: 1280px) { .u-top .brand { font-size: 0; margin-right: 8px; } .ut-cell { padding: 0 14px; } .u-top .u-btn { padding: 0 9px; } }
 @media (max-width: 1040px) { #u-net { display: none; } }
@@ -144,7 +148,7 @@ button.ut-cell { cursor: pointer; } :is(button, a).ut-cell:hover small { color: 
 @media (max-width: 560px) { .t-steps li { grid-template-columns: 26px 1fr; } .t-steps li > :is(em, .u-cta) { grid-column: 2; justify-self: start; } }
 
 /* con la ficha abierta, la barra cabe en el hueco que queda a su izquierda */
-@media (min-width: 901px) and (max-width: 1920px) { .u-hud .u-panel.on ~ .u-goals { left: calc((100% - 388px) / 2); } .u-hud .u-panel.on ~ .u-goals :is(#u-next, #u-scout, #u-war, #u-worlds, #u-mine, #u-duels, #u-market) { padding: 0 13px; font-size: 14.5px; } }
+@media (min-width: 901px) and (max-width: 1920px) { .u-hud .u-panel.on ~ .u-goals { left: calc((100% - 388px) / 2); } .u-hud .u-panel.on ~ .u-goals :is(#u-next, #u-scout, #u-war, #u-worlds, #u-mine, #u-duels, #u-market) { padding: 0 11px; font-size: 14px; } }
 @media (min-width: 901px) and (max-width: 1240px) { .u-hud .u-panel.on ~ .u-goals :is(#u-war, #u-worlds, #u-scout) { display: none; } }
 @media (min-width: 901px) and (max-width: 1420px) { .u-hud .u-panel.on ~ .u-goals #u-worlds { display: none; } }
 
@@ -182,11 +186,12 @@ button.ut-cell { cursor: pointer; } :is(button, a).ut-cell:hover small { color: 
   .u-hud .u-search:focus-within { width: calc(100vw - 20px); } .u-hud .u-search:focus-within input { opacity: 1; } .u-hud:has(.u-search:focus-within) .u-galaxy { visibility: hidden; }
   .u-hud .u-route { top: 128px; } .u-hud .toasts { top: 172px; bottom: auto; }
   .u-hud .u-goals, .u-hud .u-panel.on ~ .u-goals { display: flex; left: 10px; right: 10px; bottom: calc(12px + env(safe-area-inset-bottom)); width: auto; max-width: none; transform: none; gap: 0; }
+  .u-hud .u-goals > button svg { display: none; } .u-hud .u-goals .u-more > button::before { display: none; } .u-hud .u-goals .u-more > button svg { width: 21px; height: 21px; flex: none; }
   .u-hud .u-goals > .u-btn, .u-hud .u-goals > #u-scout, .u-hud .u-goals > #u-next { display: block; flex: none; min-height: 58px; padding: 0 13px; border: 0; border-left: 1px solid var(--edge); border-radius: 0; background: none; font-size: 14px; font-weight: 650; color: #fff; } .u-hud .u-goals > #u-scout { flex: 0 1 104px; line-height: 1.2; white-space: normal; } .u-hud .u-goals > #u-next { flex: 1; border: 0; background: var(--stellar); color: #14100a; font-size: 15px; font-weight: 750; }
   .u-hud .u-panel.on ~ .u-goals > #u-scout { display: none; } .u-hud .u-panel.on ~ .u-goals > #u-next { flex: none; width: 80px; padding: 0 6px; border-left: 1px solid var(--edge); background: none; color: #fff; font-size: 13.5px; line-height: 1.2; white-space: normal; }
   .u-hud .u-panel.on ~ .u-goals > .u-peek { display: flex; flex: 1; min-width: 0; align-items: center; gap: 8px; min-height: 58px; padding: 0 0 0 12px; border: 0; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; } .u-peek span { flex: 1; min-width: 0; } .u-peek :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; } .u-peek b { font: 800 21px/1 var(--display); text-transform: uppercase; } .u-peek small { margin-top: 2px; font-size: 12.5px; line-height: 1.15; white-space: normal; color: var(--soft); } .u-peek em { align-self: stretch; display: grid; place-items: center; padding: 0 9px; background: var(--stellar); color: #14100a; font-style: normal; font-size: 14px; font-weight: 750; }
   .u-hud .u-goals .u-more { display: none; } .u-hud.more .u-goals .u-more { position: absolute; right: -1px; bottom: calc(100% + 8px); display: grid; width: min(250px, 100%); background: var(--slab); border: 1px solid var(--edge); box-shadow: 0 14px 36px rgba(0,0,0,0.5); }
-  .u-hud .u-goals .u-more > :is(button, #_) { display: block; min-height: 48px; padding: 0 18px; border: 0; border-top: 1px solid var(--edge); border-radius: 0; background: none; color: #fff; font-size: 15.5px; font-weight: 650; text-align: left; } .u-hud .u-goals .u-more > :is(button, #_):first-child { border-top: 0; }
+  .u-hud .u-goals .u-more > :is(button, #_) { display: flex; align-items: center; justify-content: flex-start; gap: 13px; min-height: 50px; padding: 0 18px; border: 0; border-top: 1px solid var(--edge); border-radius: 0; background: none; color: #fff; font-size: 15.5px; font-weight: 650; text-align: left; } .u-hud .u-goals .u-more > :is(button, #_):first-child { border-top: 0; }
   .u-hud .u-panel { display: none; } .u-hud.sheet .u-panel.on { display: block; left: 10px; right: 10px; top: auto; bottom: 10px; width: auto; max-height: calc(100dvh - 200px); z-index: 6; } .u-hud.sheet .u-goals, .u-hud.sheet .u-panel.on ~ .u-goals { display: none; }
   .u-panel .u-fold { display: grid; place-items: center; position: sticky; float: right; top: 0; right: 0; width: 44px; height: 44px; margin: -6px -8px 0 0; z-index: 2; font-size: 26px; background: var(--slab); color: #fff; }
   .u-hud .u-scouts { top: 128px; bottom: auto; left: 10px; right: 10px; max-height: 38vh; }
@@ -229,3 +234,12 @@ button.ut-cell { cursor: pointer; } :is(button, a).ut-cell:hover small { color: 
 
 /* aterrizar en un mundo */
 .u-land { margin: 4px 0 16px; } .u-land .u-cta { width: 100%; } .u-land p { margin: 8px 0 0; font-size: 14.5px; line-height: 1.4; color: var(--soft); }
+
+/* selector de mundos */
+.u-hud .u-card:has(.wd-panel) { width: min(900px, calc(100vw - 32px)); }
+.wd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 12px; margin-top: 16px; }
+.wd-grid button { position: relative; display: grid; align-content: start; gap: 2px; padding: 0 0 12px; font: inherit; text-align: left; color: #fff; background: rgba(150,175,230,0.09); border: 0; border-radius: 3px; overflow: hidden; cursor: pointer; } .wd-grid button:hover, .wd-grid button:focus-visible { outline: 2px solid var(--stellar); }
+.wd-grid i { position: relative; height: 96px; margin-bottom: 9px; background: radial-gradient(circle at 76% 34%, var(--m) 0 17px, transparent 18px), radial-gradient(130% 60% at 22% 108%, var(--d) 60%, transparent 61%), radial-gradient(110% 66% at 88% 112%, var(--c) 62%, transparent 63%), linear-gradient(var(--a), var(--b)); }
+.wd-grid i::after { content: ''; position: absolute; left: 34%; top: 14px; bottom: 26px; width: 3px; background: linear-gradient(transparent, var(--e)); }
+.wd-grid :is(b, span) { padding: 0 12px; } .wd-grid b { font-size: 16.5px; font-weight: 700; } .wd-grid span { font-size: 14px; line-height: 1.3; color: var(--soft); }
+.wd-grid em { position: absolute; left: 0; top: 0; padding: 4px 10px; font-style: normal; font-size: 13px; font-weight: 700; color: #14100a; background: var(--stellar); }

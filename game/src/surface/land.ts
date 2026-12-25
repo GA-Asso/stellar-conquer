@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { NOISE } from '../conquest/planet';
-import { dice, EDGE, HALF, type Ground } from './ground';
+import { dice, EDGE, HALF, type Ground, PAD } from './ground';
 import type { Land, Prop } from './worlds';
 
 export const SUN = new THREE.Vector3(-0.55, 0.52, -0.62).normalize();
@@ -38,7 +38,13 @@ function soil(land: Land, ground: Ground): THREE.Mesh {
       .replace('#include <color_fragment>', `#include <color_fragment>
         float g1 = gn(vGround.xz * 0.35), g2 = gn(vGround.xz * 2.3 + 7.0), g3 = gn(vGround.xz * 9.0);
         diffuseColor.rgb *= 0.66 + 0.4 * g1 + 0.2 * g2 + 0.16 * g3 * smoothstep(60.0, 10.0, vViewPosition.z);
-        diffuseColor.rgb *= 1.0 - 0.16 * smoothstep(0.42, 0.5, abs(fract(vGround.y * 0.55 + g1 * 0.5) - 0.5));`);
+        diffuseColor.rgb *= 1.0 - 0.16 * smoothstep(0.42, 0.5, abs(fract(vGround.y * 0.55 + g1 * 0.5) - 0.5));`)
+      // relieve fino: la malla es sencilla, pero de cerca el suelo tiene bultos y grietas que reciben luz
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        float close = smoothstep(75.0, 8.0, vViewPosition.z);
+        if (close > 0.0) { vec2 q = vGround.xz * 2.1; vec2 e = vec2(0.12, 0.0); float h0 = gn(q) + 0.45 * gn(q * 3.7);
+          vec2 slope = vec2(gn(q + e) + 0.45 * gn((q + e) * 3.7) - h0, gn(q + e.yx) + 0.45 * gn((q + e.yx) * 3.7) - h0);
+          normal = normalize(normal - (viewMatrix * vec4(slope.x, 0.0, slope.y, 0.0)).xyz * 0.9 * close); }`);
   };
   const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true;
   return mesh;
@@ -99,6 +105,13 @@ function shape(kind: Prop): THREE.BufferGeometry {
   } else if (kind === 'basalt') for (let i = 0; i < 9; i++) {
     const a = i * 2.4, d = Math.sqrt(i) * 0.15, h = (1.15 - d * 1.5) * (0.65 + r() * 0.5);
     parts.push(tone(cone(0.13, 0.14, h, 6).translate(Math.cos(a) * d, h / 2 - 0.08, Math.sin(a) * d), 0.45, 1.1));
+  } else if (kind === 'tuft') for (let i = 0; i < 6; i++) { // mata de hierba: una hoja, un triángulo
+    const a = i * 1.05 + r(), h = 0.5 + r() * 0.6, blade = new THREE.BufferGeometry();
+    blade.setAttribute('position', new THREE.Float32BufferAttribute([-0.06, 0, 0, 0.06, 0, 0, 0, h, 0], 3));
+    blade.computeVertexNormals();
+    parts.push(tone(blade, 0.4, 1.35).rotateX(0.2 + r() * 0.4).rotateY(a).translate(Math.sin(a) * 0.1, 0, Math.cos(a) * 0.1));
+  } else if (kind === 'flask') { // frasco silvestre: vidrio de color y corcho
+    parts.push(tone(new THREE.LatheGeometry([[0, 0], [0.34, 0.02], [0.4, 0.14], [0.36, 0.4], [0.15, 0.62], [0.13, 0.85], [0.19, 0.87], [0.19, 0.92], [0, 0.92]].map(([a, b]) => new THREE.Vector2(a, b)), 12), 0.5, 1.25), tone(cone(0.14, 0.11, 0.16, 8).translate(0, 0.98, 0), 0.3));
   } else for (let i = 0; i < 7; i++) { // coral: brazos con la punta hinchada
     const a = i * 0.9, h = 0.45 + r() * 0.5, lean = 0.15 + r() * 0.5;
     parts.push(tone(cone(0.045, 0.07, h, 6).translate(0, h / 2, 0), 0.4, 0.9).rotateZ(-lean).rotateY(a), tone(new THREE.IcosahedronGeometry(0.1, 1).translate(0, h, 0), 0.95, 1.3).rotateZ(-lean).rotateY(a));
@@ -109,28 +122,29 @@ function shape(kind: Prop): THREE.BufferGeometry {
 function plant(land: Land, ground: Ground, group: THREE.Group) {
   const r = dice(land.seed * 97), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color();
   for (const x of land.props) {
-    const color = matte(x.color, 0.4), hard = x.kind === 'crystal';
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: hard ? 0.2 : 0.85, metalness: hard ? 0.15 : 0, emissive: color, emissiveIntensity: x.glow ?? 0 });
+    const color = matte(x.color, 0.4), hard = x.kind === 'crystal' || x.kind === 'flask', grass = x.kind === 'tuft';
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, side: grass ? THREE.DoubleSide : THREE.FrontSide, roughness: hard ? 0.2 : 0.85, metalness: hard ? 0.15 : 0, emissive: color, emissiveIntensity: x.glow ?? 0 });
     const mesh = new THREE.InstancedMesh(shape(x.kind), mat, x.n);
     let n = 0;
     for (let tries = 0; n < x.n && tries < x.n * 12; tries++) {
       // en grupos: queda más natural que repartidas por igual
       const a = r() * Math.PI * 2, d = Math.sqrt(r()) * (EDGE + 22), cx = Math.cos(a) * d, cz = Math.sin(a) * d;
-      for (let k = 1 + Math.floor(r() * 4); k > 0 && n < x.n; k--) {
+      for (let k = 1 + Math.floor(r() * (grass ? 14 : 4)); k > 0 && n < x.n; k--) {
         const px = cx + (r() - 0.5) * 16, pz = cz + (r() - 0.5) * 16, y = ground.height(px, pz);
-        if (ground.busy(px, pz) || y < (land.sea ?? -Infinity) + (x.kind === 'coral' ? -0.6 : 0.4) || Math.abs(ground.height(px + 1.5, pz) - y) > 2) continue;
+        // la película se rueda alrededor de la pista: ahí solo crece hierba
+        if (ground.busy(px, pz) || (!grass && Math.hypot(px - PAD.x, pz - PAD.z + 10) < 36) || y < (land.sea ?? -Infinity) + (x.kind === 'coral' ? -0.6 : 0.4) || Math.abs(ground.height(px + 1.5, pz) - y) > 2) continue;
         const size = x.size * (0.55 + r() ** 2 * 1.1);
         mesh.setMatrixAt(n, m.compose(p.set(px, y - 0.08 * size, pz), q.setFromEuler(e.set((r() - 0.5) * 0.2, r() * 7, (r() - 0.5) * 0.2)), s.setScalar(size)));
         mesh.setColorAt(n++, c.copy(color).offsetHSL((r() - 0.5) * 0.05, 0, (r() - 0.5) * 0.1));
       }
     }
-    mesh.count = n; mesh.castShadow = mesh.receiveShadow = true; mesh.computeBoundingSphere();
+    mesh.count = n; mesh.receiveShadow = true; mesh.castShadow = !grass; mesh.computeBoundingSphere();
     group.add(mesh);
   }
 }
 
 function liquid(land: Land, time: { value: number }): THREE.Mesh {
-  const mat = new THREE.MeshStandardMaterial({ color: land.liquid!.color, roughness: 0.14, metalness: 0.25, transparent: true, opacity: 0.86 });
+  const mat = new THREE.MeshStandardMaterial({ color: land.liquid!.color, emissive: land.liquid!.color, emissiveIntensity: land.liquid!.glow, roughness: land.liquid!.glow ? 0.36 : 0.14, metalness: 0.2, transparent: true, opacity: 0.86 });
   mat.onBeforeCompile = s => {
     s.uniforms.uTime = time;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSea;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSea = position.xz;');

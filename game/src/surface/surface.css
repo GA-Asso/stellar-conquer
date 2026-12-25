@@ -1,7 +1,7 @@
 /* Mundos: el paisaje manda. Título con la letra de la portada, una sola ficha abajo y los carteles de las torres. */
 .sf { --display: 'Saira Extra Condensed', 'Arial Narrow', sans-serif; --slab: rgba(8, 12, 24, 0.9); position: absolute; inset: 0; z-index: 20; overflow: hidden; pointer-events: none; color: #fff; font-variant-numeric: tabular-nums; }
 .sf :is(button, a) { pointer-events: auto; } .sf :is(button, a):focus-visible { outline: 2px solid var(--stellar); outline-offset: 2px; }
-.sf :is(.sf-top, .sf-marks, .sf-card, .sf-keys, .sf-facts, .sf-jump, .stick) { transition: opacity 0.4s; } .sf:is(.landing, .leaving) :is(.sf-top, .sf-marks, .sf-card, .sf-keys, .sf-facts, .sf-jump, .stick) { opacity: 0; pointer-events: none; } .sf:is(.landing, .leaving) :is(.sf-top, .sf-card) * { pointer-events: none; }
+.sf :is(.sf-top, .sf-marks, .sf-card, .sf-ctl, .sf-coach, .sf-facts, .sf-jump, .stick) { transition: opacity 0.4s; } .sf:is(.landing, .leaving) :is(.sf-top, .sf-marks, .sf-card, .sf-ctl, .sf-coach, .sf-facts, .sf-jump, .stick) { opacity: 0; pointer-events: none; } .sf:is(.landing, .leaving) :is(.sf-top, .sf-card) * { pointer-events: none; }
 
 .sf-top { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; padding: 18px 20px 46px; background: linear-gradient(180deg, rgba(5, 8, 17, 0.72), transparent); }
 .sf-goal b { font: 800 34px/0.95 var(--display); text-transform: uppercase; } .sf-goal p { margin: 5px 0 9px; max-width: 46ch; font-size: 16px; line-height: 1.35; color: #e6ecfa; text-wrap: pretty; }
@@ -26,22 +26,34 @@
 
 .sf-facts { position: absolute; top: 88px; right: 0; width: min(350px, 82vw); padding: 11px 20px 12px 54px; box-sizing: border-box; background: linear-gradient(270deg, rgba(4, 6, 16, 0.86) 55%, transparent); opacity: 0; transform: translateX(20px); transition: opacity 0.3s, transform 0.3s !important; } .sf-facts.on { opacity: 1; transform: none; }
 .sf-facts small { font-size: 13px; font-weight: 600; color: var(--stellar); } .sf-facts p { margin: 2px 0 0; font-size: 16px; line-height: 1.35; font-weight: 550; }
-.sf-keys { position: absolute; left: 20px; bottom: 16px; margin: 0; font-size: 14px; font-weight: 550; color: #f1f5ff; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9); }
+.sf-ctl { position: absolute; left: 18px; bottom: 16px; display: grid; grid-template-columns: auto auto; align-items: center; gap: 7px 11px; padding: 12px 15px; background: var(--slab); font-size: 14px; font-weight: 600; } .sf-ctl > div { justify-self: center; display: grid; justify-items: center; }
+.sf kbd[data-k] { display: grid; place-items: center; min-width: 25px; height: 25px; box-sizing: border-box; font: 700 13px/1 inherit; font-family: inherit; color: #fff; background: #26314f; border-radius: 4px; box-shadow: inset 0 -3px 0 #121a30; transition: background 0.08s, color 0.08s; } .sf kbd.wide { width: 82px; } .sf kbd.down { background: var(--stellar); color: #14100a; box-shadow: none; }
+.sf-pad { display: grid; grid-template-columns: repeat(3, auto); gap: 3px; } .sf-pad kbd:first-child { grid-column: 2; } .sf-pad kbd:nth-child(2) { grid-column: 1; }
+.sf-mouse { width: 48px; fill: none; stroke: #fff; stroke-width: 2.2; } .sf-mouse .fill { fill: var(--stellar); stroke: none; }
+.sf-fuel { width: 82px; height: 5px; margin-top: 4px; background: #26314f; } .sf-fuel b { display: block; height: 100%; background: #ffb347; transform-origin: 0 0; transform: scaleX(var(--fuel, 1)); }
+/* lección de controles: grande y en el centro mientras se aprende */
+.sf-coach { position: absolute; left: 50%; bottom: 26px; display: flex; align-items: center; gap: 24px; width: max-content; max-width: calc(100% - 28px); padding: 18px 24px; box-sizing: border-box; background: linear-gradient(180deg, rgba(17, 24, 43, 0.96), rgba(7, 10, 20, 0.96)); opacity: 0; visibility: hidden; transform: translate(-50%, 16px); transition: opacity 0.22s, transform 0.22s, visibility 0.22s; }
+.sf-coach.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); } .sf:has(.sf-card.on) .sf-coach { opacity: 0; visibility: hidden; }
+.sf-coach h2 { margin: 1px 0 4px; font: 800 32px/1 var(--display); text-transform: uppercase; } .sf-coach p { margin: 0; max-width: 34ch; font-size: 16px; line-height: 1.4; color: #e6ecfa; } .sf-coach small { font-size: 13.5px; font-weight: 600; color: var(--stellar); }
+.sf-coach kbd[data-k] { min-width: 42px; height: 42px; font-size: 19px; } .sf-coach kbd.wide { width: 150px; } .sf-coach .sf-mouse { width: 108px; } .sf-art:empty { display: none; }
+.sf-bar { display: block; height: 5px; margin-top: 11px; background: #26314f; } .sf-bar b { display: block; height: 100%; background: var(--stellar); transform: scaleX(0); transform-origin: 0 0; }
+.sf-weigh { display: grid; gap: 6px; margin-top: 12px; } .sf-weigh span { position: relative; padding: 5px 11px; font-size: 14.5px; font-weight: 650; background: linear-gradient(90deg, var(--c) var(--w), rgba(150, 175, 230, 0.12) 0); color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); } .sf-weigh small { font-size: 13px; color: #aab6d2; }
+.sf-mark.poi { border-color: var(--stellar); }
 .sf .stick, .sf-jump { display: none; }
 
 .sf-title { position: absolute; inset: 0; display: grid; align-content: end; justify-items: center; gap: 8px; padding: 0 16px 13vh; text-align: center; opacity: 0; background: linear-gradient(0deg, rgba(3, 5, 12, 0.66), transparent 48%); transition: opacity 0.5s; } .sf.named .sf-title { opacity: 1; }
 .sf-title strong { font: 800 clamp(48px, min(8.4vw, 20vh), 140px)/0.88 var(--display); text-transform: uppercase; text-wrap: balance; text-shadow: 0 4px 40px rgba(3, 5, 12, 0.7); } .sf-title small { font-size: clamp(16px, 1.5vw, 21px); font-weight: 600; }
-.sf-skip { display: none; position: absolute; right: 20px; bottom: 16px; min-height: 44px; padding: 0 16px; font: inherit; font-size: 15px; font-weight: 600; color: #fff; background: var(--slab); border: 0; cursor: pointer; } .sf.landing .sf-skip { display: block; }
+.sf-skip { display: none; position: absolute; right: 20px; bottom: 16px; min-height: 44px; padding: 0 16px; font: inherit; font-size: 15px; font-weight: 600; color: #fff; background: var(--slab); border: 0; cursor: pointer; } .sf:is(.landing, .leaving) .sf-skip { display: block; }
 .sf-cloud { position: absolute; inset: 0; background: #eef3ff; opacity: 0; transition: opacity 0.4s; animation: sf-clear 1.1s ease-out backwards; } @keyframes sf-clear { from { opacity: 1; } } .sf.gone .sf-cloud { opacity: 1; }
 /* las nubes que cubren el salto del universo al mundo */
 .sf-dive { position: absolute; inset: 0; z-index: 45; pointer-events: none; background: #eef3ff; animation: sf-in 0.75s ease-in both; } @keyframes sf-in { from { opacity: 0; } }
 
 @media (max-width: 760px), (pointer: coarse) {
-  .sf-keys, .sf-main kbd { display: none; }
-  .sf .stick { display: grid; left: 20px; bottom: calc(18px + env(safe-area-inset-bottom)); } .sf-jump { position: absolute; right: 22px; bottom: calc(26px + env(safe-area-inset-bottom)); display: grid; place-items: center; width: 82px; height: 82px; border-radius: 50%; background: var(--slab); border: 1px solid rgba(190, 208, 245, 0.4); touch-action: none; } .sf-jump svg { width: 36px; fill: none; stroke: #fff; stroke-width: 2.4; }
+  .sf-ctl, .sf-main kbd { display: none; }
+  .sf .stick { display: grid; left: 20px; bottom: calc(18px + env(safe-area-inset-bottom)); } .sf-jump { position: absolute; right: 22px; bottom: calc(26px + env(safe-area-inset-bottom)); display: grid; place-items: center; width: 82px; height: 82px; border-radius: 50%; background: var(--slab); border: 1px solid rgba(190, 208, 245, 0.4); touch-action: none; } .sf-jump { background: conic-gradient(#ffb347 calc(var(--fuel, 1) * 360deg), #26314f 0); } .sf-jump::before { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: #0b1122; } .sf-jump svg, .sf-jump span { position: relative; grid-column: 1; } .sf-jump { align-content: center; } .sf-jump span { font-size: 13px; font-weight: 650; color: #fff; } .sf-coach { bottom: calc(150px + env(safe-area-inset-bottom)); gap: 12px; width: calc(100% - 28px); padding: 14px 16px; } .sf-coach > div:nth-child(2) { flex: 1; } .sf-coach h2 { font-size: 27px; } .sf-jump svg { width: 32px; fill: none; stroke: #fff; stroke-width: 2.4; }
   .sf-top { padding: 12px 12px 36px; gap: 10px; } .sf-goal b { font-size: 26px; } .sf-goal p { margin: 3px 0 7px; font-size: 14px; } .sf-btn { padding: 0 11px; font-size: 14px; } .sf-tools { flex-direction: column; align-items: flex-end; }
   .sf-card { bottom: calc(136px + env(safe-area-inset-bottom)); padding: 14px 17px 16px; } .sf-card h2 { font-size: 27px; } .sf-card p { font-size: 16px; }
   .sf-facts { top: 128px; } .sf-mark:is([data-side='l'], [data-side='r']) b { display: none; } .sf-pips span { white-space: nowrap; }
 }
-@media (max-height: 460px) { .sf-goal p, .sf-keys { display: none; } .sf-tools { flex-direction: row; } .sf-card { left: 162px; right: 118px; bottom: 12px; width: auto; max-width: 560px; max-height: calc(100% - 76px); overflow-y: auto; transform: translateY(16px); } .sf-card.on { transform: none; } }
+@media (max-height: 460px) { .sf-goal p, .sf-ctl { display: none; } .sf-tools { flex-direction: row; } .sf-card { left: 162px; right: 118px; bottom: 12px; width: auto; max-width: 560px; max-height: calc(100% - 76px); overflow-y: auto; transform: translateY(16px); } .sf-card.on { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .sf *, .sf-dive { animation: none !important; transition: none !important; } }
