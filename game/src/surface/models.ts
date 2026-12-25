@@ -103,9 +103,10 @@ export function buildLander(mats: Mats, color: THREE.Color): Lander {
   hull.pair('glow', box(0.08, 0.22, 3), [2.82, 3.8, 0]);
   hull.add('gold', new THREE.TorusGeometry(2.75, 0.13, 8, 48), [0, 3.75, -4.4]);
   hull.pair('dark', cyl(0.1, 0.1, 2, 8), [1, 2.4, 6.2], [Math.PI / 2, 0, 0]);
-  // puerta trasera: un marco que sobresale, con luz dentro
-  hull.add('hull', box(3.1, 0.35, 1.3), [0, 5.5, -6.55]).pair('hull', box(0.35, 3.1, 1.3), [1.4, 4, -6.55]).add('hull', box(3.1, 0.3, 1.2), [0, 2.35, -6.5]);
-  hull.add('dark', box(2.5, 2.9, 0.2), [0, 3.95, -6.1]).pair('glow', box(0.07, 2.6, 0.07), [1.19, 3.9, -7.18]).add('glow', box(2.4, 0.07, 0.07), [0, 5.3, -7.18]);
+  // puerta trasera: un marco que sobresale, con luz dentro. El casco termina en z = -6.2: el fondo va por delante,
+  // porque dos caras en el mismo plano parpadean al mover la cámara
+  hull.add('hull', box(3.1, 0.35, 1.3), [0, 5.5, -6.55]).pair('hull', box(0.35, 2.87, 1.3), [1.4, 3.885, -6.55]).add('hull', box(3.1, 0.3, 1.2), [0, 2.35, -6.5]);
+  hull.add('dark', box(2.5, 2.9, 0.2), [0, 3.95, -6.24]).add('glow', box(1.5, 0.07, 0.05), [0, 5.02, -6.36]).pair('glow', box(0.07, 2.6, 0.07), [1.19, 3.9, -7.18]).add('glow', box(2.4, 0.07, 0.07), [0, 5.3, -7.18]);
   mount(hull.build(), mats, group);
   const pod = new Kit(0.3);
   pod.add('dark', cyl(0.95, 0.8, 2.2, 16)).add('hull', cyl(1.05, 1.05, 1.1, 16), [0, 0.3, 0]).add('team', cyl(1.09, 1.09, 0.2, 16), [0, 0.55, 0]).add('dark', ring(0.86, 0.12, Math.PI * 2, 24), [0, -1.1, 0]).add('engine', cyl(0.68, 0.68, 0.08, 16), [0, -1.1, 0]);
