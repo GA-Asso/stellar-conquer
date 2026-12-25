@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { MAP_HALF } from '../sim/defs';
 import { installMatter } from './matter';
+import { Mist } from './mist';
 
 export const STELLAR_GOLD = new THREE.Color('#fdda24');
 export const STELLAR_VIOLET = new THREE.Color('#8b5cff');
@@ -154,10 +155,22 @@ void main() {
 /** todo lo que va después de dibujar la escena, en un solo pase: suma el resplandor, ajusta el tono y da el acabado.
  *  Antes eran cuatro pases a pantalla completa, varios con suavizado de bordes, y costaban más que la propia escena */
 const FinishShader = {
-  uniforms: { tDiffuse: { value: null as THREE.Texture | null }, tBloom: { value: null as THREE.Texture | null }, uTime: { value: 0 }, uWarp: { value: 0 }, uAspect: { value: 1 } },
+  uniforms: { tDiffuse: { value: null as THREE.Texture | null }, tBloom: { value: null as THREE.Texture | null }, tMist: { value: null as THREE.Texture | null }, tDepth: { value: null as THREE.Texture | null }, uMist: { value: 0 }, uPlane: { value: new THREE.Vector2(1, 6000) }, uTime: { value: 0 }, uWarp: { value: 0 }, uAspect: { value: 1 } },
   vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse; uniform sampler2D tBloom; uniform float uTime; uniform float uWarp; uniform float uAspect; varying vec2 vUv;
+    uniform sampler2D tMist; uniform sampler2D tDepth; uniform float uMist; uniform vec2 uPlane;
+    float away(vec2 p) { return uPlane.x * uPlane.y / (uPlane.y - texture2D(tDepth, p).r * (uPlane.y - uPlane.x)); }
+    // la niebla viene en pequeño: de sus puntos vecinos solo cuentan los que están a la misma distancia, para no manchar los bordes
+    vec4 mist() {
+      vec2 size = vec2(textureSize(tMist, 0)), at = vUv * size - 0.5, f = fract(at), base = floor(at) + 0.5; float here = away(vUv), all = 0.0; vec4 sum = vec4(0.0);
+      for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) {
+        vec2 o = vec2(x, y), p = clamp((base + o) / size, vec2(0.0), vec2(1.0)), d = abs(o - f);
+        float w = (1.0 - d.x) * (1.0 - d.y) / (1.0 + 30.0 * abs(away(p) - here) / here) + 1e-4;
+        sum += texture2D(tMist, p) * w; all += w;
+      }
+      return sum / all;
+    }
     float rnd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
       vec2 c = vUv - 0.5;
@@ -165,6 +178,7 @@ const FinishShader = {
       // aberración cromática que crece hacia los bordes (y un poco más a toda velocidad)
       vec2 off = c * (0.0016 + uWarp * 0.004) * smoothstep(0.15, 0.75, r);
       vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
+      if (uMist > 0.5) { vec4 m = mist(); col = col * m.a + m.rgb; }
       gl_FragColor = vec4(col + texture2D(tBloom, vUv).rgb, 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -196,6 +210,8 @@ export interface SpaceScene {
   rig: OrbitRig;
   /** luz principal */
   sun: THREE.DirectionalLight;
+  /** niebla volumétrica y destellos de los disparos */
+  mist: Mist;
   bloom: UnrealBloomPass;
   /** 0..1: intensidad del efecto de velocidad (viñeta y aberración) */
   setWarp(k: number): void;
@@ -247,6 +263,8 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
 
   // con posprocesado el canvas pierde su antialiasing: el render target lleva su propio MSAA
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: renderer.capabilities.isWebGL2 ? 4 : 0 });
+  target.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
+  const mist = new Mist(target.depthTexture);
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.6, 0.35, 1.0);
   // Un solo punto inválido (NaN o infinito) en la escena se extendería con el resplandor a toda la pantalla y la dejaría
   // negra. Aquí se descarta mirando sus bits: comparar o acotar no basta, porque el compilador puede dar por hecho que no existe
@@ -261,12 +279,15 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
   const finish = new THREE.ShaderMaterial({ ...FinishShader, depthTest: false, depthWrite: false }), screen = new FullScreenQuad(finish);
   finish.uniforms.tDiffuse.value = target.texture; finish.uniforms.tBloom.value = bloom.renderTargetsHorizontal[0].texture;
 
+  finish.uniforms.tMist.value = mist.target.texture; finish.uniforms.tDepth.value = target.depthTexture;
+
   let bloomScale = 1;
   const resize = () => {
     const w = host.clientWidth, h = host.clientHeight;
     renderer.setSize(w, h);
     const k = renderer.getPixelRatio();
     target.setSize(Math.max(1, Math.floor(w * k)), Math.max(1, Math.floor(h * k)));
+    mist.setSize(target.width, target.height);
     bloom.setSize(w * bloomScale, h * bloomScale);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -277,7 +298,7 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
 
   let t = 0;
   return {
-    renderer, scene, camera, rig, sun, bloom, resize,
+    renderer, scene, camera, rig, sun, mist, bloom, resize,
     setSky(c) { paintSky({ uBlue: new THREE.Color(c.blue), uViolet: new THREE.Color(c.violet), uVein: new THREE.Color(c.vein) }, c.shift); },
     setLightBloom(on) { bloomScale = on ? 0.5 : 1; resize(); },
     setWarp(k: number) { finish.uniforms.uWarp.value = k; },
@@ -286,6 +307,8 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
       finish.uniforms.uTime.value = t;
       rig.update(dt);
       renderer.setRenderTarget(target); renderer.render(scene, camera);
+      mist.tick(dt); finish.uniforms.uMist.value = mist.on ? 1 : 0; finish.uniforms.uPlane.value.set(camera.near, camera.far);
+      if (mist.on) mist.render(renderer, camera);
       bloom.render(renderer, nowhere, nowhere, dt, false);
       renderer.setRenderTarget(null); screen.render(renderer);
     },

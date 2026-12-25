@@ -19,6 +19,7 @@ import { Scouts } from './scouts';
 import { berth, lift } from './berth';
 import { ahead, CEILING, Helm, nose, TURBO } from './helm';
 import { castAll, softSun } from '../render/matter';
+import type { MistLook } from '../render/mist';
 import { OWN_LOOK, PlanetField } from './planetField';
 import { Scenery, Trail, type Gate } from './spacecraft';
 import { buildResearchShip, RESEARCH_SLUG, type ResearchShip } from './researchShip';
@@ -96,7 +97,7 @@ export class Universe {
   private start: (FactionId | null)[] = [];
   private shown: (FactionId | null)[] = [];
   private rank = new Map<Star, number>();
-  private fx = new Effects();
+  private fx = new Effects(); private haze: MistLook;
   private lights: THREE.Light[] = [];
   private before: { env: number; minDist: number; maxDist: number; bloom: number; fog: THREE.Scene['fog'] };
   /** encuadre del jugador antes de acercarse a un astro */
@@ -141,6 +142,9 @@ export class Universe {
     this.root.add(key, key.target, rim);
     space.renderer.shadowMap.enabled = true; space.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.shade = softSun(key, SUN, 85);
+    // polvo entre las galaxias: se nota sobre todo volando dentro
+    this.fx.mist = space.mist;
+    this.haze = space.mist.set({ air: new THREE.Color(0.05, 0.05, 0.2), light: new THREE.Color(0.42, 0.24, 0.72), density: 0.0045, base: -6, fall: 16, bottom: -45, top: 45, reach: 900, scale: 190, sun: key });
     let spiral: Record<string, Spiral> = {};
     if (atlas) {
       const centers = Object.fromEntries(GALAXIES.map(g => [g.id, g.center])) as Record<string, [number, number]>;
@@ -1003,7 +1007,7 @@ export class Universe {
     this.strike?.dispose(); this.takeoff?.dispose();
     this.scouts?.dispose();
     this.clearRoute();
-    this.helm.dispose(); this.space.rig.pose = null;
+    this.helm.dispose(); this.space.rig.pose = null; this.space.mist.drop(this.haze);
     this.cleanup.forEach(f => f());
     this.space.scene.remove(this.root);
     this.root.traverse(o => {

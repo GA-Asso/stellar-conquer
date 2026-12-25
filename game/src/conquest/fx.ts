@@ -1,6 +1,8 @@
 // Efectos de batalla: partículas, ondas de choque y disparos. Todo en reservas fijas, sin crear objetos
 // durante la partida.
 import * as THREE from 'three';
+import { hotMaterial } from '../render/glow';
+import type { Mist } from '../render/mist';
 
 const MAX = 2600, WAVES = 24, BEAMS = 70;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -15,6 +17,9 @@ export class Effects {
   private waves: { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; t: number; span: number; size: number }[] = [];
   private beams: { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; t: number }[] = [];
   private nextWave = 0; private nextBeam = 0;
+
+  /** si está, los disparos y las explosiones encienden la niebla */
+  mist?: Mist;
 
   constructor() {
     const g = new THREE.BufferGeometry();
@@ -40,9 +45,9 @@ export class Effects {
       }));
       mesh.visible = false; this.group.add(mesh); this.waves.push({ mesh, t: 1, span: 1, size: 1 });
     }
-    const beam = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true).rotateX(Math.PI / 2);
+    const beam = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true).rotateX(Math.PI / 2);
     for (let i = 0; i < BEAMS; i++) {
-      const mesh = new THREE.Mesh(beam, new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const mesh = new THREE.Mesh(beam, hotMaterial(new THREE.Color(), 1.1));
       mesh.visible = false; this.group.add(mesh); this.beams.push({ mesh, t: 0 });
     }
   }
@@ -60,6 +65,7 @@ export class Effects {
       v.randomDirection().multiplyScalar(rand(2, 9 + power * 0.9));
       this.spark(p, v, i % 3 ? fire : color, rand(0.5, 1.5 + power * 0.07), rand(0.35, 1.1));
     }
+    this.mist?.flash(p.clone(), fire, 2 + power * 0.35, 0.6);
     this.spark(p, v.set(0, 0, 0), fire, 5 + power * 0.5, 0.35);
   }
 
@@ -70,8 +76,9 @@ export class Effects {
 
   beam(a: THREE.Vector3, b: THREE.Vector3, color: THREE.Color, width = 0.09) {
     const w = this.beams[this.nextBeam]; this.nextBeam = (this.nextBeam + 1) % BEAMS;
-    w.mesh.position.copy(a).add(b).multiplyScalar(0.5); w.mesh.lookAt(b); w.mesh.scale.set(width, width, a.distanceTo(b));
-    w.mesh.material.color.copy(color).multiplyScalar(3); w.t = 0.16; w.mesh.visible = true;
+    w.mesh.position.copy(a).add(b).multiplyScalar(0.5); w.mesh.lookAt(b); w.mesh.scale.set(width * 2, width * 2, a.distanceTo(b));
+    w.mesh.material.color.copy(color).multiplyScalar(4.5); w.t = 0.16; w.mesh.visible = true;
+    this.mist?.flash(b.clone(), color, width * 9, 0.24);
   }
 
   update(dt: number) {

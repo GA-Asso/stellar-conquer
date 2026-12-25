@@ -939,6 +939,8 @@ cargan aparte (93 KB).
 | Agujeros negros | [`blackhole.ts`](game/src/render/blackhole.ts) | Horizonte negro, anillo de fotones, disco de acreción con shader y un remolino que marca hasta dónde frena |
 | Agujeros de gusano | [`wormhole.ts`](game/src/render/wormhole.ts) | Portales en espiral con pilares, uno turquesa y otro rosa por par |
 | Acabado de los materiales | [`matter.ts`](game/src/render/matter.ts) | Ruido procedural, relieve, rugosidad, oclusión en huecos, luz de borde y sombras suaves en todo el juego |
+| Niebla volumétrica | [`mist.ts`](game/src/render/mist.ts) | Bancos que se mueven, rayos de sol cortados por las sombras y aire que se enciende con cada disparo; se quita sola en equipos lentos |
+| Disparos | [`glow.ts`](game/src/render/glow.ts) | Núcleo al rojo blanco con resplandor y funda del color del bando |
 | Agua de los mundos | [`water.ts`](game/src/surface/water.ts) | Reflejo plano, espuma en la orilla y cáusticas en el fondo |
 | Nebulosas | [`nebula.ts`](game/src/render/nebula.ts) | Nubes de sprites aditivos con relámpagos de luz |
 | Cometas | [`comet.ts`](game/src/render/comet.ts) | Franja de aviso, núcleo helado con coma y cola de partículas |
@@ -954,7 +956,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 153 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 158 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```

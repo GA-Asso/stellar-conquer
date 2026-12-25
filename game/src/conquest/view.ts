@@ -1,6 +1,7 @@
 // Escena de Conquista: planetas, naves en órbita, flotas en vuelo y batallas. Solo lee el estado.
 import * as THREE from 'three';
 import type { SpaceScene } from '../render/scene';
+import type { MistLook } from '../render/mist';
 import { buildBackdrop } from './backdrop';
 import { Effects } from './fx';
 import { bomber, BUILDING_MODEL, citadel, fighter, flagship, materials, NEUTRAL_COLOR, TEAM, type Model, type Slot } from './models';
@@ -88,6 +89,9 @@ export class ConquestView {
     key.position.copy(this.sun).multiplyScalar(180);
     key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.05;
     Object.assign(key.shadow.camera, { left: -105, right: 105, top: 80, bottom: -80, near: 20, far: 360 });
+    // bancos de niebla del color del cielo entre los planetas; el sol los atraviesa y las sombras de los planetas los cortan
+    this.fx.mist = space.mist;
+    this.haze = space.mist.set({ air: new THREE.Color(theme.sky.blue).multiplyScalar(0.5), light: new THREE.Color(theme.sky.violet).multiplyScalar(1.5), density: 0.016, base: -4, fall: 6, bottom: -18, top: 12, reach: 1500, scale: 70, sun: key });
     const fill = new THREE.DirectionalLight(theme.fill, 0.9); fill.position.set(80, 40, -90);
     this.root.add(key, fill, this.fx.group);
 
@@ -112,8 +116,9 @@ export class ConquestView {
     addEventListener('resize', this.onResize);
   }
 
+  private haze: MistLook;
   private onResize = () => this.frameCamera(true);
-  dispose() { removeEventListener('resize', this.onResize); this.backdrop.dispose(); this.root.removeFromParent(); }
+  dispose() { removeEventListener('resize', this.onResize); this.backdrop.dispose(); this.space.mist.drop(this.haze); this.root.removeFromParent(); }
 
   /** encuadre actual de la cámara, para que el final arranque desde él */
   get shot(): Shot { const r = this.space.rig; return { x: r.target.x, z: r.target.z, yaw: r.yaw, pitch: r.pitch, distance: r.distance }; }

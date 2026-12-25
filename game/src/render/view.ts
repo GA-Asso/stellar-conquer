@@ -10,6 +10,7 @@ import { pose } from './army';
 import { buildAsteroid } from './rocks';
 import { WarPlanet } from './worlds';
 import { castAll, softSun } from './matter';
+import type { MistLook } from './mist';
 import { buildConnector, buildModule, buildUnit, mats, SIDE_COLORS, unitShadow, type Spin } from './models';
 import type { SpaceScene } from './scene';
 import { Scenery } from './scenery';
@@ -73,7 +74,7 @@ export class GameView {
   private ringGeo = new THREE.RingGeometry(1, 1.12, 48);
   /** los edificios son grandes: el mismo aro se vería como un disco */
   private wideRingGeo = new THREE.RingGeometry(1, 1.025, 96);
-  private env: number; private sunPower: number;
+  private haze: MistLook; private env: number; private sunPower: number;
   /** lleva la sombra a donde mira la cámara */
   private shade: (x: number, z: number) => void;
   private ghost: { type: ModuleType; obj: THREE.Group } | null = null;
@@ -93,7 +94,9 @@ export class GameView {
     this.sunPower = space.sun.intensity; space.sun.intensity = 2.6;
     this.shade = softSun(space.sun, space.sun.position.clone().normalize(), 130);
     space.scene.add(space.sun.target);
-    this.fx = new Fx(space.scene);
+    this.fx = new Fx(space.scene, space.mist);
+    // una capa fina sobre el plano de juego: da profundidad sin tapar unidades
+    this.haze = space.mist.set({ air: new THREE.Color(0.05, 0.07, 0.2), light: new THREE.Color(0.5, 0.42, 0.85), density: 0.008, base: -3, fall: 7, bottom: -16, top: 14, reach: 1500, scale: 95, sun: space.sun });
     this.scenery = new Scenery(space.scene, space.renderer);
     const hexRing = new THREE.RingGeometry(10.2, 11.6, 6).rotateX(-Math.PI / 2).rotateY(Math.PI / 6);
     this.ports = new THREE.InstancedMesh(hexRing, new THREE.MeshBasicMaterial({
@@ -445,7 +448,7 @@ export class GameView {
     this.nebulae?.dispose();
     this.comet?.dispose();
     this.market?.dispose();
-    this.space.rig.setFov(50);
+    this.space.rig.setFov(50); this.space.mist.drop(this.haze);
     this.space.scene.environmentIntensity = this.env; this.space.sun.intensity = this.sunPower; this.space.sun.castShadow = false;
   }
 

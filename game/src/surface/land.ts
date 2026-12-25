@@ -1,6 +1,7 @@
 // El paisaje de un mundo: suelo, cielo, plantas y agua. Está pensado para gastar poco: el cielo se pinta una sola vez, las
 // plantas van en una llamada de dibujo por clase y el relieve fino lo pone el sombreador, no la malla.
 import * as THREE from 'three';
+import type { MistLook } from '../render/mist';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { NOISE } from '../conquest/planet';
 import { dice, EDGE, HALF, type Ground, PAD } from './ground';
@@ -244,7 +245,7 @@ function motes(color: string, height: number): THREE.Points<THREE.BufferGeometry
   return p;
 }
 
-export interface Landscape { group: THREE.Group; tick(t: number, around: THREE.Vector3): void; dispose(): void }
+export interface Landscape { group: THREE.Group; mist: MistLook; tick(t: number, around: THREE.Vector3): void; dispose(): void }
 export function buildLandscape(renderer: THREE.WebGLRenderer, scene: THREE.Scene, land: Land, ground: Ground): Landscape {
   const group = new THREE.Group(), time = { value: 0 }, sky = paintSky(renderer, land), haze = new THREE.Color(land.sky.low);
   const at = { value: new THREE.Vector3() }, { mesh, relief } = soil(land, ground, time), grass = meadow(land, relief, time, at);
@@ -260,8 +261,10 @@ export function buildLandscape(renderer: THREE.WebGLRenderer, scene: THREE.Scene
   group.add(sun, sun.target, air);
   scene.background = sky.texture;
   scene.fog = new THREE.FogExp2(haze.clone().multiplyScalar(0.55), 0.0036);
+  // niebla baja: se junta en las hondonadas y sobre el agua, y el sol la cruza entre árboles y robots
+  const low = land.sea ?? 0, mist: MistLook = { air: haze.clone().multiplyScalar(0.2), light: new THREE.Color(land.sky.sun).lerp(haze, 0.6).multiplyScalar(0.62), density: 0.014, base: low, fall: 6.5, bottom: low - 12, top: low + 34, reach: 260, scale: 42, sun };
   return {
-    group,
+    group, mist,
     tick(t, around) {
       time.value = t; at.value.copy(around); dust.material.uniforms.uT.value = t; dust.material.uniforms.uAt.value.copy(around);
       // de cuatro en cuatro metros: si la siguiera sin parar, los bordes de las sombras temblarían

@@ -470,7 +470,7 @@ Passkeys work on `localhost`, not on `127.0.0.1`. To run the tests and build eve
 
 ```bash
 cd game
-pnpm test     # 153 tests
+pnpm test     # 158 tests
 pnpm build
 
 cd ../contracts
@@ -499,7 +499,7 @@ game/src/ui/guide.ts spoken tutorial: your side's commander teaches each mode th
 game/src/conquest/  quick battle: deterministic simulation, rival and screen
 game/src/surface/   walkable worlds: landscape, robots, landing and what each project teaches
 game/src/sim/       All-out war simulation and saved games
-game/src/render/    procedural 3D models with Three.js; matter.ts gives every material noise, relief, occlusion and rim light
+game/src/render/    procedural 3D models with Three.js; matter.ts gives every material noise, relief, occlusion and rim light, mist.ts adds volumetric fog lit by every shot
 game/src/chain/     passkey wallet, session key, contract clients and CCTP
 game/src/i18n/      English and Spanish
 contracts/          Soroban contracts in Rust: galaxy, duel, forecast, mine, profile, rewards, anchor, conquest, armory, vault

@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import type { Owner, Vec } from '../sim/types';
 import { SIDE_COLORS } from './models';
+import { hotMaterial } from './glow';
+import type { Mist } from './mist';
 
 interface Beam { mesh: THREE.Mesh; life: number; max: number }
 interface Bolt { mesh: THREE.Mesh; from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number; side: Owner }
@@ -19,31 +21,42 @@ export class Fx {
   private payments: Payment[] = [];
   /** efectos largos y compuestos (planetas rotos): cada uno se anima solo y devuelve false al terminar */
   private anims: ((dt: number) => boolean)[] = [];
-  private beamGeo = new THREE.CylinderGeometry(0.16, 0.16, 1, 6, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5);
-  private boltGeo = new THREE.SphereGeometry(0.9, 10, 8);
+  private beamGeo = new THREE.CylinderGeometry(0.16, 0.16, 1, 12, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5);
+  private boltGeo = new THREE.SphereGeometry(0.9, 16, 12);
   private ringGeo = new THREE.RingGeometry(0.96, 1, 128);
   private hitGeo = new THREE.RingGeometry(0.9, 1, 6);
   private shardGeo = new THREE.TetrahedronGeometry(1, 0);
   private dotGeo = new THREE.SphereGeometry(0.7, 8, 6);
 
-  constructor(private scene: THREE.Scene) {}
+  /** luces de verdad que los disparos encienden sobre los cascos: siempre las mismas, porque añadir luces obliga a rehacer los materiales */
+  private lamps = Array.from({ length: 3 }, () => ({ light: new THREE.PointLight(0xffffff, 0, 46, 1.6), at: new THREE.Vector3(), power: 0, k: 0, span: 1 }));
+  private nextLamp = 0;
+
+  constructor(private scene: THREE.Scene, private mist?: Mist) { for (const l of this.lamps) scene.add(l.light); }
+
+  /** destello: enciende la niebla y, si es fuerte, también los cascos cercanos */
+  private flare(at: THREE.Vector3, side: Owner, power: number, span: number, lamp = 0) {
+    this.mist?.flash(at, SIDE_COLORS[side], power, span);
+    if (!lamp) return;
+    const l = this.lamps[this.nextLamp++ % this.lamps.length];
+    l.at = at; l.power = lamp; l.k = 1; l.span = span; l.light.color.copy(SIDE_COLORS[side]);
+  }
 
   laser(from: Vec, to: Vec, side: Owner, fromY = 6, toY = 4) {
-    const mesh = new THREE.Mesh(this.beamGeo, new THREE.MeshBasicMaterial({
-      color: glowColor(side, 4), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
-    }));
+    const mesh = new THREE.Mesh(this.beamGeo, hotMaterial(glowColor(side, 4), 0.9));
     const a = new THREE.Vector3(from.x, fromY, from.z), b = new THREE.Vector3(to.x, toY, to.z);
     mesh.position.copy(a);
     mesh.lookAt(b);
-    mesh.scale.set(1, 1, a.distanceTo(b));
+    mesh.scale.set(1.6, 1.6, a.distanceTo(b));
     this.scene.add(mesh);
     this.beams.push({ mesh, life: 0.14, max: 0.14 });
     // funda de color alrededor del rayo y chispazo donde pega
-    const halo = new THREE.Mesh(this.beamGeo, new THREE.MeshBasicMaterial({ color: glowColor(side, 0.9), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-    halo.position.copy(a); halo.quaternion.copy(mesh.quaternion); halo.scale.set(3.6, 3.6, mesh.scale.z);
+    const halo = new THREE.Mesh(this.beamGeo, hotMaterial(glowColor(side, 0.8), 0));
+    halo.position.copy(a); halo.quaternion.copy(mesh.quaternion); halo.scale.set(7, 7, mesh.scale.z);
     this.scene.add(halo);
     this.beams.push({ mesh: halo, life: 0.2, max: 0.2 });
     this.impact(b, side, 0.9);
+    this.flare(a, side, 1, 0.16); this.flare(b, side, 2, 0.26, 60);
   }
 
   /** golpe de energía: destello y anillo que se abre mirando hacia arriba */
@@ -66,14 +79,16 @@ export class Fx {
   }
 
   plasma(from: Vec, to: Vec, side: Owner, fromY = 6, toY = 4) {
-    const mesh = new THREE.Mesh(this.boltGeo, new THREE.MeshBasicMaterial({ color: glowColor(side, 5) }));
+    const mesh = new THREE.Mesh(this.boltGeo, hotMaterial(glowColor(side, 4), 1.3));
     const a = new THREE.Vector3(from.x, fromY, from.z), b = new THREE.Vector3(to.x, toY, to.z);
     mesh.position.copy(a);
     this.scene.add(mesh);
     this.bolts.push({ mesh, from: a, to: b, t: 0, dur: Math.max(0.12, a.distanceTo(b) / 120), side });
+    mesh.scale.setScalar(1.35);
+    this.flare(mesh.position, side, 3.5, Math.max(0.12, a.distanceTo(b) / 120) * 1.6, 110);
     // cola de plasma: se estira hacia atrás
-    const tail = new THREE.Mesh(this.beamGeo, new THREE.MeshBasicMaterial({ color: glowColor(side, 1.6), transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
-    tail.scale.set(3.2, 3.2, 7);
+    const tail = new THREE.Mesh(this.beamGeo, hotMaterial(glowColor(side, 2.2), 0.8));
+    tail.scale.set(3.6, 3.6, 9);
     mesh.lookAt(a);
     mesh.add(tail);
   }
@@ -99,6 +114,7 @@ export class Fx {
     this.scene.add(points, flash);
     const max = 0.9 + size * 0.05;
     this.bursts.push({ points, vel, life: max, max, flash });
+    this.flare(flash.position, side, 5 + size * 1.6, 0.7, 120 + size * 45);
     this.wreck(pos, size, side, y);
   }
 
@@ -171,6 +187,7 @@ export class Fx {
   }
 
   update(dt: number) {
+    for (const l of this.lamps) { l.k = Math.max(0, l.k - dt / l.span); l.light.position.copy(l.at).y += 2; l.light.intensity = l.power * l.k * l.k; }
     this.anims = this.anims.filter(a => a(dt));
     this.beams = this.beams.filter(b => {
       b.life -= dt;

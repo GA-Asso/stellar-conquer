@@ -79,7 +79,7 @@ export class SurfaceGame {
   private from: { eye: THREE.Vector3; look: THREE.Vector3; t: number } | null = null;
   private lit = 0; private solved = false; private card = ''; private facts: string[]; private touched = 0;
   private abort = new AbortController(); private goTo: string | null = null; private left = false;
-  private hidden: THREE.Object3D[]; private before: { background: THREE.Scene['background']; fog: THREE.Scene['fog']; env: number; bloom: number; shadows: boolean; fov: number };
+  private hidden: THREE.Object3D[]; private before: { background: THREE.Scene['background']; fog: THREE.Scene['fog']; env: number; bloom: number; shadows: boolean; fov: number; mist: SpaceScene['mist']['current'] };
   private accent: THREE.Color; private smoke = new THREE.Color('#c9b8a4');
   private a = new THREE.Vector3(); private b = new THREE.Vector3(); private c = new THREE.Vector3();
 
@@ -88,7 +88,7 @@ export class SurfaceGame {
     this.accent = new THREE.Color(land.accent);
     // el universo cede la escena: su sol y sus luces se apagan y al salir vuelven
     this.hidden = scene.children.filter(x => x.visible); for (const x of this.hidden) x.visible = false;
-    this.before = { background: scene.background, fog: scene.fog, env: scene.environmentIntensity, bloom: space.bloom.strength, shadows: renderer.shadowMap.enabled, fov: camera.fov };
+    this.before = { background: scene.background, fog: scene.fog, env: scene.environmentIntensity, bloom: space.bloom.strength, shadows: renderer.shadowMap.enabled, fov: camera.fov, mist: space.mist.current };
     scene.environmentIntensity = 0.3; space.bloom.strength = 0.22; space.setLightBloom(true); space.setWarp(0);
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
     camera.fov = 52; camera.updateProjectionMatrix();
@@ -98,6 +98,7 @@ export class SurfaceGame {
     this.ground = makeGround(land, o.world.steps.length);
     this.scenery = buildLandscape(renderer, scene, land, this.ground);
     scene.add(this.root.add(this.scenery.group, this.fx.group));
+    space.mist.set(this.scenery.mist); this.fx.mist = space.mist;
 
     const y = this.ground.height(0, 0), own = EXTRAS[o.world.node];
     this.root.add(this.plinth(y));
@@ -566,6 +567,7 @@ export class SurfaceGame {
     const { scene, renderer, camera, rig, bloom } = this.space, b = this.before;
     for (const x of this.hidden) x.visible = true;
     scene.background = b.background; scene.fog = b.fog; scene.environmentIntensity = b.env; bloom.strength = b.bloom; renderer.shadowMap.enabled = b.shadows;
+    this.space.mist.set(b.mist);
     camera.fov = b.fov; camera.updateProjectionMatrix(); this.space.setLightBloom(false); rig.pose = null;
   }
 }
