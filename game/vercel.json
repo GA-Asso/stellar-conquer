@@ -10,7 +10,7 @@
       "headers": [
         {
           "key": "content-security-policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' https://soroban-testnet.stellar.org https://horizon-testnet.stellar.org https://friendbot.stellar.org https://iris-api-sandbox.circle.com https://polygon-amoy-bor-rpc.publicnode.com https://sepolia.base.org https://ethereum-sepolia-rpc.publicnode.com https://sepolia-rollup.arbitrum.io https://optimism-sepolia-rpc.publicnode.com https://api.avax-test.network https://testnet.mercurydata.app https://rpc.testnet.arc.io data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' https://soroban-testnet.stellar.org https://horizon-testnet.stellar.org https://friendbot.stellar.org https://iris-api-sandbox.circle.com https://public.pimlico.io https://polygon-amoy-bor-rpc.publicnode.com https://sepolia.base.org https://ethereum-sepolia-rpc.publicnode.com https://sepolia-rollup.arbitrum.io https://optimism-sepolia-rpc.publicnode.com https://api.avax-test.network https://testnet.mercurydata.app https://rpc.testnet.arc.io data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
         },
         {
           "key": "x-frame-options",

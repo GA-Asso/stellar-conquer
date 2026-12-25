@@ -13,6 +13,8 @@
     "snapshot": "node scripts/raven-snapshot.mjs"
   },
   "dependencies": {
+    "@noble/curves": "1.9.7",
+    "@noble/hashes": "1.8.0",
     "@stellar/stellar-sdk": "17.5.0",
     "buffer": "6.0.3",
     "smart-account-kit": "0.11.1",

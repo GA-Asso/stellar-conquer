@@ -61,7 +61,7 @@ export function showLanding(play: () => Promise<void>) {
     ['universe', tr('Vuela entre proyectos reales'), tr('Cada planeta abre la ficha del proyecto: qué hace, su web y quién lo controla.')],
     ['wallet', tr('Entra con tu huella'), tr('Tu wallet se crea con una passkey. Sin frase secreta y sin instalar nada.')],
     ['dex', tr('Cambia monedas de verdad'), tr('Un DEX de Stellar dentro del juego: ves la ruta y el mínimo, y firmas con tu huella.')],
-    ['bridge', tr('Trae USDC desde otras redes'), tr('Conecta MetaMask y pasa USDC de prueba desde Polygon Amoy y otras seis redes.')],
+    ['bridge', tr('Trae USDC desde otras redes'), tr('Conecta MetaMask, o mándalo a tu dirección con un código QR sin conectar nada. La comisión sale del mismo USDC.')],
   ];
   const count = (n: number) => `<b>${n.toLocaleString(LOCALE)}</b>`, fund = `<b>$${Math.round(totals.scfUSD / 1e6)}${lang === 'es' ? ' ' : ''}M</b>`;
   const rows = [0, 1, 2].map(r => NAMES.filter((_, i) => i % 3 === r));

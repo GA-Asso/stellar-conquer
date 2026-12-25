@@ -32,6 +32,9 @@ function kit(): SmartAccountKit {
       return { success: true, hash: r.hash, status: 'confirmed' };
     } catch (e) { return { success: false, error: e instanceof Error ? e.message : String(e) }; }
   };
+  // algunas llaves solo dan un secreto propio (PRF, el de la dirección de depósito) si se pide al crear la passkey
+  const { webAuthn } = made as unknown as { webAuthn: { startRegistration(o: { optionsJSON: object }): Promise<unknown> } }, register = webAuthn.startRegistration;
+  webAuthn.startRegistration = o => register({ ...o, optionsJSON: { ...o.optionsJSON, extensions: { prf: {} } } });
   // al entrar desde otro dispositivo el kit exige la transacción que creó la cuenta. El indexador de testnet la devuelve
   // vacía en las cuentas nuevas, así que se busca en Horizon. El kit la comprueba igual: aquí solo se le dice cuál es.
   const indexer = made.indexer;

@@ -809,7 +809,7 @@ export class WorldHud {
   private openBridge() {
     this.closeModal();
     const card = this.openModal('<div class="w-panel b-panel"></div>');
-    this.stopPanel = bridgePanel(card.querySelector<HTMLElement>('.b-panel')!, { onBack: () => { this.closeModal(); this.openWallet(); }, onBuy: usdc => this.buyStar(usdc), onSwap: () => this.swapTo('XLM', 'USDC', '50'), onDone: () => this.toast(tr('Tu USDC ya está en Stellar'), 'good') });
+    this.stopPanel = bridgePanel(card.querySelector<HTMLElement>('.b-panel')!, { onBack: () => { this.closeModal(); this.openWallet(); }, onBuy: usdc => this.buyStar(usdc), onSwap: () => this.swapTo('XLM', 'USDC', '50'), onDone: () => { this.toast(tr('Tu USDC ya está en Stellar'), 'good'); void this.readFunds(); } });
   }
   private stopPanel: (() => void) | null = null;
   /** llegaron a la wallet premios que habían quedado pendientes */
