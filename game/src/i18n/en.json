@@ -1748,5 +1748,7 @@
  "Conectar mi wallet": "Connect my wallet",
  "MetaMask, Rabby u otra": "MetaMask, Rabby or another",
  "Mandarlo a una dirección": "Send it to an address",
- "Sin conectar nada": "Nothing to connect"
+ "Sin conectar nada": "Nothing to connect",
+ "Mercados abiertos": "Open markets",
+ "Abrimos cuatro mercados en Soroswap para que las monedas del juego se cambien por XLM. El contrato es de Soroswap; la liquidez inicial la pusimos nosotros.": "We opened four markets on Soroswap so the game coins can be traded for XLM. The contract is Soroswap's; we supplied the initial liquidity."
 }

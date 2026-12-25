@@ -99,6 +99,9 @@ html.lp-on #app { visibility: hidden; }  /* sin display:none: el juego mide la p
 .lp-proof li a { display: grid; grid-template-columns: 1fr 2fr auto 28px; gap: 28px; align-items: center; padding: 28px 8px; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; transition: background 0.2s, padding 0.25s; }
 .lp-proof li a:hover { background: rgba(53, 220, 255, 0.07); padding-left: 24px; }
 .lp-proof strong { font: 800 clamp(38px, 3.6vw, 62px)/0.9 var(--display); text-transform: uppercase; } .lp-proof li span { font-size: clamp(16px, 1.2vw, 19px); line-height: 1.5; color: var(--soft); max-width: 48ch; }
+.lp-pools { margin-top: 9vh; } .lp-pools h3 { margin: 0; font: 800 clamp(38px, 3.6vw, 62px)/0.95 var(--display); text-transform: uppercase; } .lp-pools p { max-width: 60ch; margin: 14px 0 0; font-size: clamp(16px, 1.2vw, 19px); line-height: 1.5; color: var(--soft); }
+.lp-proof .lp-pools ul { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; margin-top: 28px; border: 0; } .lp-proof .lp-pools li a { display: block; padding: 24px 22px; border: 0; background: rgba(120, 160, 230, 0.09); } .lp-proof .lp-pools li a:hover { padding-left: 22px; background: rgba(53, 220, 255, 0.14); } .lp-proof .lp-pools li span { margin-left: 8px; } .lp-proof .lp-pools code { display: block; margin-top: 16px; }
+@media (max-width: 900px) { .lp-proof .lp-pools ul { grid-template-columns: 1fr 1fr; } .lp-proof .lp-pools li a { padding: 18px 14px; } .lp-proof .lp-pools code { font-size: 12px; } }
 .lp-proof code { font: 500 15px/1 'JetBrains Mono', ui-monospace, monospace; color: var(--cyan); } .lp-proof li svg { width: 26px; }
 .lp-note { margin-top: 30px !important; max-width: 70ch; font-size: 16px; line-height: 1.55; color: var(--soft); }
 

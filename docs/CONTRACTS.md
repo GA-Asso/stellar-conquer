@@ -187,6 +187,20 @@ WASM hash: `a85038d4a09fc779881c883558d6b1a4b8b6fd83f182ddc21706d20d61f42756`.
 - The game calls it when someone opens the DEX and finds a price out of place. Anyone else can do it too.
 - First use on testnet: it sold 1,178.88 STAR for 2,863.29 XLM and 816.49 LMN for 86.10 XLM, and both markets returned to their price.
 
+## Liquidity pools
+
+The four markets the game treasury opened on Soroswap on 23 December 2026, with `infra/seed-dex.sh`. The code is Soroswap's, not
+ours, and our review doesn't cover it. We supplied the first liquidity, which set the first price.
+
+| Pool | Address | What we put in |
+|---|---|---|
+| STAR / XLM | [`CALAQ5WT46RRBS6KYRTBJJYLUGSCEZDIBV6KVGYLM6BABYUSUTQZM45S`](https://stellar.expert/explorer/testnet/contract/CALAQ5WT46RRBS6KYRTBJJYLUGSCEZDIBV6KVGYLM6BABYUSUTQZM45S) | 2,000 STAR + 2,000 XLM |
+| LMN / XLM | [`CAYGIJS6XZ6YOGFC3B3Z3E2HNSALU4SIJ737O4KSDCHSWYLWPYVTO2B6`](https://stellar.expert/explorer/testnet/contract/CAYGIJS6XZ6YOGFC3B3Z3E2HNSALU4SIJ737O4KSDCHSWYLWPYVTO2B6) | 15,000 LMN + 1,500 XLM |
+| MTL / XLM | [`CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY`](https://stellar.expert/explorer/testnet/contract/CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY) | 10,000 MTL + 1,500 XLM |
+| NRG / XLM | [`CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | 6,000 NRG + 1,500 XLM |
+
+The game also uses the [USDC / XLM pool](https://stellar.expert/explorer/testnet/contract/CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS), which already existed.
+
 ## Conquest, Armory and Vault
 
 - **Conquest** pays STAR for All-out war matches. A verifier signs the result (`report`), anyone can `dispute` it with a
