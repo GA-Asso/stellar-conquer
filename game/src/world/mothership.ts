@@ -90,7 +90,7 @@ function turned(a: number): V3 {
 
 export function buildMothership(): Mothership {
   const group = new THREE.Group(), mats = materials(-1) as Record<Slot, THREE.MeshStandardMaterial>;
-  mats.hull.metalness = 0.28; mats.hull.bumpScale = 0.8;
+  mats.hull.metalness = 0.28; mats.hull.normalScale.setScalar(0.7);
   for (const [slot, geo] of Object.entries(hull()) as [Slot, THREE.BufferGeometry][]) group.add(new THREE.Mesh(geo, mats[slot]));
   // el anillo de Stellar, con tres contrapesos para que se note el giro
   const halo = new THREE.Group(), kit = new Kit(0.2);

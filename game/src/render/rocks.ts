@@ -53,6 +53,7 @@ export function rockMaterial(kind: keyof typeof LOOK): THREE.MeshStandardMateria
           normal = normalize(abs(det) * normal + grad * 0.9); }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uVein * vein * uGlow;');
   };
+  m.defines!.PLAIN = '';
   m.customProgramCacheKey = () => `rock-${kind}`;
   rockCache.set(kind, m);
   return m;
@@ -70,6 +71,7 @@ function crystalMaterial(deep: string, bright: string, power: number): THREE.Mes
         float inner = fbm(vec3(vRk.x * 1.8, vRk.y * 0.55, vRk.z * 1.8) + 3.0, 4);
         totalEmissiveRadiance += uBright * uPower * (0.1 + edge * 0.85 + smoothstep(0.5, 0.78, inner) * 0.9);`);
   };
+  m.defines!.PLAIN = '';
   m.customProgramCacheKey = () => 'crystal';
   return m;
 }

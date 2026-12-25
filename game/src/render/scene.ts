@@ -4,6 +4,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { MAP_HALF } from '../sim/defs';
+import { installMatter } from './matter';
 
 export const STELLAR_GOLD = new THREE.Color('#fdda24');
 export const STELLAR_VIOLET = new THREE.Color('#8b5cff');
@@ -193,6 +194,8 @@ export interface SpaceScene {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   rig: OrbitRig;
+  /** luz principal */
+  sun: THREE.DirectionalLight;
   bloom: UnrealBloomPass;
   /** 0..1: intensidad del efecto de velocidad (viñeta y aberración) */
   setWarp(k: number): void;
@@ -203,6 +206,7 @@ export interface SpaceScene {
 }
 
 export function createSpaceScene(host: HTMLElement): SpaceScene {
+  installMatter();
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -273,7 +277,7 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
 
   let t = 0;
   return {
-    renderer, scene, camera, rig, bloom, resize,
+    renderer, scene, camera, rig, sun, bloom, resize,
     setSky(c) { paintSky({ uBlue: new THREE.Color(c.blue), uViolet: new THREE.Color(c.violet), uVein: new THREE.Color(c.vein) }, c.shift); },
     setLightBloom(on) { bloomScale = on ? 0.5 : 1; resize(); },
     setWarp(k: number) { finish.uniforms.uWarp.value = k; },

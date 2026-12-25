@@ -2,7 +2,7 @@
 // (perfiles torneados, celosías, alas solares, antenas) fundidas en una malla por material, con ventanas pequeñas y
 // placas del mismo tamaño en todas: así se lee que son enormes. Ninguna superficie clara: el sol las quemaría.
 import * as THREE from 'three';
-import { bomber, Kit, panels, plate, type V3 } from '../conquest/models';
+import { bomber, Kit, panels, relief, plate, type V3 } from '../conquest/models';
 import { nodeWorldPos, type WorldNode } from './ecosystem';
 
 export interface Structure { obj: THREE.Group; core: THREE.Mesh; ring: THREE.Mesh; tick(t: number): void }
@@ -32,7 +32,7 @@ function makeMats() {
     g.fillStyle = '#0f2562'; for (let x = 0; x < 128; x += 32) for (let y = 0; y < 128; y += 32) if ((x + y) / 32 % 2) g.fillRect(x, y, 32, 32);
     g.strokeStyle = '#7f9ad6'; g.lineWidth = 1.5; for (let i = 0; i <= 128; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 128); g.moveTo(0, i); g.lineTo(128, i); g.stroke(); }
   });
-  const metal = (color: number, metalness: number, roughness: number) => new THREE.MeshStandardMaterial({ ...panels(), color, metalness, roughness, bumpScale: 0.7 });
+  const metal = (color: number, metalness: number, roughness: number) => new THREE.MeshStandardMaterial({ ...panels(), color, metalness, roughness, normalScale: relief(0.6) });
   return {
     hull: metal(0x8f9ab2, 0.5, 0.85), dark: metal(0x3b455f, 0.6, 0.8),
     gold: new THREE.MeshStandardMaterial({ color: 0xb98a26, metalness: 0.85, roughness: 0.38, emissive: 0x4a3200, emissiveIntensity: 0.35 }),

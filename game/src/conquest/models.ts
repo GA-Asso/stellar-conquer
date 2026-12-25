@@ -64,8 +64,24 @@ function panelTextures() {
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     return t;
   };
-  return { map: tex(color, true), bumpMap: tex(bump), roughnessMap: tex(rough) };
+  // del dibujo de alturas salen el mapa de normales y, comparando cada punto con su entorno, la sombra de las juntas. La
+  // sombra va en el canal rojo y la rugosidad en el verde: así las dos caben en una textura
+  const soft = make(), sx = soft.getContext('2d')!; sx.filter = 'blur(7px)'; sx.drawImage(bump, 0, 0);
+  const h = b.getImageData(0, 0, N, N).data, wide = sx.getImageData(0, 0, N, N).data, ro = r.getImageData(0, 0, N, N);
+  const normal = make(), nx = normal.getContext('2d')!, out = nx.createImageData(N, N), M = N - 1;
+  const at = (x: number, y: number) => h[((y & M) * N + (x & M)) * 4];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = (y * N + x) * 4, dx = (at(x - 1, y) - at(x + 1, y)) / 90, dy = (at(x, y + 1) - at(x, y - 1)) / 90, l = 127.5 / Math.hypot(dx, dy, 1);
+    out.data[i] = 127.5 + dx * l; out.data[i + 1] = 127.5 + dy * l; out.data[i + 2] = 127.5 + l; out.data[i + 3] = 255;
+    ro.data[i] = 255 - Math.max(0, wide[i] - h[i]) * 1.9;
+  }
+  nx.putImageData(out, 0, 0); r.putImageData(ro, 0, 0);
+  const packed = tex(rough);
+  return { map: tex(color, true), normalMap: tex(normal), roughnessMap: packed, aoMap: packed };
 }
+
+/** fuerza del relieve de los paneles */
+export const relief = (k: number) => new THREE.Vector2(k, k);
 
 let shared: ReturnType<typeof panelTextures> | null = null;
 export const panels = () => (shared ??= panelTextures());
@@ -77,9 +93,9 @@ export function materialsFor(c: THREE.Color, neutral = false): Record<Slot, THRE
   shared ??= panelTextures();
   return {
     // el casco lleva un velo del color del bando: de lejos se distingue de quién es cada nave
-    hull: new THREE.MeshStandardMaterial({ ...shared, color: new THREE.Color(0xe6e9f2).lerp(c, neutral ? 0.1 : 0.34), metalness: 0.45, roughness: 0.85, bumpScale: 1.4 }),
-    dark: new THREE.MeshStandardMaterial({ ...shared, color: 0x4b536b, metalness: 0.65, roughness: 0.8, bumpScale: 1.6 }),
-    team: new THREE.MeshStandardMaterial({ ...shared, color: c, metalness: 0.35, roughness: 0.65, bumpScale: 1, emissive: c, emissiveIntensity: 0.22 }),
+    hull: new THREE.MeshStandardMaterial({ ...shared, color: new THREE.Color(0xe6e9f2).lerp(c, neutral ? 0.1 : 0.34), metalness: 0.45, roughness: 0.85, normalScale: relief(1) }),
+    dark: new THREE.MeshStandardMaterial({ ...shared, color: 0x4b536b, metalness: 0.65, roughness: 0.8, normalScale: relief(1.15) }),
+    team: new THREE.MeshStandardMaterial({ ...shared, color: c, metalness: 0.35, roughness: 0.65, normalScale: relief(0.8), emissive: c, emissiveIntensity: 0.22 }),
     gold: new THREE.MeshStandardMaterial({ color: 0xf0c02c, metalness: 0.9, roughness: 0.28, emissive: 0x6a4700, emissiveIntensity: 0.4 }),
     glass: new THREE.MeshStandardMaterial({ color: 0x0b1a30, metalness: 0.9, roughness: 0.08, emissive: c, emissiveIntensity: 0.18 }),
     glow: new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(2.4) }),

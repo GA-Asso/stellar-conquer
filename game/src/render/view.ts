@@ -9,6 +9,7 @@ import { iconSprite, MODULE_ROLE, ROLE_INFO } from './icons';
 import { pose } from './army';
 import { buildAsteroid } from './rocks';
 import { WarPlanet } from './worlds';
+import { castAll, softSun } from './matter';
 import { buildConnector, buildModule, buildUnit, mats, SIDE_COLORS, unitShadow, type Spin } from './models';
 import type { SpaceScene } from './scene';
 import { Scenery } from './scenery';
@@ -72,7 +73,9 @@ export class GameView {
   private ringGeo = new THREE.RingGeometry(1, 1.12, 48);
   /** los edificios son grandes: el mismo aro se vería como un disco */
   private wideRingGeo = new THREE.RingGeometry(1, 1.025, 96);
-  private env: number;
+  private env: number; private sunPower: number;
+  /** lleva la sombra a donde mira la cámara */
+  private shade: (x: number, z: number) => void;
   private ghost: { type: ModuleType; obj: THREE.Group } | null = null;
   private ghostOk = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 2, 0.8), transparent: true, opacity: 0.35, depthWrite: false });
   private ghostBad = new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 0.3, 0.4), transparent: true, opacity: 0.35, depthWrite: false });
@@ -85,7 +88,11 @@ export class GameView {
     space.rig.setFov(GAME_FOV);
     // más reflejos: los cascos de metal se ven apagados con la luz del menú
     this.env = space.scene.environmentIntensity;
-    space.scene.environmentIntensity = 0.6;
+    space.scene.environmentIntensity = 0.42;
+    space.renderer.shadowMap.enabled = true; space.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.sunPower = space.sun.intensity; space.sun.intensity = 2.6;
+    this.shade = softSun(space.sun, space.sun.position.clone().normalize(), 130);
+    space.scene.add(space.sun.target);
     this.fx = new Fx(space.scene);
     this.scenery = new Scenery(space.scene, space.renderer);
     const hexRing = new THREE.RingGeometry(10.2, 11.6, 6).rotateX(-Math.PI / 2).rotateY(Math.PI / 6);
@@ -214,12 +221,14 @@ export class GameView {
       v = { root, model: planet.group, spins: [], planet, phase: 0 };
     }
     v.root.userData.entityId = e.id;
+    castAll(v.root);
     this.space.scene.add(v.root);
     this.views.set(e.id, v);
     return v;
   }
 
   sync(s: SimState, alpha: number, dt: number, selected: Set<number>) {
+    this.shade(this.space.rig.target.x, this.space.rig.target.z);
     this.time += dt;
     const t = this.time;
     this.scenery.update(t, dt);
@@ -381,6 +390,7 @@ export class GameView {
     const c = buildConnector(a.side, len);
     c.position.set((a.pos.x + end.x) / 2, 0, (a.pos.z + end.z) / 2);
     c.rotation.y = -Math.atan2(b.pos.z - a.pos.z, b.pos.x - a.pos.x);
+    castAll(c);
     this.space.scene.add(c);
     this.connectors.set(id, c);
   }
@@ -436,7 +446,7 @@ export class GameView {
     this.comet?.dispose();
     this.market?.dispose();
     this.space.rig.setFov(50);
-    this.space.scene.environmentIntensity = this.env;
+    this.space.scene.environmentIntensity = this.env; this.space.sun.intensity = this.sunPower; this.space.sun.castShadow = false;
   }
 
   // materiales compartidos: se exponen para que el HUD pinte iconos con el color del lado

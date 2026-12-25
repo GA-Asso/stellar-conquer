@@ -2,7 +2,7 @@
 // sujetan la nave y dos compuertas dentadas. Mira a +z. Las lámparas alumbran las paredes desde el propio material,
 // sin luces de verdad: añadir una obligaría a recompilar todos los materiales del universo.
 import * as THREE from 'three';
-import { Kit, panels, type V3 } from '../conquest/models';
+import { Kit, panels, relief, type V3 } from '../conquest/models';
 
 export const HALF = 30;
 /** profundidad del hangar, bajo las antenas */
@@ -41,7 +41,7 @@ export function buildHangar(color: THREE.Color) {
   group.position.y = DEPTH;
   const on = { value: -HALF - 6 }, lamp = { value: new THREE.Color('#dfeaff').lerp(color, 0.28).multiplyScalar(1.5) }, run = { value: 0 };
   const lit = (tint: number, metalness: number) => {
-    const m = new THREE.MeshStandardMaterial({ ...panels(), color: tint, metalness, roughness: 0.75, bumpScale: 1.5 });
+    const m = new THREE.MeshStandardMaterial({ ...panels(), color: tint, metalness, roughness: 0.75, normalScale: relief(1.1) });
     m.onBeforeCompile = s => {
       s.uniforms.uOn = on; s.uniforms.uLamp = lamp;
       s.vertexShader = `varying vec3 vH;\n${s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvH = position;')}`;
@@ -54,7 +54,7 @@ export function buildHangar(color: THREE.Color) {
   };
   const mats: Record<Part, THREE.Material> = {
     wall: lit(0x7d879f, 0.35),
-    skin: new THREE.MeshStandardMaterial({ ...panels(), color: 0x8f9ab2, metalness: 0.5, roughness: 0.85, bumpScale: 0.8 }),
+    skin: new THREE.MeshStandardMaterial({ ...panels(), color: 0x8f9ab2, metalness: 0.5, roughness: 0.85, normalScale: relief(0.7) }),
     team: new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.55, roughness: 0.5 }),
     gold: new THREE.MeshStandardMaterial({ color: 0xf0c02c, metalness: 0.7, roughness: 0.35, emissive: 0x6a4700, emissiveIntensity: 0.6 }),
   };

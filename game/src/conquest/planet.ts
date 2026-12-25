@@ -83,7 +83,7 @@ void main() {
   float turn = uTime * 0.035 + uSeed * TURN; vec3 p = spin(vP, turn);
   // de lejos el detalle fino solo parpadea: se quita según lo que mide un píxel sobre el planeta
   float px = length(fwidth(vP)); fine = smoothstep(0.045, 0.012, px); OCT = px > 0.05 ? 3 : px > 0.02 ? 4 : 6;
-  vec3 col; float gloss = 0.0, night = 0.0, fire = 0.0;
+  vec3 col; float frost = 0.0, gloss = 0.0, night = 0.0, fire = 0.0;
   if (uBands > 0.5) {
     // gigante gaseoso: corrientes de ancho desigual, bordes rizados, tormenta ovalada y polos oscuros
     float r1 = fract(uSeed * 0.619), r2 = fract(uSeed * 0.377), drift = uTime * 0.012;
@@ -125,6 +125,9 @@ void main() {
     vec3 ground = mix(uLow, uHigh, smoothstep(0.08, 0.36, k + (vn(p * 22.0) - 0.5) * 0.1));
     ground = mix(ground, uPeak, smoothstep(0.36, 0.52, k + abs(p.y) * 0.12));
     ground *= mix(1.0, 0.82 + 0.36 * vn(p * 34.0 + uSeed), fine);
+    // hondonadas y valles reciben menos cielo; las cumbres heladas brillan un poco
+    ground *= 0.68 + 0.4 * smoothstep(0.0, 0.3, k) + 0.12 * smoothstep(0.0, 0.03, k);
+    frost = smoothstep(0.4, 0.55, k + abs(p.y) * 0.12) * sea;
     vec3 water = mix(uDeep, uDeep * 1.9 + uLow * 0.12, smoothstep(uSea - 0.13, uSea, h));
     col = mix(water, ground, sea);
     gloss = (1.0 - sea) * (1.0 - uLava);
@@ -173,6 +176,11 @@ void main() {
 #endif
   vec3 H = normalize(uSun + V);
   lit += gloss * day * (pow(max(dot(normalize(vN), H), 0.0), 70.0) * 1.5 + pow(max(dot(normalize(vN), H), 0.0), 9.0) * 0.14) * vec3(1.0, 0.9, 0.75);
+  lit += frost * day * pow(max(dot(N, H), 0.0), 24.0) * 0.5;
+  // el mar no es un espejo liso: de cerca, el sol se rompe en destellos sobre las olas
+  if (gloss > 0.0 && fine > 0.0) { float chop = vn(p * 150.0 + uTime * 0.5) * vn(p * 95.0 - uTime * 0.4); lit += gloss * fine * day * smoothstep(0.42, 0.7, chop) * pow(max(dot(normalize(vN), H), 0.0), 14.0) * vec3(1.4, 1.25, 1.0); }
+  // luz de relleno fría por el lado contrario al sol: la cara en sombra no se queda en negro
+  lit += col * vec3(0.16, 0.24, 0.46) * max(dot(N, normalize(vec3(-uSun.x, 0.55, -uSun.z))), 0.0) * (1.0 - day * 0.7) * (1.0 - DIM);
   lit = mix(lit, vec3(1.0, 0.98, 0.96) * (max(geo, 0.0) * 1.05 + 0.05), cl * 0.92);
   lit += uGlow * fire * 2.2;
   lit += mix(uGlow, uOwner, 0.35) * night * (1.0 - day * 0.8) * (1.0 - cl) * 5.0;

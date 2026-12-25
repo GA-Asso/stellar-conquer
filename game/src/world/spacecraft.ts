@@ -2,7 +2,7 @@
 // asteroides y la estela de la nave. Las estaciones están en `stations.ts`.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { bomber, panels } from '../conquest/models';
+import { bomber, panels, relief } from '../conquest/models';
 import { nodeWorldPos, type Galaxy, type WorldNode } from './ecosystem';
 import { jumpGate } from './stations';
 
@@ -90,7 +90,7 @@ export class Scenery {
     // cargueros: el casco pesado de Conquista sin colores de bando, en dos mallas (casco y toberas)
     const model = bomber(), n = this.ships.length;
     const merge = (list: (THREE.BufferGeometry | undefined)[]) => mergeGeometries(list.filter((g): g is THREE.BufferGeometry => !!g))!;
-    this.hull = new THREE.InstancedMesh(merge([model.hull, model.dark, model.team, model.gold, model.glass]), new THREE.MeshStandardMaterial({ ...panels(), color: 0x959ba8, metalness: 0.4, roughness: 0.8, bumpScale: 1.2 }), n);
+    this.hull = new THREE.InstancedMesh(merge([model.hull, model.dark, model.team, model.gold, model.glass]), new THREE.MeshStandardMaterial({ ...panels(), color: 0x959ba8, metalness: 0.4, roughness: 0.8, normalScale: relief(1.2) }), n);
     this.engines = new THREE.InstancedMesh(merge([model.engine, model.glow]), new THREE.MeshBasicMaterial({ color: 0xffffff }), n);
     const tints = ['#d8dde8', '#c9b48a', '#a9c6e8', '#e8c9c9', '#bfe8d0'];
     const col = new THREE.Color();
