@@ -16,6 +16,7 @@ import { buildHangar, type Hangar } from './hangar';
 import { calm, Launch } from './launch';
 import { buildMothership, type Mothership } from './mothership';
 import { Scouts } from './scouts';
+import { berth, lift } from './berth';
 import { OWN_LOOK, PlanetField } from './planetField';
 import { Scenery, Trail } from './spacecraft';
 import { buildResearchShip, RESEARCH_SLUG, type ResearchShip } from './researchShip';
@@ -348,7 +349,8 @@ export class Universe {
     if (!s) return;
     // a la izquierda del planeta según la cámara, para no taparlo, y con la proa hacia él
     const yaw = this.space.rig.aim.yaw, d = s.size * 1.35 + 13;
-    this.ship.position.set(s.x - Math.cos(yaw) * d, 4, s.z + Math.sin(yaw) * d);
+    const at = berth(s, { x: s.x - Math.cos(yaw) * d, z: s.z + Math.sin(yaw) * d }, d, this.stars);
+    this.ship.position.set(at.x, 4, at.z);
     this.ship.rotation.y = Math.atan2(s.x - this.ship.position.x, s.z - this.ship.position.z);
     this.trail.reset(this.ship.position);
     this.chosen = s;
@@ -403,10 +405,11 @@ export class Universe {
     this.chosen = this.stars.find(s => s.kind === t.kind && s.index === t.ref) ?? null;
     this.toObservatory = t.kind === 'node' && NODES.find(n => n.id === t.ref)?.kind === 'atlas';
     const from = this.ship.position;
-    const dx = t.x - from.x, dz = t.z - from.z, d = Math.hypot(dx, dz) || 1;
+    const d = Math.hypot(t.x - from.x, t.z - from.z) || 1;
     // se detiene a `standoff` del objetivo, del lado por el que llega
     const stop = Math.min(t.standoff, d);
-    this.autopilot = new THREE.Vector3(t.x - (dx / d) * stop, 4, t.z - (dz / d) * stop);
+    const at = stop < d ? berth(t, from, stop, this.stars) : from;
+    this.autopilot = new THREE.Vector3(at.x, 4, at.z);
     const color = new THREE.Color(t.color ?? '#fdda24');
     const marker = new THREE.Group();
     const mat = (o: number) => new THREE.MeshBasicMaterial({ color: color.clone().multiplyScalar(1.2), transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
@@ -643,6 +646,7 @@ export class Universe {
   }
 
   /** la nave está quieta y no hay ninguna animación importante en marcha */
+  private climb = 0;
   get resting() { return !this.autopilot && !this.party && !this.scouts && !this.cinema && this.shipVel.lengthSq() < 4; }
 
   update(dt: number) {
@@ -675,7 +679,10 @@ export class Universe {
     this.ship.position.addScaledVector(this.shipVel, dt);
     this.ship.position.x = THREE.MathUtils.clamp(this.ship.position.x, -WORLD_HALF, WORLD_HALF);
     this.ship.position.z = THREE.MathUtils.clamp(this.ship.position.z, -WORLD_HALF, WORLD_HALF);
-    this.ship.position.y = 4 + Math.sin(this.t * 1.8) * 0.6;
+    // sobre un planeta sube lo justo para no atravesarlo, y baja al dejarlo atrás
+    const over = lift(this.ship.position.x + this.shipVel.x * 0.25, this.ship.position.z + this.shipVel.z * 0.25, this.stars);
+    this.climb += (Math.max(0, over - 4) - this.climb) * (1 - Math.exp(-dt * 5));
+    this.ship.position.y = 4 + this.climb + Math.sin(this.t * 1.8) * 0.6;
     if (this.shipVel.lengthSq() > 4) {
       const yaw = Math.atan2(this.shipVel.x, this.shipVel.z);
       this.ship.rotation.y += (Math.atan2(Math.sin(yaw - this.ship.rotation.y), Math.cos(yaw - this.ship.rotation.y))) * Math.min(1, dt * 6);
