@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   bestRoute, buyFromShop, buyListing, consumeLoadout, createWorld, discover, fulfillOrder, hopOut, listItem,
   removeFromLoadout, repair, sellerName, stationName,
-  poolOf, quoteReceive, settleMatch, swap, visitProject, tickLedger, addToLoadout, MAX_LOADOUT, POOL_FEE, START_STAR,
+  poolOf, quoteReceive, settleMatch, warRecord, swap, visitProject, tickLedger, addToLoadout, MAX_LOADOUT, POOL_FEE, START_STAR,
   ASSETS, RECIPES, craft, itemDef, premium, sourceAndFulfill, sourceOrder, spotPrice,
 } from '../src/world/economy';
 import { NODES } from '../src/world/ecosystem';
@@ -148,13 +148,24 @@ describe('comercio, descubrimiento y Frontera', () => {
     expect(w.wallet.XLM).toBe(5);
   });
 
-  it('ganar un sector paga STAR y acuña el sobrante con tope', () => {
+  it('ganar un sector da progreso y recursos para fabricar, nunca STAR', () => {
     const w = createWorld(1);
     settleMatch(w, { sector: 'voragine', won: true, res: { lumens: 99_999, metal: 1000, energy: 0 } });
     expect(w.sectors.find(s => s.id === 'voragine')!.owner).toBe('player');
-    expect(w.wallet.STAR).toBe(START_STAR + 20 + 25);
+    expect(w.wallet.STAR).toBe(START_STAR);
+    expect(w.war).toEqual({ wins: 1, points: 2 });
     expect(w.wallet.LMN).toBe(200 + 200);
     expect(w.wallet.MTL).toBe(200 + 100);
+  });
+
+  it('perder no da puntos, y una partida vieja conserva los sectores que ya tenía', () => {
+    const w = createWorld(1);
+    settleMatch(w, { sector: 'umbral', won: false, res: { lumens: 0, metal: 0, energy: 0 } });
+    expect(warRecord(w)).toEqual({ wins: 0, points: 0 });
+    w.sectors.find(s => s.id === 'abismo')!.owner = 'player';
+    expect(warRecord(w)).toEqual({ wins: 1, points: 3 });
+    settleMatch(w, { sector: 'umbral', won: true, res: { lumens: 0, metal: 0, energy: 0 } });
+    expect(warRecord(w)).toEqual({ wins: 2, points: 4 });
   });
 
   it('es reproducible con la misma semilla', () => {

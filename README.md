@@ -115,11 +115,11 @@ audits, developer activity and hackathons. The data is a snapshot from Stellar S
 | Landing page journey and tutorial commanders | **Concept art**: images and clips generated with Kling AI. The screenshots below the journey are real captures of the game |
 | Commander voices and music | Generated with ElevenLabs, in English and Spanish. The speaker button mutes everything |
 | Project data | **Real** snapshot from Stellar Scout |
-| Walkable worlds | **They run in the browser**. The steps were written from each project's public documentation; the landscapes are invented. The STAR they pay is counted in the browser |
+| Walkable worlds | **They run in the browser**. The steps were written from each project's public documentation; the landscapes are invented. The STAR they pay goes to your in-game balance |
 | Initial owner of each planet | Simulated distribution |
 | DEX | **Real on testnet**: swaps on Soroswap, signed with the passkey. See [the markets](#a-real-dex) |
 | Prizes for conquering | **Real on testnet**: 10 STAR, 20 LMN, 20 MTL and 10 NRG per win proven by Galaxy, paid by [`CAZFCGUV…WNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7) |
-| Other earnings (stations, orders, All-out war) | Counted in the browser, so **they can't be proven**. You can collect them to your wallet, up to 50 STAR and 300 of each other coin a day, after winning at least one battle on-chain |
+| Other earnings (stations, orders, All-out war) | **They stay in the game.** The browser counts them, so they can't be proven: they buy and craft items, but never reach your wallet. All-out war pays no STAR; it gives a rank, badges and crafting resources, all kept in your browser |
 | Item shop, orders, crafting, and the long All-out war mode | **They run in the browser**, items included. When your in-game balance falls short, the rest is paid from your wallet with a real transaction. The Conquest, Armory and Vault contracts are deployed, but the game doesn't call them yet |
 
 ## Business model
@@ -293,11 +293,12 @@ treasury. It has no admin and can't be upgraded: nobody, including us, can withd
 | Path | Is it proven? | Limits |
 |---|---|---|
 | `win` pays a conquest | **Yes.** It asks Galaxy, which replayed the battle. Each win is paid once and only to whoever won it | 5,000 STAR and 20,000 of each other coin a day, among all players |
-| `cash` pays what the browser counted | **No.** The contract can't know if you really won the All-out war. Visiting a planet pays nothing | Needs one win in Galaxy. 50 STAR and 300 of each other coin per player and day, inside the limit above |
+| `cash` pays what the browser counted. **The game no longer uses it** | **No.** The contract can't know if you really won the All-out war | Needs one win in Galaxy. 50 STAR and 300 of each other coin per player and day, inside the limit above |
 | `spend` charges a purchase | It moves your coins, with your signature | None |
 
-A cheater could collect the daily `cash` limit without earning it. That is why it is small, and why real money would need
-those modes to be verified first.
+Since 24 December 2026 the game only pays proven wins: conquering gives coins, All-out war gives progress. The contract can't be
+changed, though, so `cash` still exists: someone who has won one battle could call it by hand and take the daily limit. On testnet we
+accept that. Before real money, Rewards must be deployed again without `cash` and with a daily limit of wins per player.
 
 ### Who issues each coin
 
@@ -430,7 +431,7 @@ Resource assets: [LITHIUM](https://stellar.expert/explorer/testnet/contract/CAFN
 | Duel | `open` bets on yourself and starts the battle, `bet` takes a side for 90 seconds, `claim` pays |
 | Forecast | `open` puts up a prize on a planet, `bet` picks a side, `claim` settles and pays |
 | Mine | `mine` mints what a planet produced for its owner, `build` burns resources for a robot or satellite, `yields` reads production |
-| Rewards | `win` pays a win proven by Galaxy, `cash` pays other earnings up to a daily limit, `spend` charges a purchase and burns half the STAR, `left` reads what you can still collect today |
+| Rewards | `win` pays a win proven by Galaxy, `cash` pays other earnings up to a daily limit (the game doesn't use it), `spend` charges a purchase and burns half the STAR, `left` reads what you can still collect today |
 | Profile | `set` publishes or changes your own profile, `clear` removes it, `get` reads one |
 | Anchor | `settle` brings a market back to its price, `market` reads the target |
 
@@ -466,7 +467,7 @@ Passkeys work on `localhost`, not on `127.0.0.1`. To run the tests and build eve
 
 ```bash
 cd game
-pnpm test     # 146 tests
+pnpm test     # 148 tests
 pnpm build
 
 cd ../contracts

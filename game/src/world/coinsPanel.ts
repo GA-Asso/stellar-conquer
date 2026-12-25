@@ -1,8 +1,8 @@
-// Las monedas del juego en dos ventanas. «Monedas»: una fila por moneda, con lo que hay en tu wallet y lo ganado en el
-// juego, y la fabricación de ítems. «DEX»: el cambio, siempre contra los mercados de Soroswap en Stellar testnet, con sus
+// Las monedas del juego en dos ventanas. «Monedas»: una fila por moneda, con lo que hay en tu wallet, debajo el
+// saldo del juego, y la fabricación de ítems. «DEX»: el cambio, siempre contra los mercados de Soroswap en Stellar testnet, con sus
 // reservas a la vista para que se entienda de dónde sale cada precio.
 import { LOCALE, tr } from '../i18n';
-import { ASSETS, ASSET_INFO, GAME_ASSETS, POOL_FEE, RECIPES, bestRoute, fmt, round, itemDef, spotPrice, type Asset, type Market, type Pool, type WorldState } from './economy';
+import { ASSETS, ASSET_INFO, GAME_ASSETS, POOL_FEE, RECIPES, bestRoute, fmt, itemDef, spotPrice, type Asset, type Market, type Pool, type WorldState } from './economy';
 import deployment from '../chain/deployment.testnet.json';
 import type { Funds } from '../chain/dex';
 import { loadWallet } from '../chain/session';
@@ -165,8 +165,6 @@ export interface CoinsOptions {
   /** wallet y juego juntos */
   purse(a: Asset): number;
   make(item: string): Promise<boolean>;
-  /** se cobró algo: hay que guardar y volver a leer la wallet */
-  onCash(): Promise<void>;
   funds(): Funds | null;
   onWallet(): void;
   onMine(): void;
@@ -174,31 +172,19 @@ export interface CoinsOptions {
 }
 
 export function coinsPanel(root: HTMLElement, w: WorldState, o: CoinsOptions) {
-  let tab: CoinsTab = o.tab ?? 'saldo', busy = false, say = '', bad = false, hash = '';
+  let tab: CoinsTab = o.tab ?? 'saldo';
   const n = (x: number) => x.toLocaleString(LOCALE, { maximumFractionDigits: 2 });
-
-  const pending = () => GAME_ASSETS.some(a => w.wallet[a] >= 0.01);
-  const collect = async () => {
-    busy = true; say = tr('Confirma con tu huella'); bad = false; hash = ''; draw();
-    try {
-      const r = await (await import('../chain/rewards')).cash(w.wallet), got = Object.entries(r.paid) as [Asset, number][];
-      for (const [a, k] of got) w.wallet[a] = round(Math.max(0, w.wallet[a] - k));
-      hash = r.hash; say = `${tr('Llegó a tu wallet: {0}.', got.map(([a, k]) => `${fmt(k)} ${a}`).join(', '))}${pending() ? ` ${tr('El resto se puede cobrar mañana.')}` : ''}`;
-      await o.onCash();
-    } catch (e) { bad = true; say = e instanceof Error ? e.message.replace(/[<>&]/g, '') : tr('No se pudo completar'); }
-    busy = false; if (root.isConnected) draw();
-  };
-
-  const note = () => say ? `<p class="c-say ${bad ? 'bad' : ''}" role="status">${say}${hash ? ` <a href="https://stellar.expert/explorer/testnet/tx/${hash}" target="_blank" rel="noopener">${tr('Ver la transacción')}</a>` : ''}</p>` : '';
 
   const balances = () => {
     const have = o.funds(), wallet = loadWallet();
-    return `${have && pending() ? `<div class="c-cash"><p>${tr('Tienes por cobrar {0}', GAME_ASSETS.filter(a => w.wallet[a] >= 0.01).map(a => `<b>${fmt(w.wallet[a])} ${a}</b>`).join(' · '))}</p><button class="u-cta" data-cash ${busy ? 'disabled' : ''}>${busy ? tr('Cobrando…') : tr('Cobrar a mi wallet')}</button></div>` : ''}${note()}<table class="c-table"><thead><tr><th>${tr('Moneda')}</th><th>${tr('En tu wallet')}<small>${tr('Stellar testnet')}</small></th><th>${tr('Por cobrar')}<small>${tr('en este navegador')}</small></th></tr></thead>
+    return `<table class="c-table"><thead><tr><th>${tr('Moneda')}</th><th>${tr('En tu wallet')}<small>${tr('Stellar testnet')}</small></th></tr></thead>
       <tbody>${ASSETS.map(a => `<tr><td>${coin(a, 32)}<div><b>${a}</b> <span>${ASSET_INFO[a].name}</span><small>${ASSET_INFO[a].use} ${ASSET_INFO[a].get}</small></div></td>
-        <td>${have ? n(have.coins[a]) : '—'}</td><td>${GAME_ASSETS.includes(a) ? fmt(w.wallet[a]) : '—'}</td></tr>`).join('')}</tbody></table>
-      <p class="u-note">${tr('Cada planeta que conquistas en Stellar te paga solo: 10 STAR, 20 LMN, 20 MTL y 10 NRG. Lo demás que ganas espera aquí hasta que lo cobres, con un tope por día. Para gastar valen las dos columnas.')}</p>
+        <td>${have ? n(have.coins[a]) : '—'}</td></tr>`).join('')}</tbody></table>
+      <p class="u-note">${tr('Cada planeta que conquistas te paga 10 STAR, 20 LMN, 20 MTL y 10 NRG, directo a tu wallet, cuando Stellar comprueba la batalla.')}</p>
+      <div class="c-game"><h4>${tr('Saldo del juego')}</h4><div class="c-line">${GAME_ASSETS.map(a => `<span>${coin(a, 18)}<b>${fmt(w.wallet[a])}</b> ${a}</span>`).join('')}</div>
+        <p>${tr('Lo dan la Guerra total, los encargos y las estaciones. Se gasta primero en la tienda y al fabricar. No pasa a tu wallet, porque Stellar no puede comprobar cómo se ganó.')}</p></div>
       ${have ? `<h4>${tr('Minerales de tus planetas')}</h4><div class="c-line">${RESOURCES.map((r, i) => `<span>${gem(i, 16)}<b>${n(have.resources[i])}</b> ${r.name}</span>`).join('')}</div>` : ''}
-      <div class="u-foot"><button class="${have && pending() ? 'u-btn' : 'u-cta'}" data-dex>${tr('Abrir el DEX')}</button>${have ? `<button class="u-btn" data-mine>${tr('Mis planetas')}</button>` : ''}<button class="u-btn" data-wallet>${wallet ? tr('Abrir wallet') : tr('Crear wallet')}</button></div>`;
+      <div class="u-foot"><button class="u-cta" data-dex>${tr('Abrir el DEX')}</button>${have ? `<button class="u-btn" data-mine>${tr('Mis planetas')}</button>` : ''}<button class="u-btn" data-wallet>${wallet ? tr('Abrir wallet') : tr('Crear wallet')}</button></div>`;
   };
 
   const forge = () => `<p class="u-lead">${tr('Gasta lo que te sobró de la Guerra total. Sale más barato que en la tienda y te da ventaja en la siguiente.')}</p>${Object.entries(RECIPES).map(([id, cost]) => {
@@ -215,7 +201,6 @@ export function coinsPanel(root: HTMLElement, w: WorldState, o: CoinsOptions) {
     const on = (q: string, f: (b: HTMLElement) => void) => root.querySelectorAll<HTMLElement>(q).forEach(b => b.addEventListener('click', () => f(b)));
     on('[data-c]', b => { tab = b.dataset.c as typeof tab; draw(); });
     on('[data-make]', b => { void o.make(b.dataset.make!).then(() => { if (root.isConnected) draw(); }); });
-    on('[data-cash]', () => void collect());
     on('[data-wallet]', o.onWallet);
     on('[data-mine]', o.onMine);
     on('[data-dex]', o.onDex);

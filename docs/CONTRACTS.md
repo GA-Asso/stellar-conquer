@@ -14,9 +14,10 @@ flowchart LR
   W -->|open · bet| D[Duel XLM / USDC]
   W -->|open · bet| F[Forecast]
   W -->|build| M[Mine]
-  W -->|cash · spend| Q[Rewards]
+  W -->|spend| Q[Rewards]
+  B([Anyone]) -->|win| Q
   W -->|set · clear| N[Profile]
-  B([Anyone]) -->|settle| K[Anchor]
+  B -->|settle| K[Anchor]
   K <-->|sells or buys| L[(Soroswap markets)]
   D -->|start · outcome| G
   F -->|planet| G
@@ -30,7 +31,7 @@ flowchart LR
 ```
 
 **Galaxy is the only source of truth.** It decides who won by replaying the battle. Duel, Forecast, Mine and Rewards ask
-Galaxy and none of them has an admin. Only one function trusts the browser: `cash` in Rewards, and that is why it has a daily limit. That makes Galaxy the contract to protect.
+Galaxy and none of them has an admin. Only one function trusts the browser: `cash` in Rewards. It has a daily limit and the game no longer calls it. That makes Galaxy the contract to protect.
 
 A second group, **Conquest, Armory and Vault**, is the economy of the long strategy mode. It is deployed and tested, but
 the game doesn't call it yet.
@@ -160,7 +161,7 @@ WASM hash: `32de9e4dbde5d2870d4e816c068c74de86e30e36cf4b8c6963e8662e73f0b238`.
 | Function | Who signs | What it does |
 |---|---|---|
 | `win` | Nobody | Asks Galaxy if the player won that battle and pays 10 STAR, 20 LMN, 20 MTL and 10 NRG, once per battle |
-| `cash` | Player's passkey | Pays earnings counted by the browser. Needs a win in Galaxy; up to 50 STAR and 300 of each other coin per player and day. Returns what it really paid |
+| `cash` | Player's passkey | **Not used by the game since 24 December 2026.** Pays earnings counted by the browser. Needs a win in Galaxy; up to 50 STAR and 300 of each other coin per player and day. Returns what it really paid |
 | `spend` | Player's passkey | Charges a purchase. Half of the STAR is burned; the rest returns to the pot. The game delivers the item: the contract only keeps the receipt |
 | `left` · `paid` | Nobody | Reads |
 
@@ -247,7 +248,7 @@ Galaxy changed again on 24 December 2026 to replay the six battle maps ([upgrade
 - **Rewards and Anchor are newer than this review.** They were written on 23 December 2026 and have 5 tests each.
 - **Anchor's reserve can run out.** If many people sell the same coin, its XLM ends and the price moves freely again. Nobody can take
   back what is left in it either.
-- **`cash` can be abused.** Someone who has won one battle can collect the daily limit without earning it, and repeat it with
+- **`cash` can be abused.** The game no longer calls it, but the contract can't be changed. Someone who has won one battle can collect the daily limit without earning it, and repeat it with
   several accounts until the shared daily limit. The coins are worth nothing, but at that pace the pot would last at least 20 days in STAR
   and 10 in the others. When it runs out, prizes stop until someone sends more coins.
 - **Profile is newer than this review** too. It has 3 tests and holds no money. Names aren't unique or moderated, so the game

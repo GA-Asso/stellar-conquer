@@ -6,9 +6,9 @@ import type { Funds } from '../chain/dex';
 import type { PublicProfile } from '../chain/profile';
 import { loadWallet, short } from '../chain/session';
 import { COMMANDERS } from '../ui/guide';
-import { ASSET_INFO, GAME_ASSETS, itemDef, type WorldState } from './economy';
+import { ASSET_INFO, GAME_ASSETS, itemDef, WAR_POINTS, warRecord, type WorldState } from './economy';
 import { FACTIONS, factionOf } from './factions';
-import { BIO_MAX, loadProfile, NAME_MAX, rankOf, saveProfile, standings, type Row } from './profile';
+import { BIO_MAX, loadProfile, NAME_MAX, rankOf, saveProfile, standings, warRankOf, type Row } from './profile';
 import { gem, RESOURCES } from './resources';
 import nova from './img/nova.webp';
 import pulsar from './img/pulsar.webp';
@@ -98,13 +98,16 @@ export function profilePanel(root: HTMLElement, w: WorldState, o: ProfileOptions
     const chain = me ? `<div class="pf-nums"><div><b>${wait ?? n(wins)}</b><span>${tr('Batallas ganadas')}</span></div><div><b>${wait ?? n(planets.length)}</b><span>${tr('Planetas tuyos ahora')}</span></div><div><b>${wait ?? (mine ? `#${mine.place}` : '—')}</b><span>${tr('Puesto')}</span></div></div>
         ${rank.next && !wait ? `<div class="pf-next"><i><i style="transform:scaleX(${rank.next.k})"></i></i><span>${rank.next.left === 1 ? tr('Falta 1 victoria para {0}', rank.next.name) : tr('Faltan {0} victorias para {1}', rank.next.left, rank.next.name)}</span></div>` : ''}`
       : `<p class="pf-empty">${tr('Con una wallet, cada victoria queda registrada en Stellar y cuenta para la clasificación.')} <button class="u-btn" data-wallet>${tr('Crear wallet')}</button></p>`;
+    const war = warRecord(w), warRank = warRankOf(war.points);
     const items = Object.entries(w.inventory).filter(([, k]) => k > 0);
     const real = funds ? [...(['XLM', 'USDC', 'STAR'] as const).map(a => `<span><i style="background:${ASSET_INFO[a].color}"></i><b>${n(funds.coins[a])}</b> ${a}</span>`), ...RESOURCES.map((r, i) => `<span>${gem(i, 18)}<b>${n(funds.resources[i])}</b> ${r.name}</span>`)].join('') : '';
     return `<div class="pf-data"><section><h4>${tr('En Stellar')} <small>${tr('registrado en el contrato Galaxy, red de pruebas')}</small></h4>${chain}
         ${planets.length ? `<div class="pf-chips">${planets.slice(0, PLANETS_SHOWN).map(s => `<button data-planet="${esc(s)}">${esc(o.planet(s))}</button>`).join('')}${planets.length > PLANETS_SHOWN ? `<span>${tr('y {0} más', planets.length - PLANETS_SHOWN)}</span>` : ''}</div>` : ''}</section>
       ${real ? `<section><h4>${tr('Recursos de tu wallet')} <small>${tr('dinero y activos de prueba')}</small></h4><div class="pf-res">${real}</div></section>` : ''}
       <section><h4>${tr('En este navegador')} <small>${tr('simulado, no sale de aquí')}</small></h4>
-        <div class="pf-nums small"><div><b>${n(w.stats.wins)}</b><span>${tr('Victorias')}</span></div><div><b>${n(w.stats.losses)}</b><span>${tr('Derrotas en Guerra total')}</span></div><div><b>${n(w.discovered.length)}</b><span>${tr('Nodos descubiertos')}</span></div><div><b>${n(w.visited?.length ?? 0)}</b><span>${tr('Proyectos visitados')}</span></div></div>
+        <div class="pf-war"><b>${warRank.name}</b><span>${tr('Tu rango en la Guerra total')}</span>${warRank.next ? `<div class="pf-next"><i><i style="transform:scaleX(${warRank.next.k})"></i></i><span>${warRank.next.left === 1 ? tr('Falta 1 punto para {0}', warRank.next.name) : tr('Faltan {0} puntos para {1}', warRank.next.left, warRank.next.name)}</span></div>` : ''}
+          <ul>${w.sectors.map(s => `<li class="${s.owner === 'player' ? 'on' : ''}" title="${s.owner === 'player' ? tr('Insignia ganada') : tr('Gana este sector en la Guerra total')}"><i>${WAR_POINTS[s.difficulty]}</i>${s.name}</li>`).join('')}</ul></div>
+        <div class="pf-nums small"><div><b>${n(war.wins)}</b><span>${tr('Victorias en Guerra total')}</span></div><div><b>${n(w.stats.losses)}</b><span>${tr('Derrotas en Guerra total')}</span></div><div><b>${n(w.discovered.length)}</b><span>${tr('Nodos descubiertos')}</span></div><div><b>${n(w.visited?.length ?? 0)}</b><span>${tr('Proyectos visitados')}</span></div></div>
         <div class="pf-res">${GAME_ASSETS.map(a => `<span><i style="background:${ASSET_INFO[a].color}"></i><b>${n(w.wallet[a])}</b> ${a}</span>`).join('')}</div></section>
       <section><h4>${tr('Objetos')}</h4><div class="pf-chips">${items.map(([id, k]) => `<span>${itemDef(id).color ? `<i style="background:${itemDef(id).color}"></i>` : ''}${esc(itemDef(id).name)} ×${k}${w.skin === id ? ` · ${tr('equipado')}` : ''}</span>`).join('') || `<span class="none">${tr('Todavía no tienes objetos')}</span>`}<button data-inv>${tr('Abrir inventario')}</button></div></section></div>`;
   }

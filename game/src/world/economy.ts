@@ -11,10 +11,10 @@ export type Asset = 'XLM' | 'USDC' | 'STAR' | 'LMN' | 'MTL' | 'NRG';
 export const ASSETS: Asset[] = ['XLM', 'USDC', 'STAR', 'LMN', 'MTL', 'NRG'];
 /** `use` y `get` son lo que el jugador necesita saber: para qué le sirve y cómo se consigue */
 export const ASSET_INFO: Record<Asset, { name: string; color: string; use: string; get: string }> = {
-  STAR: { name: tr('Star'), color: '#fdda24', use: tr('Compra cascos, escuadras y planos.'), get: tr('Conquista planetas, gana la Guerra total y responde en las estaciones.') },
-  LMN: { name: tr('Oro estelar'), color: '#ff9d3d', use: tr('Fabrica planos. Las estaciones lo compran.'), get: tr('Botín al ganar la Guerra total.') },
-  MTL: { name: tr('Metal'), color: '#c98a62', use: tr('Fabrica escuadras. Las estaciones lo compran.'), get: tr('Lo que te sobra en la Guerra total.') },
-  NRG: { name: tr('Energía'), color: '#5cc8ff', use: tr('Fabrica escuadras. Las estaciones la compran.'), get: tr('Lo que te sobra en la Guerra total.') },
+  STAR: { name: tr('Star'), color: '#fdda24', use: tr('Compra cascos, escuadras y planos.'), get: tr('Conquista planetas: 10 por cada uno.') },
+  LMN: { name: tr('Oro estelar'), color: '#ff9d3d', use: tr('Fabrica planos. Las estaciones lo compran.'), get: tr('Conquista planetas o gana la Guerra total.') },
+  MTL: { name: tr('Metal'), color: '#c98a62', use: tr('Fabrica escuadras. Las estaciones lo compran.'), get: tr('Conquista planetas o guarda lo que te sobre en la Guerra total.') },
+  NRG: { name: tr('Energía'), color: '#5cc8ff', use: tr('Fabrica escuadras. Las estaciones la compran.'), get: tr('Conquista planetas o guarda lo que te sobre en la Guerra total.') },
   XLM: { name: tr('Lumen (XLM)'), color: '#e8e8f0', use: tr('La moneda de Stellar. Sirve para apostar y para cambiar por las demás.'), get: tr('Al crear tu wallet te llegan gratis.') },
   USDC: { name: tr('USD Coin'), color: '#4d96e0', use: tr('Dólar digital. Sirve para comprar STAR y para apostar.'), get: tr('Cámbialo en el DEX o tráelo de otra red.') },
 };
@@ -27,11 +27,10 @@ export const MAX_HOPS = 3;
 /** igual que Vault: como mucho 3 ítems consumibles por partida y 500 de sobrante por recurso */
 export const MAX_LOADOUT = 3;
 export const LEFTOVER_CAP = 500;
-/** el STAR de la partida abunda mucho más que el de la wallet: se guarda 1 de cada 100, con tope, y ganar da además un botín en LMN */
-export const STAR_KEEP = { every: 100, cap: 25 };
+/** la Guerra total no paga STAR: Stellar no puede comprobarla. Ganar da LMN para fabricar y puntos de rango, según la dificultad */
 export const LOOT_LMN = 100;
-/** igual que Conquest: recompensa base contra la IA y regalía del mercado */
-export const FRONTIER_STAR = 10;
+export const WAR_POINTS = { facil: 1, normal: 2, dificil: 3 } as const;
+/** igual que Armory: regalía del mercado */
 export const ROYALTY = 0.05;
 
 export interface Pool { a: Asset; b: Asset; ra: number; rb: number }
@@ -80,6 +79,8 @@ export interface WorldState {
   faction?: FactionId;
   owners?: Record<string, FactionId>;
   stats: { burned: number; treasury: number; swaps: number; orders: number; wins: number; losses: number };
+  /** Guerras totales ganadas y sus puntos; falta en las partidas guardadas antes del 24 de diciembre */
+  war?: { wins: number; points: number };
   nextId: number;
   log: string[];
 }
@@ -456,25 +457,30 @@ export function consumeLoadout(w: WorldState): MatchLoadout {
   return out;
 }
 
+/** guerras ganadas y puntos de rango. En una partida vieja se cuentan los sectores que ya eran tuyos */
+export function warRecord(w: WorldState): { wins: number; points: number } {
+  if (w.war) return w.war;
+  const own = w.sectors.filter(s => s.owner === 'player');
+  return { wins: own.length, points: own.reduce((n, s) => n + WAR_POINTS[s.difficulty], 0) };
+}
+
 export interface MatchOutcome { sector: string; won: boolean; res: { lumens: number; metal: number; energy: number } }
 
-/** como Vault.settle + Conquest.claim: acuña el sobrante (con tope) y paga STAR si ganaste */
+/** guarda en el juego el metal y la energía que sobraron (con tope) y, si ganaste, suma el botín y los puntos de rango */
 export function settleMatch(w: WorldState, o: MatchOutcome): string {
   const s = w.sectors.find(x => x.id === o.sector);
-  const kept = Math.min(STAR_KEEP.cap, Math.floor(o.res.lumens / STAR_KEEP.every));
   const mtl = Math.min(LEFTOVER_CAP, Math.floor(o.res.metal / 10));
   const nrg = Math.min(LEFTOVER_CAP, Math.floor(o.res.energy / 10));
-  w.wallet.STAR = round(w.wallet.STAR + kept); w.wallet.MTL += mtl; w.wallet.NRG += nrg;
-  let msg = `${tr('Lo que guardaste: +{0} STAR, +{1} MTL, +{2} NRG.', kept, mtl, nrg)}`;
+  w.wallet.MTL += mtl; w.wallet.NRG += nrg;
+  let msg = tr('Lo que guardaste para fabricar: +{0} MTL, +{1} NRG.', mtl, nrg);
   if (o.won) {
-    const mult = s?.difficulty === 'dificil' ? 3 : s?.difficulty === 'normal' ? 2 : 1;
-    const star = FRONTIER_STAR * mult;
-    w.wallet.STAR = round(w.wallet.STAR + star);
+    const mult = WAR_POINTS[s?.difficulty ?? 'facil'], before = warRecord(w);
+    w.war = { wins: before.wins + 1, points: before.points + mult };
     w.wallet.LMN += LOOT_LMN * mult;
-    msg += ` ${tr('Botín: +{0} LMN.', LOOT_LMN * mult)}`;
+    msg += ` ${tr('Botín: +{0} LMN.', LOOT_LMN * mult)} ${mult === 1 ? tr('+1 punto de rango.') : tr('+{0} puntos de rango.', mult)}`;
     w.stats.wins++;
     if (s) s.owner = 'player';
-    msg = (s ? `${tr('¡{0} conquistado!', s.name)} ` : tr('¡Victoria!') + ' ') + `${tr('+{0} STAR.', star)} ` + msg;
+    msg = (s ? `${tr('¡{0} conquistado!', s.name)} ` : tr('¡Victoria!') + ' ') + msg;
   } else {
     w.stats.losses++;
     msg = `${tr('Retirada de {0}.', s?.name ?? tr('la Frontera'))} ` + msg;

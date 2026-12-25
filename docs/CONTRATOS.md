@@ -14,9 +14,10 @@ flowchart LR
   W -->|open · bet| D[Duel XLM / USDC]
   W -->|open · bet| F[Forecast]
   W -->|build| M[Mine]
-  W -->|cash · spend| Q[Rewards]
+  W -->|spend| Q[Rewards]
+  B([Cualquiera]) -->|win| Q
   W -->|set · clear| N[Profile]
-  B([Cualquiera]) -->|settle| K[Anchor]
+  B -->|settle| K[Anchor]
   K <-->|vende o compra| L[(Mercados de Soroswap)]
   D -->|start · outcome| G
   F -->|planet| G
@@ -30,7 +31,7 @@ flowchart LR
 ```
 
 **Galaxy es la única fuente de verdad.** Decide quién ganó repitiendo la batalla. Duel, Forecast, Mine y Rewards le
-preguntan a Galaxy y ninguno tiene administrador. Solo una función confía en el navegador: `cash`, en Rewards, y por eso tiene un tope diario. Por eso Galaxy es el contrato que más hay que proteger.
+preguntan a Galaxy y ninguno tiene administrador. Solo una función confía en el navegador: `cash`, en Rewards. Tiene un tope diario y el juego ya no la llama. Por eso Galaxy es el contrato que más hay que proteger.
 
 Un segundo grupo, **Conquest, Armory y Vault**, es la economía del modo largo de estrategia. Está desplegado y probado, pero
 el juego todavía no lo llama.
@@ -159,7 +160,7 @@ Hash del WASM: `32de9e4dbde5d2870d4e816c068c74de86e30e36cf4b8c6963e8662e73f0b238
 | Función | Quién firma | Qué hace |
 |---|---|---|
 | `win` | Nadie | Le pregunta a Galaxy si el jugador ganó esa batalla y paga 10 STAR, 20 LMN, 20 MTL y 10 NRG, una vez por batalla |
-| `cash` | La passkey del jugador | Paga lo que contó el navegador. Hace falta una victoria en Galaxy; hasta 50 STAR y 300 de cada otra moneda por jugador y día. Devuelve lo que pagó de verdad |
+| `cash` | La passkey del jugador | **El juego no la usa desde el 24 de diciembre de 2026.** Paga lo que contó el navegador. Hace falta una victoria en Galaxy; hasta 50 STAR y 300 de cada otra moneda por jugador y día. Devuelve lo que pagó de verdad |
 | `spend` | La passkey del jugador | Cobra una compra. La mitad del STAR se quema y el resto vuelve al fondo. El ítem lo entrega el juego: el contrato solo guarda el recibo |
 | `left` · `paid` | Nadie | Leen |
 
@@ -247,7 +248,7 @@ Galaxy cambió otra vez el 24 de diciembre de 2026 para repetir los seis mapas d
 - **Rewards y Anchor son posteriores a esta revisión.** Se escribieron el 23 de diciembre de 2026 y tienen 5 pruebas cada uno.
 - **La reserva de Anchor se puede acabar.** Si mucha gente vende la misma moneda, se queda sin XLM y el precio vuelve a moverse libre.
   Tampoco puede nadie recuperar lo que quede dentro.
-- **De `cash` se puede abusar.** Quien ya ganó una batalla puede cobrar el tope diario sin haberlo ganado, y repetirlo con varias
+- **De `cash` se puede abusar.** El juego ya no la llama, pero el contrato no se puede cambiar. Quien ya ganó una batalla puede cobrar el tope diario sin haberlo ganado, y repetirlo con varias
   cuentas hasta el tope común del día. Las monedas no valen nada, y a ese ritmo el fondo duraría al menos 20 días en STAR y 10 en las demás. Cuando se acabe, no habrá
   premios hasta que alguien envíe más monedas.
 - **Profile también es posterior a esta revisión.** Tiene 3 pruebas y no guarda dinero. Los nombres no son únicos ni se

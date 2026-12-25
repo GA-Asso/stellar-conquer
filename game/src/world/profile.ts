@@ -23,11 +23,16 @@ export function saveProfile(name: string, bio: string): Profile | null {
 }
 
 const RANKS: [number, string][] = [[0, tr('Cadete')], [1, tr('Piloto')], [3, tr('Capitán')], [10, tr('Comandante')], [25, tr('Almirante')], [60, tr('Leyenda')]];
-/** rango por victorias y cuánto falta para el siguiente */
-export function rankOf(wins: number): { name: string; next: { name: string; left: number; k: number } | null } {
+/** rangos de la Guerra total, por puntos: 1, 2 o 3 por victoria según la dificultad. Solo valen en este navegador */
+const WAR_RANKS: [number, string][] = [[0, tr('Recluta')], [1, tr('Sargento')], [3, tr('Teniente')], [6, tr('Coronel')], [12, tr('General')], [24, tr('Mariscal')]];
+export interface Rank { name: string; next: { name: string; left: number; k: number } | null }
+/** rango por victorias en Stellar y cuánto falta para el siguiente */
+export const rankOf = (wins: number): Rank => climb(RANKS, wins);
+export const warRankOf = (points: number): Rank => climb(WAR_RANKS, points);
+function climb(ranks: [number, string][], wins: number): Rank {
   let i = 0;
-  while (i + 1 < RANKS.length && wins >= RANKS[i + 1][0]) i++;
-  const [from, name] = RANKS[i], up = RANKS[i + 1];
+  while (i + 1 < ranks.length && wins >= ranks[i + 1][0]) i++;
+  const [from, name] = ranks[i], up = ranks[i + 1];
   return { name, next: up ? { name: up[1], left: up[0] - wins, k: (wins - from) / (up[0] - from) } : null };
 }
 

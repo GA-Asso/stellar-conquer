@@ -70,7 +70,7 @@ Se entra con **Explorar mundos** en el mapa, que deja elegir entre los diez, o d
 | Comisiones de red | En testnet las paga una cuenta de gas desechable que crea el navegador. En mainnet haría falta un relayer con servidor; todavía no existe |
 | DEX | **Real en testnet**: cambios en Soroswap firmados con la passkey. Ver [los mercados](#un-dex-real) |
 | Premios por conquistar | **Reales en testnet**: 10 STAR, 20 LMN, 20 MTL y 10 NRG por cada victoria comprobada por Galaxy. Los paga [`CAZFCGUV…WNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7) |
-| Lo demás que ganas (estaciones, encargos, Guerra total) | Lo cuenta el navegador, así que **no se puede comprobar**. Puedes cobrarlo a tu wallet, hasta 50 STAR y 300 de cada otra moneda al día, después de ganar al menos una batalla en la red |
+| Lo demás que ganas (estaciones, encargos, Guerra total) | **Se queda en el juego.** Lo cuenta el navegador, así que no se puede comprobar: sirve para comprar y fabricar ítems, pero nunca llega a tu wallet. La Guerra total no paga STAR; da rango, insignias y recursos para fabricar, y todo se guarda en tu navegador |
 | Tienda, encargos, fabricación y Guerra total | **Funcionan en el navegador**, ítems incluidos. Si no te alcanza con lo ganado en el juego, el resto se paga desde tu wallet con una transacción real. Los contratos Conquest, Armory y Vault están en testnet, pero el juego todavía no los llama |
 | Sin wallet o sin conexión | Se juega igual, como práctica: la conquista solo se guarda en el navegador |
 
@@ -559,11 +559,14 @@ las reglas.
 | Camino | ¿Está comprobado? | Límites |
 |---|---|---|
 | `win` paga una conquista | **Sí.** Le pregunta a Galaxy, que repitió la batalla. Cada victoria se paga una vez y solo a quien la ganó | 5,000 STAR y 20,000 de cada otra moneda al día, entre todos |
-| `cash` paga lo que contó el navegador | **No.** El contrato no puede saber si de verdad ganaste la Guerra total. Visitar un planeta no paga nada | Hace falta una victoria en Galaxy. 50 STAR y 300 de cada otra moneda por jugador y día, dentro del límite anterior |
+| `cash` paga lo que contó el navegador. **El juego ya no la usa** | **No.** El contrato no puede saber si de verdad ganaste la Guerra total | Hace falta una victoria en Galaxy. 50 STAR y 300 de cada otra moneda por jugador y día, dentro del límite anterior |
 | `spend` cobra una compra | Mueve tus monedas, con tu firma | Ninguno |
 
-Un tramposo podría cobrar el tope diario de `cash` sin haberlo ganado. Por eso es bajo, y por eso con dinero real habría que
-comprobar antes esos modos.
+Desde el 24 de diciembre de 2026 el juego solo paga victorias comprobadas: conquistar da monedas y la Guerra total da progreso. Pero
+el contrato no se puede cambiar y `cash` sigue ahí: quien ya ganó una batalla podría llamarla a mano y llevarse el tope del día. En la
+red de pruebas lo aceptamos. Antes de usar dinero real hay que desplegar otra vez Rewards, sin `cash` y con un tope diario de victorias por
+jugador.
+
 Quién emite cada moneda está en [Activos on-chain](#activos-on-chain).
 
 ### USDC desde otras redes
@@ -860,7 +863,7 @@ está bloqueado (`master-weight 0`), así que nadie puede emitir más STAR.
 | Activo | Qué es | Suministro | Quién acuña | SAC en testnet |
 |---|---|---|---|---|
 | **STAR** | Moneda del juego: recompensas, tienda y mercado | 100 M fijos: 40 M al fondo de Conquest y 60 M al tesoro | Nadie (emisor bloqueado) | [`CAG6VJ3L…PY2N`](https://stellar.expert/explorer/testnet/contract/CAG6VJ3LZIPYEXYNGD5SYV3FPP4IHHU6HUWQTAYAFMVW7U7D7XWPPY2N) |
-| **LMN** | Oro estelar (no es XLM) | Botín al ganar la Guerra total | Solo Vault, al liquidar | [`CA6AOE5T…VDZQ`](https://stellar.expert/explorer/testnet/contract/CA6AOE5TKWSWNWCUNK2XFQHOX4QZQQVAVZAMPWNJCAJQ5H6V4OQJVDZQ) |
+| **LMN** | Oro estelar (no es XLM) | Premio por conquistar un planeta | Solo Vault, al liquidar | [`CA6AOE5T…VDZQ`](https://stellar.expert/explorer/testnet/contract/CA6AOE5TKWSWNWCUNK2XFQHOX4QZQQVAVZAMPWNJCAJQ5H6V4OQJVDZQ) |
 | **MTL** | Metal de los asteroides rocosos | Igual | Solo Vault | [`CD2I5LNY…BGUF`](https://stellar.expert/explorer/testnet/contract/CD2I5LNYRKQDJZULV3RC2QBCBUPM7MRHC4APJ4CONUTXSNCAHDHTBGUF) |
 | **NRG** | Energía de los paneles solares | Igual | Solo Vault | [`CCKZMTUK…YFXZ`](https://stellar.expert/explorer/testnet/contract/CCKZMTUKMHSM5PXFJWFEGZ7SNGYRVJRBACJVMFPJNJDPDUUZ6LSKYFXZ) |
 
@@ -945,7 +948,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 146 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 148 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```

@@ -28,7 +28,7 @@ import { CATALOG_SLUGS, catalogEntry, chooseFaction, factionOf, FACTIONS, ownerO
 import {
   ASSETS, ASSET_INFO, GAME_ASSETS, ITEMS, MAX_LOADOUT, RECIPES, ROYALTY, addToLoadout, buyFromShop, buyListing, cancelListing,
   craft, discover, equipSkin, fmt, fulfillOrder, shortfall, itemDef, listItem, premium, removeFromLoadout, round, sellerName, sourceAndFulfill, sourceOrder, stationName,
-  visitProject, type Asset, type ItemCategory, type Order, type Result, type Sector, type WorldState,
+  visitProject, type Asset, type ItemCategory, type Order, type Result, type Sector, type WorldState, LOOT_LMN, WAR_POINTS,
 } from './economy';
 import './hud.css';
 import { GALAXIES, NODES, DISCOVERABLE, galaxyOf, nodeSlug, type Galaxy, type WorldNode } from './ecosystem';
@@ -83,7 +83,6 @@ function sources(list: Source[], foot?: string): string {
 }
 
 const DIFF_LABEL = { facil: tr('Fácil'), normal: tr('Normal'), dificil: tr('Difícil') } as const;
-const DIFF_MULT = { facil: 1, normal: 2, dificil: 3 } as const;
 
 export interface WorldHudEvents {
   onChange(): void;
@@ -254,7 +253,7 @@ export class WorldHud {
 
   toast(msg: string, kind: 'good' | 'bad' | 'info' = 'info') { notice(this.toasts, msg, kind, COIN); }
 
-  /** lo que hay para gastar: lo de la wallet más lo ganado que aún no se cobró */
+  /** lo que hay para gastar: el saldo del juego más lo de la wallet */
   private purse = (a: Asset): number => this.w.wallet[a] + (this.funds?.id === loadWallet()?.id ? this.funds?.coins[a] ?? 0 : 0);
   private paying = false;
   /** gasta primero lo que está en el juego; lo que falte lo paga la wallet, con la huella */
@@ -290,9 +289,9 @@ export class WorldHud {
     const side = factionOf(this.w.faction);
     const html = `${side ? `<div class="ut-cell" style="--f:${side.color}"><b>${this.held()}</b><small>${tr('Planetas de {0}', side.name)}</small></div>` : ''}<div class="ut-cell"><b>${this.w.discovered.length}/${DISCOVERABLE.length}</b><small>${tr('Nodos')}</small></div>`;
     if (html !== this.lastTop) this.$('#u-progress').innerHTML = this.lastTop = html;
-    // con wallet mandan sus saldos en Stellar; lo ganado que aún no está allí va debajo
+    // con wallet, sus saldos en Stellar; sin ella, el saldo del juego. Los dos juntos solo salen en «Monedas»
     const real = this.funds && this.funds.id === loadWallet()?.id ? this.funds.coins : null, have = real ?? this.w.wallet;
-    const coins = `<b>${GAME_ASSETS.map(a => `<span><i style="background:${ASSET_INFO[a].color}"></i>${fmt(have[a])} <em>${a}</em></span>`).join('')}</b><small>${real ? `${tr('En tu wallet')} · ${tr('{0} STAR por cobrar', fmt(this.w.wallet.STAR))}` : tr('Ganado jugando')}</small>`;
+    const coins = `<b>${GAME_ASSETS.map(a => `<span><i style="background:${ASSET_INFO[a].color}"></i>${fmt(have[a])} <em>${a}</em></span>`).join('')}</b><small>${real ? tr('En tu wallet') : tr('Saldo del juego')}</small>`;
     if (coins !== this.lastCoins) this.$('#u-coins').innerHTML = this.lastCoins = coins;
   }
 
@@ -573,9 +572,9 @@ export class WorldHud {
     const s = this.w.sectors.find(x => x.id === n.sector)!;
     const load = this.w.loadout.length ? this.w.loadout.map(id => esc(itemDef(id).name)).join(', ') : tr('nada (cárgala en el inventario)');
     return `<div class="u-kv"><span>${tr('Rival')}</span><b>${DIFF_LABEL[s.difficulty]}</b><span>${tr('Control')}</span><b class="${s.owner === 'player' ? 'ok' : 'bad'}">${s.owner === 'player' ? tr('Tuyo') : tr('Rival')}</b>
-      <span>${tr('Recompensa')}</span><b>${tr('{0} STAR + botín en LMN y sobrante en MTL/NRG', 10 * DIFF_MULT[s.difficulty])}</b><span>${tr('Carga')}</span><b>${load}</b></div>
+      <span>${tr('Recompensa')}</span><b>${tr('Rango, insignia y {0} LMN para fabricar', LOOT_LMN * WAR_POINTS[s.difficulty])}</b><span>${tr('Carga')}</span><b>${load}</b></div>
       <button class="u-cta big" id="u-launch">${s.owner === 'player' ? tr('Defender de nuevo') : tr('Empezar la guerra total')}</button>
-      <p class="u-note">${tr('La partida es la simulación determinista del juego: seed + comandos. Al terminar se liquida como en el contrato Vault (sobrante con tope de 500 por recurso).')}</p>`;
+      <p class="u-note">${tr('La Guerra total da progreso, no dinero: sube tu rango y te deja recursos para fabricar naves. No llega a tu wallet, porque Stellar no puede comprobarla.')}</p>`;
   }
 
   /** datos de Raven para un nodo curado que es un proyecto del directorio */
@@ -784,7 +783,7 @@ export class WorldHud {
     const card = this.openModal('<div class="c-panel"></div>');
     coinsPanel(card.querySelector<HTMLElement>('.c-panel')!, this.w, {
       tab, purse: this.purse, make: id => this.pay(id, RECIPES[id], () => craft(this.w, id)),
-      onCash: () => { this.ev.onChange(); this.update(); return this.readFunds(); }, onWallet: this.dexOptions.onWallet,
+      onWallet: this.dexOptions.onWallet,
       funds: () => this.funds?.id === loadWallet()?.id ? this.funds : null,
       onMine: () => { this.closeModal(); this.openMine(); },
       onDex: () => { this.closeModal(); this.openDex(); },

@@ -1,17 +1,17 @@
-// Cliente del contrato Rewards: lleva a la wallet lo ganado y cobra lo que se gasta. Cobrar una victoria no pide firma,
-// porque el contrato solo puede pagar a quien la ganó. Cobrar lo que el juego apunta por su cuenta y gastar sí la piden.
+// Cliente del contrato Rewards: trae a la wallet el premio de cada victoria comprobada y cobra lo que se gasta. El premio no
+// pide firma, porque el contrato solo puede pagar a quien ganó; gastar sí la pide. El contrato tiene además `cash`, que paga
+// lo que diga el navegador hasta un tope diario: el juego no la usa, porque eso no se puede comprobar.
 import { Address, Contract, nativeToScVal, type xdr } from '@stellar/stellar-sdk';
 import { GAME_ASSETS, type Asset } from '../world/economy';
 import { tr } from '../i18n';
 import deployment from './deployment.testnet.json';
-import { ChainError, read, submit, type Sent } from './net';
+import { ChainError, submit, type Sent } from './net';
 import { loadWallet } from './session';
 
 const contract = new Contract(deployment.contracts.rewards), ONE = 1e7, OWED = 'stellar-conquer.owed';
 export type Amounts = Partial<Record<Asset, number>>;
 const MESSAGES: Record<number, string> = {
-  1: tr('Galaxy no tiene registrada esa victoria'), 2: tr('Esa victoria ya se pagó'), 3: tr('Ya se cobró todo lo de hoy. Vuelve mañana'),
-  4: tr('Para cobrar, primero conquista un planeta con tu wallet'), 5: tr('Esa cantidad no es válida'),
+  1: tr('Galaxy no tiene registrada esa victoria'), 2: tr('Esa victoria ya se pagó'), 3: tr('El fondo de premios ya repartió todo lo de hoy. Vuelve mañana'), 5: tr('Esa cantidad no es válida'),
 };
 /** el contrato espera siempre las cuatro monedas en el orden de GAME_ASSETS */
 export const toRaw = (a: Amounts): bigint[] => GAME_ASSETS.map(c => BigInt(Math.floor((a[c] ?? 0) * ONE + 1e-3)));
@@ -57,12 +57,5 @@ export async function collectOwed(): Promise<Amounts> {
   return sum;
 }
 
-/** lo que se puede cobrar todavía hoy */
-export const leftToday = async (): Promise<Amounts> => fromRaw(await read(contract.call('left', who())) as bigint[]);
-/** pasa a la wallet lo ganado en el juego; el contrato puede pagar menos si se llega al tope del día */
-export async function cash(want: Amounts): Promise<{ paid: Amounts; hash: string }> {
-  const r = await call(true, 'cash', who(), vec(want));
-  return { paid: fromRaw(r.value as bigint[]), hash: r.hash };
-}
 /** paga desde la wallet: la mitad del STAR se quema y el resto vuelve al fondo de premios */
 export const spend = async (item: string, cost: Amounts): Promise<string> => (await call(true, 'spend', who(), nativeToScVal(item, { type: 'string' }), vec(cost))).hash;
