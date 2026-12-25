@@ -18,7 +18,7 @@ import { buildMothership, type Mothership } from './mothership';
 import { Scouts } from './scouts';
 import { berth, lift } from './berth';
 import { OWN_LOOK, PlanetField } from './planetField';
-import { Scenery, Trail } from './spacecraft';
+import { Scenery, Trail, type Gate } from './spacecraft';
 import { buildResearchShip, RESEARCH_SLUG, type ResearchShip } from './researchShip';
 import { buildStructure, partnerMeshes } from './stations';
 import type { SearchTarget } from './search';
@@ -31,6 +31,8 @@ const ARRIVE = 22;
 /** a qué distancia se considera que la nave llegó: el Observatorio es mucho más grande que el resto */
 const reach = (n: WorldNode) => (n.kind === 'atlas' ? 66 : ARRIVE);
 const WORLD_HALF = 1500;
+/** el salto por un portal: lo que tarda en entrar y en salir, en segundos (el destello de `u-jump` dura lo mismo) */
+const HOP_IN = 0.7, HOP_OUT = 0.9;
 const NEAR_LABELS = 6;
 /** dirección del sol, la misma para planetas, naves y estaciones */
 const SUN = new THREE.Vector3(-0.58, 0.6, 0.55).normalize();
@@ -40,6 +42,8 @@ export interface UniverseEvents {
   /** tocó el cartel del Observatorio Raven */
   onObservatory?(): void;
   onGalaxy(g: Galaxy | null): void;
+  /** la nave llegó a un portal */
+  onGate?(g: Galaxy): void;
   /** la nave llegó a un astro del atlas (o se alejó: null) */
   onStar(s: Star | null): void;
   /** rumbo activo hacia un destino buscado: nombre, distancia restante y segundos estimados (null = sin rumbo) */
@@ -108,7 +112,11 @@ export class Universe {
   private bay: Hangar;
   /** compuertas del hangar: 1 abiertas, y se cierran solas tras el despegue */
   private gate = 0;
-  private get cinema() { return this.strike || this.takeoff; }
+  private get cinema() { return this.strike || this.takeoff || this.hop; }
+  /** portal junto al que está la nave: su menú solo se abre al llegar */
+  private atGate: Gate | null = null;
+  private hop: { t: number; from: THREE.Vector3; gate: THREE.Vector3; to: Galaxy; out?: [THREE.Vector3, THREE.Vector3]; alert: number; update(dt: number): void } | null = null;
+  private gateLabels: { gate: Gate; el: HTMLDivElement }[] = [];
 
   constructor(private space: SpaceScene, private world: WorldState, private host: HTMLElement, private ev: UniverseEvents, private atlas: RavenSnapshot | null = null) {
     space.scene.add(this.root);
@@ -160,6 +168,14 @@ export class Universe {
 
     this.scenery = new Scenery(GALAXIES, NODES);
     this.root.add(this.scenery.group);
+    for (const gate of this.scenery.gates) {
+      const el = document.createElement('div');
+      el.className = 'u-label k-gate';
+      el.textContent = tr('Portal');
+      el.addEventListener('click', () => this.toGate(gate));
+      this.labels.appendChild(el);
+      this.gateLabels.push({ gate, el });
+    }
     if (atlas) { this.beacon = buildBeacon(GALAXIES, nodeWorldPos(NODES.find(n => n.kind === 'atlas')!)); this.root.add(this.beacon.group); }
     this.buildStars();
     this.hoverLabel = document.createElement('div');
@@ -461,6 +477,66 @@ export class Universe {
     if (n) this.flyTo(n);
   }
 
+  private toGate(gate: Gate) {
+    const { at, galaxy } = gate;
+    this.navigate({ kind: 'gate', ref: galaxy.id, label: tr('Portal'), sub: galaxy.name, tags: '', x: at.x, z: at.z, standoff: 30, color: galaxy.color });
+  }
+  /** portal bajo el puntero, si no hay un planeta delante */
+  private pickGate(star: Star | null): Gate | null {
+    const ray = this.raycaster.ray, cam = this.space.camera.position, p = new THREE.Vector3();
+    let best: Gate | null = null, bd = star ? Math.hypot(star.x - cam.x, cam.y, star.z - cam.z) : Infinity;
+    for (const g of this.scenery.gates) {
+      p.copy(g.at).setY(15);
+      const d = p.distanceTo(cam);
+      if (d < bd && d < 900 && ray.distanceToPoint(p) < 16) { best = g; bd = d; }
+    }
+    return best;
+  }
+
+  /** cruza el portal y sale por el de otra galaxia; al Núcleo, que no tiene, se llega frente al Observatorio */
+  jump(id: string) {
+    const to = GALAXIES.find(g => g.id === id), near = this.atGate;
+    if (!to || !near || this.cinema) return;
+    this.clearRoute(); this.autopilot = null; this.chosen = null; this.toObservatory = false; this.freeView = null;
+    const exit = this.scenery.gates.find(g => g.galaxy === to), yaw = this.space.rig.yaw;
+    const out: [THREE.Vector3, THREE.Vector3] = exit ? [exit.at.clone().setY(15), exit.at.clone().addScaledVector(exit.into, 66).setY(4)]
+      : [new THREE.Vector3(to.center[0] + Math.sin(yaw) * 150, 30, to.center[1] + Math.cos(yaw) * 150), new THREE.Vector3(to.center[0] + Math.sin(yaw) * 80, 4, to.center[1] + Math.cos(yaw) * 80)];
+    const land = () => {
+      const [a, b] = out;
+      this.ship.position.copy(a);
+      this.ship.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+      this.trail.reset(a);
+      this.space.rig.lookAt(b.x, b.z);
+      // la cámara queda detrás de la nave, mirando hacia dentro de la galaxia
+      this.space.rig.frame(this.ship.rotation.y + Math.PI, 0.64, 170, true);
+    };
+    if (calm()) { land(); this.ship.position.copy(out[1]); this.trail.reset(out[1]); return; }
+    const flash = document.createElement('i');
+    flash.className = 'u-jump';
+    flash.style.setProperty('--jump', to.color);
+    this.host.append(flash);
+    const drop = () => flash.remove();
+    this.cleanup.push(drop);
+    const from = this.ship.position.clone(), gate = near.at.clone().setY(15);
+    const face = Math.atan2(gate.x - from.x, gate.z - from.z);
+    let there = false;
+    this.hop = { t: 0, from, gate, to, alert: 0, update: dt => {
+      const h = this.hop!;
+      h.t += dt;
+      if (h.t < HOP_IN) {
+        const k = h.t / HOP_IN;
+        this.ship.rotation.y += Math.atan2(Math.sin(face - this.ship.rotation.y), Math.cos(face - this.ship.rotation.y)) * Math.min(1, dt * 9);
+        this.ship.position.lerpVectors(from, gate, k * k * k);
+        return;
+      }
+      if (!there) { there = true; land(); }
+      const k = Math.min(1, (h.t - HOP_IN) / HOP_OUT);
+      this.ship.position.lerpVectors(out[0], out[1], 1 - (1 - k) ** 3);
+      if (k >= 1) { this.hop = null; drop(); }
+    } };
+    this.shipVel.set(0, 0, 0);
+  }
+
   /** actualiza el aspecto de los nodos según lo descubierto, quién controla cada sector y el casco */
   refresh() {
     for (const v of this.nodes) {
@@ -621,7 +697,15 @@ export class Universe {
 
   private hover(e: PointerEvent) {
     this.setRay(e);
-    const star = this.pickStar();
+    const star = this.pickStar(), gate = this.pickGate(star);
+    if (gate) {
+      const box = this.space.renderer.domElement.getBoundingClientRect();
+      this.hoverLabel.textContent = tr('Portal: salta a otra galaxia');
+      this.hoverLabel.style.borderColor = gate.galaxy.color;
+      this.hoverLabel.style.display = '';
+      this.hoverLabel.style.transform = `translate(${e.clientX - box.left + 14}px, ${e.clientY - box.top - 10}px)`;
+      return;
+    }
     if (!star) { this.hoverLabel.style.display = 'none'; return; }
     const rect = this.space.renderer.domElement.getBoundingClientRect();
     const own = factionOf(this.siege(star)?.owner);
@@ -640,6 +724,8 @@ export class Universe {
       return;
     }
     const star = this.pickStar(e.pointerType === 'touch');
+    const gate = this.pickGate(star);
+    if (gate) { this.toGate(gate); return; }
     if (star) { this.flyToStar(star.kind, star.index); return; }
     const p = new THREE.Vector3();
     if (this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -4), p)) { this.clearRoute(); this.chosen = null; this.toObservatory = false; this.autopilot = p; }
@@ -656,7 +742,7 @@ export class Universe {
     const f = (this.keys.has('w') || this.keys.has('arrowup') ? 1 : 0) - (this.keys.has('s') || this.keys.has('arrowdown') ? 1 : 0);
     const r = (this.keys.has('d') || this.keys.has('arrowright') ? 1 : 0) - (this.keys.has('a') || this.keys.has('arrowleft') ? 1 : 0);
     const want = new THREE.Vector3();
-    const st = this.stick, held = this.frozen || !!this.takeoff, pushed = !held && (st.x || st.y), push = Math.hypot(st.x, st.y);
+    const st = this.stick, held = this.frozen || !!this.takeoff || !!this.hop, pushed = !held && (st.x || st.y), push = Math.hypot(st.x, st.y);
     this.boost = pushed && push > 0.97 ? Math.min(BOOST, this.boost + dt * 0.8) : 1;
     if (!held && (f || r || pushed)) {
       this.autopilot = null;
@@ -682,13 +768,14 @@ export class Universe {
     // sobre un planeta sube lo justo para no atravesarlo, y baja al dejarlo atrás
     const over = lift(this.ship.position.x + this.shipVel.x * 0.25, this.ship.position.z + this.shipVel.z * 0.25, this.stars);
     this.climb += (Math.max(0, over - 4) - this.climb) * (1 - Math.exp(-dt * 5));
-    this.ship.position.y = 4 + this.climb + Math.sin(this.t * 1.8) * 0.6;
+    if (!this.hop) this.ship.position.y = 4 + this.climb + Math.sin(this.t * 1.8) * 0.6;
     if (this.shipVel.lengthSq() > 4) {
       const yaw = Math.atan2(this.shipVel.x, this.shipVel.z);
       this.ship.rotation.y += (Math.atan2(Math.sin(yaw - this.ship.rotation.y), Math.cos(yaw - this.ship.rotation.y))) * Math.min(1, dt * 6);
     }
     const film = this.cinema;
     if (film) film.update(dt); else this.frameVisit();
+    this.visitGate();
     if (this.scouts) { this.scouts.update(dt); if (this.scouts.done) { this.scouts.dispose(); this.scouts = null; } }
     if (this.route) {
       const { target, marker, line } = this.route;
@@ -718,7 +805,7 @@ export class Universe {
     }
     this.celebrate(dt);
     this.fx.update(dt);
-    const pace = this.takeoff ? this.takeoff.speed * SHIP_SPEED : this.shipVel.length();
+    const pace = this.takeoff ? this.takeoff.speed * SHIP_SPEED : this.hop ? SHIP_SPEED : this.shipVel.length();
     this.pilot.tick(this.t, Math.min(1, pace / SHIP_SPEED), Math.max(film?.alert ?? 0, this.scouts?.alert ?? 0));
     this.trail.update(dt, this.ship.localToWorld(this.tailWorld.copy(this.pilot.tail)), pace);
     // sensación de velocidad: el campo de visión se abre y los bordes se oscurecen al acelerar
@@ -755,6 +842,16 @@ export class Universe {
     if (gal !== this.currentGalaxy) { this.currentGalaxy = gal; this.ev.onGalaxy(gal); }
 
     this.placeLabels();
+  }
+
+  /** avisa al llegar a un portal: por rumbo propio o al meterse en él; de paso hacia otro sitio, no */
+  private visitGate() {
+    if (this.hop) return;
+    const { x, z } = this.ship.position, far = (g: Gate) => Math.hypot(g.at.x - x, g.at.z - z);
+    if (this.atGate) { if (far(this.atGate) > 48) this.atGate = null; return; }
+    if (this.autopilot || this.takeoff) return;
+    const g = this.scenery.gates.find(q => far(q) < (this.shipVel.length() < 40 ? 34 : 12));
+    if (g) { this.atGate = g; this.ev.onGate?.(g.galaxy); }
   }
 
   /** solo con el astro que elegiste (clic, buscador u objetivo), nunca al pasar cerca: al parar, la cámara baja y se acerca; al salir vuelve al encuadre que tenías */
@@ -805,6 +902,7 @@ export class Universe {
       if (this.freeView || g === this.currentGalaxy) { el.style.display = 'none'; continue; }
       put(el, new THREE.Vector3(g.center[0], 40, g.center[1]), 0, 3200);
     }
+    for (const { gate, el } of this.gateLabels) if (this.freeView) el.style.display = 'none'; else put(el, gate.at, 36, 520);
     // nombres de los astros más cercanos a la nave
     const sx = this.ship.position.x, sz = this.ship.position.z;
     const near = this.stars

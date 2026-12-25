@@ -31,7 +31,7 @@ import {
   visitProject, VISIT_STAR, type Asset, type ItemCategory, type Order, type Result, type Sector, type WorldState,
 } from './economy';
 import './hud.css';
-import { NODES, DISCOVERABLE, galaxyOf, nodeSlug, type Galaxy, type WorldNode } from './ecosystem';
+import { GALAXIES, NODES, DISCOVERABLE, galaxyOf, nodeSlug, type Galaxy, type WorldNode } from './ecosystem';
 import { surfaceOf, WORLDS } from '../surface/worlds';
 import { ICON, WORLD_ICON } from './goalIcons';
 import { STATUS_INFO, galaxyForProject, galaxyStats, projectUrl, usd, type RavenProject, type RavenSnapshot, type Star } from './atlas';
@@ -41,7 +41,7 @@ import { searchTargets, type SearchTarget } from './search';
 /** foto de cada mundo, tomada en el juego */
 const WORLD_SHOTS = import.meta.glob<string>('../surface/shots/*.webp', { query: '?url', import: 'default', eager: true });
 
-const KIND_ES: Record<SearchTarget['kind'], string> = { galaxy: tr('Galaxia'), node: tr('Nodo'), project: tr('Proyecto'), partner: tr('Socio') };
+const KIND_ES: Record<SearchTarget['kind'], string> = { galaxy: tr('Galaxia'), node: tr('Nodo'), project: tr('Proyecto'), partner: tr('Socio'), gate: tr('Portal') };
 
 const TYPE_ES: Record<string, string> = {
   Wallet: tr('Wallet'), DEX: 'DEX', Lending: tr('Préstamos'), Bridge: tr('Puente'), Infrastructure: tr('Infraestructura'), Payments: tr('Pagos'),
@@ -99,6 +99,8 @@ export interface WorldHudEvents {
   /** quién controla un proyecto y cuánto se defiende (null si no es un proyecto) */
   /** pone rumbo a la Frontera, donde se juega la guerra total */
   onWar(): void;
+  /** cruza el portal donde está la nave hacia otra galaxia */
+  onJump(galaxy: string): void;
   /** el Observatorio como planeta: el proyecto Raven */
   home(): Star | null;
   siege(s: Star): { slug: string; owner: FactionId | null; level: SiegeLevel } | null;
@@ -730,6 +732,16 @@ export class WorldHud {
       onWallet: () => { this.closeModal(); this.openWallet(); },
       onInventory: () => { this.closeModal(); this.toggleInventory(); },
     });
+  }
+  /** la nave llegó a un portal: a dónde saltar, con lo que queda por conquistar en cada galaxia */
+  openGate(here: Galaxy) {
+    if (this.$('#u-modal').classList.contains('on')) return;
+    const mine = factionOf(this.w.faction);
+    const card = this.openModal(`<div class="gt-panel"><h2>${tr('Portal')}</h2><p class="u-lead">${tr('Estás en {0}. ¿A qué galaxia quieres saltar?', here.name)}</p><div class="gt-grid">${GALAXIES.filter(g => g !== here).map(g => {
+      const c = this.ev.control(g.id), all = c.nova + c.pulsar + c.quasar + c.libre;
+      return `<button data-jump="${g.id}" style="--e:${g.color}"><b>${g.name}</b><span>${all ? tr('{0} planetas libres', c.libre) : g.blurb}</span>${all && mine ? `<span>${tr('{0} de {1}', c[mine.id], mine.name)}</span>` : ''}</button>`;
+    }).join('')}</div></div>`);
+    card.querySelectorAll<HTMLElement>('[data-jump]').forEach(b => b.addEventListener('click', () => { this.closeModal(); this.ev.onJump(b.dataset.jump!); }));
   }
   /** los mundos que se recorren a pie, completados o no: siempre se puede volver */
   private openWorlds() {

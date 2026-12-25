@@ -1,7 +1,7 @@
 // Buscador del Universo: galaxias, nodos del mapa, proyectos del atlas y socios en un solo índice.
 // Lógica pura (sin DOM ni Three.js) para poder probarla: el Universo aporta las posiciones.
 
-export type TargetKind = 'galaxy' | 'node' | 'project' | 'partner';
+export type TargetKind = 'galaxy' | 'node' | 'project' | 'partner' | 'gate';
 
 export interface SearchTarget {
   kind: TargetKind;
@@ -22,7 +22,7 @@ export interface SearchTarget {
 /** minúsculas y sin acentos, para que "nucleo" encuentre "Núcleo" */
 export const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
-const KIND_RANK: Record<TargetKind, number> = { galaxy: 0, node: 1, project: 2, partner: 3 };
+const KIND_RANK: Record<TargetKind, number> = { galaxy: 0, node: 1, project: 2, partner: 3, gate: 4 };
 
 /**
  * Devuelve los mejores resultados para `query`. Puntúa más alto un nombre que empieza por la consulta,

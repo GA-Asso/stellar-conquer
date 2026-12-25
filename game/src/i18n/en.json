@@ -1723,5 +1723,8 @@
  "Aterrizar en {0}": "Land on {0}",
  "Aterriza y camina": "Land and walk",
  "{0} mundos para recorrer a pie y aprender cómo funciona cada proyecto.": "{0} worlds to explore on foot and learn how each project works.",
- "{0} campos de batalla": "{0} battlefields"
+ "{0} campos de batalla": "{0} battlefields",
+ "Portal: salta a otra galaxia": "Gate: jump to another galaxy",
+ "Estás en {0}. ¿A qué galaxia quieres saltar?": "You're in {0}. Which galaxy do you want to jump to?",
+ "{0} planetas libres": "{0} free planets"
 }

@@ -24,8 +24,12 @@ function rockGeometry() {
   return g;
 }
 
+/** portal a la entrada de una galaxia; `into` apunta hacia dentro de ella */
+export interface Gate { galaxy: Galaxy; at: THREE.Vector3; into: THREE.Vector3 }
+
 export class Scenery {
   readonly group = new THREE.Group();
+  readonly gates: Gate[] = [];
   private ticks: ((t: number) => void)[] = [];
   private ships: Traveler[] = [];
   private hull!: THREE.InstancedMesh;
@@ -57,6 +61,7 @@ export class Scenery {
       gate.obj.lookAt(hubC.x, 0, hubC.z);
       this.group.add(gate.obj);
       this.ticks.push(gate.tick);
+      this.gates.push({ galaxy: g, at: b.clone(), into: dir.clone() });
       // tráfico de ida y vuelta por la ruta, cada sentido por su carril
       const side = new THREE.Vector3(-dir.z, 0, dir.x);
       for (let i = 0; i < 3; i++) {

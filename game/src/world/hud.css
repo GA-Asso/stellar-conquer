@@ -237,6 +237,13 @@ button.ut-cell { cursor: pointer; } :is(button, a).ut-cell:hover small { color: 
 
 /* selector de mundos */
 .u-hud .u-card:has(.wd-panel) { width: min(900px, calc(100vw - 32px)); }
+.u-hud .u-card:has(.gt-panel) { width: min(820px, calc(100vw - 32px)); }
+.gt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 16px; }
+.gt-grid button { display: grid; align-content: start; gap: 4px; min-height: 92px; padding: 14px 16px; font: inherit; text-align: left; color: #fff; border: 0; border-radius: 3px; cursor: pointer; background: radial-gradient(120% 160% at 100% 0, color-mix(in srgb, var(--e) 34%, transparent), transparent 62%), rgba(150,175,230,0.09); transition: background-color 0.2s; } .gt-grid button:is(:hover, :focus-visible) { outline: 2px solid var(--e); background-color: rgba(150,175,230,0.18); }
+.gt-grid b { font: 800 24px/1 var(--display); text-transform: uppercase; } .gt-grid span { font-size: 15px; line-height: 1.35; color: var(--soft); }
+.u-label.k-gate { pointer-events: auto; cursor: pointer; }
+/* destello del salto: tapa la pantalla justo cuando la nave cambia de galaxia (0,7 s de 1,6) */
+.u-jump { position: absolute; inset: 0; z-index: 30; pointer-events: none; background: radial-gradient(circle at 50% 46%, #fff 0 12%, var(--jump) 46%, #060b1e 100%); animation: u-jump 1.6s linear both; } @keyframes u-jump { 0%, 20% { opacity: 0; clip-path: circle(4% at 50% 46%); } 42%, 47% { opacity: 1; clip-path: circle(120% at 50% 46%); } 100% { opacity: 0; clip-path: circle(120% at 50% 46%); } }
 .wd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 12px; margin-top: 16px; }
 .wd-grid button { position: relative; display: grid; align-content: start; gap: 2px; padding: 0 0 12px; font: inherit; text-align: left; color: #fff; background: rgba(150,175,230,0.09); border: 0; border-radius: 3px; overflow: hidden; cursor: pointer; } .wd-grid button:hover, .wd-grid button:focus-visible { outline: 2px solid var(--stellar); }
 .wd-grid img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; margin-bottom: 9px; transition: transform .35s ease-out; } .wd-grid button:is(:hover, :focus-visible) img { transform: scale(1.05); }
