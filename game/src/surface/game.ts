@@ -89,7 +89,7 @@ export class SurfaceGame {
     // el universo cede la escena: su sol y sus luces se apagan y al salir vuelven
     this.hidden = scene.children.filter(x => x.visible); for (const x of this.hidden) x.visible = false;
     this.before = { background: scene.background, fog: scene.fog, env: scene.environmentIntensity, bloom: space.bloom.strength, shadows: renderer.shadowMap.enabled, fov: camera.fov };
-    scene.environmentIntensity = 0.4; space.bloom.strength = 0.22; space.setLightBloom(true); space.setWarp(0);
+    scene.environmentIntensity = 0.3; space.bloom.strength = 0.22; space.setLightBloom(true); space.setWarp(0);
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
     camera.fov = 52; camera.updateProjectionMatrix();
     rig.lookAt(0, 0); rig.frame(0, 0.4, 14, true);
