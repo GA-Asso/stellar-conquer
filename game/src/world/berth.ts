@@ -18,10 +18,10 @@ export function berth(to: { x: number; z: number }, from: { x: number; z: number
 }
 
 /** altura mínima para pasar por encima de los planetas cercanos; 0 si no hay ninguno debajo */
-export function lift(x: number, z: number, all: readonly Body[]): number {
+export function lift(x: number, z: number, all: readonly Body[], hull = HULL): number {
   let y = 0;
   for (const b of all) {
-    const r = b.size + HULL, d = Math.abs(b.x - x) < r && Math.abs(b.z - z) < r ? Math.hypot(b.x - x, b.z - z) : r;
+    const r = b.size + hull, d = Math.abs(b.x - x) < r && Math.abs(b.z - z) < r ? Math.hypot(b.x - x, b.z - z) : r;
     if (d < r) y = Math.max(y, Math.sqrt(r * r - d * d));
   }
   return y;

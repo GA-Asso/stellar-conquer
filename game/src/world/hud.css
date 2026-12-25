@@ -293,3 +293,6 @@ button.ut-cell { cursor: pointer; } :is(button, a).ut-cell:hover small { color: 
 @media (max-width: 640px) { .st-grid { grid-template-columns: 1fr; } .st-grid button { min-height: 92px; } }
 @media (max-width: 560px) { .b-steps li, .w-panel .w-steps li { grid-template-columns: 34px 1fr 20px; } }
 @media (max-width: 560px) { .wd-grid { grid-template-columns: 1fr 1fr; gap: 10px; } }
+.u-hud .u-zoom button span { font: inherit; } .u-zoom kbd { padding: 1px 6px; margin-left: 3px; background: #26304f; color: #fff; font: inherit; font-size: 13px; }
+.u-hud .u-zoom #u-seat { font-size: 14px; white-space: nowrap; }
+@media (min-width: 901px) and (max-width: 1420px) { .u-hud .u-legend > :is(b, span:nth-last-child(-n + 3)) { display: none; } }

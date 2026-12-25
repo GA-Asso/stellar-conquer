@@ -313,6 +313,7 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null,
     onStar: st => hud?.setStar(st),
     onRoute: r => hud?.setRoute(r),
     onScout: s => hud?.scouted(s),
+    onSeat: name => hud?.setSeat(name),
   }, atlas);
   wait.remove();
   hud = new WorldHud(app, world, {
@@ -321,6 +322,7 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null,
     onWar: () => universe.flyToWar(),
     onJump: id => universe.jump(id),
     onZoom: f => universe?.view(f),
+    onSeat: () => universe?.seat(),
     onNextTarget: async () => {
       // con el mapa compartido ya leído: si no, puede mandar a un planeta que tu bando acaba de ganar
       await Promise.race([mapRead, new Promise(ok => setTimeout(ok, 4000))]);
@@ -368,6 +370,7 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null,
     onSteer: (x, y) => universe.steer(x, y),
     onSheet: open => { universe.covered = open; },
   }, atlas);
+  hud.setSeat(universe.seatName);
   cosmos = { world, universe, hud, ledgerAcc: 0 };
   // solo en desarrollo: acceso desde la consola para probar (p. ej. __cosmos.universe.flyTo(...))
   if (import.meta.env.DEV) (window as unknown as { __cosmos: Cosmos }).__cosmos = cosmos;

@@ -470,7 +470,7 @@ Passkeys work on `localhost`, not on `127.0.0.1`. To run the tests and build eve
 
 ```bash
 cd game
-pnpm test     # 148 tests
+pnpm test     # 153 tests
 pnpm build
 
 cd ../contracts
@@ -482,7 +482,7 @@ The game is in English and Spanish; the switch is in the menu and in Help.
 
 | Controls | |
 |---|---|
-| Fly | Click a planet, or use WASD. Wheel or trackpad to zoom |
+| Fly | Click a planet, or pilot the ship: **W** forward · **A** **D** turn · drag to look, climb and dive · **Shift** turbo · **F** fly to what you aim at · **V** behind the ship, cockpit or map |
 | Gates | Click the ring at the entrance of a galaxy to jump to another one. It shows how many planets are still free in each |
 | On a phone | Drag the stick to fly: the farther you push, the faster you go. Pinch to zoom. In All-out war, tap a unit and then its destination; use two fingers to move the map |
 | Coins | **X** DEX · **M** balances and crafting |
@@ -499,7 +499,7 @@ game/src/ui/guide.ts spoken tutorial: your side's commander teaches each mode th
 game/src/conquest/  quick battle: deterministic simulation, rival and screen
 game/src/surface/   walkable worlds: landscape, robots, landing and what each project teaches
 game/src/sim/       All-out war simulation and saved games
-game/src/render/    procedural 3D models with Three.js
+game/src/render/    procedural 3D models with Three.js; matter.ts gives every material noise, relief, occlusion and rim light
 game/src/chain/     passkey wallet, session key, contract clients and CCTP
 game/src/i18n/      English and Spanish
 contracts/          Soroban contracts in Rust: galaxy, duel, forecast, mine, profile, rewards, anchor, conquest, armory, vault

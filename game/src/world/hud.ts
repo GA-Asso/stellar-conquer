@@ -95,6 +95,8 @@ export interface WorldHudEvents {
   targetSlug(): string | null;
   /** acerca o aleja la cámara; 0 vuelve a la vista normal */
   onZoom(f: number): void;
+  /** pasa a la vista siguiente: detrás de la nave, cabina o mapa */
+  onSeat(): void;
   /** quién controla un proyecto y cuánto se defiende (null si no es un proyecto) */
   /** pone rumbo a la Frontera, donde se juega la guerra total */
   onWar(): void;
@@ -167,7 +169,7 @@ export class WorldHud {
         <button class="u-btn" id="u-worlds" title="${tr('Baja a pie a los mundos de los proyectos grandes y aprende cómo funcionan')}">${ICON.world}<span>${tr('Explorar mundos')}</span></button>
         <button class="u-btn" id="u-war" title="${tr('Partida larga: levanta una base y destruye el Núcleo rival')}">${ICON.war}<span>${tr('Guerra total')}</span></button><button class="u-btn" id="u-duels" title="${tr('Pronostica quién gana las batallas de otros pilotos')}">${ICON.duel}<span>${tr('Duelos en vivo')}</span></button>
         <button class="u-btn" id="u-mine" title="${tr('Recoge lo que producen los planetas que conquistaste')}">${ICON.mine}<span>${tr('Mis planetas')}</span></button>${MARKET ? `<button class="u-btn" id="u-market" title="${tr('Pronostica qué bando tendrá cada planeta')}">${ICON.market}<span>${tr('Mercado')}</span></button>` : ''}${([['u-rank', tr('Clasificación')], ['u-obs', tr('Observatorio Raven')], ['u-inv', tr('Inventario')]] as const).map(([id, text]) => `<button class="u-btn u-only" data-go="${id}">${text}</button>`).join('')}</span><button class="u-btn" id="u-menu" aria-expanded="false">${tr('Más')}</button></div>
-      <div class="u-zoom" role="group" aria-label="${tr('Distancia de la cámara')}"><button data-zoom="0.7" title="${tr('Acercar')}" aria-label="${tr('Acercar')}">+</button><button data-zoom="0" title="${tr('Vista normal')}">${tr('Centrar')}</button><button data-zoom="1.43" title="${tr('Alejar')}" aria-label="${tr('Alejar')}">−</button></div>
+      <div class="u-zoom" role="group" aria-label="${tr('Distancia de la cámara')}"><button data-zoom="0.7" title="${tr('Acercar')}" aria-label="${tr('Acercar')}">+</button><button data-zoom="0" title="${tr('Vista normal')}">${tr('Centrar')}</button><button id="u-seat" title="${tr('Cambiar de vista: detrás de la nave, cabina o mapa')}"><span></span> <kbd>V</kbd></button><button data-zoom="1.43" title="${tr('Alejar')}" aria-label="${tr('Alejar')}">−</button></div>
       <button class="u-dex" id="u-dex" title="${tr('Cambia XLM, USDC y las monedas del juego')}">${coin('XLM', 26)}${coin('STAR', 26)}<b>${tr('Cambiar')}</b><small>${tr('monedas')} · DEX</small><kbd>X</kbd></button>
       <div class="u-legend" id="u-legend"></div>
       <div class="toasts"></div>
@@ -201,6 +203,7 @@ export class WorldHud {
     this.root.querySelectorAll<HTMLElement>('[data-go]').forEach(b => b.addEventListener('click', () => this.$(`#${b.dataset.go}`).click()));
     this.$('#u-peek').addEventListener('click', () => this.showSheet(true));
     new Stick(this.root, tr('Palanca para mover la nave'), (x, y) => { if (x || y) this.showMore(false); this.ev.onSteer(x, y); });
+    this.$('#u-seat').addEventListener('click', e => { (e.currentTarget as HTMLElement).blur(); this.ev.onSeat(); });
     this.root.querySelectorAll<HTMLElement>('[data-zoom]').forEach(b => b.addEventListener('click', () => this.ev.onZoom(Number(b.dataset.zoom))));
     this.wireSearch();
     this.keyHandler = (e: KeyboardEvent) => {
@@ -225,6 +228,7 @@ export class WorldHud {
 
   /** en el teléfono la ficha empieza recogida en la barra de abajo, para no tapar el mapa */
   private showSheet(open: boolean) { this.root.classList.toggle('sheet', open); this.ev.onSheet(open); }
+  setSeat(name: string) { this.$('#u-seat span').textContent = tr('Vista: {0}', name); }
   private showMore(open: boolean) { this.root.classList.toggle('more', open); this.$('#u-menu').setAttribute('aria-expanded', String(open)); }
   private peek(name: string, detail: string, action: string) {
     this.$('#u-peek').innerHTML = `<span><b>${esc(name)}</b><small>${esc(detail)}</small></span><em>${action}</em>`;
@@ -965,7 +969,7 @@ export class WorldHud {
     if (this.$('#u-modal').classList.contains('on')) { this.closeModal(); return; }
     const m = this.openModal(`<h2>${tr('Cómo se juega')}</h2>
       <div class="u-help">
-        <div><b>${tr('Vuela')}</b><p>${tr('Pulsa un planeta y la nave va sola. También puedes pilotar con WASD, girar arrastrando y acercarte con la rueda. Con la tecla E sueltas exploradores que encuentran planetas por conquistar.')}</p></div>
+        <div><b>${tr('Vuela')}</b><p>${tr('Pulsa un planeta y la nave va sola. También puedes pilotarla: W avanza, A y D giran, arrastra para mirar y subir, Shift es el turbo y V cambia entre cabina, detrás de la nave y mapa. Con la tecla E sueltas exploradores que encuentran planetas por conquistar.')}</p></div>
         <div><b>${tr('Conquista')}</b><p>${tr('En la ficha del planeta pulsa «Conquistar este planeta». La batalla dura de 3 a 5 minutos; si ganas, pasa a tu bando.')}</p></div>
         <div><b>${tr('Descubre')}</b><p>${tr('Las estaciones explican cómo funciona Stellar. Responde su pregunta y cobra la recompensa.')}</p></div>
         <div><b>${tr('Apuesta, si quieres')}</b><p>${tr('En las batallas cortas puedes jugarte XLM o USDC de prueba a que ganas, o pronosticar las de otros en «Duelos en vivo». No hace falta para jugar.')}</p></div>

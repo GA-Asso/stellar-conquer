@@ -1089,7 +1089,6 @@
  "Exploradores": "Scouts",
  "Falta 1 informe": "1 report to go",
  "Faltan {0} informes": "{0} reports to go",
- "Pulsa un planeta y la nave va sola. También puedes pilotar con WASD, girar arrastrando y acercarte con la rueda. Con la tecla E sueltas exploradores que encuentran planetas por conquistar.": "Click a planet and the ship flies there on its own. You can also pilot with WASD, drag to turn and zoom with the wheel. Press E to send scouts that find planets to conquer.",
  "Ganaste, pero un aliado conquistó {0} antes que tú: ya es de {1} y lo conserva él.": "You won, but an ally conquered {0} before you did: {1} already holds it and your ally keeps it.",
  "{0} min": "{0} min",
  "{0} s": "{0} s",
@@ -1757,5 +1756,17 @@
  "Abrimos cuatro mercados en Soroswap para que las monedas del juego se cambien por XLM. El contrato es de Soroswap; la liquidez inicial la pusimos nosotros.": "We opened four markets on Soroswap so the game coins can be traded for XLM. The contract is Soroswap's; we supplied the initial liquidity.",
  "Ocho monedas propias": "Eight tokens of our own",
  "Activos de Stellar que cualquier wallet puede mostrar. Las cuentas que las emitieron están bloqueadas: de STAR no puede haber más de 100 millones, y las otras siete solo las crea un contrato.": "Stellar assets any wallet can show. The accounts that issued them are locked: there can never be more than 100 million STAR, and only a contract can create the other seven.",
- "Ver todo lo que está en la red": "See everything on the network"
+ "Ver todo lo que está en la red": "See everything on the network",
+ "Pulsa un planeta y la nave va sola. También puedes pilotarla: W avanza, A y D giran, arrastra para mirar y subir, Shift es el turbo y V cambia entre cabina, detrás de la nave y mapa. Con la tecla E sueltas exploradores que encuentran planetas por conquistar.": "Click a planet and the ship flies there on its own. You can also pilot it: W moves forward, A and D turn, drag to look and climb, Shift is turbo and V switches between cockpit, behind the ship and map. Press E to send scouts that find planets to conquer.",
+ "Detrás": "Chase",
+ "Cabina": "Cockpit",
+ "Mapa": "Map",
+ "avanza": "forward",
+ "giran": "turn",
+ "Arrastra: mirar, subir y bajar": "Drag: look, climb and dive",
+ "turbo": "turbo",
+ "ir a lo que miras": "fly to what you aim at",
+ "cambia la vista": "change view",
+ "Cambiar de vista: detrás de la nave, cabina o mapa": "Change view: behind the ship, cockpit or map",
+ "Vista: {0}": "View: {0}"
 }

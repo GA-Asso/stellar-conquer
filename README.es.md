@@ -938,6 +938,8 @@ cargan aparte (93 KB).
 | Mercado Central | [`market.ts`](game/src/render/market.ts) | Plataforma octogonal dorada, lonja con cúpula, anillo de muelles que gira y tres monedas de los recursos |
 | Agujeros negros | [`blackhole.ts`](game/src/render/blackhole.ts) | Horizonte negro, anillo de fotones, disco de acreción con shader y un remolino que marca hasta dónde frena |
 | Agujeros de gusano | [`wormhole.ts`](game/src/render/wormhole.ts) | Portales en espiral con pilares, uno turquesa y otro rosa por par |
+| Acabado de los materiales | [`matter.ts`](game/src/render/matter.ts) | Ruido procedural, relieve, rugosidad, oclusión en huecos, luz de borde y sombras suaves en todo el juego |
+| Agua de los mundos | [`water.ts`](game/src/surface/water.ts) | Reflejo plano, espuma en la orilla y cáusticas en el fondo |
 | Nebulosas | [`nebula.ts`](game/src/render/nebula.ts) | Nubes de sprites aditivos con relámpagos de luz |
 | Cometas | [`comet.ts`](game/src/render/comet.ts) | Franja de aviso, núcleo helado con coma y cola de partículas |
 | Planetas | [`models.ts`](game/src/render/models.ts) | Shader con grietas de magma que crecen con el daño; estallido con onda de choque, rocas y polvo ([`fx.ts`](game/src/render/fx.ts)) |
@@ -952,7 +954,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 148 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 153 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
@@ -962,7 +964,7 @@ Para ver una base completa al instante, abre `http://localhost:5174/?vitrina`, d
 **En el teléfono:** arrastra la palanca para volar (cuanto más la empujas, más rápido) y pellizca para acercarte. En la Guerra total, toca una unidad
 y luego su destino; con dos dedos mueves el mapa.
 
-**Controles del universo:** WASD o clic para volar · clic en un portal para saltar a otra galaxia · rueda o trackpad para el zoom · **X** DEX · **M** Monedas (saldos y fabricar) · **O** Observatorio ·
+**Controles del universo:** clic en un planeta y la nave va sola, o la pilotas: **W** avanza, **A** y **D** giran, arrastra para mirar, subir y bajar, **Shift** turbo, **F** ir a lo que miras, **V** detrás de la nave, cabina o mapa · clic en un portal para saltar a otra galaxia · rueda o trackpad para el zoom · **X** DEX · **M** Monedas (saldos y fabricar) · **O** Observatorio ·
 **I** Inventario · **H** Ayuda · **/** buscar.
 
 **Controles de la partida:**
