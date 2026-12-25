@@ -45,9 +45,13 @@ Diez de los proyectos grandes tienen un mundo que se recorre a pie: **Blend, Sor
 Después exploras a tu aire. Cuatro torres cuentan los pasos de cómo funciona de verdad ese proyecto y solo se encienden en el
 orden correcto. Los cristales dorados que flotan guardan datos del proyecto, tomados del directorio de Raven.
 
+Blend es el más completo: un laboratorio de frascos gigantes con tres experimentos. Juntas depósitos en un pool común, provocas
+un problema en uno de tres pools aislados y ves cómo su respaldo cubre la pérdida, y bajas el precio de una garantía hasta que
+el préstamo se subasta. Los frascos son un diseño nuestro inspirado en la marca del proyecto; no son su logo.
+
 ![Aterrizaje en Blend, en inglés](docs/img/landing-world-en.jpg)
 
-Se entra con **Explorar mundos** en el mapa, o directo a uno: [Blend](https://stellar-conquer.vercel.app/?mundo=blend).
+Se entra con **Explorar mundos** en el mapa, que deja elegir entre los diez, o directo a uno: [Blend](https://stellar-conquer.vercel.app/?mundo=blend).
 
 ### Qué es real y qué es simulado
 
@@ -917,7 +921,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 132 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 133 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```

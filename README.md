@@ -56,11 +56,15 @@ MoneyGram, USDC, Etherfuse and Benji**. Your dropship crosses the atmosphere, th
 you are free to explore. Four towers tell the steps of how that project really works, and they only light up in the right
 order. The floating golden crystals hold facts about the project from the Raven directory snapshot.
 
+Blend is the most complete one: a laboratory of giant flasks with three experiments. You gather deposits into a shared pool,
+break one of three isolated pools and watch its backstop cover the loss, and lower the price of a collateral until the loan
+goes to auction. The flasks are our own design, inspired by the project's brand; it isn't its logo.
+
 | | |
 |---|---|
-| ![Landing on Blend](docs/img/landing-world-en.jpg) | ![Lighting the towers on Blend](docs/img/world-en.jpg) |
+| ![Landing on Blend](docs/img/landing-world-en.jpg) | ![Three isolated pools on Blend: only the orange one has a loss](docs/img/world-en.jpg) |
 
-Choose **Explore worlds** on the map, or go straight to one: [Blend](https://stellar-conquer.vercel.app/?mundo=blend).
+Choose **Explore worlds** on the map and pick one of the ten, or go straight to one: [Blend](https://stellar-conquer.vercel.app/?mundo=blend).
 
 ### The Raven Observatory
 
@@ -439,7 +443,7 @@ Passkeys work on `localhost`, not on `127.0.0.1`. To run the tests and build eve
 
 ```bash
 cd game
-pnpm test     # 132 tests
+pnpm test     # 133 tests
 pnpm build
 
 cd ../contracts
@@ -456,7 +460,7 @@ The game is in English and Spanish; the switch is in the menu and in Help.
 | Coins | **X** DEX · **M** balances and crafting |
 | Panels | **O** Observatory · **I** Inventory · **H** Help · **/** search |
 | Battle | Drag from your planets to a target |
-| Worlds | WASD to walk · **Space** to fly · drag to look · **E** to light a tower. On a phone, stick and fly button |
+| Worlds | WASD to walk · **Space** to fly · drag to look · **E** to use what is in front of you. The first landing teaches the controls. On a phone, stick and fly button |
 
 ## Code map
 
