@@ -1754,5 +1754,8 @@
  "Gana este sector en la Guerra total": "Win this sector in All-out war",
  "Victorias en Guerra total": "All-out war wins",
  "Mercados abiertos": "Open markets",
- "Abrimos cuatro mercados en Soroswap para que las monedas del juego se cambien por XLM. El contrato es de Soroswap; la liquidez inicial la pusimos nosotros.": "We opened four markets on Soroswap so the game coins can be traded for XLM. The contract is Soroswap's; we supplied the initial liquidity."
+ "Abrimos cuatro mercados en Soroswap para que las monedas del juego se cambien por XLM. El contrato es de Soroswap; la liquidez inicial la pusimos nosotros.": "We opened four markets on Soroswap so the game coins can be traded for XLM. The contract is Soroswap's; we supplied the initial liquidity.",
+ "Ocho monedas propias": "Eight tokens of our own",
+ "Activos de Stellar que cualquier wallet puede mostrar. Las cuentas que las emitieron están bloqueadas: de STAR no puede haber más de 100 millones, y las otras siete solo las crea un contrato.": "Stellar assets any wallet can show. The accounts that issued them are locked: there can never be more than 100 million STAR, and only a contract can create the other seven.",
+ "Ver todo lo que está en la red": "See everything on the network"
 }
