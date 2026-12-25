@@ -28,7 +28,7 @@ import { CATALOG_SLUGS, catalogEntry, chooseFaction, factionOf, FACTIONS, ownerO
 import {
   ASSETS, ASSET_INFO, GAME_ASSETS, ITEMS, MAX_LOADOUT, RECIPES, ROYALTY, addToLoadout, buyFromShop, buyListing, cancelListing,
   craft, discover, equipSkin, fmt, fulfillOrder, shortfall, itemDef, listItem, premium, removeFromLoadout, round, sellerName, sourceAndFulfill, sourceOrder, stationName,
-  visitProject, VISIT_STAR, type Asset, type ItemCategory, type Order, type Result, type Sector, type WorldState,
+  visitProject, type Asset, type ItemCategory, type Order, type Result, type Sector, type WorldState,
 } from './economy';
 import './hud.css';
 import { GALAXIES, NODES, DISCOVERABLE, galaxyOf, nodeSlug, type Galaxy, type WorldNode } from './ecosystem';
@@ -441,7 +441,7 @@ export class WorldHud {
     this.star = s;
     if (s && s.kind === 'project' && this.atlas) {
       const p = this.atlas.projects[s.index];
-      if (visitProject(this.w, p.s)) { this.toast(`${tr('Visitaste {0}: +{1} STAR', p.n, VISIT_STAR)}`, 'good'); this.ev.onChange(); }
+      if (visitProject(this.w, p.s)) this.ev.onChange();
     }
     if (!this.node) this.renderPanel();
   }
@@ -451,7 +451,7 @@ export class WorldHud {
     this.node = n;
     const slug = n && nodeSlug(n.id);
     const p = slug && this.atlas?.projects.find(x => x.s === slug);
-    if (p && visitProject(this.w, p.s)) { this.toast(`${tr('Visitaste {0}: +{1} STAR', p.n, VISIT_STAR)}`, 'good'); this.ev.onChange(); }
+    if (p && visitProject(this.w, p.s)) this.ev.onChange();
     this.tab = '';
     this.renderPanel();
   }

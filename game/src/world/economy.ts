@@ -11,7 +11,7 @@ export type Asset = 'XLM' | 'USDC' | 'STAR' | 'LMN' | 'MTL' | 'NRG';
 export const ASSETS: Asset[] = ['XLM', 'USDC', 'STAR', 'LMN', 'MTL', 'NRG'];
 /** `use` y `get` son lo que el jugador necesita saber: para qué le sirve y cómo se consigue */
 export const ASSET_INFO: Record<Asset, { name: string; color: string; use: string; get: string }> = {
-  STAR: { name: tr('Star'), color: '#fdda24', use: tr('Compra cascos, escuadras y planos.'), get: tr('Conquista planetas, gana la Guerra total, visita proyectos y responde en las estaciones.') },
+  STAR: { name: tr('Star'), color: '#fdda24', use: tr('Compra cascos, escuadras y planos.'), get: tr('Conquista planetas, gana la Guerra total y responde en las estaciones.') },
   LMN: { name: tr('Oro estelar'), color: '#ff9d3d', use: tr('Fabrica planos. Las estaciones lo compran.'), get: tr('Botín al ganar la Guerra total.') },
   MTL: { name: tr('Metal'), color: '#c98a62', use: tr('Fabrica escuadras. Las estaciones lo compran.'), get: tr('Lo que te sobra en la Guerra total.') },
   NRG: { name: tr('Energía'), color: '#5cc8ff', use: tr('Fabrica escuadras. Las estaciones la compran.'), get: tr('Lo que te sobra en la Guerra total.') },
@@ -432,14 +432,11 @@ export function discover(w: WorldState, nodeId: string, reward: { asset: Asset; 
   return { ok: true, msg: `${tr('¡Nodo descubierto! +{0} {1}', reward.amount, reward.asset)}` };
 }
 
-/** recompensa por visitar por primera vez un proyecto del atlas */
-export const VISIT_STAR = 0.2;
-
+/** apunta la primera visita a un proyecto. No paga: lo que cuenta el navegador no se puede comprobar */
 export function visitProject(w: WorldState, slug: string): boolean {
   w.visited ??= [];
   if (w.visited.includes(slug)) return false;
   w.visited.push(slug);
-  w.wallet.STAR = round(w.wallet.STAR + VISIT_STAR);
   return true;
 }
 

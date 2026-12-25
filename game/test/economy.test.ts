@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   bestRoute, buyFromShop, buyListing, consumeLoadout, createWorld, discover, fulfillOrder, hopOut, listItem,
   removeFromLoadout, repair, sellerName, stationName,
-  poolOf, quoteReceive, settleMatch, swap, tickLedger, addToLoadout, MAX_LOADOUT, POOL_FEE, START_STAR,
+  poolOf, quoteReceive, settleMatch, swap, visitProject, tickLedger, addToLoadout, MAX_LOADOUT, POOL_FEE, START_STAR,
   ASSETS, RECIPES, craft, itemDef, premium, sourceAndFulfill, sourceOrder, spotPrice,
 } from '../src/world/economy';
 import { NODES } from '../src/world/ecosystem';
@@ -211,4 +211,12 @@ describe('idioma de la partida guardada', () => {
     expect(stationName(w.orders[0])).toBeTruthy();
     expect(sellerName(w.listings[0])).toBeTruthy();
   });
+});
+
+it('visitar un proyecto se apunta una sola vez y no paga nada', () => {
+  const w = createWorld(7), before = { ...w.wallet };
+  expect(visitProject(w, 'blend')).toBe(true);
+  expect(visitProject(w, 'blend')).toBe(false);
+  expect(w.visited).toEqual(['blend']);
+  expect(w.wallet).toEqual(before);
 });

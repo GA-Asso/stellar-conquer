@@ -119,7 +119,7 @@ audits, developer activity and hackathons. The data is a snapshot from Stellar S
 | Initial owner of each planet | Simulated distribution |
 | DEX | **Real on testnet**: swaps on Soroswap, signed with the passkey. See [the markets](#a-real-dex) |
 | Prizes for conquering | **Real on testnet**: 10 STAR, 20 LMN, 20 MTL and 10 NRG per win proven by Galaxy, paid by [`CAZFCGUV…WNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7) |
-| Other earnings (visits, orders, All-out war) | Counted in the browser, so **they can't be proven**. You can collect them to your wallet, up to 50 STAR and 300 of each other coin a day, after winning at least one battle on-chain |
+| Other earnings (stations, orders, All-out war) | Counted in the browser, so **they can't be proven**. You can collect them to your wallet, up to 50 STAR and 300 of each other coin a day, after winning at least one battle on-chain |
 | Item shop, orders, crafting, and the long All-out war mode | **They run in the browser**, items included. When your in-game balance falls short, the rest is paid from your wallet with a real transaction. The Conquest, Armory and Vault contracts are deployed, but the game doesn't call them yet |
 
 ## Business model
@@ -293,7 +293,7 @@ treasury. It has no admin and can't be upgraded: nobody, including us, can withd
 | Path | Is it proven? | Limits |
 |---|---|---|
 | `win` pays a conquest | **Yes.** It asks Galaxy, which replayed the battle. Each win is paid once and only to whoever won it | 5,000 STAR and 20,000 of each other coin a day, among all players |
-| `cash` pays what the browser counted | **No.** The contract can't know if you really visited a planet | Needs one win in Galaxy. 50 STAR and 300 of each other coin per player and day, inside the limit above |
+| `cash` pays what the browser counted | **No.** The contract can't know if you really won the All-out war. Visiting a planet pays nothing | Needs one win in Galaxy. 50 STAR and 300 of each other coin per player and day, inside the limit above |
 | `spend` charges a purchase | It moves your coins, with your signature | None |
 
 A cheater could collect the daily `cash` limit without earning it. That is why it is small, and why real money would need
@@ -466,7 +466,7 @@ Passkeys work on `localhost`, not on `127.0.0.1`. To run the tests and build eve
 
 ```bash
 cd game
-pnpm test     # 145 tests
+pnpm test     # 146 tests
 pnpm build
 
 cd ../contracts

@@ -70,7 +70,7 @@ Se entra con **Explorar mundos** en el mapa, que deja elegir entre los diez, o d
 | Comisiones de red | En testnet las paga una cuenta de gas desechable que crea el navegador. En mainnet haría falta un relayer con servidor; todavía no existe |
 | DEX | **Real en testnet**: cambios en Soroswap firmados con la passkey. Ver [los mercados](#un-dex-real) |
 | Premios por conquistar | **Reales en testnet**: 10 STAR, 20 LMN, 20 MTL y 10 NRG por cada victoria comprobada por Galaxy. Los paga [`CAZFCGUV…WNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7) |
-| Lo demás que ganas (visitas, encargos, Guerra total) | Lo cuenta el navegador, así que **no se puede comprobar**. Puedes cobrarlo a tu wallet, hasta 50 STAR y 300 de cada otra moneda al día, después de ganar al menos una batalla en la red |
+| Lo demás que ganas (estaciones, encargos, Guerra total) | Lo cuenta el navegador, así que **no se puede comprobar**. Puedes cobrarlo a tu wallet, hasta 50 STAR y 300 de cada otra moneda al día, después de ganar al menos una batalla en la red |
 | Tienda, encargos, fabricación y Guerra total | **Funcionan en el navegador**, ítems incluidos. Si no te alcanza con lo ganado en el juego, el resto se paga desde tu wallet con una transacción real. Los contratos Conquest, Armory y Vault están en testnet, pero el juego todavía no los llama |
 | Sin wallet o sin conexión | Se juega igual, como práctica: la conquista solo se guarda en el navegador |
 
@@ -160,7 +160,7 @@ Al elegir bando, tu comandante hace su entrada: Zenit, Magnar o Aurum. Dura unos
 ![Salida del hangar](docs/img/salida.jpg)
 
 Vuelas en una nave nodriza que sale del hangar del Observatorio: enciende motores, se abren las compuertas y empieza el
-viaje (se puede saltar). Visitar un proyecto por primera vez da 0.2 STAR, que se guarda en tu navegador hasta que lo cobres a tu wallet. Con **Enviar exploradores** (tecla E) salen cuatro naves que escanean planetas ajenos cercanos y te
+viaje (se puede saltar). Visitar un proyecto no paga: el premio está en conquistarlo. Con **Enviar exploradores** (tecla E) salen cuatro naves que escanean planetas ajenos cercanos y te
 dicen quién los controla, su defensa y su recompensa. Al conquistar, sus escuadrones atacan mientras Stellar abre la batalla.
 
 ![Ataque a un planeta](docs/img/ataque.jpg)
@@ -207,7 +207,7 @@ Cifras de la instantánea del 27 de noviembre de 2026.
 | | |
 |---|---|
 | ![Estación del DEX](docs/img/estacion-dex.jpg) **Estación del DEX nativo.** Anillo habitable que gira, con tráfico de cargueros. | ![Panel del DEX](docs/img/panel-dex.jpg) **DEX (tecla X, el botón del mapa o la estación).** Los mercados de Soroswap en testnet, con lo que guarda cada uno y su precio. Ves el camino, la comisión y el mínimo antes de firmar. |
-| ![Mercado de la Armería](docs/img/panel-mercado.jpg) **Mercado de la Armería.** La tienda quema la mitad de cada pago; el mercado P2P cobra un 5 % de regalía. | ![Ficha de proyecto](docs/img/ficha-proyecto.jpg) **Ficha de proyecto.** Estado, tipos, SCF, TVL, auditorías y proyectos parecidos. Visitarlo da 0,2 STAR del juego. |
+| ![Mercado de la Armería](docs/img/panel-mercado.jpg) **Mercado de la Armería.** La tienda quema la mitad de cada pago; el mercado P2P cobra un 5 % de regalía. | ![Ficha de proyecto](docs/img/ficha-proyecto.jpg) **Ficha de proyecto.** Estado, tipos, SCF, TVL, auditorías y proyectos parecidos. |
 | ![Observatorio Raven](docs/img/observatorio.jpg) **Observatorio Raven (tecla O).** Indicadores y gráficos del ecosistema: SCF, TVL, stablecoins, RWA, auditorías, actividad y hackathons. | **Preguntas de descubrimiento.** Cada nodo tiene una pregunta sobre el proyecto real (por ejemplo, qué comisión cobran los pools del DEX). Acertar da STAR. |
 
 ### Si no sueles jugar videojuegos
@@ -559,7 +559,7 @@ las reglas.
 | Camino | ¿Está comprobado? | Límites |
 |---|---|---|
 | `win` paga una conquista | **Sí.** Le pregunta a Galaxy, que repitió la batalla. Cada victoria se paga una vez y solo a quien la ganó | 5,000 STAR y 20,000 de cada otra moneda al día, entre todos |
-| `cash` paga lo que contó el navegador | **No.** El contrato no puede saber si de verdad visitaste un planeta | Hace falta una victoria en Galaxy. 50 STAR y 300 de cada otra moneda por jugador y día, dentro del límite anterior |
+| `cash` paga lo que contó el navegador | **No.** El contrato no puede saber si de verdad ganaste la Guerra total. Visitar un planeta no paga nada | Hace falta una victoria en Galaxy. 50 STAR y 300 de cada otra moneda por jugador y día, dentro del límite anterior |
 | `spend` cobra una compra | Mueve tus monedas, con tu firma | Ninguno |
 
 Un tramposo podría cobrar el tope diario de `cash` sin haberlo ganado. Por eso es bajo, y por eso con dinero real habría que
@@ -639,7 +639,7 @@ El juego sigue en testnet: mover dinero real exige antes una auditoría independ
 
 - **Un mapa vivo del ecosistema.** Los 897 proyectos y 43 socios aparecen con sus datos reales (SCF, TVL,
   auditorías, estado), agrupados por galaxia. Es una forma de descubrir proyectos que no conocías,
-  y cada visita y pregunta acertada da una pequeña recompensa.
+  y cada pregunta acertada da una pequeña recompensa.
 - **Visibilidad para los equipos.** El tamaño de cada planeta crece con su financiación y su TVL, el
   anillo blanco premia las auditorías y la ficha enlaza a su web, su código y sus datos.
 - **Se aprende jugando.** El juego usa el vocabulario de la red y lo convierte en mecánicas: el tiempo pasa
@@ -945,7 +945,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 145 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 146 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
