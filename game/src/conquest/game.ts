@@ -2,7 +2,7 @@
 import { esc } from '../ui/esc';
 import { soundButton } from '../ui/audio';
 import { LOCALE, tr } from '../i18n';
-import { Guide, guideDone } from '../ui/guide';
+import { COMMANDERS, Guide, guideDone } from '../ui/guide';
 import type { FactionId } from '../world/factions';
 import './conquest.css';
 import type { SpaceScene } from '../render/scene';
@@ -38,6 +38,8 @@ export interface Siege {
   me: { id: FactionId; name: string; color: string }; foe: { name: string; color: string };
   /** true si la batalla está abierta en el contrato; false = práctica, sin conexión con Stellar */
   onChain: boolean;
+  /** hay monedas apostadas: se juega sin ayuda */
+  staked?: boolean;
   /** guarda la conquista. En la red tarda unos segundos: el contrato repite la batalla con las órdenes del jugador */
   onWin(log: LoggedCommand[], seed: number, /** el contrato ya dio la victoria; falta cobrar y extraer */ confirmed: (ledger: number) => void): Promise<{ text: string; url?: string }>;
 }
@@ -60,6 +62,7 @@ export class ConquestGame {
 
   constructor(private host: HTMLElement, space: SpaceScene, private level: Level, projects: Project[], seed: number, private onExit: (again: boolean, won: boolean) => void, private siege: Siege | null = null, private side?: FactionId, resume: State | null = null, map = 0) {
     this.state = resume ?? createState(seed, map);
+    this.helper = COMMANDERS[siege?.me.id ?? side ?? 'nova'].name;
     if (siege) setTeamColors(siege.me.color, siege.foe.color);
     this.places = assignProjects(this.state, projects, siege ?? undefined);
     this.view = new ConquestView(space, this.state, this.places.map(p => p.world));
@@ -74,7 +77,7 @@ export class ConquestGame {
         <div class="cq-energy" title="${tr('Energía: paga edificios y naves especiales')}"><i></i><b id="cq-energy">0</b><span>${tr('energía')}</span></div>
         <div class="cq-score"><b class="me" id="cq-me">1</b><div class="cq-bar"><i id="cq-bar-me"></i><i id="cq-bar-foe"></i></div><b class="foe" id="cq-foe">1</b></div>
         <div class="cq-right"><div class="cq-time"><b id="cq-time">5:00</b><span id="cq-ledger">${tr('ledger 0/{0}', MATCH_LEDGERS)}</span></div>
-          ${soundButton('cq-icon')}<button class="cq-icon" id="cq-pause" aria-label="${tr('Pausar')}">❚❚</button><button class="cq-icon" id="cq-exit" aria-label="${tr('Salir')}">✕</button></div>
+          ${siege?.staked ? '' : `<button class="cq-aid" id="cq-aid" aria-pressed="false" title="${tr('Tu comandante da las órdenes por ti. Puedes seguir jugando a la vez o quitarlo cuando quieras')}"><i></i>${tr('Ayuda de {0}', this.helper)}</button>`}${soundButton('cq-icon')}<button class="cq-icon" id="cq-pause" aria-label="${tr('Pausar')}">❚❚</button><button class="cq-icon" id="cq-exit" aria-label="${tr('Salir')}">✕</button></div>
       </header>
       ${resume ? '' : `<div class="cq-map"><b>${LAYOUTS[map].name}</b><span>${LAYOUTS[map].hint}</span></div>`}
       <div class="cq-toast" id="cq-toast" role="status"></div>
@@ -126,6 +129,7 @@ export class ConquestGame {
       if (b.dataset.id) this.buy(b.dataset.id as Building | Special);
       if (b.dataset.p) this.setPercent(Number(b.dataset.p) as 50 | 100);
       if (b.id === 'cq-pause') this.togglePause();
+      if (b.id === 'cq-aid') this.toggleAid(b);
       if (b.id === 'cq-exit') this.onExit(false, this.state.winner === ME && (!this.siege || this.settled));
       if (b.id === 'cq-again') this.onExit(true, false);
     }, o);
@@ -141,6 +145,14 @@ export class ConquestGame {
   /** en pausa o terminada: no hace falta dibujar a toda velocidad */
   get resting() { return this.halted || !!this.finale?.resting; }
   private togglePause() { if (this.ended) return; this.paused = !this.paused; this.$('#cq-pause').textContent = this.paused ? '▶' : '❚❚'; this.toast(this.paused ? tr('En pausa') : tr('Sigue la partida')); }
+  private helper: string;
+  /** el comandante juega por el piloto: órdenes normales, iguales a las suyas, que el contrato repite como cualquier otra */
+  private aided = false;
+  private toggleAid(b: HTMLElement) {
+    if (this.ended) return;
+    this.aided = !this.aided; b.setAttribute('aria-pressed', String(this.aided));
+    this.toast(this.aided ? tr('{0} da las órdenes. Tú puedes seguir jugando', this.helper) : tr('Ahora mandas tú'));
+  }
   private setPercent(p: 50 | 100) { this.percent = p; this.el.querySelectorAll<HTMLElement>('[data-p]').forEach(b => b.classList.toggle('on', b.dataset.p === String(p))); }
   private order(cmd: Command) { return !this.halted && !this.ended && apply(this.state, ME, cmd); }
 
@@ -192,6 +204,7 @@ export class ConquestGame {
       while (this.acc >= 1 / TICK_HZ && s.winner === null) {
         this.acc -= 1 / TICK_HZ;
         // los avisos de comandos (lanzar, construir) se muestran antes de avanzar, porque `step` los limpia
+        if (this.aided) think(s, ME, 'dificil');
         think(s, 1, this.level);
         this.view.events(s);
         step(s);

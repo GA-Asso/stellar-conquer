@@ -85,11 +85,12 @@ function wireSwap(root: HTMLElement, m: Market, f: SwapForm, act: (path: Asset[]
     if (!r) { el('#dx-quote').innerHTML = ''; return; }
     // el precio de referencia ya descuenta la comisión, así que lo que falta es solo el efecto del tamaño del cambio
     const fee = 1 - (1 - POOL_FEE) ** (r.path.length - 1), impact = Math.max(0, 1 - r.out / (spotPrice(m, f.from, f.to) * x));
-    el('#dx-quote').innerHTML = `<dl class="u-spec"><div><dt>${tr('Precio')}</dt><dd>1 ${f.from} = ${fmt(r.out / x)} ${f.to}</dd></div>
+    const open = !!root.querySelector<HTMLDetailsElement>('.dx-more')?.open;
+    el('#dx-quote').innerHTML = `<details class="dx-more" ${open ? 'open' : ''}><summary>${tr('Comisión {0}. Recibes {1} como mínimo.', `${fmt(x * fee)} ${f.from}`, `${fmt(r.out * (1 - TOLERANCE))} ${f.to}`)}</summary><dl class="u-spec"><div><dt>${tr('Precio')}</dt><dd>1 ${f.from} = ${fmt(r.out / x)} ${f.to}</dd></div>
       <div><dt>${tr('Camino')}</dt><dd>${r.path.join(' → ')}</dd></div>
       <div><dt>${tr('Comisión')}</dt><dd>${fmt(x * fee)} ${f.from}</dd></div>
       ${impact > 0.005 ? `<div><dt>${tr('Tu cambio mueve el precio')}</dt><dd class="warn">${(impact * 100).toLocaleString(LOCALE, { maximumFractionDigits: 1 })} %</dd></div>` : ''}
-      <div><dt>${tr('Mínimo garantizado')}</dt><dd>${fmt(r.out * (1 - TOLERANCE))} ${f.to}</dd></div></dl>${impact > 0.05 ? `<p class="dx-big">${tr('Es mucho para este mercado: recibes un {0} % menos que con un cambio pequeño. Prueba con una cantidad menor.', Math.round(impact * 100))}</p>` : ''}`;
+      <div><dt>${tr('Mínimo garantizado')}</dt><dd>${fmt(r.out * (1 - TOLERANCE))} ${f.to}</dd></div></dl></details>${impact > 0.05 ? `<p class="dx-big">${tr('Es mucho para este mercado: recibes un {0} % menos que con un cambio pequeño. Prueba con una cantidad menor.', Math.round(impact * 100))}</p>` : ''}`;
   };
   // elegir la misma moneda en los dos lados las intercambia, en vez de dar un error
   const pick = (s: 'from' | 'to', a: Asset) => {
@@ -114,7 +115,7 @@ function wireSwap(root: HTMLElement, m: Market, f: SwapForm, act: (path: Asset[]
 
 /** el cambio y los mercados. Los precios se ven sin wallet; para cambiar hace falta una con fondos */
 export function dexBox(root: HTMLElement, f: SwapForm, o: DexOptions) {
-  let last = '', busy = false;
+  let last = '', busy = false, pools = false;
   const draw = async () => {
     const wallet = loadWallet(), ready = !!wallet?.funded;
     if (!root.firstElementChild) root.innerHTML = `<p class="u-note">${tr('Leyendo los precios en Stellar…')}</p>`;
@@ -126,7 +127,8 @@ export function dexBox(root: HTMLElement, f: SwapForm, o: DexOptions) {
       return;
     }
     root.innerHTML = `<div class="dx"><section class="c-swap">${swapHtml(f)}${last}</section>
-      <section class="dx-pools"><h4>${tr('Mercados')}</h4><ul>${market.pools.map(poolHtml).join('')}</ul>${HOW()}<button class="u-btn dx-supply" data-supply>${tr('Oferta y reparto')}</button></section></div>`;
+      <details class="dx-pools" ${pools ? 'open' : ''}><summary>${tr('Ver los mercados y de dónde sale el precio')}</summary><ul>${market.pools.map(poolHtml).join('')}</ul>${HOW()}<button class="u-btn dx-supply" data-supply>${tr('Oferta y reparto')}</button></details></div>`;
+    root.querySelector('.dx-pools')!.addEventListener('toggle', e => { pools = (e.currentTarget as HTMLDetailsElement).open; });
     root.querySelector('[data-supply]')!.addEventListener('click', o.onSupply);
     // un precio que se alejó del suyo se corrige mientras el jugador mira; si no está cambiando nada, se vuelve a dibujar
     void import('../chain/anchor').then(x => x.steady(market.pools)).then(moved => { if (moved && !busy && root.isConnected) void draw(); });
@@ -137,8 +139,9 @@ export function dexBox(root: HTMLElement, f: SwapForm, o: DexOptions) {
       go.textContent = tr('Confirma con tu huella…');
       root.querySelector('.c-done, .u-warn')?.remove();
       try {
-        const r = await chain.swapOnChain(path, amount, min);
-        last = `<p class="c-done">${tr('Recibiste {0}', `<b>${fmt(r.received)} ${path.at(-1)}</b>`)} · <a href="${EXPERT}/tx/${r.hash}" target="_blank" rel="noopener">${tr('Ver en Stellar')}</a></p>`;
+        const r = await chain.swapOnChain(path, amount, min, () => { go.textContent = tr('Stellar lo está confirmando…'); });
+        last = `<p class="c-done" role="status"><i>✓</i><span>${tr('Listo. Recibiste {0}', `<b>${fmt(r.received)} ${path.at(-1)}</b>`)}</span><a href="${EXPERT}/tx/${r.hash}" target="_blank" rel="noopener">${tr('Ver en Stellar')}</a></p>`;
+        f.amount = '';
         o.onFunds();
       } catch (e) { last = `<p class="u-warn">${(e as Error).message}</p>`; }
       busy = false;

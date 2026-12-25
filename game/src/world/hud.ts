@@ -139,7 +139,7 @@ export class WorldHud {
     this.root.className = 'u-hud';
     this.root.innerHTML = `
       <div class="topbar u-top">
-        <div class="brand"><span class="logo"></span>Stellar Conquer</div>
+        <button class="brand" id="u-home" title="${tr('¿Qué quieres hacer?')}"><span class="logo"></span>Stellar Conquer</button>
         <button class="ut-cell ut-wal" id="u-wal"></button>
         <button class="ut-cell ut-coins" id="u-coins" title="${tr('Tus monedas: para qué sirven y qué fabricar con ellas')}"></button>
         <div class="ut-stats" id="u-progress"></div>
@@ -164,13 +164,14 @@ export class WorldHud {
         <button class="u-btn" id="u-war" title="${tr('Partida larga: levanta una base y destruye el Núcleo rival')}">${ICON.war}<span>${tr('Guerra total')}</span></button><button class="u-btn" id="u-duels" title="${tr('Pronostica quién gana las batallas de otros pilotos')}">${ICON.duel}<span>${tr('Duelos en vivo')}</span></button>
         <button class="u-btn" id="u-mine" title="${tr('Recoge lo que producen los planetas que conquistaste')}">${ICON.mine}<span>${tr('Mis planetas')}</span></button>${MARKET ? `<button class="u-btn" id="u-market" title="${tr('Pronostica qué bando tendrá cada planeta')}">${ICON.market}<span>${tr('Mercado')}</span></button>` : ''}${([['u-rank', tr('Clasificación')], ['u-obs', tr('Observatorio Raven')], ['u-inv', tr('Inventario')]] as const).map(([id, text]) => `<button class="u-btn u-only" data-go="${id}">${text}</button>`).join('')}</span><button class="u-btn" id="u-menu" aria-expanded="false">${tr('Más')}</button></div>
       <div class="u-zoom" role="group" aria-label="${tr('Distancia de la cámara')}"><button data-zoom="0.7" title="${tr('Acercar')}" aria-label="${tr('Acercar')}">+</button><button data-zoom="0" title="${tr('Vista normal')}">${tr('Centrar')}</button><button data-zoom="1.43" title="${tr('Alejar')}" aria-label="${tr('Alejar')}">−</button></div>
-      <button class="u-dex" id="u-dex" title="${tr('Cambia XLM, USDC y las monedas del juego')}">${coin('XLM', 26)}${coin('STAR', 26)}<b>DEX</b><small>${tr('Cambiar monedas')}</small><kbd>X</kbd></button>
+      <button class="u-dex" id="u-dex" title="${tr('Cambia XLM, USDC y las monedas del juego')}">${coin('XLM', 26)}${coin('STAR', 26)}<b>${tr('Cambiar')}</b><small>${tr('monedas')} · DEX</small><kbd>X</kbd></button>
       <div class="u-legend" id="u-legend"></div>
       <div class="toasts"></div>
       <div class="u-modal" id="u-modal"></div>`;
     host.appendChild(this.root);
     this.panel = this.$('#u-panel') as HTMLDivElement;
     this.toasts = this.$('.toasts') as HTMLDivElement;
+    this.$('#u-home').addEventListener('click', () => { this.closeModal(); this.openStart(); });
     this.$('#u-inv').addEventListener('click', () => this.toggleInventory());
     this.$('#u-me').addEventListener('click', () => this.openProfile());
     this.$('#u-rank').addEventListener('click', () => this.openProfile('tabla'));
@@ -214,7 +215,7 @@ export class WorldHud {
     window.addEventListener('keydown', this.keyHandler);
     this.panel.addEventListener('pointerdown', e => e.stopPropagation());
     this.update();
-    if (atlas && !w.faction) this.chooseSide(); else if (MARKET && onRoute()) this.openRoute(); else if (!guideDone('universe')) this.startGuide(); else if (!w.discovered.length && !w.log.length) this.toggleHelp();
+    if (atlas && !w.faction) this.chooseSide(); else if (MARKET && onRoute()) this.openRoute(); else if (!guideDone('universe')) this.openStart(); else if (!w.discovered.length && !w.log.length) this.toggleHelp();
   }
   private keyHandler: (e: KeyboardEvent) => void;
 
@@ -736,6 +737,22 @@ export class WorldHud {
     }).join('')}</div></div>`);
     card.querySelectorAll<HTMLElement>('[data-world]').forEach(b => b.addEventListener('click', () => { this.closeModal(); this.ev.onLand(b.dataset.world!); }));
   }
+  /** punto de partida para quien no sabe por dónde empezar o no juega: cuatro cosas, cada una con su botón */
+  private openStart() {
+    if (!this.atlas) return;
+    const w = loadWallet(), side = factionOf(this.w.faction), tile = (id: string, icon: string, title: string, text: string) => `<button data-start="${id}">${icon}<b>${title}</b><span>${text}</span></button>`;
+    const card = this.openModal(`<div class="st-panel"><h2>${tr('¿Qué quieres hacer?')}</h2><p class="u-lead">${tr('No hace falta saber de juegos ni de cripto. Vuelve aquí cuando quieras: toca el logo de arriba.')}</p><div class="st-grid">
+      ${tile('play', ICON.target, tr('Aprender a jugar'), tr('{0} te guía paso a paso hasta tu primer planeta.', side ? COMMANDERS[side.id].name : 'Zenit'))}
+      ${tile('walk', ICON.world, tr('Pasear por un mundo'), tr('Aterriza y descubre cómo funciona un proyecto, sin batallas ni prisa.'))}
+      ${tile('know', ICON.scout, tr('Conocer proyectos'), tr('Mira qué se construye en Stellar: datos, webs y financiación.'))}
+      ${tile('money', ICON.lock, w ? tr('Abrir mi wallet') : tr('Crear mi wallet'), w ? tr('Tus monedas: agregar, cambiar o recibir.') : tr('Gratis, con tu huella y con monedas de prueba.'))}
+    </div><div class="u-foot"><button class="u-btn" data-start="free">${tr('Solo quiero mirar el mapa')}</button></div></div>`);
+    card.querySelectorAll<HTMLElement>('[data-start]').forEach(b => b.addEventListener('click', () => {
+      const go = b.dataset.start;
+      this.closeModal();
+      if (go === 'play') { resetGuides(); this.startGuide(); } else if (go === 'walk') this.openWorlds(); else if (go === 'know') this.toggleObservatory(); else if (go === 'money') this.openWallet();
+    }));
+  }
   private openMine() {
     const card = this.openModal('<div class="r-panel"></div>');
     this.stopPanel = minePanel(card.querySelector<HTMLElement>('.r-panel')!, {
@@ -764,17 +781,20 @@ export class WorldHud {
   }
   /** paquetes de STAR en USDC: abre el DEX con el cambio ya escrito, a precio de mercado */
   private buyStar(usdc: number) {
-    Object.assign(this.swap, { from: 'USDC', to: 'STAR', amount: String(usdc) });
+    this.swapTo('USDC', 'STAR', String(usdc));
+  }
+  private swapTo(from: Asset, to: Asset, amount: string) {
+    Object.assign(this.swap, { from, to, amount });
     this.closeModal(); this.openDex();
   }
   private openDex() {
-    const card = this.openModal(`<div class="dx-panel"><h2>DEX</h2><p class="u-lead">${tr('Cambia monedas en Stellar testnet, en los mercados de Soroswap. Lo firmas con tu huella.')}</p><div data-box></div></div>`);
+    const card = this.openModal(`<div class="dx-panel"><h2>${tr('Cambiar monedas')}</h2><p class="u-lead">${tr('Eliges, confirmas con tu huella y en segundos está en tu wallet. El cambio lo hace Soroswap, un mercado abierto de Stellar.')}</p><div data-box></div></div>`);
     dexBox(card.querySelector<HTMLElement>('[data-box]')!, this.swap, this.dexOptions);
   }
   private openBridge() {
     this.closeModal();
     const card = this.openModal('<div class="w-panel b-panel"></div>');
-    this.stopPanel = bridgePanel(card.querySelector<HTMLElement>('.b-panel')!, { onBack: () => { this.closeModal(); this.openWallet(); }, onBuy: usdc => this.buyStar(usdc), onDone: () => this.toast(tr('Tu USDC ya está en Stellar'), 'good') });
+    this.stopPanel = bridgePanel(card.querySelector<HTMLElement>('.b-panel')!, { onBack: () => { this.closeModal(); this.openWallet(); }, onBuy: usdc => this.buyStar(usdc), onSwap: () => this.swapTo('XLM', 'USDC', '50'), onDone: () => this.toast(tr('Tu USDC ya está en Stellar'), 'good') });
   }
   private stopPanel: (() => void) | null = null;
   /** llegaron a la wallet premios que habían quedado pendientes */
@@ -815,6 +835,7 @@ export class WorldHud {
       onChange: () => { this.showWallet(); void this.readFunds(); this.ev.onWallet(); },
       onPlay: () => { this.closeModal(); if (target) this.conquer(target, false, this.stake, this.coin); },
       onBridge: () => this.openBridge(),
+      onSwap: () => { this.closeModal(); this.openDex(); },
       onSkip: () => this.closeModal(),
       onPractice: () => { this.closeModal(); if (target) this.conquer(target, true); },
     });
@@ -833,7 +854,7 @@ export class WorldHud {
       this.closeModal();
       this.setGalaxy(this.galaxy);
       if (changed) { this.ev.setFrozen(true); await playIntro(side); this.ev.setFrozen(false); }
-      if (teach) this.startGuide();
+      if (teach) this.openStart();
     }));
   }
 
