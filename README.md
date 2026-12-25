@@ -333,8 +333,12 @@ arrives is Circle's own USDC, not a copy.
 **What the player does**
 
 1. Opens the wallet screen and chooses **Add USDC**. Without USDC elsewhere, one button swaps test XLM for it instead.
-2. Picks a network (Polygon Amoy, Base, Ethereum, Arbitrum or OP Sepolia, Avalanche Fuji or Arc) and an amount.
-3. Connects MetaMask, Rabby or any EIP-6963 wallet and confirms there: first the permission, then the transfer.
+2. Picks a network (Polygon Amoy, Base, Ethereum, Arbitrum or OP Sepolia, Avalanche Fuji or Arc).
+3. Chooses how to send it:
+   - **Connecting a wallet.** Types an amount and confirms twice in MetaMask, Rabby or any EIP-6963 wallet.
+   - **To an address, connecting nothing.** The player's fingerprint opens a deposit address, with its QR code. When the USDC
+     arrives, the game burns it by itself and takes the network fee out of that same USDC. Works on Polygon Amoy, Base,
+     Arbitrum and OP Sepolia, and Arc.
 4. Waits for Circle to confirm it. The USDC shows up in the Stellar wallet, with no signature there, ready to bet on a duel
    or to swap on the DEX.
 
@@ -362,6 +366,15 @@ sequenceDiagram
 - **It survives closing the page.** The burn is saved in the browser and finishes on the next visit.
 - **Guarded against losing funds.** A badly encoded recipient can't be fixed later, so tests compare every call with the
   output of Foundry's `cast` and the forwarder address with Circle's.
+- **The key of the deposit address isn't stored anywhere.** It is derived from the player's passkey (WebAuthn PRF) and stays
+  in memory only while the window is open. The browser keeps just the address, which is public. The same passkey opens it again,
+  also on another device. A passkey without PRF can't create one, and the game says so.
+- **The fee is paid in USDC.** On Arc, USDC is the network's coin. On the others, approval and burn go in one ERC-4337 operation
+  (EIP-7702 account) and [Circle Paymaster](https://developers.circle.com/paymaster) charges the USDC. Pimlico's public
+  bundler carries it, limited to about 20 requests a minute: enough for a testnet, not for production.
+- **What was tested.** With real testnet transfers and a simulated passkey, sending 1 USDC: 0.98 arrived from Base, 0.94 from
+  Arbitrum, 0.90 from Polygon and 0.99 or more from OP. From Arc, 0.03 of 0.05. It isn't offered on Avalanche Fuji, which has
+  no EIP-7702 yet, or on Ethereum Sepolia, where the bundler dropped our operations. There the player connects a wallet.
 - **USDC only.** CCTP doesn't move USDT.
 
 | Circle contract on Stellar testnet | Address |
@@ -453,7 +466,7 @@ Passkeys work on `localhost`, not on `127.0.0.1`. To run the tests and build eve
 
 ```bash
 cd game
-pnpm test     # 137 tests
+pnpm test     # 145 tests
 pnpm build
 
 cd ../contracts
@@ -466,6 +479,7 @@ The game is in English and Spanish; the switch is in the menu and in Help.
 | Controls | |
 |---|---|
 | Fly | Click a planet, or use WASD. Wheel or trackpad to zoom |
+| Gates | Click the ring at the entrance of a galaxy to jump to another one. It shows how many planets are still free in each |
 | On a phone | Drag the stick to fly: the farther you push, the faster you go. Pinch to zoom. In All-out war, tap a unit and then its destination; use two fingers to move the map |
 | Coins | **X** DEX · **M** balances and crafting |
 | Panels | **O** Observatory · **I** Inventory · **H** Help · **/** search |

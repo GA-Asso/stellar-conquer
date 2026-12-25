@@ -578,8 +578,12 @@ hay. Lo que llega es USDC de Circle, no una copia.
 **Lo que hace el jugador**
 
 1. Abre su wallet y elige **Agregar USDC**. Si no tiene USDC en otra red, un botón cambia sus XLM de prueba por USDC.
-2. Elige la red (Polygon Amoy; Base, Ethereum, Arbitrum u OP Sepolia; Avalanche Fuji o Arc) y el monto.
-3. Conecta MetaMask, Rabby u otra wallet EIP-6963 y confirma ahí: primero el permiso y luego el envío.
+2. Elige la red (Polygon Amoy; Base, Ethereum, Arbitrum u OP Sepolia; Avalanche Fuji o Arc).
+3. Decide cómo mandarlo:
+   - **Conectando una wallet.** Escribe el monto y confirma dos veces en MetaMask, Rabby u otra wallet EIP-6963.
+   - **A una dirección, sin conectar nada.** La huella del jugador abre una dirección de depósito, con su código QR. Cuando
+     llega el USDC, el juego lo quema solo y descuenta la comisión de ese mismo USDC. Funciona en Polygon Amoy, Base, Arbitrum y
+     OP Sepolia, y en Arc.
 4. Espera a que Circle lo confirme. El USDC aparece en su wallet de Stellar, sin firmar nada ahí, listo para apostar en un
    duelo o cambiarlo en el DEX.
 
@@ -607,6 +611,15 @@ sequenceDiagram
 - **Se puede cerrar la página.** La quema queda guardada en el navegador y se termina al volver.
 - **Cuidado con los fondos.** Un destinatario mal codificado no se puede corregir después, así que las pruebas comparan
   cada llamada con la de `cast` (Foundry) y la dirección del reenviador con la de Circle.
+- **La llave de la dirección de depósito no se guarda en ningún sitio.** Sale de la passkey del jugador (PRF de WebAuthn) y
+  está en memoria solo mientras la ventana está abierta. El navegador recuerda la dirección, que es pública. La misma passkey la
+  vuelve a abrir, también en otro dispositivo. Una passkey sin PRF no puede crearla, y el juego lo avisa.
+- **La comisión se paga en USDC.** En Arc es la moneda de la red. En las demás, permiso y quema van en una operación ERC-4337
+  (cuenta EIP-7702) y [Circle Paymaster](https://developers.circle.com/paymaster) cobra el USDC. La lleva el bundler
+  público de Pimlico, limitado a unas 20 peticiones por minuto: basta para una red de prueba, no para producción.
+- **Qué se probó.** Con transferencias reales en redes de prueba y una passkey simulada, mandando 1 USDC: llegaron 0,98 desde
+  Base, 0,94 desde Arbitrum, 0,90 desde Polygon y 0,99 o más desde OP. Desde Arc, 0,03 de 0,05. No se ofrece en Avalanche Fuji,
+  que aún no tiene EIP-7702, ni en Ethereum Sepolia, donde el bundler descartó nuestras operaciones. Ahí se conecta una wallet.
 - **Solo USDC.** CCTP no mueve USDT.
 
 | Contrato de Circle en Stellar testnet | Dirección |
@@ -932,7 +945,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 137 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 145 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
@@ -942,7 +955,7 @@ Para ver una base completa al instante, abre `http://localhost:5174/?vitrina`, d
 **En el teléfono:** arrastra la palanca para volar (cuanto más la empujas, más rápido) y pellizca para acercarte. En la Guerra total, toca una unidad
 y luego su destino; con dos dedos mueves el mapa.
 
-**Controles del universo:** WASD o clic para volar · rueda o trackpad para el zoom · **X** DEX · **M** Monedas (saldos y fabricar) · **O** Observatorio ·
+**Controles del universo:** WASD o clic para volar · clic en un portal para saltar a otra galaxia · rueda o trackpad para el zoom · **X** DEX · **M** Monedas (saldos y fabricar) · **O** Observatorio ·
 **I** Inventario · **H** Ayuda · **/** buscar.
 
 **Controles de la partida:**
