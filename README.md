@@ -385,13 +385,16 @@ sequenceDiagram
 | USDC | [`CBIELTK6…DAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 
 **What was tested.** A complete transfer of 20 USDC from Arc Testnet, closing the page halfway:
-[burn](https://explorer.testnet.arc.io/tx/0xcff96309098d2c0e86e1a36138cb57996daeed804bc5478716d94528e7a24d19) and [mint on Stellar](https://stellar.expert/explorer/testnet/tx/214f2a6790f7296042148ec600927681715aabe5d7c852bdda7045bcbaa86ac4). On the other six networks, the same
-call was accepted in a simulation against Circle's real contracts; no funds were sent.
+[burn](https://explorer.testnet.arc.io/tx/0xcff96309098d2c0e86e1a36138cb57996daeed804bc5478716d94528e7a24d19) and [mint on Stellar](https://stellar.expert/explorer/testnet/tx/214f2a6790f7296042148ec600927681715aabe5d7c852bdda7045bcbaa86ac4). With a connected wallet, the other
+six networks were checked only in a simulation against Circle's real contracts. By deposit address, real transfers also arrived from Base, Arbitrum, Polygon and OP.
 
 **Mainnet.** Circle [lists the same contracts on Stellar mainnet](https://developers.circle.com/cctp/references/stellar-contracts).
 The game stays on testnet: moving real money first needs an independent audit and a relayer to pay fees.
 
 ## Contracts on testnet
+
+**10 contracts of our own, 8 tokens, 4 markets, USDC from 7 networks and a passkey wallet.** The full list, with the transaction that
+created each piece and the steps to deploy it again: **[Everything we put on Stellar](docs/ONCHAIN.md)**.
 
 How each one works, how they fit together and what our review found: **[Contracts: architecture and security review](docs/CONTRACTS.md)**.
 

@@ -632,8 +632,9 @@ sequenceDiagram
 | USDC | [`CBIELTK6…DAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 
 **Qué se probó.** Una transferencia completa de 20 USDC desde Arc Testnet, cerrando la página a la mitad:
-[quema](https://explorer.testnet.arc.io/tx/0xcff96309098d2c0e86e1a36138cb57996daeed804bc5478716d94528e7a24d19) y [emisión en Stellar](https://stellar.expert/explorer/testnet/tx/214f2a6790f7296042148ec600927681715aabe5d7c852bdda7045bcbaa86ac4). En las otras seis redes, los
-contratos reales de Circle aceptaron la misma llamada en una simulación, sin enviar fondos.
+[quema](https://explorer.testnet.arc.io/tx/0xcff96309098d2c0e86e1a36138cb57996daeed804bc5478716d94528e7a24d19) y [emisión en Stellar](https://stellar.expert/explorer/testnet/tx/214f2a6790f7296042148ec600927681715aabe5d7c852bdda7045bcbaa86ac4). Conectando una wallet, las
+otras seis redes solo se comprobaron en una simulación contra los contratos reales de Circle. Por dirección de depósito también llegaron
+transferencias reales desde Base, Arbitrum, Polygon y OP.
 
 **Mainnet.** Circle [publica los mismos contratos en Stellar mainnet](https://developers.circle.com/cctp/references/stellar-contracts).
 El juego sigue en testnet: mover dinero real exige antes una auditoría independiente y un relayer que pague las comisiones.
@@ -658,6 +659,9 @@ El juego sigue en testnet: mover dinero real exige antes una auditoría independ
   con un comando.
 
 ## Contratos desplegados en testnet
+
+**10 contratos propios, 8 monedas, 4 mercados, USDC desde 7 redes y una wallet con huella.** La lista completa, con la transacción que
+creó cada pieza y los pasos para volver a desplegarla: **[Todo lo que pusimos en Stellar](docs/EN-LA-RED.md)**.
 
 Nueve contratos Soroban escritos en Rust. Las direcciones están en
 [`game/src/chain/deployment.testnet.json`](game/src/chain/deployment.testnet.json).
