@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { installMatter } from '../src/render/matter';
-import { lift } from '../src/world/berth';
-import { ahead, nose } from '../src/world/helm';
+import { lift, shove } from '../src/world/berth';
+import { ahead, byTouchpad, nose } from '../src/world/helm';
 
 describe('timón de la nave', () => {
   it('el morro sigue el giro de la cámara y sube con la inclinación', () => {
@@ -28,6 +28,25 @@ describe('timón de la nave', () => {
     const p = [{ x: 0, z: 0, size: 10 }];
     expect(lift(0, 0, p, 5)).toBeCloseTo(15);
     expect(lift(0, 0, p)).toBeGreaterThan(lift(0, 0, p, 5));
+  });
+});
+
+describe('manos y obstáculos', () => {
+  const wheel = (deltaX: number, wheelDeltaY: number, timeStamp: number, deltaMode = 0) => ({ deltaX, wheelDeltaY, timeStamp, deltaMode });
+  it('distingue el trackpad de la rueda de un ratón', () => {
+    expect(byTouchpad(wheel(0, -120, 5000))).toBe(false);
+    expect(byTouchpad(wheel(0, -240, 5100))).toBe(false);
+    expect(byTouchpad(wheel(0, -120, 5200, 1))).toBe(false);
+    expect(byTouchpad(wheel(3, -9, 6000))).toBe(true);
+    // un paso de 120 en mitad del gesto sigue siendo del trackpad; pasado un rato, ya no
+    expect(byTouchpad(wheel(0, -120, 6100))).toBe(true);
+    expect(byTouchpad(wheel(0, -120, 9000))).toBe(false);
+  });
+  it('una estación empuja la nave hacia fuera y lejos de ella no hace nada', () => {
+    const posts = [{ x: 0, z: 0, size: 14 }];
+    expect(shove(3, 0, posts, 5)).toMatchObject({ x: 19, z: 0 });
+    expect(shove(0, 0, posts, 5)!.x).toBe(19);
+    expect(shove(0, 40, posts, 5)).toBeNull();
   });
 });
 

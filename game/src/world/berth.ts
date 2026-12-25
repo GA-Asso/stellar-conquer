@@ -17,6 +17,17 @@ export function berth(to: { x: number; z: number }, from: { x: number; z: number
   return best;
 }
 
+/** saca un punto de lo que no se puede atravesar volando (estaciones); `nx, nz` es hacia dónde lo empuja */
+export function shove(x: number, z: number, posts: readonly Body[], hull: number): { x: number; z: number; nx: number; nz: number } | null {
+  for (const b of posts) {
+    const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz), r = b.size + hull;
+    if (d >= r) continue;
+    const nx = d > 1e-3 ? dx / d : 1, nz = d > 1e-3 ? dz / d : 0;
+    return { x: b.x + nx * r, z: b.z + nz * r, nx, nz };
+  }
+  return null;
+}
+
 /** altura mínima para pasar por encima de los planetas cercanos; 0 si no hay ninguno debajo */
 export function lift(x: number, z: number, all: readonly Body[], hull = HULL): number {
   let y = 0;

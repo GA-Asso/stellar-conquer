@@ -263,11 +263,9 @@ a.u-srcl:hover { border-color: rgba(253,218,36,0.5); background: rgba(253,218,36
   .u-legend { display: none; }
 }
 
-
 /* tarjetas de modo */
 
 /* arte de cada modo, solo con CSS */
-
 
 /* ---------- buscador del Universo ---------- */
 .u-search { position: absolute; top: 62px; left: 50%; transform: translateX(-50%); width: min(440px, calc(100vw - 32px)); z-index: 5; }
@@ -347,7 +345,6 @@ a.u-srcl:hover { background: rgba(255,255,255,0.09); border-color: rgba(255,255,
 .u-panel, .u-card { border-color: rgba(255,255,255,0.1); border-top-color: rgba(255,255,255,0.3); border-left-color: rgba(255,255,255,0.18); }
 .u-modal { background: rgba(3,4,10,0.35); }
 
-
 @media (max-width: 900px) {
   .u-search { top: 66px; }
   .u-panel { top: auto; bottom: 12px; }
@@ -389,7 +386,6 @@ a.u-srcl:hover { background: rgba(255,255,255,0.09); border-color: rgba(255,255,
 .u-foot { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
 @media (max-width: 760px) { .u-sides { grid-template-columns: 1fr; } .u-sides button { grid-template-columns: 44px 1fr; column-gap: 14px; padding: 12px 14px; } }
 
-#u-next { padding: 12px 26px; font-size: 15px; font-weight: 750; border-radius: 99px; box-shadow: 0 8px 30px rgba(0,0,0,0.45); }
 .u-galaxy { padding: 12px 14px; border-radius: 14px; background: rgba(7,9,20,0.84); }
 .u-galaxy b { text-shadow: none; }
 .u-galaxy span { color: #b9bfd2; }
@@ -399,16 +395,12 @@ a.u-srcl:hover { background: rgba(255,255,255,0.09); border-color: rgba(255,255,
   .u-galaxy b { font-size: 16px; }
   .u-galaxy > span, .u-galaxy > em { display: none; }
   .u-control { margin-top: 7px; max-width: none; }
-  .u-goals { bottom: 24px; }
-  .u-panel.on ~ .u-goals { display: none; }
+  
+  
 }
 
 .u-last { margin: 0 0 9px; font-size: 12.5px; line-height: 1.4; color: #a9b0c6; }
 .u-last a { color: #dfe5f5; }
-
-
-.u-goals { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; white-space: nowrap; }
-:is(#u-war, #u-worlds, #u-duels, #u-mine) { font: inherit; font-size: 15px; font-weight: 650; padding: 11px 20px; border-radius: 99px; color: #eef2ff; background: rgba(14, 18, 36, 0.88); border: 1px solid rgba(255, 255, 255, 0.25); cursor: pointer; } :is(#u-war, #u-worlds, #u-duels, #u-mine):hover { border-color: #fff; }
 
 /* avisos del universo: abajo a la izquierda, lejos del planeta y de la ficha */
 .u-hud .toasts { top: auto; right: auto; left: 0; bottom: 62px; align-items: flex-start; }
@@ -466,10 +458,9 @@ a.u-srcl:hover { background: rgba(255,255,255,0.09); border-color: rgba(255,255,
 .d-act .u-cta { width: 100%; justify-content: center; } .d-bets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .d-bet { display: block; min-height: 46px; padding: 5px 6px; font: inherit; color: #fff; border: 1px solid; border-radius: 10px; cursor: pointer; } .d-bet b { display: block; font-size: 15px; } .d-bet small { font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; } .d-bet.yes { background: rgba(53,194,122,0.2); border-color: #35c27a; } .d-bet.no { background: rgba(226,80,106,0.2); border-color: #e2506a; } .d-bet:disabled { opacity: 0.45; cursor: default; }
 .d-empty { padding: 26px 0; color: #c9cede; border-block: 1px solid rgba(255,255,255,0.12); } .d-ok { color: #8ff0b6; }
-@media (max-width: 640px) { .d-list li { grid-template-columns: 1fr; gap: 10px; } .u-goals .u-btn, .u-goals .u-cta { padding-inline: 13px; font-size: 13.5px; } }
+@media (max-width: 640px) { .d-list li { grid-template-columns: 1fr; gap: 10px; } }
 .u-stake button { padding: 0 9px; }
 @media (max-width: 900px) { .u-hud .toasts { bottom: 116px; } }
-@media (max-width: 480px) { .u-goals { gap: 6px; } .u-goals #u-next, .u-goals :is(#u-war, #u-worlds, #u-duels, #u-mine) { padding: 11px 11px; font-size: 13px; } }
 
 /* ---------- recursos y puente ---------- */
 .r-gem { flex: none; vertical-align: -4px; } .r-kind { min-height: 22px; margin: 8px 0 0; font-size: 14.5px; color: #dfe5f5; }
@@ -490,5 +481,4 @@ button.r-craft { cursor: pointer; } button.r-craft:hover:not(:disabled) { border
 .u-stake [data-coin] { min-height: 30px; margin-left: 5px; color: var(--stellar); }
 @media (max-width: 560px) { .r-crafts, .b-form { grid-template-columns: 1fr; } .r-head { grid-template-columns: auto minmax(0, 1fr); } .r-head .u-cta { grid-column: 1 / 3; } }
 .r-panel :is(.d-ok, .w-error) { margin: 0 0 14px; } .r-head .u-cta:disabled { opacity: 0.55; cursor: default; }
-@media (max-width: 560px) { .u-goals { display: grid; grid-template-columns: 1fr 1fr; width: calc(100% - 24px); max-width: 380px; bottom: 16px; } .u-goals button { justify-content: center; text-align: center; } }
-@media (min-width: 901px) and (max-width: 1360px) { .u-panel.on ~ .u-goals { left: 45%; } }
+

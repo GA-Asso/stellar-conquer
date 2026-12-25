@@ -16,6 +16,8 @@ import { forecastPanel } from './forecastPanel';
 import { onRoute, routePanel } from './route';
 import { minePanel } from './minePanel';
 import { Stick } from '../ui/stick';
+import type { Seat } from './helm';
+import './dock.css';
 import { profilePanel, type ProfileTab } from './profilePanel';
 import { gem, kindOf, RESOURCES } from './resources';
 import { payout } from './payout';
@@ -95,8 +97,10 @@ export interface WorldHudEvents {
   targetSlug(): string | null;
   /** acerca o aleja la cámara; 0 vuelve a la vista normal */
   onZoom(f: number): void;
-  /** pasa a la vista siguiente: detrás de la nave, cabina o mapa */
-  onSeat(): void;
+  /** elige la vista; si ya es la que hay, la vuelve a centrar */
+  onSeat(s: Seat): void;
+  /** repite la lección de vuelo desde el principio */
+  onLesson(): void;
   /** quién controla un proyecto y cuánto se defiende (null si no es un proyecto) */
   /** pone rumbo a la Frontera, donde se juega la guerra total */
   onWar(): void;
@@ -130,6 +134,15 @@ const MARKET = !!deployment.contracts.forecast;
 
 /** se juega con el dedo; la misma condición que en hud.css */
 const TOUCH = '(max-width: 760px), (pointer: coarse)';
+const CHEVRON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 8l4-4 4 4"/></svg>', MORE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+const SEAT_LIST: [Seat, string, string][] = [['chase', tr('Nave'), tr('Detrás de la nave')], ['cabin', tr('Cabina'), tr('Dentro de la cabina')], ['map', tr('Mapa'), tr('Todo desde arriba')]];
+const SEAT_ICON: Record<Seat, string> = {
+  chase: '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 3l3 9 6 5-6-1-3 3-3-3-6 1 6-5z"/></svg>',
+  cabin: '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M3 17L6 5h12l3 12zM3 17h18M12 5v7M9 12h6"/></svg>',
+  map: '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v13l-6 2-6-2-6 2zM9 4v13M15 6v13"/></svg>',
+};
+/** opción de un menú de la barra: qué es y para qué sirve */
+const item = (id: string, icon: string, name: string, why: string, key = '') => `<button class="dk-item" id="${id}">${icon}<span><b>${name}</b><small>${why}</small></span>${key ? `<kbd>${key}</kbd>` : ''}</button>`;
 
 export class WorldHud {
   private root = document.createElement('div');
@@ -165,12 +178,17 @@ export class WorldHud {
       <div class="u-galaxy" id="u-galaxy"></div>
       <section class="u-scouts" id="u-scouts" aria-live="polite"></section>
       <div class="u-panel" id="u-panel"></div>
-      <div class="u-goals"><button class="u-peek" id="u-peek"></button><button class="u-cta" id="u-next">${ICON.target}<span>${tr('Siguiente objetivo')}</span></button><button class="u-btn" id="u-scout" title="${tr('Exploradores que buscan y escanean los planetas ajenos más cercanos')}">${ICON.scout}<span>${tr('Exploradores')}</span></button><span class="u-more" id="u-more">
-        <button class="u-btn" id="u-worlds" title="${tr('Baja a pie a los mundos de los proyectos grandes y aprende cómo funcionan')}">${ICON.world}<span>${tr('Explorar mundos')}</span></button>
-        <button class="u-btn" id="u-war" title="${tr('Partida larga: levanta una base y destruye el Núcleo rival')}">${ICON.war}<span>${tr('Guerra total')}</span></button><button class="u-btn" id="u-duels" title="${tr('Pronostica quién gana las batallas de otros pilotos')}">${ICON.duel}<span>${tr('Duelos en vivo')}</span></button>
-        <button class="u-btn" id="u-mine" title="${tr('Recoge lo que producen los planetas que conquistaste')}">${ICON.mine}<span>${tr('Mis planetas')}</span></button>${MARKET ? `<button class="u-btn" id="u-market" title="${tr('Pronostica qué bando tendrá cada planeta')}">${ICON.market}<span>${tr('Mercado')}</span></button>` : ''}${([['u-rank', tr('Clasificación')], ['u-obs', tr('Observatorio Raven')], ['u-inv', tr('Inventario')]] as const).map(([id, text]) => `<button class="u-btn u-only" data-go="${id}">${text}</button>`).join('')}</span><button class="u-btn" id="u-menu" aria-expanded="false">${tr('Más')}</button></div>
-      <div class="u-zoom" role="group" aria-label="${tr('Distancia de la cámara')}"><button data-zoom="0.7" title="${tr('Acercar')}" aria-label="${tr('Acercar')}">+</button><button data-zoom="0" title="${tr('Vista normal')}">${tr('Centrar')}</button><button id="u-seat" title="${tr('Cambiar de vista: detrás de la nave, cabina o mapa')}"><span></span> <kbd>V</kbd></button><button data-zoom="1.43" title="${tr('Alejar')}" aria-label="${tr('Alejar')}">−</button></div>
-      <button class="u-dex" id="u-dex" title="${tr('Cambia XLM, USDC y las monedas del juego')}">${coin('XLM', 26)}${coin('STAR', 26)}<b>${tr('Cambiar')}</b><small>${tr('monedas')} · DEX</small><kbd>X</kbd></button>
+      <div class="dock" role="toolbar" aria-label="${tr('Qué hacer')}"><button class="u-peek" id="u-peek"></button><button id="u-next">${ICON.target}<span><b>${tr('Siguiente objetivo')}</b><small>${tr('Vuela al planeta más fácil')}</small></span></button>
+        <div class="dk-more" id="u-more">
+          <div class="dk-set"><button class="dk dk-open" aria-expanded="false" aria-haspopup="true">${ICON.world}<span>${tr('Explorar')}</span>${CHEVRON}</button><div class="dk-pop">
+            ${item('u-worlds', ICON.world, tr('Explorar mundos'), tr('Aterriza y camina por diez proyectos'))}${item('u-scout', ICON.scout, tr('Exploradores'), tr('Buscan planetas fáciles cerca de ti'), 'E')}</div></div>
+          <div class="dk-set"><button class="dk dk-open" aria-expanded="false" aria-haspopup="true">${ICON.war}<span>${tr('Jugar')}</span>${CHEVRON}</button><div class="dk-pop">
+            ${item('u-war', ICON.war, tr('Guerra total'), tr('Partida larga: base, ejército y Núcleo rival'))}${item('u-duels', ICON.duel, tr('Duelos en vivo'), tr('Pronostica quién gana las batallas de otros'))}${MARKET ? item('u-market', ICON.market, tr('Mercado'), tr('Pronostica qué bando tendrá cada planeta')) : ''}</div></div>
+          <button class="dk" id="u-mine" title="${tr('Recoge lo que producen los planetas que conquistaste')}">${ICON.mine}<span>${tr('Mis planetas')}</span></button>
+          <div class="dk-only">${([['u-rank', tr('Clasificación')], ['u-obs', tr('Observatorio')], ['u-inv', tr('Inventario')]] as const).map(([id, text]) => `<button data-go="${id}">${text}</button>`).join('')}</div>
+        </div>
+        <button class="dk" id="u-dex" title="${tr('Cambia XLM, USDC y las monedas del juego')}"><span class="dk-coins">${coin('XLM', 25)}${coin('STAR', 25)}</span><span>${tr('Cambiar')}</span></button><button class="dk" id="u-menu" aria-expanded="false">${MORE}<span>${tr('Más')}</span></button></div>
+      <div class="seats" role="group" aria-label="${tr('Vista')}">${SEAT_LIST.map(([id, name, tip]) => `<button data-seat="${id}" title="${tip}" aria-pressed="false">${SEAT_ICON[id]}<span>${name}</span></button>`).join('')}<button class="st-near" data-zoom="0.7" title="${tr('Acercar')}" aria-label="${tr('Acercar')}">+</button><button class="st-near" data-zoom="1.43" title="${tr('Alejar')}" aria-label="${tr('Alejar')}">−</button></div>
       <div class="u-legend" id="u-legend"></div>
       <div class="toasts"></div>
       <div class="u-modal" id="u-modal"></div>`;
@@ -199,16 +217,23 @@ export class WorldHud {
     this.$('#u-next').addEventListener('click', () => this.ev.onNextTarget());
     this.$('#u-scout').addEventListener('click', () => this.sendScouts());
     this.$('#u-menu').addEventListener('click', () => this.showMore(!this.root.classList.contains('more')));
-    this.$('#u-more').addEventListener('click', () => this.showMore(false));
+    this.$('#u-more').addEventListener('click', e => { if (!(e.target as HTMLElement).closest('.dk-open')) this.showMore(false); });
     this.root.querySelectorAll<HTMLElement>('[data-go]').forEach(b => b.addEventListener('click', () => this.$(`#${b.dataset.go}`).click()));
     this.$('#u-peek').addEventListener('click', () => this.showSheet(true));
     new Stick(this.root, tr('Palanca para mover la nave'), (x, y) => { if (x || y) this.showMore(false); this.ev.onSteer(x, y); });
-    this.$('#u-seat').addEventListener('click', e => { (e.currentTarget as HTMLElement).blur(); this.ev.onSeat(); });
+    this.root.querySelectorAll<HTMLElement>('.seats [data-seat]').forEach(b => b.addEventListener('click', () => { b.blur(); this.ev.onSeat(b.dataset.seat as Seat); }));
+    const sets = [...this.root.querySelectorAll<HTMLElement>('.dk-open')], fold = (but?: HTMLElement) => sets.forEach(x => { if (x !== but) x.setAttribute('aria-expanded', 'false'); });
+    for (const x of sets) x.addEventListener('click', () => { fold(x); x.setAttribute('aria-expanded', String(x.getAttribute('aria-expanded') !== 'true')); });
+    // elegir algo, tocar fuera o Escape cierran el menú
+    this.root.querySelectorAll('.dk-item').forEach(x => x.addEventListener('click', () => fold()));
+    this.outside = e => { if (!(e.target as HTMLElement).closest?.('.dk-set')) fold(); if (!(e.target as HTMLElement).closest?.('.dock')) this.showMore(false); };
+    window.addEventListener('pointerdown', this.outside);
+    this.foldMenus = fold;
     this.root.querySelectorAll<HTMLElement>('[data-zoom]').forEach(b => b.addEventListener('click', () => this.ev.onZoom(Number(b.dataset.zoom))));
     this.wireSearch();
     this.keyHandler = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
-      if (e.key === 'Escape') { this.closeModal(); return; }
+      if (e.key === 'Escape') { this.foldMenus(); this.showMore(false); this.closeModal(); return; }
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       if (e.key === '/' || (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey))) { e.preventDefault(); (this.$('#u-q') as HTMLInputElement).focus(); return; }
       if (e.key === 'i' || e.key === 'I') this.toggleInventory();
@@ -228,7 +253,8 @@ export class WorldHud {
 
   /** en el teléfono la ficha empieza recogida en la barra de abajo, para no tapar el mapa */
   private showSheet(open: boolean) { this.root.classList.toggle('sheet', open); this.ev.onSheet(open); }
-  setSeat(name: string) { this.$('#u-seat span').textContent = tr('Vista: {0}', name); }
+  private outside: (e: PointerEvent) => void = () => {}; private foldMenus: () => void = () => {};
+  setSeat(seat: Seat) { this.root.dataset.seat = seat; this.root.querySelectorAll<HTMLElement>('.seats [data-seat]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.seat === seat))); }
   private showMore(open: boolean) { this.root.classList.toggle('more', open); this.$('#u-menu').setAttribute('aria-expanded', String(open)); }
   private peek(name: string, detail: string, action: string) {
     this.$('#u-peek').innerHTML = `<span><b>${esc(name)}</b><small>${esc(detail)}</small></span><em>${action}</em>`;
@@ -237,6 +263,8 @@ export class WorldHud {
   private pointAt(q: string): Element | null {
     const el = this.root.querySelector(q);
     if (!el || el.getClientRects().length) return el;
+    const open = el.closest('.dk-set')?.querySelector('.dk-open');
+    if (open?.getClientRects().length) return open;
     return el.closest('#u-panel') ? this.$('#u-peek') : el.closest('#u-more') ? this.$('#u-menu') : el;
   }
 
@@ -768,7 +796,7 @@ export class WorldHud {
     card.querySelectorAll<HTMLElement>('[data-start]').forEach(b => b.addEventListener('click', () => {
       const go = b.dataset.start;
       this.closeModal();
-      if (go === 'play') { resetGuides(); this.startGuide(); } else if (go === 'walk') this.openWorlds(); else if (go === 'know') this.toggleObservatory(); else if (go === 'money') this.openWallet();
+      if (go === 'play') { resetGuides(); this.ev.onLesson(); this.startGuide(); } else if (go === 'walk') this.openWorlds(); else if (go === 'know') this.toggleObservatory(); else if (go === 'money') this.openWallet();
     }));
   }
   private openMine() {
@@ -969,7 +997,7 @@ export class WorldHud {
     if (this.$('#u-modal').classList.contains('on')) { this.closeModal(); return; }
     const m = this.openModal(`<h2>${tr('Cómo se juega')}</h2>
       <div class="u-help">
-        <div><b>${tr('Vuela')}</b><p>${tr('Pulsa un planeta y la nave va sola. También puedes pilotarla: W avanza, A y D giran, arrastra para mirar y subir, Shift es el turbo y V cambia entre cabina, detrás de la nave y mapa. Con la tecla E sueltas exploradores que encuentran planetas por conquistar.')}</p></div>
+        <div><b>${tr('Vuela')}</b><p>${tr('Pulsa un planeta y la nave va sola. También puedes pilotarla: W avanza, A y D giran, con dos dedos en el trackpad o arrastrando el ratón miras y subes, Shift es el turbo y V cambia entre cabina, detrás de la nave y mapa. Con la tecla E sueltas exploradores que encuentran planetas por conquistar.')}</p></div>
         <div><b>${tr('Conquista')}</b><p>${tr('En la ficha del planeta pulsa «Conquistar este planeta». La batalla dura de 3 a 5 minutos; si ganas, pasa a tu bando.')}</p></div>
         <div><b>${tr('Descubre')}</b><p>${tr('Las estaciones explican cómo funciona Stellar. Responde su pregunta y cobra la recompensa.')}</p></div>
         <div><b>${tr('Apuesta, si quieres')}</b><p>${tr('En las batallas cortas puedes jugarte XLM o USDC de prueba a que ganas, o pronosticar las de otros en «Duelos en vivo». No hace falta para jugar.')}</p></div>
@@ -981,13 +1009,13 @@ export class WorldHud {
       <div class="u-foot"><button class="u-cta" id="u-go">${tr('A volar')}</button><button class="u-btn" id="u-tour">${tr('Repetir tutorial')}</button>${MARKET ? `<button class="u-btn" id="u-route-go">${tr('Ruta de prueba')}</button>` : ''}<button class="u-btn" id="u-side">${tr('Cambiar de bando')}</button>${langButton('u-btn')}</div>`);
     wireLang(m);
     m.querySelector('#u-go')!.addEventListener('click', () => this.closeModal());
-    m.querySelector('#u-tour')!.addEventListener('click', () => { this.closeModal(); resetGuides(); this.startGuide(); });
+    m.querySelector('#u-tour')!.addEventListener('click', () => { this.closeModal(); resetGuides(); this.ev.onLesson(); this.startGuide(); });
     m.querySelector('#u-side')!.addEventListener('click', () => this.chooseSide());
     m.querySelector('#u-route-go')?.addEventListener('click', () => this.openRoute());
   }
 
   destroy() {
-    window.removeEventListener('keydown', this.keyHandler);
+    window.removeEventListener('keydown', this.keyHandler); window.removeEventListener('pointerdown', this.outside);
     this.guide?.destroy();
     this.root.remove();
   }

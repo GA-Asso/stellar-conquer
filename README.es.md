@@ -966,7 +966,7 @@ Para ver una base completa al instante, abre `http://localhost:5174/?vitrina`, d
 **En el teléfono:** arrastra la palanca para volar (cuanto más la empujas, más rápido) y pellizca para acercarte. En la Guerra total, toca una unidad
 y luego su destino; con dos dedos mueves el mapa.
 
-**Controles del universo:** clic en un planeta y la nave va sola, o la pilotas: **W** avanza, **A** y **D** giran, arrastra para mirar, subir y bajar, **Shift** turbo, **F** ir a lo que miras, **V** detrás de la nave, cabina o mapa · clic en un portal para saltar a otra galaxia · rueda o trackpad para el zoom · **X** DEX · **M** Monedas (saldos y fabricar) · **O** Observatorio ·
+**Controles del universo:** clic en un planeta y la nave va sola, o la pilotas: **W** avanza, **A** y **D** giran, con dos dedos en el trackpad (o arrastrando el ratón) miras, subes y bajas, **Shift** turbo, **F** o el botón **Ir** para volar a lo que miras, **V** nave, cabina o mapa. El primer vuelo lo enseña paso a paso y en **Ayuda** se repite · clic en un portal para saltar a otra galaxia · pellizco o rueda para el zoom · **X** DEX · **M** Monedas (saldos y fabricar) · **O** Observatorio ·
 **I** Inventario · **H** Ayuda · **/** buscar.
 
 **Controles de la partida:**

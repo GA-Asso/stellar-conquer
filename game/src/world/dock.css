@@ -1,0 +1,56 @@
+/* Barra de acciones del universo: un botón grande con lo siguiente que hacer, dos menús que explican cada opción y lo de cada día.
+   En el teléfono queda en tres botones y el resto sube en una hoja al alcance del pulgar. */
+.dock { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; pointer-events: auto; white-space: nowrap; background: var(--slab); border: 1px solid var(--edge); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45); transition: left 0.25s; }
+.cinema .dock, .cinema .seats { display: none; }
+.dock button { font: inherit; color: #fff; border: 0; border-radius: 0; background: none; cursor: pointer; touch-action: manipulation; }
+.dock svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.dock .dk { position: relative; display: grid; grid-template-rows: 26px auto; justify-items: center; align-items: center; align-content: center; gap: 4px; min-width: 104px; height: 70px; padding: 0 16px; font-size: 15px; font-weight: 650; line-height: 1.1; }
+.dock .dk > svg { color: #a9bbe6; } .dock .dk:hover, .dock .dk[aria-expanded='true'] { background: rgba(150, 175, 230, 0.16); } .dock .dk:is(:hover, [aria-expanded='true']) > svg { color: var(--stellar); }
+.dock button:focus-visible, .seats button:focus-visible { outline: 0; box-shadow: inset 0 0 0 3px var(--stellar); }
+.dock #u-next { display: flex; align-items: center; gap: 13px; height: 70px; padding: 0 24px 0 20px; background: var(--stellar); color: #14100a; text-align: left; } .dock #u-next:hover { background: #ffe57a; } .dock #u-next:focus-visible { box-shadow: inset 0 0 0 3px #14100a; }
+.dock #u-next svg { width: 30px; height: 30px; } .dock #u-next b { display: block; font: 800 25px/0.95 var(--display); text-transform: uppercase; } .dock #u-next small { display: block; margin-top: 4px; font-size: 13px; font-weight: 550; line-height: 1.1; color: #3b3208; }
+.dk-coins { display: flex; } .dk-coins .coin + .coin { margin-left: -9px; }
+.dk-more, .dk-set { display: flex; position: relative; }
+/* menús */
+.dk-open > svg:last-child { position: absolute; right: 7px; top: 9px; width: 12px; height: 12px; opacity: 0.8; transition: transform 0.15s; } .dk-open[aria-expanded='true'] > svg:last-child { transform: rotate(180deg); }
+.dk-pop { display: none; position: absolute; left: 0; bottom: calc(100% + 9px); width: 340px; background: var(--slab); border: 1px solid var(--edge); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55); } .dk-open[aria-expanded='true'] + .dk-pop { display: grid; }
+.dock .dk-item { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 14px; min-height: 68px; padding: 10px 16px; text-align: left; white-space: normal; } .dk-item + .dk-item { border-top: 1px solid var(--edge) !important; } .dock .dk-item:hover { background: rgba(150, 175, 230, 0.16); } .dk-item svg { color: var(--stellar); }
+.dk-item b { display: block; font-size: 16.5px; font-weight: 700; line-height: 1.2; } .dk-item small { display: block; margin-top: 3px; font-size: 14px; line-height: 1.3; color: #cdd6ea; } .dk-item kbd { font-size: 12.5px; }
+.dk-only, .dock #u-menu, .dock .u-peek { display: none; }
+
+/* vista de la cámara: se elige tocando, no hay que adivinar cuál sigue */
+.seats { position: absolute; left: 16px; bottom: 16px; display: flex; pointer-events: auto; background: var(--slab); border: 1px solid var(--edge); }
+.seats button { display: grid; place-items: center; gap: 3px; min-width: 60px; height: 54px; padding: 5px 8px 4px; border: 0; background: none; color: #dbe3f4; font: 600 13px/1 var(--mono); cursor: pointer; touch-action: manipulation; } .seats button:hover { background: rgba(150, 175, 230, 0.14); }
+.seats svg { width: 24px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .seats [aria-pressed='true'] { color: #14100a; background: #dfe8fb; } .seats [aria-pressed='true']:hover { background: #fff; }
+.seats .st-near { min-width: 44px; font-size: 22px; border-left: 1px solid var(--edge); }
+/* la leyenda de colores solo hace falta viendo el mapa desde arriba */
+.u-hud:not([data-seat='map']) .u-legend { display: none; } .u-hud .u-legend { bottom: 100px; }
+.u-hud .toasts { bottom: 112px; } .gd.gd-universe { bottom: 104px; }
+
+/* con la ficha abierta, todo se centra en el hueco que queda a su izquierda */
+@media (min-width: 761px) { .u-panel.on ~ .dock { left: calc((100% - 388px) / 2); } }
+@media (min-width: 761px) and (max-width: 1500px) { .seats { bottom: 100px; } .u-hud .u-legend { bottom: 100px; } }
+@media (min-width: 761px) and (max-width: 1360px) { .u-panel.on ~ .dock .dk { min-width: 0; padding: 0 12px; font-size: 14px; } .u-panel.on ~ .dock #u-next small { display: none; } .u-panel.on ~ .dock #u-next { padding: 0 16px; } }
+@media (min-width: 761px) and (max-width: 1080px) { .dock .dk { min-width: 0; padding: 0 11px; font-size: 14px; } .dock #u-next small, .u-panel.on ~ .dock #u-next svg { display: none; } .dock #u-next { padding: 0 14px; } .u-panel.on ~ .dock .dk { padding: 0 8px; font-size: 13px; } }
+
+/* teléfono */
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+  .dock, .u-panel.on ~ .dock { left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); transform: none; }
+  .dock #u-next { flex: 1; min-width: 0; justify-content: center; gap: 10px; height: 64px; padding: 0 10px; } .dock #u-next small { display: none; } .dock #u-next svg { width: 25px; height: 25px; } .dock #u-next b { font-size: 23px; white-space: normal; }
+  .dock > .dk, .dock #u-menu { display: grid; min-width: 78px; height: 64px; padding: 0 8px; font-size: 14px; border-left: 1px solid var(--edge); }
+  .u-panel.on ~ .dock > #u-dex { display: none; } .u-panel.on ~ .dock #u-next { flex: none; width: 74px; background: none; color: #fff; border-left: 1px solid var(--edge); order: 2; } .u-panel.on ~ .dock #u-next svg { display: none; } .u-panel.on ~ .dock #u-next b { font: 650 14px/1.15 var(--mono); text-transform: none; text-align: center; } .u-panel.on ~ .dock #u-menu { order: 3; min-width: 58px; }
+  .u-panel.on ~ .dock > .u-peek { display: flex; flex: 1; min-width: 0; align-items: center; gap: 8px; height: 64px; padding: 0 0 0 12px; text-align: left; }
+  /* la hoja con todo lo demás */
+  .dk-more { display: none; } .u-hud.more .dk-more { display: grid; position: absolute; left: -1px; right: -1px; bottom: calc(100% + 8px); max-height: calc(100dvh - 160px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; background: var(--slab); border: 1px solid var(--edge); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55); }
+  .dk-set, .dk-pop { display: contents; } .dk-open { display: none !important; }
+  .dock .dk-item, .dock .dk-more > .dk { display: grid; grid-template: auto / 28px 1fr; justify-items: start; align-content: center; align-items: center; gap: 14px; height: auto; min-height: 60px; padding: 8px 16px; font-size: 16.5px; font-weight: 700; text-align: left; border-top: 1px solid var(--edge); } .dk-item kbd { display: none; } .dock .dk-more > .dk > svg { color: var(--stellar); } .dk-more > .dk small { display: block; }
+  .dk-only { display: flex; border-top: 1px solid var(--edge); } .dk-only button { flex: 1; min-height: 56px; padding: 0 6px; font-size: 14.5px; font-weight: 650; white-space: normal; } .dk-only button + button { border-left: 1px solid var(--edge); }
+  .seats { left: auto; right: 10px; bottom: calc(86px + env(safe-area-inset-bottom)); flex-direction: column; } .seats button { min-width: 58px; height: 52px; font-size: 12px; } .seats .st-near { display: none; }
+  .u-hud:is(.sheet, .more, :has(.u-modal.on)) .seats, .u-hud.sheet .dock { display: none; } .u-hud .toasts { bottom: auto; }
+}
+@media (pointer: coarse) and (max-height: 500px) { .dock, .u-panel.on ~ .dock { left: auto; width: 480px; } .seats { bottom: calc(82px + env(safe-area-inset-bottom)); flex-direction: row; } }
+@media (hover: none) { .dock kbd { display: none; } }
+@media (prefers-reduced-motion: reduce) { .dock, .dk-open > svg:last-child { transition: none; } }
+/* tableta en vertical: la ficha va abajo, encima de la barra */
+@media (min-width: 761px) and (max-width: 900px) { .u-hud .u-panel { bottom: 100px; } .u-panel.on ~ .seats { display: none; } .u-panel.on ~ .dock { left: 50%; } .helm .hm-class { bottom: 168px; } }
+@media (min-width: 901px) and (max-width: 1240px) { .u-hud:has(.u-panel.on) .u-search { display: none; } }
