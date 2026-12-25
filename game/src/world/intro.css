@@ -5,8 +5,8 @@
 .in[data-phase='cuts'] .in-cuts, .in[data-phase='clip'] .in-clip, .in[data-phase='pose'] .in-pose { visibility: visible; }
 
 /* ojos, pecho y puño: la misma imagen encuadrada tres veces */
-.in-cuts i { position: absolute; inset: 0; background-repeat: no-repeat; background-size: max(150vw, 150vh) auto; opacity: 0; animation: in-cut 0.62s calc(var(--i) * 0.62s) linear both; }
-.in-cuts i:nth-child(1) { background-size: max(210vw, 265vh) auto; background-position: 50% 6%; --go: scale(1.14); } .in-cuts i:nth-child(2) { background-position: 50% 29%; --go: translateY(-3%) scale(1.1); } .in-cuts i:nth-child(3) { background-position: 12% 53%; --go: translateX(3%) scale(1.1); }
+.in-cuts i { position: absolute; inset: 0; background-repeat: no-repeat; background-size: max(112vw, 120vh) auto; opacity: 0; animation: in-cut 0.62s calc(var(--i) * 0.62s) linear both; }
+.in-cuts i:nth-child(1) { background-size: max(130vw, 165vh) auto; background-position: 50% 4%; --go: scale(1.14); } .in-cuts i:nth-child(2) { background-position: 50% 29%; --go: translateY(-3%) scale(1.1); } .in-cuts i:nth-child(3) { background-position: 12% 53%; --go: translateX(3%) scale(1.1); }
 @keyframes in-cut { 0% { opacity: 1; filter: brightness(0.05) contrast(1.5); clip-path: polygon(0 50%, 100% 38%, 100% 38%, 0 50%); } 26% { filter: brightness(1.5); clip-path: polygon(0 14%, 100% 2%, 100% 86%, 0 98%); } 99% { opacity: 1; filter: none; clip-path: polygon(0 12%, 100% 0, 100% 88%, 0 100%); transform: var(--go); } 100% { opacity: 0; } }
 
 .in-clip { width: 100%; height: 100%; object-fit: cover; } .in[data-phase='clip'] .in-clip { animation: in-push 3.6s linear both; } @keyframes in-push { to { transform: scale(1.1); transform-origin: 50% 40%; } }

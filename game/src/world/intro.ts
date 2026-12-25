@@ -9,6 +9,9 @@ import { calm } from './launch';
 import novaCut from './img/nova.webp';
 import pulsarCut from './img/pulsar.webp';
 import quasarCut from './img/quasar.webp';
+import novaBig from './img/nova@2x.webp';
+import pulsarBig from './img/pulsar@2x.webp';
+import quasarBig from './img/quasar@2x.webp';
 import novaShot from './intro/nova.webp';
 import pulsarShot from './intro/pulsar.webp';
 import quasarShot from './intro/quasar.webp';
@@ -19,10 +22,10 @@ import novaClip from './intro/nova.mp4';
 import pulsarClip from './intro/pulsar.mp4';
 import quasarClip from './intro/quasar.mp4';
 
-const ART: Record<FactionId, { cut: string; shot: string; fine: string; clip: string }> = {
-  nova: { cut: novaCut, shot: novaShot, fine: novaFine, clip: novaClip },
-  pulsar: { cut: pulsarCut, shot: pulsarShot, fine: pulsarFine, clip: pulsarClip },
-  quasar: { cut: quasarCut, shot: quasarShot, fine: quasarFine, clip: quasarClip },
+const ART: Record<FactionId, { cut: string; big: string; shot: string; fine: string; clip: string }> = {
+  nova: { cut: novaCut, big: novaBig, shot: novaShot, fine: novaFine, clip: novaClip },
+  pulsar: { cut: pulsarCut, big: pulsarBig, shot: pulsarShot, fine: pulsarFine, clip: pulsarClip },
+  quasar: { cut: quasarCut, big: quasarBig, shot: quasarShot, fine: quasarFine, clip: quasarClip },
 };
 const VOICE: Record<FactionId, string> = {
   nova: tr('Soy Zenit. Contigo llegaremos a donde nadie ha llegado.'),
@@ -49,7 +52,7 @@ export function playIntro(side: FactionId): Promise<void> {
     d.style.setProperty('--n', String(c.name.length));
     d.innerHTML = `<div class="in-cuts">${[0, 1, 2].map(i => `<i style="--i:${i};background-image:url(${art.shot});background-image:image-set(url('${art.fine}') type('image/avif'), url('${art.shot}') type('image/webp'))"></i>`).join('')}</div>
       <video class="in-clip" src="${art.clip}" muted playsinline preload="auto" aria-hidden="true"></video>
-      <section class="in-pose"><b aria-hidden="true">${[...c.name].map((x, i) => `<span style="--i:${i}">${x}</span>`).join('')}</b><img src="${art.cut}" alt="">
+      <section class="in-pose"><b aria-hidden="true">${[...c.name].map((x, i) => `<span style="--i:${i}">${x}</span>`).join('')}</b><img src="${art.cut}" srcset="${art.cut} 1200w, ${art.big} 2400w" sizes="min(90vh, 122vw)" alt="">
         <div><small>${c.of}</small><h2>${c.name}</h2><p>${VOICE[side]}</p></div></section>
       <i class="in-flash"></i><button class="in-skip">${tr('Saltar')}</button>`;
     document.body.append(d);

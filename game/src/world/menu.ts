@@ -15,6 +15,9 @@ import battleImg from './img/battle.webp';
 import nova from './img/nova.webp';
 import pulsar from './img/pulsar.webp';
 import quasar from './img/quasar.webp';
+import novaBig from './img/nova@2x.webp';
+import pulsarBig from './img/pulsar@2x.webp';
+import quasarBig from './img/quasar@2x.webp';
 import warImg from './img/war.webp';
 
 /** partida a medias que se puede retomar */
@@ -29,6 +32,8 @@ export interface MenuEvents {
 }
 
 const FIGURE: Record<FactionId, string> = { nova, pulsar, quasar };
+/** la misma figura al doble, para pantallas grandes o de alta densidad */
+const BIG: Record<FactionId, string> = { nova: novaBig, pulsar: pulsarBig, quasar: quasarBig };
 const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 5.500l6.500 6.500-6.500 6.500"/></svg>';
 
 /** abre el menú y devuelve cómo cerrarlo */
@@ -46,7 +51,7 @@ export function showMenu(host: HTMLElement, ev: MenuEvents): () => void {
   d.className = mine ? 'mn' : 'mn mn-new';
   d.innerHTML = `
     <div class="mn-scene"><img class="mn-sky" src="${sky}" alt=""><b class="mn-word" aria-hidden="true"></b>
-      ${FACTIONS.map(f => `<button class="mn-fig" data-side="${f.id}" style="--f:${f.color}" ${mine ? 'tabindex="-1" disabled' : ''} aria-label="${COMMANDERS[f.id].name}, ${f.name}"><img src="${FIGURE[f.id]}" alt=""><i></i><span class="mn-hit"></span></button>`).join('')}</div>
+      ${FACTIONS.map(f => `<button class="mn-fig" data-side="${f.id}" style="--f:${f.color}" ${mine ? 'tabindex="-1" disabled' : ''} aria-label="${COMMANDERS[f.id].name}, ${f.name}"><img src="${FIGURE[f.id]}" srcset="${FIGURE[f.id]} 1200w, ${BIG[f.id]} 2400w" sizes="95vh" alt=""><i></i><span class="mn-hit"></span></button>`).join('')}</div>
     <header class="mn-top"><span class="mn-brand"><i class="logo"></i>Stellar Conquer</span><span>${soundButton('mn-lang')}${langButton('mn-lang')}</span></header>
     <main class="mn-main">
       <h1 id="mn-title"></h1><p class="mn-lead" id="mn-lead"></p>
