@@ -13,7 +13,7 @@ import { GameView } from './render/view';
 import { Hud } from './ui/hud';
 import { Guide, guideDone } from './ui/guide';
 import { ask, type Choice } from './ui/dialog';
-import { setMusic } from './ui/audio';
+import { setMusic, warmMusic } from './ui/audio';
 import { guardExit, PLAY, releaseExit } from './ui/exit';
 import { beforeRefresh } from './ui/fresh';
 import { loadBattle, loadWar, packWar, storeBattle, storeWar, unpackWar, type BattleSave, type WarSave } from './sim/save';
@@ -213,7 +213,7 @@ async function giveUp() {
 
 async function startConquest(level: Difficulty, seed = (Math.random() * 2 ** 31) >>> 0, target: SiegeTarget | null = null, saved: BattleSave<BattleState, SiegeTarget> | null = null, /** semilla si la batalla ya se abrió en la red */ ready?: number | null) {
   leaveLobby();
-  setMusic('battle');
+  setMusic('conquest');
   const [{ ConquestGame }, atlas, net] = await Promise.all([import('./conquest/game'), loadAtlas(), saved ? null : target?.duel ? target.duel.seed : ready !== undefined ? ready : target ? openBattle(target) : null]);
   // en la red manda el mapa que repetirá el contrato; sin él sale de la semilla
   let onChain = saved ? saved.onChain : net !== null, map = mapOf(seed);
@@ -339,13 +339,14 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null,
         if (pick === 'yes') { leaveUniverse(); void resumeBattle(half); return; }
       }
       // sin el juego descargado no se apuesta ni se ataca
+      warmMusic('conquest');
       try { await import('./conquest/game'); } catch { hud?.warn(tr('No se pudo cargar la batalla. Revisa tu conexión y vuelve a intentarlo.')); return; }
       let duel;
       if (stake) {
         try { duel = await openStake(k.slug, stake, coin); } catch (e) { hud?.warn(e instanceof Error ? e.message : tr('No se pudo completar')); return; }
       }
       // el ataque se ve mientras la red abre la batalla y se descarga el juego
-      const target: SiegeTarget = { slug: k.slug, initial: k.initial, practice, duel }, show = universe.assault(s);
+      const target: SiegeTarget = { slug: k.slug, initial: k.initial, practice, duel }, show = (setMusic('conquest', true), universe.assault(s));
       const [seed] = await Promise.all([duel ? duel.seed : openBattle(target, show), show]);
       if (cosmos?.universe !== universe) return;
       leaveUniverse();

@@ -6,7 +6,7 @@ import { lang, tr } from '../i18n';
 import type { FactionId } from '../world/factions';
 import LINES from './voices.json';
 
-export type Track = 'universe' | 'battle' | 'war';
+export type Track = 'universe' | 'conquest' | 'war';
 export type Channel = 'music' | 'voice';
 type Prefs = Record<Channel, boolean>;
 
@@ -35,14 +35,17 @@ export function speak(text: string, side: FactionId) {
   a.play().catch((e: Error) => { if (voice === a && e.name !== 'NotAllowedError') voice = null; });
 }
 
-let track: Track | null = null, timer = 0;
+let track: Track | null = null, timer = 0, sharp = false;
 /** la pieza que suena y, durante un fundido, la que se va */
 let playing: HTMLAudioElement[] = [];
 
 function begin(t: Track) {
   const a = new Audio(`${import.meta.env.BASE_URL}musica/${t}.mp3`);
-  a.volume = 0;
+  // una entrada marcada suena entera desde el primer instante; si la descarga tarda, salta a donde ya debería ir
+  const cue = sharp, since = performance.now(); sharp = false;
+  a.volume = cue ? 1 : 0;
   playing.unshift(a);
+  if (cue) a.addEventListener('playing', () => { const late = (performance.now() - since) / 1000; if (late > 0.12 && late < 20) a.currentTime = late; }, { once: true });
   a.play().catch(() => { playing = playing.filter(x => x !== a); });
 }
 function tick() {
@@ -53,7 +56,7 @@ function tick() {
     if (now.duration && now.currentTime > now.duration - FADE && track) begin(track);
   }
   for (const a of old) {
-    a.volume = Math.max(0, a.volume - step);
+    a.volume = Math.max(0, a.volume - step * (track === 'conquest' ? 4 : 1));
     if (!a.volume || a.ended) { a.pause(); playing = playing.filter(x => x !== a); }
   }
 }
@@ -65,10 +68,12 @@ function run() {
   timer = window.setInterval(tick, TICK);
 }
 
-/** cambia de pieza; null la apaga */
-export function setMusic(t: Track | null) {
+/** adelanta la descarga de una pieza que tiene que entrar a tiempo */
+export function warmMusic(t: Track) { if (prefs.music) void fetch(`${import.meta.env.BASE_URL}musica/${t}.mp3`).catch(() => { /* se baja al sonar */ }); }
+/** cambia de pieza; null la apaga. `cue`: entra de golpe, para ir a la par de una cinemática */
+export function setMusic(t: Track | null, cue = false) {
   if (t === track) return;
-  track = t;
+  track = t; sharp = cue;
   if (t && playing.length && prefs.music && !document.hidden) begin(t); else { playing.forEach(a => a.pause()); playing = []; run(); }
 }
 
