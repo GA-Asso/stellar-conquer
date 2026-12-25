@@ -26,7 +26,7 @@ Soroban contract replays, move by move, before changing its owner on a map share
 | ![Universe](docs/img/universe-en.jpg) **The universe.** Every planet is a Stellar project; the halo shows who controls it. Your mothership sends scouts to find targets and launches its squadrons when you attack. | ![Battle](docs/img/battle-en.jpg) **A battle for a planet.** The contract replays it before changing the owner. |
 | ![Victory](docs/img/victory-en.jpg) **Win or lose, you see it.** The Core falls, your commander speaks and the camera circles the planet. To continue, you open the website of each Stellar project you met in the battle. | ![Replay](docs/img/replay-en.jpg) **No blank wait.** While Stellar verifies a win, you watch the same battle in fast forward. |
 | ![Attack](docs/img/attack-en.jpg) **The attack.** While Stellar opens the battle, your mothership breaks the planet's shield. | ![Launch](docs/img/launch-en.jpg) **Launch.** You enter the universe from the Observatory's hangar: engines on, gates open. You can skip it. Then press **E** for scouts: they scan the nearest planets you don't hold and report their owner, defense and reward. |
-| ![Wallet](docs/img/wallet-en.jpg) **Your wallet.** One passkey, no extension. | ![Observatory](docs/img/observatory-en.jpg) **Observatory.** SCF funding, TVL and audits. |
+| ![Wallet](docs/img/wallet-en.jpg) **Your wallet.** One click creates it, funds it with test XLM and opens the day's session. No extension, no seed phrase. | ![Observatory](docs/img/observatory-en.jpg) **Observatory.** SCF funding, TVL and audits. |
 | ![All-out war](docs/img/war-en.jpg) **All-out war.** Robots take a planet by orbiting it. Everything in production sits at the top left with its time bar; click to cancel. Double-click a building to select all of its type, marked in gold. A notice counts your idle drones; click it to select them. | **Leave whenever you want.** Battles and wars are saved in your browser: going back asks first, and the menu lets you continue where you left off. |
 | ![Coins](docs/img/coins-en.jpg) **Coins (M).** One row per coin: what your testnet wallet holds and what you earned by playing. | ![Orders](docs/img/orders-en.jpg) **Orders.** Stations pay above the usual price, always in STAR; you see the profit before accepting. |
 | ![DEX](docs/img/dex-en.jpg) **DEX (X).** One button on the map opens the [real markets](#a-real-dex), with their reserves and prices. | ![Commander](docs/img/commander-en.jpg) **Your commander.** Each faction has its own entrance when you choose it. You can skip it. |
@@ -43,6 +43,17 @@ public 24-hour upgrade is applied, battles recorded on Stellar use the first one
 - **Players** who want a free strategy game, without buying coins or installing an extension.
 - **Stellar newcomers** who want to see what is being built. To win planets, they meet the projects behind them.
 - **Ecosystem projects** that need people to find them. They can put up a prize on their own planet.
+
+### If you don't usually play games
+
+![What would you like to do?](docs/img/start-en.jpg)
+
+- **A starting point.** The first screen asks what you want to do: learn to play, walk around a world, meet the projects or
+  open a wallet. Tap the logo to come back to it.
+- **Your commander can play for you.** In a planet battle, the **Zenit's help** button (or Magnar's, or Aurum's) gives the
+  orders. You can keep giving yours or switch it off. The contract checks those moves like any other. It isn't available
+  when there is a bet on the battle.
+- **Money screens in plain words.** Each step says what is happening; fees, routes and markets are one tap away.
 
 ## Explore the whole ecosystem
 
@@ -321,10 +332,9 @@ arrives is Circle's own USDC, not a copy.
 
 **What the player does**
 
-1. Opens the wallet screen and chooses **Add USDC**.
-2. Connects MetaMask, Rabby or any EIP-6963 wallet and picks a network: Polygon Amoy, Base, Ethereum, Arbitrum or OP
-   Sepolia, Avalanche Fuji or Arc.
-3. Types an amount and confirms in that wallet: first the permission, then the transfer.
+1. Opens the wallet screen and chooses **Add USDC**. Without USDC elsewhere, one button swaps test XLM for it instead.
+2. Picks a network (Polygon Amoy, Base, Ethereum, Arbitrum or OP Sepolia, Avalanche Fuji or Arc) and an amount.
+3. Connects MetaMask, Rabby or any EIP-6963 wallet and confirms there: first the permission, then the transfer.
 4. Waits for Circle to confirm it. The USDC shows up in the Stellar wallet, with no signature there, ready to bet on a duel
    or to swap on the DEX.
 
@@ -443,7 +453,7 @@ Passkeys work on `localhost`, not on `127.0.0.1`. To run the tests and build eve
 
 ```bash
 cd game
-pnpm test     # 133 tests
+pnpm test     # 137 tests
 pnpm build
 
 cd ../contracts

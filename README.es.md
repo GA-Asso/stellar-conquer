@@ -210,6 +210,18 @@ Cifras de la instantánea del 27 de noviembre de 2026.
 | ![Mercado de la Armería](docs/img/panel-mercado.jpg) **Mercado de la Armería.** La tienda quema la mitad de cada pago; el mercado P2P cobra un 5 % de regalía. | ![Ficha de proyecto](docs/img/ficha-proyecto.jpg) **Ficha de proyecto.** Estado, tipos, SCF, TVL, auditorías y proyectos parecidos. Visitarlo da 0,2 STAR del juego. |
 | ![Observatorio Raven](docs/img/observatorio.jpg) **Observatorio Raven (tecla O).** Indicadores y gráficos del ecosistema: SCF, TVL, stablecoins, RWA, auditorías, actividad y hackathons. | **Preguntas de descubrimiento.** Cada nodo tiene una pregunta sobre el proyecto real (por ejemplo, qué comisión cobran los pools del DEX). Acertar da STAR. |
 
+### Si no sueles jugar videojuegos
+
+![¿Qué quieres hacer?](docs/img/start-es.jpg)
+
+- **Un punto de partida.** La primera pantalla pregunta qué quieres hacer: aprender a jugar, pasear por un mundo, conocer
+  proyectos o abrir una wallet. Toca el logo para volver a ella.
+- **La wallet, en un clic.** Se crea, recibe XLM de prueba y abre la sesión del día, todo seguido.
+- **Tu comandante puede jugar por ti.** En la batalla por un planeta, el botón **Ayuda de Zenit** (o de Magnar, o de Aurum) da
+  las órdenes. Puedes seguir dando las tuyas o quitarla. El contrato comprueba esas jugadas como cualquier otra. No está
+  disponible si hay una apuesta en la batalla.
+- **El dinero, explicado.** Cada paso dice qué está pasando; comisiones, rutas y mercados quedan a un toque.
+
 ## Conquistar un planeta
 
 ![Batalla por un planeta](docs/img/conquista.jpg)
@@ -565,10 +577,9 @@ hay. Lo que llega es USDC de Circle, no una copia.
 
 **Lo que hace el jugador**
 
-1. Abre su wallet y elige **Agregar USDC**.
-2. Conecta MetaMask, Rabby u otra wallet EIP-6963 y elige la red: Polygon Amoy; Base, Ethereum, Arbitrum u OP Sepolia;
-   Avalanche Fuji o Arc.
-3. Escribe el monto y confirma en esa wallet: primero el permiso y luego el envío.
+1. Abre su wallet y elige **Agregar USDC**. Si no tiene USDC en otra red, un botón cambia sus XLM de prueba por USDC.
+2. Elige la red (Polygon Amoy; Base, Ethereum, Arbitrum u OP Sepolia; Avalanche Fuji o Arc) y el monto.
+3. Conecta MetaMask, Rabby u otra wallet EIP-6963 y confirma ahí: primero el permiso y luego el envío.
 4. Espera a que Circle lo confirme. El USDC aparece en su wallet de Stellar, sin firmar nada ahí, listo para apostar en un
    duelo o cambiarlo en el DEX.
 
@@ -921,7 +932,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 133 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 137 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
