@@ -4,7 +4,7 @@ import './landing.css';
 import TESTNET from '../chain/deployment.testnet.json';
 import { lang, langButton, LOCALE, tr, wireLang } from '../i18n';
 import { loadWorld, saveWorld } from '../world/economy';
-import { CATALOG_SLUGS, chooseFaction, FACTIONS, type FactionId } from '../world/factions';
+import { CATALOG_SLUGS, chooseFaction, FACTIONS, walletSide, type FactionId } from '../world/factions';
 import { payout } from '../world/payout';
 import { LAYOUTS } from '../conquest/maps';
 import { surfaceOf, WORLDS } from '../surface/worlds';
@@ -247,7 +247,8 @@ export function showLanding(play: () => Promise<void>) {
     if (d.classList.contains('leaving')) return;
     d.classList.add('leaving');
     if (faction) {
-      await import('../world/intro').then(m => m.playIntro(faction), () => { /* sin la presentación se entra igual */ });
+      faction = walletSide() ?? faction;
+      await import('../world/intro').then(m => m.playIntro(faction!), () => { /* sin la presentación se entra igual */ });
       const w = loadWorld();
       chooseFaction(w, faction);
       saveWorld(w);

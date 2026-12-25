@@ -3,6 +3,7 @@
 // contrato Galaxy. Las conquistas se leen de la red (`syncOwners`); sin conexión se guardan solo en el navegador.
 import { tr } from '../i18n';
 import catalog from '../chain/catalog.json';
+import { loadWallet } from '../chain/session';
 import { note, round, type Result, type WorldState } from './economy';
 
 export const FACTIONS = [
@@ -52,6 +53,9 @@ export function syncOwners(w: Pick<WorldState, 'owners'>, chain: Iterable<[strin
 
 /** dueño actual: lo que ya se conquistó manda sobre el reparto inicial */
 export const ownerOf = (w: Pick<WorldState, 'owners'>, slug: string, initial: FactionId | null): FactionId | null => w.owners?.[slug] ?? initial;
+
+/** bando con el que la wallet ya juega en el contrato. Es para siempre: con otro, Stellar rechaza batallas y apuestas */
+export const walletSide = (): FactionId | null => FACTIONS[loadWallet()?.faction ?? -1]?.id ?? null;
 
 export function chooseFaction(w: WorldState, id: FactionId): Result {
   if (w.faction === id) return { ok: true, msg: `${tr('Sigues con {0}', factionOf(id)!.name)}` };

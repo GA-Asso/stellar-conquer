@@ -8,7 +8,7 @@ import sky from '../landing/frames/d2.webp';
 import type { Difficulty } from '../sim/ai';
 import { ask } from '../ui/dialog';
 import { COMMANDERS } from '../ui/guide';
-import { chooseFaction, CATALOG_SLUGS, catalogEntry, factionOf, FACTIONS, ownerOf, syncOwners, tally, type FactionId } from './factions';
+import { chooseFaction, CATALOG_SLUGS, catalogEntry, factionOf, FACTIONS, ownerOf, syncOwners, tally, walletSide, type FactionId } from './factions';
 import { loadWorld, resetWorld, savedWorld, saveWorld, type WorldState } from './economy';
 import { playIntro, warmIntro } from './intro';
 import battleImg from './img/battle.webp';
@@ -38,7 +38,7 @@ const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
 /** abre el menú y devuelve cómo cerrarlo */
 export function showMenu(host: HTMLElement, ev: MenuEvents): () => void {
-  const saved = savedWorld(), mine = factionOf(saved?.faction)?.id ?? null;
+  const saved = savedWorld(), mine = walletSide() ?? factionOf(saved?.faction)?.id ?? null;
   let side: FactionId = mine ?? 'nova', level: Difficulty = 'facil';
   const count = (chain: Map<string, { faction: number }> | null) => {
     const w: Pick<WorldState, 'owners'> = { owners: saved?.owners };

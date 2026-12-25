@@ -16,7 +16,7 @@ const contract = new Contract(CONTRACT);
 export interface ChainPlanet { faction: number; player: string; since: number; conquests: number }
 export interface Receipt { hash: string; ledger: number; planet: ChainPlanet }
 
-const MESSAGES: Record<number, string> = {
+export const MESSAGES: Record<number, string> = {
   1: tr('Ese bando no existe'), 2: tr('Este planeta no está en el catálogo del contrato'), 3: tr('Ese planeta ya es de tu bando en el mapa compartido'),
   4: tr('La batalla caducó: tienes una hora para enviarla'), 5: tr('El contrato rechazó una de las órdenes'), 6: tr('Al repetir la batalla, el contrato no te da la victoria'),
   7: tr('La batalla se envió demasiado pronto'), 8: tr('Esta cuenta ya juega con otro bando'),

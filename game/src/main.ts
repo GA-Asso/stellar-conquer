@@ -26,7 +26,7 @@ import { showMenu } from './world/menu';
 import { Universe } from './world/universe';
 import type { ConquestGame, Siege } from './conquest/game';
 import { encodeOrders, mapOf, TICK_HZ as BATTLE_HZ, type State as BattleState } from './conquest/sim';
-import { catalogEntry, claimPlanet, factionIndex, factionOf, FACTIONS, ownerOf, SIEGE_STAR, siegeLevel, syncOwners, type FactionId, type SiegeLevel } from './world/factions';
+import { catalogEntry, claimPlanet, factionIndex, factionOf, FACTIONS, ownerOf, SIEGE_STAR, siegeLevel, syncOwners, walletSide, type FactionId, type SiegeLevel } from './world/factions';
 import { worldOfGalaxy } from './world/planets';
 import type { Project } from './conquest/projects';
 import { nodeSlug, NODES } from './world/ecosystem';
@@ -299,8 +299,10 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null,
   setMusic('universe');
   const wait = showLoader(app, tr('Entrando al universo'));
   const [atlas] = await Promise.all([loadAtlas(), new Promise(ok => setTimeout(ok, 60))]);  // deja pintar el logo antes de construir
-  const world = loadWorld();
+  const world = loadWorld(), sworn = walletSide(), turned = !!sworn && !!world.faction && world.faction !== sworn;
   const save = () => saveWorld(world);
+  // se puede elegir otro bando en la portada o tras borrar el progreso, pero el de la wallet no cambia
+  if (sworn && world.faction !== sworn) { world.faction = sworn; save(); }
   // el universo se crea primero: el HUD puede abrir la ayuda (y congelar la nave) al construirse
   let hud: WorldHud | null = null;
   const universe = new Universe(space, world, app, {
@@ -345,7 +347,11 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null,
       try { await import('./conquest/game'); } catch { hud?.warn(tr('No se pudo cargar la batalla. Revisa tu conexión y vuelve a intentarlo.')); return; }
       let duel;
       if (stake) {
-        try { duel = await openStake(k.slug, stake, coin); } catch (e) { hud?.warn(e instanceof Error ? e.message : tr('No se pudo completar')); return; }
+        try { duel = await openStake(k.slug, stake, coin); } catch (e) {
+          hud?.warn(e instanceof Error ? e.message : tr('No se pudo completar'));
+          if ((e as { code?: number }).code === 8) void joinSide(world, true);
+          return;
+        }
       }
       // el ataque se ve mientras la red abre la batalla y se descarga el juego
       const target: SiegeTarget = { slug: k.slug, initial: k.initial, practice, duel }, show = (setMusic('conquest', true), universe.assault(s));
@@ -368,6 +374,8 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null,
   guardExit(() => void leaveUniverseTo());
   if (back) universe.arrive(back.slug, back.won); else if (at) universe.warpTo(at); else void universe.launch();
   save();
+  if (turned) hud.toast(tr('Tu wallet ya juega con {0} en Stellar', factionOf(sworn)!.name), 'info');
+  void joinSide(world);
   mapRead = syncMap(cosmos);
   void collectPrizes(cosmos);
   setTimeout(warmUp, 4000);
@@ -375,9 +383,9 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null,
 
 /** trae el mapa compartido de la red y lo repite cada minuto mientras se juega */
 /** una wallet que ya jugó tiene bando fijo en el contrato: el universo se pone de su lado */
-async function joinSide(world: WorldState) {
+async function joinSide(world: WorldState, /** la red acaba de decir que su bando es otro */ again = false) {
   const w = loadWallet();
-  if (!w || w.faction !== undefined) return;
+  if (!w || (w.faction !== undefined && !again)) return;
   const n = await import('./chain/galaxy').then(c => c.readPilot(w.id)).catch(() => null);
   if (n === null) return;
   saveWallet({ ...w, faction: n });

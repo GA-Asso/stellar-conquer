@@ -3,7 +3,7 @@
 // a su dueño.
 import { Address, Contract, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
 import deployment from './deployment.testnet.json';
-import { battleArgs } from './galaxy';
+import { battleArgs, MESSAGES as BATTLE } from './galaxy';
 import { ChainError, read, server, submit } from './net';
 import { loadWallet, saveWallet } from './session';
 import { tr } from '../i18n';
@@ -31,10 +31,10 @@ const i128 = (n: number) => nativeToScVal(BigInt(Math.round(n * ONE)), { type: '
 const func = (coin: Coin, method: string, ...args: xdr.ScVal[]) => (MARKET[coin].call(method, ...args).body as Extract<xdr.OperationBody, { type: 'invokeHostFunction' }>).invokeHostFunctionOp.hostFunction;
 
 /** llamada que mueve dinero del jugador: la firma su passkey */
-async function pay(coin: Coin, method: string, ...args: xdr.ScVal[]) {
+async function pay(coin: Coin, says: Record<number, string>, method: string, ...args: xdr.ScVal[]) {
   const { explain, passkeySign } = await import('./wallet');
   try { return await submit(func(coin, method, ...args), [], await passkeySign()); } catch (e) {
-    if (e instanceof ChainError) throw e.code ? new ChainError(MESSAGES[e.code] ?? tr('Stellar no aceptó la transacción'), e.code) : /balance|HostError/i.test(e.message) ? new ChainError(tr('Stellar no aceptó la apuesta. Revisa que tengas {0} suficientes', coin)) : e;
+    if (e instanceof ChainError) throw e.code ? new ChainError(says[e.code] ?? tr('Stellar no aceptó la transacción'), e.code) : /balance|HostError/i.test(e.message) ? new ChainError(tr('Stellar no aceptó la apuesta. Revisa que tengas {0} suficientes', coin)) : e;
     throw explain(e);
   }
 }
@@ -44,13 +44,14 @@ const me = () => { const w = loadWallet(); if (!w) throw new ChainError(tr('Prim
 export async function openDuel(slug: string, faction: number, stake: number, coin: Coin, onReady?: () => void): Promise<{ id: number; seed: number }> {
   const args = await battleArgs(slug, faction), w = me();
   onReady?.();
-  const r = await pay(coin, 'open', addr(w.id), i128(stake), ...args);
+  // abrir pasa por Galaxy: salvo el monto, los rechazos son suyos y sus números significan otra cosa
+  const r = await pay(coin, { ...BATTLE, 1: MESSAGES[1] }, 'open', addr(w.id), i128(stake), ...args);
   saveWallet({ ...w, faction });
   const { id, seed } = r.value as { id: number; seed: number };
   return { id, seed };
 }
 export async function placeBet(d: Duel, win: boolean, amount: number) {
-  await pay(d.coin, 'bet', addr(me().id), addr(d.pilot), u32(d.id), nativeToScVal(win), i128(amount));
+  await pay(d.coin, MESSAGES, 'bet', addr(me().id), addr(d.pilot), u32(d.id), nativeToScVal(win), i128(amount));
 }
 /** cobra lo que toque de un duelo terminado; devuelve lo recibido */
 export async function claim(coin: Coin, pilot: string, duel: number): Promise<number> {
