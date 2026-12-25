@@ -21,16 +21,26 @@ Soroban contract replays, move by move, before changing its owner on a map share
 
 </div>
 
+![Your ship arriving at the station of Stellar's native DEX, with the swap panel open](docs/img/dex-station-en.jpg)
+
+*Fly your ship to the DEX station and swap right there: the trade runs on Soroswap, on testnet.*
+
 | | |
 |---|---|
-| ![Universe](docs/img/universe-en.jpg) **The universe.** Every planet is a Stellar project; the halo shows who controls it. Your mothership sends scouts to find targets and launches its squadrons when you attack. | ![Battle](docs/img/battle-en.jpg) **A battle for a planet.** The contract replays it before changing the owner. |
+| ![Universe](docs/img/universe-en.jpg) **The universe.** Fly it yourself or press **Next target** and the ship goes alone. Every planet is a Stellar project; the halo shows who controls it. Scouts find targets and your squadrons launch when you attack. | ![Battle](docs/img/battle-en.jpg) **A battle for a planet.** The contract replays it before changing the owner. |
 | ![Victory](docs/img/victory-en.jpg) **Win or lose, you see it.** The Core falls, your commander speaks and the camera circles the planet. To continue, you open the website of each Stellar project you met in the battle. | ![Replay](docs/img/replay-en.jpg) **No blank wait.** While Stellar verifies a win, you watch the same battle in fast forward. |
 | ![Attack](docs/img/attack-en.jpg) **The attack.** While Stellar opens the battle, your mothership breaks the planet's shield. | ![Launch](docs/img/launch-en.jpg) **Launch.** You enter the universe from the Observatory's hangar: engines on, gates open. You can skip it. Then press **E** for scouts: they scan the nearest planets you don't hold and report their owner, defense and reward. |
 | ![Wallet](docs/img/wallet-en.jpg) **Your wallet.** One click creates it, funds it with test XLM and opens the day's session. No extension, no seed phrase. | ![Observatory](docs/img/observatory-en.jpg) **Observatory.** SCF funding, TVL and audits. |
 | ![All-out war](docs/img/war-en.jpg) **All-out war.** Robots take a planet by orbiting it. Everything in production sits at the top left with its time bar; click to cancel. Double-click a building to select all of its type, marked in gold. A notice counts your idle drones; click it to select them. | **Leave whenever you want.** Battles and wars are saved in your browser: going back asks first, and the menu lets you continue where you left off. |
 | ![Coins](docs/img/coins-en.jpg) **Coins (M).** One row per coin: what your testnet wallet holds and what you earned by playing. | ![Orders](docs/img/orders-en.jpg) **Orders.** Stations pay above the usual price, always in STAR; you see the profit before accepting. |
+| ![Cockpit](docs/img/cabin-en.jpg) **Three views (V).** Behind the ship, inside the cockpit or the whole map. The sight names the planet ahead; press **Go** and you fly there. | **Made to be easy.** The first flight teaches one move at a time. Two fingers on a trackpad look around, a stick and a **Go** button do it on a phone, and every menu option says what it is for. |
 | ![DEX](docs/img/dex-en.jpg) **DEX (X).** One button on the map opens the [real markets](#a-real-dex), with their reserves and prices. | ![Commander](docs/img/commander-en.jpg) **Your commander.** Each faction has its own entrance when you choose it. You can skip it. |
 | ![Leaderboard](docs/img/leaderboard-en.jpg) **Leaderboard.** Wins the Galaxy contract verified and planets each player holds, read live from testnet. Several of the wallets are our own tests. | ![Profile](docs/img/profile-en.jpg) **Profile (P).** Your name, short bio, rank, planets, resources and items. Publish it with your fingerprint and everyone sees your name on the leaderboard. |
+
+**Stations you can fly around.** The native DEX, the Raven Observatory, the trading port, the Armory market, the strongholds
+of the Frontier and protocols like Blend each have their own structure. They are our own designs, not the projects' logos.
+
+![Six stations: the native DEX, the Raven Observatory, the trading port, the Armory market, a Frontier stronghold and Blend](docs/img/stations.jpg)
 
 **Six battlefields.** Each battle picks one from its seed. Crystal planets give extra energy, fortresses have walls and
 linked gates let a fleet cross the map in a second. The Galaxy contract replays the same six maps on Stellar
@@ -66,6 +76,8 @@ Ten of the big projects have a world you can walk: **Blend, Soroswap, Aquarius, 
 MoneyGram, USDC, Etherfuse and Benji**. Your dropship crosses the atmosphere, the ramp opens and your robots step out. Then
 you are free to explore. Four towers tell the steps of how that project really works, and they only light up in the right
 order. The floating golden crystals hold facts about the project from the Raven directory snapshot.
+
+![Six of the ten worlds: Blend, Aquarius, Varial (formerly Freighter), Soroswap, USDC and Reflector](docs/img/worlds.jpg)
 
 Blend is the most complete one: a laboratory of giant flasks with three experiments. You gather deposits into a shared pool,
 break one of three isolated pools and watch its backstop cover the loss, and lower the price of a collateral until the loan

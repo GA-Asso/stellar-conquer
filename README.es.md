@@ -45,6 +45,8 @@ Diez de los proyectos grandes tienen un mundo que se recorre a pie: **Blend, Sor
 Después exploras a tu aire. Cuatro torres cuentan los pasos de cómo funciona de verdad ese proyecto y solo se encienden en el
 orden correcto. Los cristales dorados que flotan guardan datos del proyecto, tomados del directorio de Raven.
 
+![Seis de los diez mundos: Blend, Aquarius, Varial (antes Freighter), Soroswap, USDC y Reflector](docs/img/worlds.jpg)
+
 Blend es el más completo: un laboratorio de frascos gigantes con tres experimentos. Juntas depósitos en un pool común, provocas
 un problema en uno de tres pools aislados y ves cómo su respaldo cubre la pérdida, y bajas el precio de una garantía hasta que
 el préstamo se subasta. Los frascos son un diseño nuestro inspirado en la marca del proyecto; no son su logo.
@@ -151,7 +153,12 @@ calendario de entrega. Antes de usar dinero real harían falta varias firmas y r
 
 ## El universo
 
-![Vista general del universo](docs/img/universo.jpg)
+![El universo desde detrás de la nave](docs/img/universo.jpg)
+
+Pilotas la nave o pulsas **Siguiente objetivo** y va sola. Hay tres vistas (tecla **V**): detrás de la nave, dentro de la cabina y el
+mapa entero. La mira dice qué planeta tienes delante; con **Ir** vuelas hasta él. El primer vuelo enseña un movimiento cada vez.
+
+![La cabina](docs/img/cabina.jpg)
 
 ![Entrada del comandante](docs/img/comandante.jpg)
 
@@ -204,9 +211,13 @@ Cifras de la instantánea del 27 de noviembre de 2026.
 
 ### Dentro del universo
 
+![Seis estaciones: el DEX nativo, el Observatorio Raven, el puerto comercial, el mercado de la Armería, un bastión de la Frontera y Blend](docs/img/stations.jpg)
+
+Cada estación tiene su propia estructura. Son diseños nuestros, no los logos de los proyectos.
+
 | | |
 |---|---|
-| ![Estación del DEX](docs/img/estacion-dex.jpg) **Estación del DEX nativo.** Anillo habitable que gira, con tráfico de cargueros. | ![Panel del DEX](docs/img/panel-dex.jpg) **DEX (tecla X, el botón del mapa o la estación).** Los mercados de Soroswap en testnet, con lo que guarda cada uno y su precio. Ves el camino, la comisión y el mínimo antes de firmar. |
+| ![Estación del DEX](docs/img/estacion-dex.jpg) **Estación del DEX nativo.** Llegas volando y cambias monedas ahí mismo, en Soroswap (testnet). | ![Panel del DEX](docs/img/panel-dex.jpg) **DEX (tecla X, el botón del mapa o la estación).** Los mercados de Soroswap en testnet, con lo que guarda cada uno y su precio. Ves el camino, la comisión y el mínimo antes de firmar. |
 | ![Mercado de la Armería](docs/img/panel-mercado.jpg) **Mercado de la Armería.** La tienda quema la mitad de cada pago; el mercado P2P cobra un 5 % de regalía. | ![Ficha de proyecto](docs/img/ficha-proyecto.jpg) **Ficha de proyecto.** Estado, tipos, SCF, TVL, auditorías y proyectos parecidos. |
 | ![Observatorio Raven](docs/img/observatorio.jpg) **Observatorio Raven (tecla O).** Indicadores y gráficos del ecosistema: SCF, TVL, stablecoins, RWA, auditorías, actividad y hackathons. | **Preguntas de descubrimiento.** Cada nodo tiene una pregunta sobre el proyecto real (por ejemplo, qué comisión cobran los pools del DEX). Acertar da STAR. |
 
