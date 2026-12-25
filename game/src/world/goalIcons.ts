@@ -16,3 +16,16 @@ export const ICON = {
   swap: draw('<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>'),
   receive: draw('<path d="M12 3v12M7 10.500l5 5 5-5M4 20h16"/>'),
 };
+/** símbolo propio de lo que hace cada mundo; no son los logos de los proyectos */
+export const WORLD_ICON: Record<string, string> = {
+  blend: draw('<path d="M9 3h6M10 3v5l-5 9a3 3 0 0 0 3 4h8a3 3 0 0 0 3-4l-5-9V3M7.500 14h9"/>'),
+  soroswap: ICON.swap,
+  aquarius: draw('<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM9 14.500a3 3 0 0 0 3 3"/>'),
+  defindex: draw('<path d="m12 3 9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5"/>'),
+  reflector: draw('<path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/>'),
+  freighter: draw('<circle cx="8" cy="8" r="5"/><path d="m11.500 11.500 9 9M16 16l3-3M18.500 18.500l2-2"/>'),
+  moneygram: draw('<path d="M2 6h20v12H2zM6 6a4 4 0 0 1-4 4M18 6a4 4 0 0 0 4 4M6 18a4 4 0 0 0-4-4M18 18a4 4 0 0 1 4-4"/><circle cx="12" cy="12" r="2.500"/>'),
+  usdc: draw('<circle cx="12" cy="12" r="9"/><path d="M15 9c0-1.500-1.300-2.200-3-2.200S9 7.500 9 9.200c0 3.600 6 2 6 5.400 0 1.600-1.300 2.600-3 2.600s-3-.8-3-2.400M12 5v14"/>'),
+  etherfuse: draw('<path d="M5 3h14v12H5zM8.500 7h7M8.500 10.500h4"/><circle cx="16" cy="16" r="3"/><path d="m14.500 18.500-1 3.500 2.500-1.200 2.500 1.200-1-3.500"/>'),
+  benji: draw('<path d="m3 9 9-6 9 6zM5 9v9M10 9v9M14 9v9M19 9v9M3 21h18"/>'),
+};

@@ -33,10 +33,13 @@ import {
 import './hud.css';
 import { NODES, DISCOVERABLE, galaxyOf, nodeSlug, type Galaxy, type WorldNode } from './ecosystem';
 import { surfaceOf, WORLDS } from '../surface/worlds';
-import { ICON } from './goalIcons';
+import { ICON, WORLD_ICON } from './goalIcons';
 import { STATUS_INFO, galaxyForProject, galaxyStats, projectUrl, usd, type RavenProject, type RavenSnapshot, type Star } from './atlas';
 import { observatoryHtml, wireObservatory } from './observatory';
 import { searchTargets, type SearchTarget } from './search';
+
+/** foto de cada mundo, tomada en el juego */
+const WORLD_SHOTS = import.meta.glob<string>('../surface/shots/*.webp', { query: '?url', import: 'default', eager: true });
 
 const KIND_ES: Record<SearchTarget['kind'], string> = { galaxy: tr('Galaxia'), node: tr('Nodo'), project: tr('Proyecto'), partner: tr('Socio') };
 
@@ -732,8 +735,8 @@ export class WorldHud {
   private openWorlds() {
     const done = (id: string) => this.w.discovered.includes(id), won = WORLDS.filter(w => done(w.node)).length;
     const card = this.openModal(`<div class="wd-panel"><h2>${tr('Explorar mundos')}</h2><p class="u-lead">${tr('Aterriza y descubre cómo funciona cada proyecto. Completados: {0} de {1}.', won, WORLDS.length)}</p><div class="wd-grid">${WORLDS.map(w => {
-      const n = NODES.find(x => x.id === w.node)!, { sky, ground, accent } = w.land;
-      return `<button data-world="${w.node}" style="--a:${sky.top};--b:${sky.low};--c:${ground[1]};--d:${ground[2]};--e:${accent};--m:${sky.moon}"><i></i><b>${esc(n.name)}</b><span>${esc(w.place)}</span>${done(w.node) ? `<em>${tr('Completado')}</em>` : ''}</button>`;
+      const n = NODES.find(x => x.id === w.node)!;
+      return `<button data-world="${w.node}" style="--e:${w.land.accent}"><img src="${WORLD_SHOTS[`../surface/shots/${w.node}.webp`]}" alt="" width="440" height="275"><i>${WORLD_ICON[w.node]}</i><b>${esc(n.name)}</b><span>${esc(w.place)}</span>${done(w.node) ? `<em>${tr('Completado')}</em>` : ''}</button>`;
     }).join('')}</div></div>`);
     card.querySelectorAll<HTMLElement>('[data-world]').forEach(b => b.addEventListener('click', () => { this.closeModal(); this.ev.onLand(b.dataset.world!); }));
   }
