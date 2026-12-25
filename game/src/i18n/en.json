@@ -1655,7 +1655,7 @@
  "Ya puedes soltar el control: esto avanza solo. Si cierras, se termina al volver.": "You can sit back: this moves on its own. If you close it, it finishes when you return.",
  "Tarda de segundos a unos minutos, según la red.": "It takes from seconds to a few minutes, depending on the network.",
  "Tu wallet te pide confirmar. Después, todo avanza solo.": "Your wallet is asking you to confirm. After that, it all moves on its own.",
-  "Confírmalo en la ventana de tu wallet.": "Confirm it in your wallet's window.",
+ "Confírmalo en la ventana de tu wallet.": "Confirm it in your wallet's window.",
  "Lo más fácil: cambia tus XLM de prueba": "The easy way: swap your test XLM",
  "Sin instalar nada. Tarda unos segundos.": "Nothing to install. It takes a few seconds.",
  "Cambiar XLM por USDC": "Swap XLM for USDC",
@@ -1717,5 +1717,11 @@
  "Tu dirección en Stellar testnet": "Your address on Stellar testnet",
  "Copiada": "Copied",
  "Copiar": "Copy",
- "Ver mis movimientos": "See my activity"
+ "Ver mis movimientos": "See my activity",
+ "Paga el premio de cada victoria comprobada desde un fondo público. No puede crear monedas.": "Pays the reward for each verified win from a public pot. It can't mint coins.",
+ "Cambia las monedas del juego por XLM de prueba a un precio fijo, desde una reserva a la vista.": "Swaps game coins for test XLM at a fixed price, from a reserve anyone can check.",
+ "Aterrizar en {0}": "Land on {0}",
+ "Aterriza y camina": "Land and walk",
+ "{0} mundos para recorrer a pie y aprender cómo funciona cada proyecto.": "{0} worlds to explore on foot and learn how each project works.",
+ "{0} campos de batalla": "{0} battlefields"
 }

@@ -59,6 +59,31 @@ html.lp-on #app { visibility: hidden; }  /* sin display:none: el juego mide la p
 .lp-visor-t { position: absolute; z-index: 2; inset: auto 0 0; padding: 26vh var(--edge) 8vh; opacity: 0; background: linear-gradient(transparent, rgba(3, 6, 16, 0.9)); }
 .lp-visor-t h2 { font-size: clamp(52px, 7.6vw, 140px); } .lp-visor-t p { margin-top: 14px; font-size: clamp(17px, 1.35vw, 22px); color: #dfe6f6; }
 
+/* ---------- aterrizaje: compuerta y mundos ---------- */
+.lp-land { height: 560vh; }
+.lp-world, .lp-world img { position: absolute; inset: 0; width: 100%; height: 100%; } .lp-world img { width: 122%; max-width: none; object-fit: cover; object-position: 50% 45%; transform-origin: 41% 50%; }
+.lp-world::after { content: ''; position: absolute; inset: 0; background: linear-gradient(78deg, rgba(3, 7, 16, 0.9), rgba(3, 7, 16, 0.55) 30%, transparent 56%); }
+.lp-place { position: absolute; z-index: 1; left: 0; bottom: 0; width: min(62vw, 900px); padding: 0 14vw 8vh var(--edge); }
+.lp-place > * { transform: translateX(calc(var(--slide, 0) * 1px)); }
+.lp-place h2 { font-size: clamp(64px, 8.6vw, 168px); } .lp-place h3 { margin-top: 10px; color: var(--gold); } .lp-place p { margin: 14px 0 26px; max-width: 34ch; font-size: clamp(17px, 1.35vw, 22px); line-height: 1.45; font-weight: 500; }
+.lp-place .lp-btn { text-decoration: none; }
+.lp-door { --metal: #1a2338; position: absolute; z-index: 3; inset: 0; display: grid; place-content: center; justify-items: center; gap: 2vh; padding: 0 var(--edge); text-align: center; will-change: transform;
+  background: linear-gradient(90deg, transparent calc(50% - 31vw), rgba(0, 0, 0, 0.5) 0 calc(50% - 31vw + 3px), transparent 0 calc(50% + 31vw), rgba(0, 0, 0, 0.5) 0 calc(50% + 31vw + 3px), transparent 0), repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.34) 0 3px, rgba(160, 190, 255, 0.07) 3px 5px, transparent 5px 15vh), linear-gradient(90deg, #0a0f1c, var(--metal) 22% 78%, #0a0f1c); }
+/* las dos hojas llevan el mismo dibujo: al separarse, el escudo y el título se parten por la junta */
+.lp-door.up { clip-path: polygon(0 0, 100% 0, 100% 44%, 66% 44%, 62% 52%, 38% 52%, 34% 60%, 0 60%); } .lp-door.down { clip-path: polygon(0 60%, 34% 60%, 38% 52%, 62% 52%, 66% 44%, 100% 44%, 100% 100%, 0 100%); }
+.lp-door::before { content: ''; position: absolute; inset: 0; background: var(--gold); clip-path: polygon(0 59.4%, 33.8% 59.4%, 37.8% 51.4%, 61.8% 51.4%, 65.8% 43.4%, 100% 43.4%, 100% 44.6%, 66.2% 44.6%, 62.2% 52.6%, 38.2% 52.6%, 34.2% 60.6%, 0 60.6%); }
+.lp-door > * { position: relative; } .lp-door .lp-logo { width: min(30vh, 40vw); }
+.lp-door :is(h2, b) { font: 800 clamp(64px, 10vw, 190px)/0.88 var(--display); text-transform: uppercase; text-wrap: balance; text-shadow: 0 4px 30px rgba(3, 6, 16, 0.8); } .lp-door p { max-width: 40ch; font-size: clamp(18px, 1.5vw, 24px); line-height: 1.45; font-weight: 500; }
+
+/* ---------- los mapas, uno sobre otro ---------- */
+.lp-maps { height: 620vh; }
+.lp-maps .lp-stage { display: grid; grid-template-columns: 1fr min(60vw, 118vh); gap: 4vw; align-items: center; padding: 9vh var(--edge) 4vh; }
+.lp-maps-t h2 { font-size: clamp(44px, 4.8vw, 92px); } .lp-maps ol { list-style: none; margin: 4vh 0 0; padding: 0; }
+.lp-maps li { padding: 0.9vh 0; } .lp-maps li strong { display: block; font: 800 clamp(26px, 2.5vw, 46px)/1 var(--display); text-transform: uppercase; color: #46557a; transition: color 0.25s; }
+.lp-maps li p { max-height: 0; overflow: hidden; opacity: 0; font-size: clamp(16px, 1.15vw, 19px); line-height: 1.45; color: var(--soft); transition: max-height 0.35s, opacity 0.35s; } .lp-maps li.on strong { color: var(--gold); } .lp-maps li.on p { max-height: 9em; opacity: 1; }
+.lp-deck { position: relative; aspect-ratio: 1.6; } .lp-deck > div { position: absolute; inset: 0; transform-origin: 50% 0; will-change: transform; border: 1px solid var(--line); background: #070b18; }
+.lp-deck img { display: block; width: 100%; height: 100%; object-fit: cover; } .lp-deck > div::after { content: ''; position: absolute; inset: 0; background: #05070f; opacity: var(--dim, 0); }
+
 /* ---------- recorrido por el juego ---------- */
 .lp-tour { height: 420vh; margin-top: 12vh; }
 .lp-track { display: flex; align-items: center; gap: 6vw; height: 100%; width: max-content; padding: 0 var(--edge); will-change: transform; }
@@ -93,6 +118,10 @@ html.lp-on #app { visibility: hidden; }  /* sin display:none: el juego mide la p
   .lp-track { display: grid; gap: 64px; width: auto; } .lp-track figure { width: 100%; } .lp-track figcaption { grid-template-columns: 1fr; gap: 10px; }
   .lp-proof li a { grid-template-columns: 1fr auto; gap: 12px 16px; } .lp-proof li span { grid-column: 1 / -1; } .lp-proof code { grid-row: 1; grid-column: 2; font-size: 13px; } .lp-proof li svg { display: none; }
 }
+@media (max-aspect-ratio: 85/100), (max-width: 899px) {
+  .lp-maps .lp-stage { grid-template-columns: 1fr; align-content: center; gap: 7vh; } .lp-maps ol { display: grid; margin-top: 2vh; } .lp-maps li { grid-area: 1 / 1; padding: 0; opacity: 0; transition: opacity 0.25s; } .lp-maps li.on { opacity: 1; } .lp-maps li p { margin-top: 8px; }
+  .lp-world img { width: 100%; transform-origin: 50% 50%; } .lp-world::after { background: linear-gradient(transparent 38%, rgba(3, 7, 16, 0.92) 78%); } .lp-place { width: 100%; padding: 0 var(--edge) 7svh; }
+}
 @media (max-aspect-ratio: 85/100) {
   .lp-cam { inset: 0 0 auto; height: min(74svh, 134vw); } .lp-cam::after { content: ''; position: absolute; inset: auto -4% -2px; height: 34%; background: linear-gradient(transparent, #05070f 92%); }
   .lp-film .lp-stage::after { display: none; }
@@ -102,7 +131,7 @@ html.lp-on #app { visibility: hidden; }  /* sin display:none: el juego mide la p
   .lp-pitch p:first-child { max-width: 34ch; } .lp-pitch p + p { display: none; } .lp-rail { right: 6px; } .lp-brand b { display: none; }
   .lp-words p { font-size: min(16vw, 10svh); } .lp-visor .lp-glow img { object-position: 50% 40%; } .lp-end img { top: 6vh; }
 }
-@media (prefers-reduced-motion: reduce) { .lp-cue > *, .lp-hero h1 span, .lp-side h2 { transform: none !important; } .lp-btn, .lp-btn svg, .lp-proof li a { transition: none; } .lp-gate { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .lp-cue > *, .lp-hero h1 span, .lp-side h2 { transform: none !important; } .lp-btn, .lp-btn svg, .lp-proof li a, .lp-maps li * { transition: none; } .lp-gate { animation: none; } }
 
 /* ---------- el ecosistema ---------- */
 .lp-atlas { padding: 4vh 0 16vh; overflow: hidden; }

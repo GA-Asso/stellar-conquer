@@ -1,20 +1,22 @@
 // Portada: un viaje que el scroll recorre (casco, universo, batalla, conquista y los tres bandos), capturas del juego
-// de verdad y las pruebas en la red. No usa Three.js ni anima nada en reposo: solo pinta cuando algo se mueve.
+// de verdad, los mundos a pie, los mapas de batalla y las pruebas en la red. No usa Three.js ni anima nada en reposo: solo pinta cuando algo se mueve.
 import './landing.css';
 import TESTNET from '../chain/deployment.testnet.json';
 import { lang, langButton, LOCALE, tr, wireLang } from '../i18n';
 import { loadWorld, saveWorld } from '../world/economy';
 import { CATALOG_SLUGS, chooseFaction, FACTIONS, type FactionId } from '../world/factions';
 import { payout } from '../world/payout';
+import { LAYOUTS } from '../conquest/maps';
+import { surfaceOf, WORLDS } from '../surface/worlds';
 import { generatedAt, totals } from '../world/data/raven.json';
 import { NAMES } from './names';
 import helmet from './img/helmet.webp';
 import { Film } from './film';
 
-const SHOTS = import.meta.glob<string>('./img/{es,en}-*.webp', { query: '?url', import: 'default', eager: true });
+const SHOTS = import.meta.glob<string>('./img/{es,en,world,map}-*.webp', { query: '?url', import: 'default', eager: true });
 /** captura a dos tamaños: el navegador baja la grande solo si la pantalla la aprovecha */
-const shot = (name: string, sizes: string, big: number) => {
-  const url = (s = '') => SHOTS[`./img/${lang}-${name}${s}.webp`];
+const shot = (name: string, sizes: string, big: number, set: string = lang) => {
+  const url = (s = '') => SHOTS[`./img/${set}-${name}${s}.webp`];
   return `src="${url()}" srcset="${url()} ${big / 2}w, ${url('@2x')} ${big}w" sizes="${sizes}"`;
 };
 const REPO = 'https://github.com/GA-Asso/stellar-conquer';
@@ -33,6 +35,9 @@ function through(el: HTMLElement) {
 /** parte de cada tramo que mueve la cámara; el resto se queda quieto para poder leer */
 const TRAVEL = 0.7;
 const INTRO_MS = 2600;
+
+/** mundos que se ven al abrirse la compuerta (hay más: `WORLDS`) */
+const LANDINGS: [string, string][] = [['blend', 'Blend'], ['aquarius', 'Aquarius'], ['moneygram', 'MoneyGram'], ['freighter', 'Freighter']];
 
 /** los ojos del casco (en % de la pantalla) se abren hasta ocuparla entera */
 const EYE: [number, number][] = [[-14, -9.5], [-2.500, 2], [-4.500, 10], [-10.500, 10], [-14, 3]];
@@ -66,6 +71,8 @@ export function showLanding(play: () => Promise<void>) {
     ['Duel', tr('Guarda los pronósticos y paga según lo que dice Galaxy. Nadie decide el resultado.'), c.duel],
     ['Forecast', tr('Guarda premios y apuestas sobre qué bando tendrá un planeta. Lee el dueño en Galaxy.'), c.forecast],
     ['Mine', tr('Emite litio, helio-3, titanio e hielo solo a quien controla el planeta.'), c.mine],
+    ['Rewards', tr('Paga el premio de cada victoria comprobada desde un fondo público. No puede crear monedas.'), c.rewards],
+    ['Anchor', tr('Cambia las monedas del juego por XLM de prueba a un precio fijo, desde una reserva a la vista.'), c.anchor],
     ['Profile', tr('Guarda el nombre y la bio que cada jugador decide publicar. Solo su dueño puede cambiarlos.'), c.profile],
   ];
   const d = document.createElement('div');
@@ -92,7 +99,16 @@ export function showLanding(play: () => Promise<void>) {
           <button class="lp-btn" data-play>${tr('Explorar el ecosistema')}${ARROW}</button></div></div>
         <figure><img ${shot('observatory', '92vw', 2560)} alt="${tr('Observatorio Raven dentro del juego')}" loading="lazy" decoding="async" width="1280" height="764"><figcaption>${tr('Datos de Stellar Scout, la fuente que consulta Raven. Instantánea del {0}.', new Date(generatedAt).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }))}</figcaption></figure>
       </section>
+      <section class="lp-land"><div class="lp-stage">
+        ${LANDINGS.map(([id]) => `<div class="lp-world"><img ${shot(id, 'max(100vw, 160vh)', 2400, 'world')} alt="" loading="lazy" decoding="async"></div>`).join('')}
+        ${LANDINGS.map(([id, name]) => { const w = surfaceOf(id)!; return `<div class="lp-place"><h2>${name}</h2><h3>${w.place}</h3><p>${w.goal}</p><a class="lp-btn" href="?mundo=${id}">${tr('Aterrizar en {0}', name)}${ARROW}</a></div>`; }).join('')}
+        ${['up', 'down'].map((half, i) => `<div class="lp-door ${half}"${i ? ' aria-hidden="true"' : ''}><i class="lp-logo"></i>${i ? '<b>' : '<h2>'}${tr('Aterriza y camina')}${i ? '</b>' : '</h2>'}<p>${tr('{0} mundos para recorrer a pie y aprender cómo funciona cada proyecto.', WORLDS.length)}</p></div>`).join('')}
+      </div></section>
       <section class="lp-visor"><div class="lp-stage"><div class="lp-glow"><img ${shot('battle', 'max(115vw, 192vh)', 3200)} alt="${tr('Batalla por un planeta dentro del juego')}" loading="lazy"></div><div class="lp-visor-t"><h2>${tr('Así se ve de verdad')}</h2><p>${tr('Captura de una batalla en el navegador, sin retoques.')}</p></div></div></section>
+      <section class="lp-maps"><div class="lp-stage">
+        <div class="lp-maps-t"><h2>${tr('{0} campos de batalla', LAYOUTS.length)}</h2><ol>${LAYOUTS.map(m => `<li><strong>${m.name}</strong><p>${m.hint}</p></li>`).join('')}</ol></div>
+        <div class="lp-deck" aria-hidden="true">${LAYOUTS.map((_, i) => `<div><img ${shot(String(i), '(max-width: 900px) 92vw, 60vw', 2000, 'map')} alt="" loading="lazy" decoding="async" width="1000" height="625"></div>`).join('')}</div>
+      </div></section>
       <section class="lp-bet"><div class="lp-bet-t"><h2>${tr('¿Tan seguro estás de ganar?')}</h2>
           <p class="lp-lead">${tr('Apuesta por ti antes de una batalla corta. Los demás tienen 90 segundos para ir contigo o en tu contra. Al terminar, cobras directo del contrato.')}</p>
           <p class="lp-free"><strong>${tr('Apostar es opcional.')}</strong> ${tr('Jugar es gratis: no hace falta wallet ni dinero, y las apuestas usan monedas de prueba.')}</p></div>
@@ -117,7 +133,10 @@ export function showLanding(play: () => Promise<void>) {
   const word$ = $('.lp-words'), spans = [...word$.querySelectorAll('span')];
   const visor$ = $('.lp-visor'), glow = $('.lp-glow'), pic = glow.querySelector('img')!, visorText = $('.lp-visor-t');
   const names$ = $('.lp-names'), lines = [...names$.children] as HTMLElement[];
-  const tour$ = $('.lp-tour'), track = $('.lp-track'), end = $('.lp-end img');
+  const tour$ = $('.lp-tour'), track = $('.lp-track'), end = $('.lp-end img'), slides = [...track.children] as HTMLElement[];
+  const land$ = $('.lp-land'), worlds = [...d.querySelectorAll<HTMLElement>('.lp-world')], places = [...d.querySelectorAll<HTMLElement>('.lp-place')], doors = [...d.querySelectorAll<HTMLElement>('.lp-door')];
+  const maps$ = $('.lp-maps'), cards = [...$('.lp-deck').children] as HTMLElement[], fields = [...maps$.querySelectorAll('li')];
+  const screen$ = $('.lp-atlas figure');
 
   let film: Film | null = null, tall: boolean | null = null, raf = 0, live = true;
   let intro = calm || scrollY > 40 ? 1 : 0, introAt = 0, scroll = 0, px = 0, py = 0, tx = 0, ty = 0;
@@ -166,8 +185,50 @@ export function showLanding(play: () => Promise<void>) {
       glow.classList.toggle('on', open < 0.35);
       visorText.style.opacity = clamp((t - 0.7) / 0.12).toFixed(3);
     }
+    if (near(land$)) landing();
+    if (near(maps$)) deck();
+    if (near(screen$) && !calm) {
+      const lift = smooth(clamp((innerHeight - screen$.getBoundingClientRect().top) / (innerHeight * 0.75)));
+      (screen$.firstElementChild as HTMLElement).style.transform = lift < 1 ? `perspective(1400px) rotateX(${((1 - lift) * 24).toFixed(2)}deg) scale(${mix(0.88, 1, lift).toFixed(4)})` : '';
+    }
     if (near(tour$)) track.style.transform = tall || innerWidth < 900 ? '' : `translate3d(${(-through(tour$) * (track.scrollWidth - innerWidth)).toFixed(1)}px,0,0)`;
+    // las capturas giran un poco al cruzar la pantalla, como si la cámara pasara frente a ellas
+    if (near(tour$)) for (const el of slides) {
+      const r = el.getBoundingClientRect(), off = clamp((r.left + r.width / 2 - innerWidth / 2) / innerWidth, -1, 1);
+      (el.firstElementChild as HTMLElement).style.transform = calm || tall || innerWidth < 900 ? '' : `perspective(1500px) rotateY(${(off * -20).toFixed(2)}deg)`;
+    }
     if (near(end)) { const r = end.getBoundingClientRect(); end.style.transform = calm ? '' : `translate3d(0,${((r.top + r.height / 2 - innerHeight / 2) * 0.06).toFixed(1)}px,0)`; }
+  }
+
+  /** la compuerta se abre sobre el primer mundo; cada mundo siguiente entra con un corte en diagonal */
+  function landing() {
+    const t = through(land$), open = calm ? 1 : smooth(clamp((t - 0.05) / 0.2));
+    doors.forEach((el, i) => { el.style.transform = `translate3d(0,${((i ? 1 : -1) * open * 72).toFixed(2)}%,0)`; el.style.visibility = open < 1 ? 'visible' : 'hidden'; });
+    const step = clamp((t - 0.36) / 0.56) * (worlds.length - 1);
+    // cada mundo se queda quieto la mitad de su tramo para poder leerlo
+    const at = Math.floor(step) + (calm ? Math.round(step % 1) : smooth(clamp((step % 1 - 0.1) / 0.55)));
+    worlds.forEach((el, i) => {
+      const inside = i ? clamp(at - i + 1) : 1, x = mix(130, -30, inside);
+      el.style.visibility = inside > 0 && at < i + 1 ? 'visible' : 'hidden';
+      el.style.clipPath = inside >= 1 ? 'none' : `polygon(${x + 30}% 0, 100% 0, 100% 100%, ${x}% 100%)`;
+      (el.firstElementChild as HTMLElement).style.transform = `scale(${(calm ? 1 : i ? mix(1.22, 1.04, inside) : mix(1.3, 1.04, open)).toFixed(4)})`;
+      const on = clamp(1 - Math.abs(at - i) * 2.6) * (i ? 1 : clamp((open - 0.75) * 4));
+      places[i].style.opacity = on.toFixed(3);
+      places[i].style.visibility = on > 0.01 ? 'visible' : 'hidden';
+      places[i].style.setProperty('--slide', ((i - at) * 90).toFixed(1));
+    });
+  }
+
+  /** cada mapa cae sobre el anterior, que se hunde y se oscurece */
+  function deck() {
+    const step = clamp(through(maps$) / 0.94) * (cards.length - 1), at = calm ? Math.round(step) : Math.floor(step) + smooth(clamp((step % 1 - 0.15) / 0.7));
+    cards.forEach((el, i) => {
+      const enter = clamp(at - i + 1), under = Math.max(0, at - i);
+      el.style.visibility = enter > 0 && under < 4 ? 'visible' : 'hidden';
+      el.style.transform = enter < 1 ? `translate3d(0,${((1 - enter) * 115).toFixed(2)}%,0) rotate(${((1 - enter) * 5).toFixed(2)}deg)` : `translate3d(0,${(under * -4.5).toFixed(2)}%,0) scale(${(1 - under * 0.055).toFixed(4)})`;
+      el.style.setProperty('--dim', Math.min(0.8, under * 0.42).toFixed(3));
+    });
+    fields.forEach((el, i) => el.classList.toggle('on', i === Math.round(at)));
   }
 
   function tick(now: number) {
