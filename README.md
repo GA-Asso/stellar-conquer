@@ -33,8 +33,8 @@ Soroban contract replays, move by move, before changing its owner on a map share
 | ![Leaderboard](docs/img/leaderboard-en.jpg) **Leaderboard.** Wins the Galaxy contract verified and planets each player holds, read live from testnet. Several of the wallets are our own tests. | ![Profile](docs/img/profile-en.jpg) **Profile (P).** Your name, short bio, rank, planets, resources and items. Publish it with your fingerprint and everyone sees your name on the leaderboard. |
 
 **Six battlefields.** Each battle picks one from its seed. Crystal planets give extra energy, fortresses have walls and
-linked gates let a fleet cross the map in a second. The Galaxy contract source replays the same six maps; until its
-public 24-hour upgrade is applied, battles recorded on Stellar use the first one.
+linked gates let a fleet cross the map in a second. The Galaxy contract replays the same six maps on Stellar
+since 24 December 2026, after a public 24-hour notice ([upgrade](https://stellar.expert/explorer/testnet/tx/af6b9b2e0aa0cf48fc6133fad70d2df90e671c4f822724bf03989aa51dd677a1)).
 
 ![The six battle maps](docs/img/maps-en.jpg)
 

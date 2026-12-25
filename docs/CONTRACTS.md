@@ -212,6 +212,8 @@ We also checked that the testnet bytecode matched the repository and that both i
 > version on testnet since 23 December 2026 ([upgrade](https://stellar.expert/explorer/testnet/tx/d057101765405198f7853e1350973cbe8336fe1b05a34a5efb25ebbbd41bd805)). Vault and
 > Conquest followed the same day. Armory still runs the previous one there, but the game doesn't call it.
 
+Galaxy changed again on 24 December 2026 to replay the six battle maps ([upgrade](https://stellar.expert/explorer/testnet/tx/af6b9b2e0aa0cf48fc6133fad70d2df90e671c4f822724bf03989aa51dd677a1)). That change is newer than this review.
+
 ## Findings
 
 | # | Severity | Contract | Problem | Fix |

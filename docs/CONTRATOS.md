@@ -212,6 +212,8 @@ dos cuentas emisoras estaban bloqueadas.
 > corregida en testnet desde el 23 de diciembre de 2026 ([actualización](https://stellar.expert/explorer/testnet/tx/d057101765405198f7853e1350973cbe8336fe1b05a34a5efb25ebbbd41bd805)). Vault y
 > Conquest se actualizaron el mismo día. Armory sigue allí con la anterior, pero el juego no lo llama.
 
+Galaxy cambió otra vez el 24 de diciembre de 2026 para repetir los seis mapas de batalla ([actualización](https://stellar.expert/explorer/testnet/tx/af6b9b2e0aa0cf48fc6133fad70d2df90e671c4f822724bf03989aa51dd677a1)). Ese cambio es posterior a esta revisión.
+
 ## Hallazgos
 
 | # | Gravedad | Contrato | Problema | Arreglo |

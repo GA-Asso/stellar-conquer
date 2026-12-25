@@ -227,8 +227,8 @@ Cifras de la instantánea del 27 de noviembre de 2026.
 ![Batalla por un planeta](docs/img/conquista.jpg)
 
 **Seis campos de batalla.** Cada batalla saca el suyo de la semilla. Los planetas de cristal dan más energía, las
-fortalezas tienen muros y dos portales unidos dejan cruzar el mapa en un segundo. El código del contrato Galaxy repite
-esos mismos mapas; mientras no se aplique su actualización pública de 24 horas, las batallas en Stellar usan el primero.
+fortalezas tienen muros y dos portales unidos dejan cruzar el mapa en un segundo. El contrato Galaxy repite esos mismos
+mapas en Stellar desde el 24 de diciembre de 2026, tras un aviso público de 24 horas ([actualización](https://stellar.expert/explorer/testnet/tx/af6b9b2e0aa0cf48fc6133fad70d2df90e671c4f822724bf03989aa51dd677a1)).
 
 ![Los seis mapas](docs/img/mapas.jpg)
 
@@ -249,8 +249,8 @@ Qué pasa en la red:
 | ![Victoria](docs/img/victory.jpg) **Ganes o pierdas, se ve.** Cae el Núcleo, habla tu comandante y la cámara gira alrededor del planeta. | ![Repetición](docs/img/replay.jpg) **Sin esperar en blanco.** Mientras Stellar comprueba la victoria, ves la misma batalla a cámara rápida. |
 
 Ejemplo real: [conquista de 5x-crypto](https://stellar.expert/explorer/testnet/tx/d9f8eda49e95a0aabfb4541e733db80ba44e4aac562f01f19bd8f2dbe36480e0).
-Medimos 80 millones de instrucciones en esa transacción y 161 millones en la más larga de las 90 partidas de
-prueba; el límite de la red es de 400 millones.
+Medimos 80 millones de instrucciones en esa transacción y 190 millones en la más larga de las partidas de
+prueba con los seis mapas; el límite de la red es de 400 millones.
 
 ## La Frontera: estrategia en tiempo real
 
