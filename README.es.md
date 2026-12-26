@@ -221,6 +221,14 @@ Cada estación tiene su propia estructura. Son diseños nuestros, no los logos d
 | ![Mercado de la Armería](docs/img/panel-mercado.jpg) **Mercado de la Armería.** La tienda quema la mitad de cada pago; el mercado P2P cobra un 5 % de regalía. | ![Ficha de proyecto](docs/img/ficha-proyecto.jpg) **Ficha de proyecto.** Estado, tipos, SCF, TVL, auditorías y proyectos parecidos. |
 | ![Observatorio Raven](docs/img/observatorio.jpg) **Observatorio Raven (tecla O).** Indicadores y gráficos del ecosistema: SCF, TVL, stablecoins, RWA, auditorías, actividad y hackathons. | **Preguntas de descubrimiento.** Cada nodo tiene una pregunta sobre el proyecto real (por ejemplo, qué comisión cobran los pools del DEX). Acertar da STAR. |
 
+### Una misión en cada galaxia
+
+Nueve misiones y 36 proyectos reales (tecla **J** o menú Explorar). Cada una te lleva a cuatro planetas, pregunta qué hace ese
+proyecto y termina con una batalla en la misma galaxia. Haces de luz señalan las paradas y una tarjeta dice siempre cuál sigue.
+Da una insignia y recursos para fabricar, nunca STAR: la cuenta la lleva tu navegador y Stellar no puede comprobarla.
+
+![La lista de misiones y una parada, con su pregunta sobre el proyecto](docs/img/misiones.jpg)
+
 ### Si no sueles jugar videojuegos
 
 ![¿Qué quieres hacer?](docs/img/start-es.jpg)
@@ -977,7 +985,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 158 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 172 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
@@ -988,7 +996,7 @@ Para ver una base completa al instante, abre `http://localhost:5174/?vitrina`, d
 y luego su destino; con un dedo mueves el mapa, **Área** dibuja un recuadro para elegir y los edificios se pegan al hexágono libre más cercano.
 
 **Controles del universo:** clic en un planeta y la nave va sola, o la pilotas: **W** avanza, **A** y **D** giran, con dos dedos en el trackpad (o arrastrando el ratón) miras y apuntas, **Espacio** sube, **C** baja, **Shift** turbo, **F** o el botón **Ir** para volar a lo que miras, **V** nave, cabina o mapa. El primer vuelo lo enseña paso a paso y en **Ayuda** se repite · clic en un portal para saltar a otra galaxia · pellizco o rueda para el zoom · **X** DEX · **M** Monedas (saldos y fabricar) · **O** Observatorio ·
-**I** Inventario · **H** Ayuda · **/** buscar.
+**J** Misiones · **I** Inventario · **H** Ayuda · **/** buscar.
 
 **Controles de la partida:**
 
