@@ -18,6 +18,8 @@ import { minePanel } from './minePanel';
 import { Stick } from '../ui/stick';
 import type { Seat } from './helm';
 import './dock.css';
+import './missions.css';
+import { answer, choices, collect, current, MISSIONS, PRIZE, progress, stopAt, wonIn } from './missions';
 import { profilePanel, type ProfileTab } from './profilePanel';
 import { gem, kindOf, RESOURCES } from './resources';
 import { payout } from './payout';
@@ -93,6 +95,10 @@ export interface WorldHudEvents {
   /** suelta los exploradores; devuelve cuántos salieron */
   onScouts(): number;
   onNextTarget(): void;
+  /** señala en el mapa las paradas de una misión (índices de proyecto) */
+  onMarks(stops: number[], color: string): void;
+  /** pone rumbo al planeta ajeno más fácil de una galaxia; false si no queda ninguno */
+  onHunt(galaxy: string): boolean;
   /** el proyecto al que llevaría `onNextTarget` */
   targetSlug(): string | null;
   /** acerca o aleja la cámara; 0 vuelve a la vista normal */
@@ -176,12 +182,13 @@ export class WorldHud {
       </div>
       <div class="u-route" id="u-route"></div>
       <div class="u-galaxy" id="u-galaxy"></div>
+      <section class="u-mission" id="u-mission" aria-live="polite"></section>
       <section class="u-scouts" id="u-scouts" aria-live="polite"></section>
       <div class="u-panel" id="u-panel"></div>
       <div class="dock" role="toolbar" aria-label="${tr('Qué hacer')}"><button class="u-peek" id="u-peek"></button><button id="u-next">${ICON.target}<span><b>${tr('Siguiente objetivo')}</b><small>${tr('Vuela al planeta más fácil')}</small></span></button>
         <div class="dk-more" id="u-more">
           <div class="dk-set"><button class="dk dk-open" aria-expanded="false" aria-haspopup="true">${ICON.world}<span>${tr('Explorar')}</span>${CHEVRON}</button><div class="dk-pop">
-            ${item('u-worlds', ICON.world, tr('Explorar mundos'), tr('Aterriza y camina por diez proyectos'))}${item('u-scout', ICON.scout, tr('Exploradores'), tr('Buscan planetas fáciles cerca de ti'), 'E')}</div></div>
+            ${item('u-missions', ICON.flag, tr('Misiones'), tr('Cuatro planetas por visitar en cada galaxia'), 'J')}${item('u-worlds', ICON.world, tr('Explorar mundos'), tr('Aterriza y camina por diez proyectos'))}${item('u-scout', ICON.scout, tr('Exploradores'), tr('Buscan planetas fáciles cerca de ti'), 'E')}</div></div>
           <div class="dk-set"><button class="dk dk-open" aria-expanded="false" aria-haspopup="true">${ICON.war}<span>${tr('Jugar')}</span>${CHEVRON}</button><div class="dk-pop">
             ${item('u-war', ICON.war, tr('Guerra total'), tr('Partida larga: base, ejército y Núcleo rival'))}${item('u-duels', ICON.duel, tr('Duelos en vivo'), tr('Pronostica quién gana las batallas de otros'))}${MARKET ? item('u-market', ICON.market, tr('Mercado'), tr('Pronostica qué bando tendrá cada planeta')) : ''}</div></div>
           <button class="dk" id="u-mine" title="${tr('Recoge lo que producen los planetas que conquistaste')}">${ICON.mine}<span>${tr('Mis planetas')}</span></button>
@@ -209,6 +216,7 @@ export class WorldHud {
     this.$('#u-dex').addEventListener('click', () => this.toggleDex());
     this.$('#u-duels').addEventListener('click', () => this.openDuels());
     this.$('#u-mine').addEventListener('click', () => this.openMine());
+    this.$('#u-missions').addEventListener('click', () => this.openMissions());
     this.$('#u-worlds').addEventListener('click', () => this.openWorlds());
     this.root.querySelector('#u-market')?.addEventListener('click', () => this.openMarket());
     this.showWallet();
@@ -238,6 +246,7 @@ export class WorldHud {
       if (e.key === '/' || (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey))) { e.preventDefault(); (this.$('#u-q') as HTMLInputElement).focus(); return; }
       if (e.key === 'i' || e.key === 'I') this.toggleInventory();
       if ((e.key === 'm' || e.key === 'M') && !e.metaKey && !e.ctrlKey) this.toggleCoins();
+      if ((e.key === 'j' || e.key === 'J') && !e.metaKey && !e.ctrlKey) { if (this.$('#u-modal').classList.contains('on')) this.closeModal(); else this.openMissions(); }
       if ((e.key === 'x' || e.key === 'X') && !e.metaKey && !e.ctrlKey) this.toggleDex();
       if ((e.key === 'p' || e.key === 'P') && !e.metaKey && !e.ctrlKey) { if (this.$('#u-modal').classList.contains('on')) this.closeModal(); else this.openProfile(); }
       if (e.key === 'h' || e.key === 'H') this.toggleHelp();
@@ -247,6 +256,8 @@ export class WorldHud {
     window.addEventListener('keydown', this.keyHandler);
     this.panel.addEventListener('pointerdown', e => e.stopPropagation());
     this.update();
+    // al volver de la batalla que cierra una misión, primero la celebración
+    if (this.settleMissions()) return;
     if (atlas && !w.faction) this.chooseSide(); else if (MARKET && onRoute()) this.openRoute(); else if (!guideDone('universe')) this.openStart(); else if (!w.discovered.length && !w.log.length) this.toggleHelp();
   }
   private keyHandler: (e: KeyboardEvent) => void;
@@ -501,7 +512,9 @@ export class WorldHud {
     x.addEventListener('click', () => this.showSheet(false));
     this.panel.prepend(x);
     const k = !this.node && this.star ? this.ev.siege(this.star) : null;
-    if (this.node) this.peek(this.node.name, KIND_LABEL[this.node.kind], tr('Abrir'));
+    const ask = !this.node && this.star?.kind === 'project' ? stopAt(this.w, this.atlas!.projects[this.star.index].s) : null;
+    if (ask) this.peek(this.panel.querySelector('h2')?.textContent ?? '', `${tr('Misión')} · ${tr('Parada {0} de {1}', ask.mission.stops.indexOf(ask.stop) + 1, ask.mission.stops.length)}`, tr('Responder'));
+    else if (this.node) this.peek(this.node.name, KIND_LABEL[this.node.kind], tr('Abrir'));
     else if (this.star) this.peek(this.panel.querySelector('h2')?.textContent ?? '', k ? `${factionOf(k.owner)?.name ?? tr('libre')} · ${tr('defensa {0}', DEFENSE[k.level])}` : tr('Socio'), this.panel.querySelector('#u-siege') ? tr('Conquistar') : tr('Abrir'));
   }
   private fillPanel() {
@@ -680,10 +693,12 @@ export class WorldHud {
         .filter(({ q }) => q.s !== p.s && galaxyForProject(q) === s.galaxy && q.t.some(t => p.t.includes(t)))
         .sort((x, y) => ((y.q.scf ?? 0) + (y.q.tvl ?? 0)) - ((x.q.scf ?? 0) + (x.q.tvl ?? 0)))
         .slice(0, 4);
+      const ask = this.missionBox(p);
       html = `${cardHead(g, p.n, tr('Proyecto'))}
+        ${ask}
         ${this.siegeBox(s)}
         ${this.chips(p)}${p.down ? `<div class="u-alert"><i></i>${tr('Señal perdida: la web oficial no responde')}</div>` : ''}
-        <p class="u-desc">${esc(p.d || tr('Sin descripción en el directorio.'))}</p>
+        ${ask.includes('u-desc') ? '' : `<p class="u-desc">${esc(p.d || tr('Sin descripción en el directorio.'))}</p>`}
         ${this.projectSpec(p)}
         ${this.projectSources(p)}
         ${similar.length ? `<h4 class="u-h4">${tr('Parecidos en esta galaxia')}</h4><div class="u-similar">${similar.map(({ q, i }) => `<button class="u-opt" data-star="${i}"><span>${esc(q.n)}</span><small>${q.scf ? 'SCF ' + usd(q.scf) : STATUS_INFO[q.st].label}</small></button>`).join('')}</div>` : ''}
@@ -692,6 +707,7 @@ export class WorldHud {
     this.panel.innerHTML = html;
     this.panel.classList.add('on');
     this.wireSiege(s);
+    if (s.kind === 'project') this.wireMission(a.projects[s.index]);
     this.panel.querySelectorAll<HTMLButtonElement>('[data-star]').forEach(b => b.addEventListener('click', () => this.ev.onFlyToStar('project', Number(b.dataset.star))));
   }
 
@@ -783,6 +799,84 @@ export class WorldHud {
     }).join('')}</div></div>`);
     card.querySelectorAll<HTMLElement>('[data-world]').forEach(b => b.addEventListener('click', () => { this.closeModal(); this.ev.onLand(b.dataset.world!); }));
   }
+  // ---------- misiones ----------
+
+  private projectName = (slug: string) => this.atlas?.projects.find(p => p.s === slug)?.n ?? slug;
+  private openMissions() {
+    if (!this.atlas) return;
+    const now = current(this.w), over = MISSIONS.filter(m => progress(this.w, m).over).length;
+    const list = [...MISSIONS].sort((a, b) => Number(b === now) - Number(a === now));
+    const card = this.openModal(`<div class="ms-panel"><h2>${tr('Misiones de cada galaxia')}</h2><p class="u-lead">${tr('Visita cuatro planetas, descubre qué hace cada proyecto y gana una batalla allí. Completadas: {0} de {1}.', over, MISSIONS.length)}</p><div class="ms-list">${list.map(m => {
+      const g = galaxyOf(m.galaxy), p = progress(this.w, m), log = this.w.missions?.[m.galaxy];
+      return `<article class="${p.over ? 'over' : m === now ? 'now' : ''}" style="--e:${g.color}"><small>${g.name}</small><h3>${m.name}</h3><p>${m.story}</p>
+        <ol>${m.stops.map(s => `<li class="${log?.seen.includes(s.slug) ? 'ok' : ''}">${esc(this.projectName(s.slug))}</li>`).join('')}<li class="fight ${log?.won ? 'ok' : ''}">${tr('Gana una batalla en {0}', g.name)}</li></ol>
+        <footer>${p.over ? `<b>${tr('Cumplida')}</b>` : `<button class="${m === now ? 'u-cta' : 'u-btn'}" data-mission="${m.galaxy}">${p.started ? tr('Continuar') : tr('Empezar')}</button><span>${tr('{0} de {1} pasos', p.done, p.total)}</span>`}</footer></article>`;
+    }).join('')}</div></div>`);
+    card.querySelectorAll<HTMLElement>('[data-mission]').forEach(b => b.addEventListener('click', () => {
+      this.closeModal();
+      this.w.mission = b.dataset.mission; this.ev.onChange(); this.drawMission(); this.followMission();
+    }));
+  }
+  /** pone rumbo a lo que toca en la misión actual */
+  private followMission() {
+    const m = current(this.w);
+    if (!m) return;
+    const { next } = progress(this.w, m), i = next ? this.atlas!.projects.findIndex(p => p.s === next.slug) : -1;
+    if (next) { if (i >= 0) this.ev.onFlyToStar('project', i); return; }
+    if (this.ev.onHunt(m.galaxy)) return;
+    // tu bando ya lo tiene todo: no se puede pedir una batalla imposible
+    wonIn(this.w, m.galaxy); this.toast(tr('Ya no quedan planetas ajenos en esta galaxia. ¡Paso cumplido!'), 'good'); this.settleMissions();
+  }
+  /** lo que toca ahora, siempre a la vista, y sus planetas señalados en el mapa */
+  private drawMission() {
+    const el = this.$('#u-mission'), m = this.atlas ? current(this.w) : null;
+    el.classList.toggle('on', !!m);
+    if (!m) { el.innerHTML = ''; this.ev.onMarks([], ''); return; }
+    const g = galaxyOf(m.galaxy), p = progress(this.w, m), left = m.stops.filter(s => !this.w.missions?.[m.galaxy]?.seen.includes(s.slug));
+    el.style.setProperty('--e', g.color);
+    el.innerHTML = `<button class="ms-what" title="${tr('Ver misiones')}"><small>${tr('Misión')} · ${m.name}</small><b>${p.next ? tr('Visita {0}', esc(this.projectName(p.next.slug))) : tr('Gana una batalla en {0}', g.name)}</b><i>${Array.from({ length: p.total }, (_, i) => `<u class="${i < p.done ? 'ok' : ''}"></u>`).join('')}</i></button><button class="u-cta" data-go>${tr('Ir')}</button>`;
+    el.querySelector('.ms-what')!.addEventListener('click', () => this.openMissions());
+    el.querySelector('[data-go]')!.addEventListener('click', e => { (e.currentTarget as HTMLElement).blur(); this.followMission(); });
+    this.ev.onMarks(left.map(s => this.atlas!.projects.findIndex(q => q.s === s.slug)).filter(i => i >= 0), g.color);
+  }
+  /** al completar una: premio, insignia y a elegir la siguiente */
+  private settleMissions(): boolean {
+    const m = this.atlas ? collect(this.w) : null;
+    this.drawMission();
+    if (!m) return false;
+    this.ev.onChange();
+    const g = galaxyOf(m.galaxy);
+    const card = this.openModal(`<div class="ms-done" style="--e:${g.color}"><i>${ICON.flag}</i><small>${tr('Misión cumplida')}</small><h2>${m.name}</h2><p class="u-lead">${tr('Completaste {0}: su insignia ya está en tu perfil.', g.name)}</p>
+      <p class="ms-prize">${Object.entries(PRIZE).map(([a, n]) => `<b><i style="background:${ASSET_INFO[a as Asset].color}"></i>+${n} ${a}</b>`).join('')}</p><p class="u-note">${tr('Para fabricar en Monedas. No llega a tu wallet: lo cuenta tu navegador.')}</p>
+      <div class="u-foot"><button class="u-cta" data-more>${tr('Elegir otra misión')}</button><button class="u-btn" data-stay>${tr('Seguir explorando')}</button></div></div>`);
+    card.querySelector('[data-more]')!.addEventListener('click', () => { this.closeModal(); this.openMissions(); });
+    card.querySelector('[data-stay]')!.addEventListener('click', () => this.closeModal());
+    return true;
+  }
+  /** en un planeta de la misión, la pregunta va primero, con la descripción que la responde */
+  private missionBox(p: RavenProject): string {
+    const at = stopAt(this.w, p.s);
+    if (!at) {
+      const m = current(this.w);
+      if (!m?.stops.some(s => s.slug === p.s)) return '';
+      const { next } = progress(this.w, m);
+      // si este mismo planeta se puede conquistar, el botón que cierra la misión es el de abajo
+      if (!next && ownerOf(this.w, p.s, catalogEntry(p.s)!.initial) !== this.w.faction) return `<div class="ms-box" style="--e:${galaxyOf(m.galaxy).color}"><small>${m.name}</small><b>${tr('Último paso: gana una batalla aquí o en otro planeta de la galaxia')}</b></div>`;
+      return `<div class="ms-box ok" style="--e:${galaxyOf(m.galaxy).color}"><button class="u-cta big" data-follow><span>${next ? tr('Siguiente parada: {0}', esc(this.projectName(next.slug))) : tr('Buscar un planeta que conquistar')}</span></button></div>`;
+    }
+    const { mission: m, stop } = at;
+    return `<div class="ms-box" style="--e:${galaxyOf(m.galaxy).color}"><small>${m.name} · ${tr('Parada {0} de {1}', m.stops.indexOf(stop) + 1, m.stops.length)}</small><p class="u-desc">${esc(p.d)}</p><b>${tr('¿Cuál describe a {0}?', esc(p.n))}</b>${choices(m, stop).map(c => `<button class="u-opt" data-pick="${c.slug}">${c.does}</button>`).join('')}</div>`;
+  }
+  private wireMission(p: RavenProject) {
+    this.panel.querySelector('[data-follow]')?.addEventListener('click', () => this.followMission());
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach(b => b.addEventListener('click', () => {
+      const at = stopAt(this.w, p.s);
+      if (!answer(this.w, p.s, b.dataset.pick!)) { b.classList.add('wrong'); this.toast(tr('No es esa. Vuelve a leer la descripción.'), 'bad'); return; }
+      this.toast(tr('¡Eso es! {0}.', at!.stop.does), 'good');
+      this.ev.onChange(); this.renderPanel(); this.settleMissions();
+    }));
+  }
+
   /** punto de partida para quien no sabe por dónde empezar o no juega: cuatro cosas, cada una con su botón */
   private openStart() {
     if (!this.atlas) return;
@@ -792,11 +886,11 @@ export class WorldHud {
       ${tile('walk', ICON.world, tr('Pasear por un mundo'), tr('Aterriza y descubre cómo funciona un proyecto, sin batallas ni prisa.'))}
       ${tile('know', ICON.scout, tr('Conocer proyectos'), tr('Mira qué se construye en Stellar: datos, webs y financiación.'))}
       ${tile('money', ICON.lock, w ? tr('Abrir mi wallet') : tr('Crear mi wallet'), w ? tr('Tus monedas: agregar, cambiar o recibir.') : tr('Gratis, con tu huella y con monedas de prueba.'))}
-    </div><div class="u-foot"><button class="u-btn" data-start="free">${tr('Solo quiero mirar el mapa')}</button></div></div>`);
+    </div><div class="u-foot"><button class="u-btn" data-start="mission">${tr('Hacer una misión')}</button><button class="u-btn" data-start="free">${tr('Solo quiero mirar el mapa')}</button></div></div>`);
     card.querySelectorAll<HTMLElement>('[data-start]').forEach(b => b.addEventListener('click', () => {
       const go = b.dataset.start;
       this.closeModal();
-      if (go === 'play') { resetGuides(); this.ev.onLesson(); this.startGuide(); } else if (go === 'walk') this.openWorlds(); else if (go === 'know') this.toggleObservatory(); else if (go === 'money') this.openWallet();
+      if (go === 'play') { resetGuides(); this.ev.onLesson(); this.startGuide(); } else if (go === 'walk') this.openWorlds(); else if (go === 'mission') this.openMissions(); else if (go === 'know') this.toggleObservatory(); else if (go === 'money') this.openWallet();
     }));
   }
   private openMine() {

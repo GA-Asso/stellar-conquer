@@ -21,6 +21,7 @@ import { Input } from './ui/input';
 import { kindOf, RESOURCES } from './world/resources';
 import { consumeLoadout, discover, loadWorld, savedWorld, saveWorld, settleMatch, tickLedger, type MatchLoadout, type Sector, type WorldState } from './world/economy';
 import { WorldHud } from './world/hud';
+import { wonIn } from './world/missions';
 import { galaxyForProject, starSize, type RavenSnapshot } from './world/atlas';
 import { showMenu } from './world/menu';
 import { Universe } from './world/universe';
@@ -168,7 +169,7 @@ function buildSiege(atlas: RavenSnapshot | null, t: SiegeTarget, onChain: boolea
       // el premio va directo a la wallet; si la red falla se cobra solo al volver al Universo
       const prize = receipt ? await import('./chain/rewards').then(c => c.claimWin(seed)).then(p => p.paid, e => { console.warn('Premio pendiente:', e); return null; }) : null;
       const w = loadWorld(), r = claimPlanet(w, t.slug, project.n, t.initial, !!receipt);
-      if (r.ok) saveWorld(w);
+      if (r.ok || receipt) { wonIn(w, galaxyForProject(project)); saveWorld(w); }
       let text = r.ok ? (receipt ? tr('{0} ahora es de {1}.', project.n, me.name) : tr('{0} ahora es de {1}. Ganaste {2} STAR.', project.n, me.name, SIEGE_STAR)) : r.msg;
       if (receipt && receipt.planet.player !== loadWallet()?.id) text = tr('Ganaste, pero un aliado conquistó {0} antes que tú: ya es de {1} y lo conserva él.', project.n, me.name);
       if (receipt) text += ` ${prize ? tr('Llegó a tu wallet: {0}.', Object.entries(prize).map(([a, n]) => `${n} ${a}`).join(', ')) : tr('Tu premio llegará a la wallet cuando vuelvas al Universo.')}`;
@@ -364,6 +365,8 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null,
       leaveUniverse();
       void startConquest(k.level, undefined, target, null, seed);
     },
+    onMarks: (stops, color) => universe.mark(stops, color),
+    onHunt: galaxy => { const s = universe.nextTarget(galaxy); if (s) universe.flyToStar(s.kind, s.index); return !!s; },
     onLand: id => void landOn(id),
     setFrozen: f => { universe.frozen = f; },
     onFlyToStar: (kind, index) => universe.flyToStar(kind, index),

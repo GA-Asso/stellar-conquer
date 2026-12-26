@@ -327,16 +327,48 @@ export class Universe {
   }
 
   /** objetivo sugerido: el planeta ajeno más cercano, prefiriendo los fáciles */
-  nextTarget(): Star | null {
-    return this.prey(1)[0] ?? null;
+  nextTarget(galaxy?: string): Star | null {
+    return this.prey(1, galaxy)[0] ?? null;
   }
-  private prey(count: number): Star[] {
+  private prey(count: number, galaxy?: string): Star[] {
     const extra = { facil: 0, normal: 90, dificil: 220 }, from = this.ship.position, ranked: { s: Star; d: number }[] = [];
     for (const s of this.projects) {
       const k = this.siege(s)!;
-      if (s !== this.home && s !== this.currentStar && k.owner !== this.world.faction) ranked.push({ s, d: Math.hypot(s.x - from.x, s.z - from.z) + extra[k.level] });
+      if (galaxy && s.galaxy !== galaxy) continue;
+      if (s !== this.home && (galaxy || s !== this.currentStar) && k.owner !== this.world.faction) ranked.push({ s, d: Math.hypot(s.x - from.x, s.z - from.z) + extra[k.level] });
     }
     return ranked.sort((a, b) => a.d - b.d).slice(0, count).map(x => x.s);
+  }
+
+  private marks: { group: THREE.Group; list: { star: Star; el: HTMLDivElement; mat: THREE.MeshBasicMaterial }[] } | null = null;
+  /** señala las paradas pendientes de una misión con un haz de luz y su nombre; una lista vacía las quita */
+  mark(stops: number[], color: string) {
+    if (this.marks) {
+      this.root.remove(this.marks.group);
+      this.marks.group.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose(); (m.material as THREE.Material | undefined)?.dispose(); });
+      this.marks.list.forEach(x => x.el.remove());
+      this.marks = null;
+    }
+    const stars = stops.map(i => this.stars.find(s => s.kind === 'project' && s.index === i)).filter(s => !!s);
+    if (!stars.length) return;
+    const group = new THREE.Group();
+    const beam = new THREE.CylinderGeometry(0.4, 1.1, 70, 12, 1, true).translate(0, 35, 0), ring = new THREE.RingGeometry(1.6, 1.72, 56).rotateX(-Math.PI / 2);
+    // el haz nace en el planeta y se apaga hacia arriba
+    const up = beam.attributes.position, fade = new Float32Array(up.count * 3).map((_, i) => 1 - up.getY(Math.floor(i / 3)) / 70);
+    beam.setAttribute('color', new THREE.BufferAttribute(fade, 3));
+    ring.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ring.attributes.position.count * 3).fill(1), 3));
+    const list = stars.map((star, i) => {
+      const mat = new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      const b = new THREE.Mesh(beam, mat), r = new THREE.Mesh(ring, mat), el = document.createElement('div');
+      b.position.set(star.x, star.y + star.size, star.z); r.position.set(star.x, star.y, star.z); r.scale.setScalar(star.size);
+      group.add(b, r);
+      el.className = 'u-label k-stop'; el.textContent = this.starName(star); el.style.setProperty('--c', color); el.classList.toggle('next', i === 0);
+      el.addEventListener('click', () => this.flyToStar(star.kind, star.index));
+      this.labels.appendChild(el);
+      return { star, el, mat };
+    });
+    this.root.add(group);
+    this.marks = { group, list };
   }
 
   /** suelta exploradores hacia los planetas ajenos más cercanos; devuelve cuántos salieron (0 = siguen fuera) */
@@ -1030,6 +1062,11 @@ export class Universe {
       if (n.y !== from) n.el.style.transform = `translate(-50%, -100%) translate(${n.x}px, ${n.y}px)`;
     });
     for (const { gate, el } of this.gateLabels) if (this.freeView) el.style.display = 'none'; else put(el, gate.at, 36, 520);
+    for (const { star, el, mat } of this.marks?.list ?? []) {
+      const at = new THREE.Vector3(star.x, star.y, star.z);
+      mat.opacity = 0.4 * THREE.MathUtils.clamp((cam.position.distanceTo(at) - 50) / 150, 0, 1); // de cerca estorbaría
+      if (this.freeView) el.style.display = 'none'; else put(el, at, star.size + 5, el.classList.contains('next') ? 3200 : 900);
+    }
     // nombres de los astros más cercanos a la nave
     const { x: sx, y: sy, z: sz } = this.ship.position;
     const near = this.stars
@@ -1046,6 +1083,7 @@ export class Universe {
       if (v3.z >= 1) continue;
       const x = (v3.x * 0.5 + 0.5) * w, y = (-v3.y * 0.5 + 0.5) * h;
       if (placed.some(p => Math.abs(p.x - x) < 90 && Math.abs(p.y - y) < 18)) continue;
+      if (!this.freeView && this.marks?.list.some(m => m.star === it.st)) continue; // ya lleva el letrero de su misión
       if (it.st === this.aimed) continue;  // ya lo dice la mira
       placed.push({ x, y });
       const el = this.nearLabels[k++];
