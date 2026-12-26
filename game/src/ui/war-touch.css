@@ -1,0 +1,88 @@
+/* Guerra total en el teléfono: el mapa manda. Arriba lo que tienes; a la izquierda, fichas que se abren al tocarlas y el
+   minimapa; a la derecha, los botones del pulgar; abajo, lo elegido y lo que puede hacer. */
+
+/* ---------- Maravilla ---------- */
+.wb-wonders { position: absolute; top: 72px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 3; pointer-events: none !important; }
+.wonder { position: relative; pointer-events: auto; display: flex; align-items: center; gap: 10px; min-width: 268px; height: 56px; padding: 0 16px 4px 6px; overflow: hidden; font: inherit; text-align: left; color: #fff; cursor: pointer; --w: var(--ally); }
+.wonder.foe { --w: var(--enemy); } .wonder:hover { background: #1d2640; }
+.wonder img { width: 46px; height: 46px; object-fit: contain; } .wonder span { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.wonder b { font-size: 14px; font-weight: 700; line-height: 1.1; white-space: nowrap; } .wonder small { font-size: 12px; line-height: 1.1; color: #c3cce1; white-space: nowrap; }
+.wonder em { font-style: normal; font-size: 22px; font-weight: 750; line-height: 1; color: var(--w); }
+.wonder > i { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--w); transform-origin: left; transform: scaleX(0); }
+.wonder.foe.hot { animation: alarm 1s ease-in-out infinite; } @keyframes alarm { 50% { box-shadow: 0 0 0 2px var(--enemy), 0 0 26px var(--enemy); } }
+/* al ganar una Maravilla, la cámara va a verla: se apartan los paneles */
+.war-hud.crowning > :is(.wb-top, .wb-left, .wb-low, .wb-quick, .toasts) { opacity: 0; transition: opacity 0.5s; pointer-events: none !important; }
+
+/* ---------- cambio de era ---------- */
+.era-up { --e: #7fe3ff; position: absolute; left: 0; right: 0; top: 24%; display: grid; justify-items: center; gap: 10px; text-align: center; pointer-events: none !important; animation: era-in 4.2s both; }
+.era-up::before { content: ''; position: absolute; inset: -34px 0; z-index: -1; background: linear-gradient(90deg, transparent, rgba(6,9,20,0.82) 28% 72%, transparent); }
+.era-up b { font-size: clamp(34px, 6vw, 68px); font-weight: 800; line-height: 1; letter-spacing: -0.02em; color: var(--e); text-shadow: 0 0 34px color-mix(in srgb, var(--e) 55%, transparent); }
+.era-up span { font-size: clamp(14px, 1.7vw, 19px); color: #e6ecfa; } .era-up div { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; max-width: min(720px, 92vw); font-size: 13.5px; color: #c3cce1; } .era-up div img { width: 40px; height: 36px; object-fit: contain; vertical-align: middle; margin-right: 4px; }
+@keyframes era-in { 0% { opacity: 0; transform: scale(1.06); } 9% { opacity: 1; transform: none; } 84% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
+.wb-era b { color: var(--e, #fff) !important; } .war-hud .wb-era i.on { background: var(--e, var(--gold)); }
+@media (prefers-reduced-motion: reduce) { .wonder.foe.hot { animation: none; box-shadow: 0 0 0 2px var(--enemy); } .era-up { animation-name: era-still; } } @keyframes era-still { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---------- dedo ---------- */
+.wb-quick, .wb-chips, .wb-shut { display: none; }
+.placing button { display: none; }
+@media (pointer: coarse) {
+  .placing.show { display: flex; align-items: center; gap: 12px; pointer-events: auto !important; }
+  .placing button { display: block; flex: none; min-height: 40px; padding: 0 14px; border: 0; border-radius: 8px; font: inherit; font-weight: 650; color: #fff; background: rgba(158,182,232,0.2); }
+}
+@media (pointer: coarse), (max-width: 900px) {
+  .wb-quick { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 7px; pointer-events: none !important; z-index: 2; }
+  .wb-quick button { pointer-events: auto; width: 54px; height: 52px; padding: 5px 0 0; display: grid; justify-items: center; align-content: center; gap: 2px; font: inherit; color: #e3eafa; background: rgba(12,17,32,0.92); border: 1px solid rgba(158,182,232,0.24); border-radius: 13px; touch-action: manipulation; }
+  .wb-quick button[hidden] { display: none; } .wb-quick svg { width: 22px; height: 22px; } .wb-quick span { font-size: 11px; font-weight: 600; line-height: 1.1; }
+  .wb-quick button.on { color: #141006; background: var(--gold); border-color: var(--gold); } .wb-quick [data-act=strike] { color: #ff9fb0; } .wb-quick [data-act=strike].on { color: #fff; background: #d92f4c; border-color: #ff8a98; }
+}
+
+@media (max-width: 900px), (pointer: coarse) and (max-height: 500px) {
+  .war-hud { --bar: 40px; }
+  .wb-top { top: 6px; left: 6px; right: 6px; flex-wrap: nowrap; gap: 6px; } .wb-top > * { height: var(--bar); }
+  .wb-res { flex: 1; padding: 0 2px; } .wb-res .logo { display: none; }
+  .rs { flex: 1 1 auto; min-width: 0; justify-content: center; grid-template-columns: 17px auto; column-gap: 5px; padding: 0 6px; } .rs:first-of-type { border: 0; } .rs svg { width: 17px; height: 17px; } .rs b { font-size: 14px; align-self: center; grid-row: 1 / 3; } .rs small { display: none; }
+  .wb-state { gap: 9px; padding: 0 2px 0 11px; } .wb-era b { font-size: 12.5px; } .wb-era span { display: flex; } .wb-era i { width: 12px; } .wb-era { gap: 5px; } .wb-stance span { display: none; }
+  .wb-time { padding-left: 9px; gap: 6px; } .wb-time div { min-width: 0; } .wb-time small { display: none; } .wb-ring { width: 18px; height: 18px; mask: radial-gradient(circle, transparent 5.500px, #000 6.200px); }
+  .wb-btns { gap: 0; margin-left: auto; } .wb-btns :is(button, summary) { width: 38px; height: 38px; }
+  .wb-help dl { position: fixed; top: 100px; left: 10px; right: 10px; width: auto; max-height: calc(100dvh - 130px); grid-template-columns: 104px 1fr; z-index: 20; }
+
+  .wb-left { top: calc(var(--bar) + 14px); left: 6px; width: auto; height: auto; gap: 6px; z-index: 4; }
+  .wb-chips { display: flex; gap: 6px; }
+  .wb-chips button { position: relative; display: flex; align-items: center; gap: 5px; height: 42px; min-width: 46px; padding: 0 10px; justify-content: center; font: inherit; font-size: 14px; font-weight: 700; color: #fff; touch-action: manipulation; }
+  .wb-chips button[hidden] { display: none; } .wb-chips svg { width: 19px; height: 19px; color: var(--gold); } .wb-chips button.on { border-color: var(--gold); background: #2a2a1c; }
+  .wb-idle { order: -1; height: 42px; padding: 0 12px 0 6px; box-sizing: border-box; align-self: flex-start; } .wb-idle small { display: none; } .wb-idle img { width: 32px; height: 28px; } .wb-idle b { font-size: 13px; }
+  .pd-board, .tutorial { display: none !important; }
+  .wb-left.show-make .pd-board:not([hidden]) { display: grid !important; } .wb-left.show-goals .tutorial { display: block !important; }
+  .pd-board, .tutorial { width: min(320px, calc(100vw - 90px)); box-sizing: border-box; max-height: min(330px, 44dvh); }
+  .tut-toggle { display: none; }
+
+  .wb-map { width: 104px; height: 104px; padding: 4px; } .wb-map::before { display: none; }
+  .wb-low { left: 6px; right: 6px; bottom: calc(6px + env(safe-area-inset-bottom)); flex-direction: column; align-items: stretch; gap: 6px; }
+  .wb-low > .wb-map { align-self: flex-start; }
+  .wb-sel { flex: none; max-height: none; position: relative; } .wb-sel:has(.wb-empty) { display: none; }
+  .card { grid-template-columns: 58px minmax(0, 1fr); min-height: 0; } .card-art { display: grid; } .card-art img { width: 54px; height: 54px; } .card-body { padding: 8px 12px; gap: 5px; } .card-body > p, .card .hint, .card .gains, .multi .hint { display: none; } .card h3 { font-size: 15px; }
+  .pd-many { max-height: 50px; } .multi { padding: 7px 9px; } .multi > div:first-child { flex-wrap: nowrap; overflow-x: auto; } .multi button { flex: none; width: 66px; height: 62px; } .multi img { width: 52px; height: 44px; }
+  .wb-right { order: 2; align-items: stretch; gap: 6px; margin: 0; flex: none; }
+  .commands { display: flex; max-width: none; overflow-x: auto; scrollbar-width: none; padding: 5px; gap: 5px; overscroll-behavior-x: contain; } .commands::-webkit-scrollbar { display: none; }
+  .commands button { flex: 0 0 82px; height: 86px; touch-action: manipulation; } .commands kbd { display: none; } .commands .c-img { height: 42px; } .commands b { font-size: 12px; } .commands small { font-size: 11.5px; }
+  .market-panel { display: none; width: auto; } .war-hud.show-market .market-panel:not([hidden]) { display: block; } .mk-grid button { height: 40px; } .market-panel footer { display: none; }
+  .war-hud .toasts { top: 100px; max-width: min(300px, calc(100vw - 20px)); } .hover-label { display: none !important; }
+  /* con el mercado abierto o el título de una era, lo demás deja sitio */
+  .war-hud.show-market:has(.market-panel:not([hidden])) .wb-quick, .war-hud:has(.era-up) :is(.market-panel, .wb-quick, .wb-wonders) { display: none !important; }
+  .placing { bottom: auto; top: calc(2 * var(--bar) + 24px); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; z-index: 6; }
+  .wb-paused { top: calc(2 * var(--bar) + 26px); }
+  .wb-wonders { top: auto; bottom: 100%; } .wonder { min-width: 0; height: 44px; padding: 0 10px 3px 4px; gap: 6px; } .wonder img { width: 34px; height: 34px; } .wonder small { font-size: 11px; } .wonder b { display: none; } .wonder em { font-size: 17px; }
+}
+/* teléfono de pie: dos renglones arriba */
+@media (max-width: 760px) and (orientation: portrait) {
+  .wb-top { flex-direction: column; align-items: stretch; } .wb-left { top: calc(2 * var(--bar) + 20px); }
+  .wb-wonders { top: calc(2 * var(--bar) + 20px); bottom: auto; left: auto; right: 6px; transform: none; flex-direction: column; gap: 5px; } .placing { top: calc(2 * var(--bar) + 118px); }
+  .war-hud:has(.wonder) .toasts { top: 212px; }
+}
+/* teléfono acostado: lo elegido y sus órdenes comparten el renglón de abajo */
+@media (max-height: 500px) and (orientation: landscape) {
+  .rs { padding: 0 9px; } .wb-low { flex-direction: row; align-items: flex-end; } .wb-map { flex: none; } .wb-sel { flex: 0 1 250px; } .wb-right { flex: 1 1 0; min-width: 0; margin-right: 0; } .commands button { flex-basis: 84px; height: 78px; } .commands .c-img { height: 32px; } .pd-now .pd-text:has(+ em.full) { display: none; }
+  .wb-quick { top: 54px; transform: none; flex-flow: column wrap-reverse; max-height: calc(100dvh - 160px); } .wb-quick button { height: 46px; }
+  .wb-wonders { top: 54px; bottom: auto; } .war-hud .toasts { top: 104px; } .wb-low > .wb-map { align-self: flex-end; } .market-panel { align-self: flex-end; width: min(430px, 100%); box-sizing: border-box; } .mk-grid button { height: 34px; }
+  .era-up { top: 20%; } .era-up div { display: none; }
+}

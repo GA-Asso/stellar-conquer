@@ -1,7 +1,7 @@
 // Entrada: selección, órdenes con clic derecho, modo de construcción y controles de cámara 3D.
 import * as THREE from 'three';
 import { MODULES, TICK_HZ, UNITS } from '../sim/defs';
-import { worldToHex } from '../sim/hex';
+import { hexToWorld, worldToHex } from '../sim/hex';
 import { canPlace, coreOf, dist, freePorts, radiusOf } from '../sim/sim';
 import type { Command, Entity, Hex, Module, ModuleType, Side, SimState, Unit, Vec } from '../sim/types';
 import type { GameView } from '../render/view';
@@ -15,10 +15,19 @@ export interface UiState {
   dragRect: { x0: number; y0: number; x1: number; y1: number } | null;
   // marcador de la última orden (posición y edad)
   ping: { pos: Vec; age: number; kind: 'move' | 'attack' } | null;
+  /** con el dedo: el próximo arrastre elige un área, o el próximo toque avanza atacando */
+  touch: 'area' | 'strike' | null;
+}
+
+/** el dedo no atina a un hexágono: se queda con el puerto libre más cercano, si hay uno a mano */
+export function nearestPort(ports: Hex[], at: Vec, reach = 26): Hex | null {
+  let best: Hex | null = null, bd = reach;
+  for (const h of ports) { const d = dist(hexToWorld(h), at); if (d < bd) { bd = d; best = h; } }
+  return best;
 }
 
 export class Input {
-  ui: UiState = { selected: new Set(), buildMode: null, hoverHex: null, groups: new Map(), dragRect: null, ping: null };
+  ui: UiState = { selected: new Set(), buildMode: null, hoverHex: null, groups: new Map(), dragRect: null, ping: null, touch: null };
   private mouse = { x: -1, y: -1, inside: false, moved: false };
   private keys = new Set<string>();
   private down: { x: number; y: number; button: number; alt: boolean } | null = null;
@@ -90,6 +99,11 @@ export class Input {
   private fingers = new Map<number, { x: number; y: number }>();
   /** hubo un segundo dedo: al levantarlos no se elige ni se ordena nada */
   private gesture = false;
+  /** el dedo ya arrastró el mapa: al levantarlo no hay toque */
+  private slid = false;
+  private pressed = 0;
+  /** el mapa va pegado al dedo */
+  private slide(dx: number, dy: number) { const k = 190 / window.innerHeight; this.space.rig.pan(-dx * k, dy * k * 1.25); }
   private twoFingers(e: PointerEvent) {
     const f = this.fingers.get(e.pointerId);
     if (!f || this.fingers.size !== 2) return;
@@ -105,7 +119,12 @@ export class Input {
   private tap(x: number, y: number) {
     const e = this.pick(x, y), own = e && e.kind !== 'asteroid' && e.kind !== 'planet' && e.side === this.side;
     const fix = own && e.kind === 'module' && (e.built < 1 || e.hp < e.maxHp) && this.selectedUnits().some(u => u.type === 'drone');
-    if (this.selectedUnits().length && (!own || fix)) this.command(x, y, false); else this.clickSelect(x, y, false);
+    const strike = this.ui.touch === 'strike';
+    this.ui.touch = null;
+    if (this.selectedUnits().length && (!own || fix)) this.command(x, y, strike);
+    // con un edificio elegido, tocar el suelo es el punto de reunión de lo que fabrique
+    else if (!e && this.selectedModules().some(m => MODULES[m.type].trains.length)) this.command(x, y, false);
+    else this.clickSelect(x, y, false);
   }
 
   // ---------- ratón ----------
@@ -117,6 +136,7 @@ export class Input {
       if (this.fingers.size > 1) { this.gesture = true; this.down = null; this.ui.dragRect = null; return; }
       this.gesture = false;
       this.down = { x: e.clientX, y: e.clientY, button: 0, alt: false };
+      this.slid = false; this.pressed = performance.now();
       return;
     }
     if (e.button === 1 || (e.button === 0 && e.altKey)) {
@@ -137,7 +157,7 @@ export class Input {
 
   private onMove(e: PointerEvent) {
     if (this.gesture && e.pointerType === 'touch') { this.twoFingers(e); return; }
-    const dx = e.clientX - this.mouse.x, dy = e.clientY - this.mouse.y;
+    const dx = e.clientX - this.mouse.x, dy = e.clientY - this.mouse.y, finger = e.pointerType === 'touch';
     this.mouse.x = e.clientX; this.mouse.y = e.clientY;
     // el dedo no se queda en el borde como un ratón: no desplaza el mapa
     this.mouse.moved = e.pointerType !== 'touch';
@@ -148,7 +168,12 @@ export class Input {
     }
     if (this.down?.button === 0) {
       const moved = Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y);
-      if (moved > (e.pointerType === 'touch' ? 14 : 6) && !(e.pointerType === 'touch' && this.ui.buildMode)) this.ui.dragRect = { x0: this.down.x, y0: this.down.y, x1: e.clientX, y1: e.clientY };
+      // con el dedo se arrastra el mapa; el recuadro sale con «Área» o manteniendo pulsado antes de mover
+      if (finger && !this.ui.dragRect && !this.ui.buildMode && this.ui.touch !== 'area') {
+        if (this.slid) { this.slide(dx, dy); return; }
+        if (moved > 9 && performance.now() - this.pressed < 380) { this.slid = true; this.slide(e.clientX - this.down.x, e.clientY - this.down.y); return; }
+      }
+      if (moved > (finger ? 14 : 6) && !(finger && this.ui.buildMode)) this.ui.dragRect = { x0: this.down.x, y0: this.down.y, x1: e.clientX, y1: e.clientY };
     }
   }
 
@@ -160,9 +185,10 @@ export class Input {
     if (!d || d.button !== 0 || e.button !== 0) return;
     if (this.ui.dragRect) {
       this.boxSelect(this.ui.dragRect, e.shiftKey);
-      this.ui.dragRect = null;
+      this.ui.dragRect = null; this.ui.touch = null;
       return;
     }
+    if (e.pointerType === 'touch' && this.slid) return;
     if (e.pointerType !== 'touch') { this.clickSelect(e.clientX, e.clientY, e.shiftKey); return; }
     // con el dedo se arrastra el plano hasta su sitio y se coloca al soltar
     if (this.ui.buildMode) this.placeModule(false); else this.tap(e.clientX, e.clientY);
@@ -350,18 +376,20 @@ export class Input {
       return;
     }
     if (k === ',') { this.selectArmy(); return; }
-    if (k === ' ' || k === 'Home') {
-      e.preventDefault();
-      const core = coreOf(this.getSim(), this.side);
-      if (core) this.space.rig.lookAt(core.pos.x, core.pos.z);
-      return;
-    }
+    if (k === ' ' || k === 'Home') { e.preventDefault(); this.goHome(); return; }
     if (k === '.') { this.selectIdleDrone(); return; }
     // un toque de Z/X/C/V da un paso de giro; mantenerla gira de forma continua en update()
     const tap: Record<string, [number, number]> = { z: [-0.12, 0], x: [0.12, 0], c: [0, 0.08], v: [0, -0.08] };
     if (tap[k] && !e.repeat) { this.space.rig.rotate(tap[k][0], tap[k][1]); return; }
     if (k.length === 1 && this.onHotkey(k.toUpperCase())) e.preventDefault();
   }
+
+  goHome() {
+    const core = coreOf(this.getSim(), this.side);
+    if (core) this.space.rig.lookAt(core.pos.x, core.pos.z);
+  }
+  /** suelta la selección y lo que estuviera a medias */
+  drop() { this.ui.buildMode = null; this.ui.touch = null; this.ui.selected.clear(); }
 
   private lastGroup = { n: -1, t: 0 };
 
@@ -373,7 +401,7 @@ export class Input {
   }
 
   // todo el ejército del mapa (sin drones); un segundo toque centra la cámara
-  private selectArmy() {
+  selectArmy() {
     const s = this.getSim();
     const army = [...s.entities.values()].filter((e): e is Unit => e.kind === 'unit' && e.side === this.side && e.type !== 'drone');
     if (!army.length) return;
@@ -438,9 +466,10 @@ export class Input {
     const s = this.getSim();
     if (this.ui.buildMode) {
       const g = this.ground(this.mouse.x, this.mouse.y);
-      this.ui.hoverHex = g ? worldToHex(g) : null;
-      const ok = !!this.ui.hoverHex && canPlace(s, this.side, this.ui.buildMode, this.ui.hoverHex).ok;
       const ports = MODULES[this.ui.buildMode].freePlacement ? [] : freePorts(s, this.side, this.ui.buildMode);
+      this.ui.hoverHex = g ? worldToHex(g) : null;
+      if (g && ports.length && matchMedia('(pointer: coarse)').matches) this.ui.hoverHex = nearestPort(ports, g) ?? this.ui.hoverHex;
+      const ok = !!this.ui.hoverHex && canPlace(s, this.side, this.ui.buildMode, this.ui.hoverHex).ok;
       this.view.setGhost(this.ui.buildMode, this.ui.hoverHex, ok, ports);
     } else {
       this.ui.hoverHex = null;

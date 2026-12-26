@@ -26,7 +26,7 @@ import { showMenu } from './world/menu';
 import { Universe } from './world/universe';
 import type { ConquestGame, Siege } from './conquest/game';
 import { encodeOrders, mapOf, TICK_HZ as BATTLE_HZ, type State as BattleState } from './conquest/sim';
-import { catalogEntry, claimPlanet, factionIndex, factionOf, FACTIONS, ownerOf, SIEGE_STAR, siegeLevel, syncOwners, walletSide, type FactionId, type SiegeLevel } from './world/factions';
+import { catalogEntry, claimPlanet, factionIndex, factionOf, FACTIONS, leaning, ownerOf, SIEGE_STAR, siegeLevel, syncOwners, walletSide, type FactionId, type SiegeLevel } from './world/factions';
 import { worldOfGalaxy } from './world/planets';
 import type { Project } from './conquest/projects';
 import { nodeSlug, NODES } from './world/ecosystem';
@@ -72,9 +72,10 @@ function warmUp() {
 const clock = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
 
 /** colores de los dos lados: el tuyo es el de tu bando en todos los modos */
-function sideColors(): [string, string] {
-  const me = factionOf(savedWorld()?.faction) ?? FACTIONS[0];
-  return [me.color, (me.id === 'pulsar' ? FACTIONS[0] : FACTIONS[1]).color];
+function sideColors(): [string, string, [number, number]] {
+  const me = factionOf(savedWorld()?.faction ?? leaning()) ?? FACTIONS[0];
+  const foe = me.id === 'pulsar' ? FACTIONS[0] : FACTIONS[1];
+  return [me.color, foe.color, [factionIndex(me.id), factionIndex(foe.id)]];
 }
 
 // Menú de entrada: un camino principal (el Universo), las partidas a medias y el entrenamiento suelto.
@@ -475,7 +476,7 @@ function start(diff: Difficulty, ctx: MatchContext | null = null, saved: WarSave
   window.addEventListener('keydown', e => { if (e.key === 'Backspace' && game) { hud.hotkey('Backspace'); e.preventDefault(); } });
   hud = new Hud(app, space, view, input, LOCAL, send, { leave: () => void leaveWar(), pause: () => { paused = !paused; }, paused: () => paused });
   const vitrina = new URLSearchParams(location.search).has('vitrina');
-  const guide = vitrina || guideDone('war') ? null : new Guide(app, 'war', savedWorld()?.faction, hud.tutorial.guideSteps());
+  const guide = vitrina || guideDone('war') ? null : new Guide(app, 'war', savedWorld()?.faction ?? leaning() ?? undefined, hud.tutorial.guideSteps());
   hud.tutorial.collapsed = !!guide || innerWidth <= 900;  // en pantalla chica taparía el mapa
   game = { sim, ai: old?.ai ?? createAi(1, diff), view, input, hud, guide, pending, ended: false, demo: vitrina };
   if (import.meta.env.DEV) (window as unknown as { __game: Game }).__game = game;
@@ -593,7 +594,7 @@ function frame(now: number) {
         acc -= DT;
         if (g.sim.winner !== null) {
           g.ended = true;
-          endMatch(g);
+          if (g.view.crown(g.sim)) { document.querySelector('.war-hud')?.classList.add('crowning'); setTimeout(() => endMatch(g), 3600); } else endMatch(g);
           break;
         }
       }

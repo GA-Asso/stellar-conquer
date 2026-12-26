@@ -140,7 +140,7 @@ export const MODULES: Record<ModuleType, ModuleDef> = {
     attack: { damage: 11, range: 40, cooldown: 1, weapon: 'laser' }, sight: 50, radius: 6, hotkey: 'J',
   },
   beacon: {
-    name: tr('Faro de la Victoria'), desc: tr('Maravilla: si resiste 30 ledgers, ganas la partida.'), benefits: [tr('Victoria si resiste 30 ledgers')], cost: cost(1200, 1000, 400),
+    name: tr('Maravilla'), desc: tr('El monumento de tu bando. Si sigue en pie 2,5 minutos, ganas la partida.'), benefits: [tr('Victoria si resiste 30 ledgers')], cost: cost(1200, 1000, 400),
     hp: 4200, buildTime: 90, era: 4, pop: 0, energy: 0, trains: [], dropsite: false, freePlacement: false,
     sight: 60, radius: 9, hotkey: 'K',
   },

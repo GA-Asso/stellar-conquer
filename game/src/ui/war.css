@@ -134,16 +134,6 @@ button.pd-now .pd-art { position: relative; } button.pd-now:hover .pd-art::after
 @media (max-width: 1400px) { .commands { grid-template-columns: repeat(var(--cols, 7), 70px); gap: 4px; } .commands b { font-size: 11px; } .commands small { font-size: 10.5px; } .commands small span::before { display: none; } }
 @media (max-width: 1240px) { .card { grid-template-columns: 112px minmax(0, 1fr); } .card-art img { width: 106px; height: 106px; } .rs { min-width: 90px; padding: 0 9px; } }
 @media (max-width: 1100px) { .wb-stance span, .wb-era span { display: none; } }
-@media (max-width: 900px) {
-  .war-hud { --tall: 112px; }
-  .wb-top { flex-wrap: wrap; gap: 6px; } .wb-top > * { height: 42px; } .rs { min-width: 0; padding: 0 8px; column-gap: 6px; } .rs svg { width: 18px; height: 18px; } .rs b { font-size: 14px; } .rs small, .wb-res .logo { display: none; } .wb-res { padding: 0 4px; } .rs:first-of-type { border: 0; }
-  .wb-state { gap: 8px; padding: 0 2px 0 12px; } .wb-time { padding-left: 8px; gap: 7px; } .wb-time div { min-width: 54px; } .wb-help dl { position: fixed; top: 112px; right: 10px; }
-  .wb-low { flex-wrap: wrap; gap: 6px; } .wb-right { order: -1; flex: 0 1 100%; min-width: 0; } .wb-sel { flex: 1; max-height: 176px; overflow-y: auto; }
-  .commands { display: flex; max-width: 100%; overflow-x: auto; } .commands button { flex: 0 0 74px; }
-  .card { grid-template-columns: minmax(0, 1fr); min-height: 0; } .card-art { display: none; } .card-body { padding: 10px 12px; }
-  .wb-left { top: 112px; width: 230px; height: calc(100vh - 570px); } .pd-board { max-height: 160px; } .war-hud .toasts { top: 186px; } .placing { bottom: 240px; width: calc(100% - 20px); text-align: center; }
-}
-
 @media (prefers-reduced-motion: reduce) { .commands button.hl { animation: none; } }
 /* con el dedo no hay «pasar por encima»: la descripción se quedaba pegada tapando el mapa */
 @media (pointer: coarse) { .war-hud .tip { display: none !important; } }

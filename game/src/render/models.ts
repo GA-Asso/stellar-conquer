@@ -1,9 +1,9 @@
 // Modelos procedurales: todo se arma con primitivas de Three.js, sin archivos externos.
 import * as THREE from 'three';
-import type { ModuleType, Owner, UnitType } from '../sim/types';
+import type { Era, ModuleType, Owner, UnitType } from '../sim/types';
 import { unitDesign } from './army';
 import { connectorDesign, moduleDesign } from './base';
-import { assemble, SIDE_COLORS, sideKey, type Spin } from './forge';
+import { assemble, SIDE_COLORS, SIDE_STYLE, sideKey, type Spin } from './forge';
 
 export { SIDE_COLORS, type Spin };
 
@@ -57,8 +57,8 @@ function at<T extends THREE.Object3D>(o: T, x: number, y: number, z: number): T 
 
 export interface ModuleModel { group: THREE.Group; spins: Spin[]; tick?: (t: number) => void }
 
-export function buildModule(type: ModuleType, side: Owner): ModuleModel {
-  const d = moduleDesign(type), spins: Spin[] = [], group = assemble(d.parts, side, spins);
+export function buildModule(type: ModuleType, side: Owner, era: Era): ModuleModel {
+  const d = moduleDesign(type, era, SIDE_STYLE[side]), spins: Spin[] = [], group = assemble(d.parts, side, spins, undefined, type === 'beacon' ? 4 : era);
   return { group, spins, tick: d.tick && (t => d.tick!(group, t)) };
 }
 
@@ -119,6 +119,6 @@ export function buildUnit(type: UnitType, side: Owner): { group: THREE.Group; sp
 }
 
 // pasillo que une un módulo con el módulo al que se acopló
-export function buildConnector(side: Owner, length: number): THREE.Group {
-  return assemble(connectorDesign(length), side, []);
+export function buildConnector(side: Owner, length: number, era: Era): THREE.Group {
+  return assemble(connectorDesign(length), side, [], undefined, era);
 }

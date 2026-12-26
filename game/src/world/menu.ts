@@ -8,7 +8,7 @@ import sky from '../landing/frames/d2.webp';
 import type { Difficulty } from '../sim/ai';
 import { ask } from '../ui/dialog';
 import { COMMANDERS } from '../ui/guide';
-import { chooseFaction, CATALOG_SLUGS, catalogEntry, factionOf, FACTIONS, ownerOf, syncOwners, tally, walletSide, type FactionId } from './factions';
+import { chooseFaction, CATALOG_SLUGS, catalogEntry, factionOf, FACTIONS, lean, leaning, ownerOf, syncOwners, tally, walletSide, type FactionId } from './factions';
 import { loadWorld, resetWorld, savedWorld, saveWorld, type WorldState } from './economy';
 import { playIntro, warmIntro } from './intro';
 import battleImg from './img/battle.webp';
@@ -39,7 +39,7 @@ const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 /** abre el menú y devuelve cómo cerrarlo */
 export function showMenu(host: HTMLElement, ev: MenuEvents): () => void {
   const saved = savedWorld(), mine = walletSide() ?? factionOf(saved?.faction)?.id ?? null;
-  let side: FactionId = mine ?? 'nova', level: Difficulty = 'facil';
+  let side: FactionId = mine ?? leaning() ?? 'nova', level: Difficulty = 'facil';
   const count = (chain: Map<string, { faction: number }> | null) => {
     const w: Pick<WorldState, 'owners'> = { owners: saved?.owners };
     if (chain) syncOwners(w, chain);
@@ -85,7 +85,7 @@ export function showMenu(host: HTMLElement, ev: MenuEvents): () => void {
   const say = (text: string) => { $('#mn-note').innerHTML = text; };
 
   const close = () => { d.remove(); };
-  all('[data-side]', b => { side = b.dataset.side as FactionId; paint(); warmIntro(side); });
+  all('[data-side]', b => { side = b.dataset.side as FactionId; lean(side); paint(); warmIntro(side); });
   all('[data-d]', b => { $('[data-d].on').classList.remove('on'); b.classList.add('on'); level = b.dataset.d as Difficulty; });
   all('[data-resume]', b => ev.saved[Number(b.dataset.i)].resume());
   all('[data-drop]', async b => {

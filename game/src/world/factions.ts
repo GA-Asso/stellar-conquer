@@ -57,6 +57,11 @@ export const ownerOf = (w: Pick<WorldState, 'owners'>, slug: string, initial: Fa
 /** bando con el que la wallet ya juega en el contrato. Es para siempre: con otro, Stellar rechaza batallas y apuestas */
 export const walletSide = (): FactionId | null => FACTIONS[loadWallet()?.faction ?? -1]?.id ?? null;
 
+const LEAN = 'stellar-conquer.lean';
+/** bando marcado en el menú por quien todavía no se ha unido a ninguno: con él se ven las partidas sueltas */
+export const leaning = (): FactionId | null => { try { return factionOf(localStorage.getItem(LEAN) as FactionId)?.id ?? null; } catch { return null; } };
+export const lean = (id: FactionId) => { try { localStorage.setItem(LEAN, id); } catch { /* sin almacenamiento */ } };
+
 export function chooseFaction(w: WorldState, id: FactionId): Result {
   if (w.faction === id) return { ok: true, msg: `${tr('Sigues con {0}', factionOf(id)!.name)}` };
   w.faction = id;

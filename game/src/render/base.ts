@@ -2,9 +2,11 @@
 // Cada uno conserva la silueta que lo hace reconocible (matraz, plato, astillero, enjambre de Dyson…).
 import * as THREE from 'three';
 import { box, cyl, Kit, loft, plate, ring, tube } from '../conquest/models';
-import type { ModuleType } from '../sim/types';
+import type { Era, ModuleType } from '../sim/types';
 import { band, ball, dome } from './army';
+import { dressed } from './eras';
 import { lathe, type Paint, type Part } from './forge';
+import { wonderDesign } from './wonders';
 
 export interface ModuleDesign { parts: Part[]; tick?: (g: THREE.Group, t: number) => void }
 const K = (uv = 0.2) => new Kit<Paint>(uv);
@@ -191,20 +193,6 @@ function turret(): ModuleDesign {
   return { parts: [{ model: k.build() }, { model: h.build(), at: [0, 6.6, 0], name: 'head' }], tick: (g, t) => { spin(g, 'head').rotation.y = Math.sin(t * 0.5) * 1.2; } };
 }
 
-function beacon(): ModuleDesign {
-  const k = pad(K(), 9);
-  k.add('hull', lathe([[4.6, 1.3], [3.2, 4], [1.8, 9], [1.2, 18], [1.6, 25], [2.6, 26.4]], 10));
-  for (let y = 6; y < 24; y += 3) k.add('warm', cyl(2.55 - y * 0.062, 2.55 - y * 0.062, 0.3, 10), [0, y, 0]);
-  around(3, (c, s, a) => k.add('dark', box(0.6, 17, 1.6), [c * 3.4, 9, s * 3.4], [0, -a, 0.2]).add('glow', box(0.12, 15, 0.2), [c * 3.75, 9, s * 3.75], [0, -a, 0.2]));
-  k.add('gold', ring(2.75, 0.2), [0, 26.5, 0]).add('engine', ball(1.1), [0, 27.3, 0]);
-  const rings = [0, 1, 2].map((i): Part => {
-    const r = 6.6 - i * 1.4, q = K().add(i % 2 ? 'gold' : 'team', ring(r, 0.24)).add('glow', ring(r, 0.09), [0, 0.26, 0]);
-    around(3, (c, s, a) => q.add('hull', box(1.1, 0.7, 1.3), [c * r, 0, s * r], [0, -a, 0]));
-    return { model: q.build(), at: [0, 8 + i * 6, 0], rot: [(i - 1) * 0.2, 0, 0], spin: ['y', (i % 2 ? -1 : 1) * (0.6 + i * 0.3)] };
-  });
-  return { parts: [{ model: k.build() }, ...rings, { model: {}, at: [0, 32.5, 0], spin: ['y', 0.8], children: [emblem(4.2)] }] };
-}
-
 function seti(): ModuleDesign {
   const k = pad(K(), 7);
   k.add('dark', lathe([[3.2, 1.3], [2.2, 2.4], [1.1, 3.2], [0.9, 6.4], [1.5, 7]], 12)).add('gold', ring(1.3, 0.12), [0, 4.6, 0]);
@@ -284,11 +272,17 @@ function matrioshka(): ModuleDesign {
   return { parts: [{ model: k.build() }, ...leds, { model: crown.build(), at: [0, 14.6, 0], spin: ['y', -0.5] }], tick: (g, t) => { for (let n = 0; n < 3; n++) spin(g, `l${n}`).visible = Math.sin(t * 3 + n * 2.1) > -0.7; } };
 }
 
-const MAKE: Record<ModuleType, () => ModuleDesign> = { core, habitat, solar, anchor, hangar, factory, lab, turret, beacon, seti, replicator, shield, dyson, matrioshka };
-const cache = new Map<ModuleType, ModuleDesign>();
-export function moduleDesign(type: ModuleType): ModuleDesign {
-  let d = cache.get(type);
-  if (!d) cache.set(type, (d = MAKE[type]()));
+const MAKE: Record<Exclude<ModuleType, 'beacon'>, () => ModuleDesign> = { core, habitat, solar, anchor, hangar, factory, lab, turret, seti, replicator, shield, dyson, matrioshka };
+const plain = new Map<ModuleType, ModuleDesign>(), cache = new Map<string, ModuleDesign>();
+/** `style` solo cambia la Maravilla, que es distinta en cada bando */
+export function moduleDesign(type: ModuleType, era: Era, style: number): ModuleDesign {
+  if (type === 'beacon') return wonderDesign(style);
+  const key = `${type}:${era}`;
+  let d = cache.get(key);
+  if (d) return d;
+  let base = plain.get(type);
+  if (!base) plain.set(type, (base = MAKE[type]()));
+  cache.set(key, (d = dressed(type, base, era)));
   return d;
 }
 

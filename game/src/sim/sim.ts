@@ -206,7 +206,7 @@ export function canPlace(s: SimState, side: Side, type: ModuleType, hex: Hex): P
   const pl = s.players[side];
   if (type === 'core') return { ok: false, reason: tr('Solo hay un Núcleo') };
   if (pl.era < d.era) return { ok: false, reason: `${tr('Requiere la era {0}', d.era)}` };
-  if (type === 'beacon' && modules(s, side).some(m => m.type === 'beacon')) return { ok: false, reason: tr('Ya tienes un Faro') };
+  if (type === 'beacon' && modules(s, side).some(m => m.type === 'beacon')) return { ok: false, reason: tr('Ya tienes una Maravilla') };
   const pos = hexToWorld(hex);
   if (Math.abs(pos.x) > MAP_HALF - 10 || Math.abs(pos.z) > MAP_HALF - 10) return { ok: false, reason: tr('Fuera del mapa') };
 
@@ -540,7 +540,7 @@ function closeLedger(s: SimState) {
     pl.beaconLedgers = beacon ? pl.beaconLedgers + 1 : 0;
     if (pl.beaconLedgers >= BEACON_LEDGERS_TO_WIN && s.winner === null) {
       s.winner = pl.side;
-      s.winReason = tr('El Faro de la Victoria alcanzó el quórum');
+      s.winReason = tr('La Maravilla alcanzó el quórum');
     }
   }
 }

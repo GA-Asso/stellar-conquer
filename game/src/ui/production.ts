@@ -4,7 +4,7 @@
 import { tr } from '../i18n';
 import { MODULES, QUEUE_MAX, UNITS } from '../sim/defs';
 import { globalBonus, modules, popCap, popUsed } from '../sim/sim';
-import type { Command, Module, QueueItem, Side, SimState } from '../sim/types';
+import type { Command, Era, Module, QueueItem, Side, SimState } from '../sim/types';
 import { svgIcon } from '../render/icons';
 import { moduleThumb, unitThumb } from '../render/thumbs';
 
@@ -35,13 +35,16 @@ export function timing(s: SimState, m: Module): { k: number; left: number | null
   return { k: 1 - Math.max(0, m.cooldown) / every, left: Math.ceil(Math.max(0, m.cooldown)), full: room < 1 };
 }
 
+/** era de cada lado, para que las miniaturas se vean como el edificio */
+export const eraNow: Record<Side, Era> = { 0: 1, 1: 1 };
+
 const cancelData = (m: Module, index: number, item: Item | '') => `data-cancel="${m.id}" data-at="${index}" data-item="${item}"`;
 const bar = (m: Module) => `<span class="pd-bar" data-time="${m.id}"><i></i></span>`;
 const queued = (m: Module) => waiting(m.queue).map(g => `<button class="pd-tile" ${cancelData(m, g.last, g.item)} title="${tr('Quitar {0} de la cola', nameOf(g.item))}" aria-label="${tr('Quitar {0} de la cola', nameOf(g.item))}">${art(g.item, m.side)}${g.n > 1 ? `<b>${g.n}</b>` : ''}</button>`).join('');
 const now = (m: Module, sub: string) => {
   const q = m.queue[0], label = tr('Cancelar {0}', q ? nameOf(q.item) : MODULES[m.type].name);
   return `<button class="pd-now" ${q ? cancelData(m, 0, q.item) : cancelData(m, -1, '')} title="${label}" aria-label="${label}">
-    <span class="pd-art">${q ? art(q.item, m.side) : `<img src="${moduleThumb(m.type, m.side)}" alt="">`}</span>
+    <span class="pd-art">${q ? art(q.item, m.side) : `<img src="${moduleThumb(m.type, m.side, eraNow[m.side])}" alt="">`}</span>
     <span class="pd-text"><b>${q ? nameOf(q.item) : MODULES[m.type].name}</b><small>${sub}</small></span><em data-left="${m.id}"></em>${bar(m)}</button>`;
 };
 const auto = (m: Module, sub: string) => `<div class="pd-now auto"><span class="pd-art"><img src="${unitThumb('drone', m.side)}" alt=""></span>
@@ -87,6 +90,8 @@ export function wireCancel(root: HTMLElement, send: (c: Command) => void) {
 }
 
 export class ProductionBoard {
+  /** cuántos edificios están haciendo algo */
+  busy = 0;
   private el = document.createElement('div');
   private html = '';
   constructor(host: HTMLElement, private side: Side, send: (c: Command) => void) {
@@ -97,6 +102,7 @@ export class ProductionBoard {
   }
   update(s: SimState) {
     const busy = modules(s, this.side).filter(m => m.built < 1 || m.queue.length || MODULES[m.type].replicate);
+    this.busy = busy.length;
     const html = busy.map(m => `<div class="pd-row">${m.built < 1 ? now(m, tr('Ensamblando')) : m.queue.length ? now(m, MODULES[m.type].name) : auto(m, MODULES[m.type].name)}${m.queue.length > 1 ? `<div class="pd-wait">${queued(m)}</div>` : ''}</div>`).join('');
     if (html !== this.html) { this.html = html; this.el.innerHTML = html; this.el.hidden = !html; }
     paintTimes(this.el, s);

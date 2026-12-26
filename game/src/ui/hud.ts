@@ -2,9 +2,9 @@
 import { soundButton } from './audio';
 import { LOCALE, tr } from '../i18n';
 import { Vector3 } from 'three';
-import { DEPOSITS, ERA_UP, ERAS, LEDGER_TICKS, MAP_HALF, MARKET, MODULES, QUEUE_MAX, TICK_HZ, UNITS } from '../sim/defs';
+import { BEACON_LEDGERS_TO_WIN, DEPOSITS, ERA_UP, ERAS, LEDGER_TICKS, MAP_HALF, MARKET, MODULES, QUEUE_MAX, TICK_HZ, UNITS } from '../sim/defs';
 import { canAfford, cometHead, coreOf, hasBuilt, hiddenFrom, ledgerIncome, marketAccess, marketQuote, popCap, popUsed } from '../sim/sim';
-import type { Command, Entity, Module, ModuleType, Owner, Res, ResKey, Side, SimState, Unit, UnitType } from '../sim/types';
+import type { Command, Entity, Era, Module, ModuleType, Owner, Res, ResKey, Side, SimState, Unit, UnitType } from '../sim/types';
 import { notice } from './notice';
 import './war.css';
 import { SIDE_COLORS } from '../render/forge';
@@ -13,8 +13,12 @@ import type { SpaceScene } from '../render/scene';
 import type { Input } from './input';
 import { MODULE_GLYPH, MODULE_ROLE, ROLE_INFO, svgIcon, UNIT_GLYPH } from '../render/icons';
 import { WORMHOLE_COLORS } from '../render/wormhole';
+import { ERA_COLOR } from '../render/eras';
+import { COMPACT, FINGER, QuickBar } from './quick';
+import { WonderBoard, wonderName } from './wonder';
+import './war-touch.css';
 import { moduleThumb, planetThumb, rockThumb, unitThumb } from '../render/thumbs';
-import { groupHtml, paintTimes, ProductionBoard, queueHtml, wireCancel } from './production';
+import { eraNow, groupHtml, paintTimes, ProductionBoard, queueHtml, wireCancel } from './production';
 import { Tutorial } from './tutorial';
 
 // explicación larga de cada botón: para qué sirve y cuándo conviene
@@ -27,7 +31,7 @@ const MODULE_HELP: Record<ModuleType, string> = {
   factory: tr('Fabrica robots de abordaje: Mechas y Titanes. Son los únicos que conquistan planetas y hacen doble daño a módulos.'),
   lab: tr('Laboratorio de Eras: necesario para avanzar de era desde el Núcleo. Además, tus drones minan un 20 % más rápido.'),
   turret: tr('Defensa automática que dispara a las unidades enemigas cercanas. Ponla en el lado que mira al rival.'),
-  beacon: tr('La maravilla. Si resiste 30 ledgers (~2,5 min) ganas la partida. El rival intentará destruirlo.'),
+  beacon: tr('Cada bando levanta la suya. Terminada, empieza la cuenta: si aguanta 30 ledgers (2,5 min) ganas la partida. El rival intentará destruirla.'),
   seti: tr('Inspirada en la búsqueda de señales extraterrestres: cada ledger capta una señal que suma 10 STAR y 6 de energía. Barata y útil desde el principio.'),
   replicator: tr('Una sonda de Von Neumann: máquina que se fabrica a sí misma. Cada 30 s sale un dron gratis que se pone a minar (si tienes población libre).'),
   shield: tr('Proyecta una cúpula de fuerza: todo lo tuyo en un radio de 42 recibe 35 % menos daño. Ponlo en el centro de la estación.'),
@@ -59,10 +63,13 @@ const resIcon = (k: keyof typeof RES_ICON) => `<svg viewBox="0 0 24 24" aria-hid
 const line = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICON = {
   pause: line('M8 5v14M16 5v14'), play: line('M7 4.500 19 12 7 19.500z'), help: line('M9 9a3 3 0 1 1 4 2.800c-.7.300-1 .8-1 1.700M12 17v.1'), leave: line('M10 4H5v16h5M14 8l4 4-4 4M18 12H9'),
+  make: line('M12 8.500a3.500 3.500 0 1 1 0 7 3.500 3.500 0 0 1 0-7zM12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100'), goals: line('M10 6h10M10 12h10M10 18h10M4 6l1.200 1.200L7.500 5M4 12l1.200 1.200L7.500 11M4 18l1.200 1.200L7.500 17'), trade: line('M4 8h14l-3.500-3.500M20 16H6l3.500 3.500'),
   peace: line('M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-5'), war: line('M4 4l12 12M20 4 8 16M13.500 18.500l5-5M5.500 13.500l5 5M4 20l3-3M20 20l-3-3'),
 };
 
 const fmt = (n: number) => Math.floor(n).toLocaleString(LOCALE);
+/** en el teléfono no caben las cifras largas */
+const short = (n: number) => n < 10_000 ? fmt(n) : `${(Math.floor(n / 100) / 10).toLocaleString(LOCALE)}k`;
 /** costo con su ícono; lo que no te alcanza sale en rojo */
 const costText = (c: Res, have?: Res) => (['lumens', 'metal', 'energy'] as const).filter(k => c[k])
   .map(k => `<span class="c-${k[0]}${have && have[k] < c[k] ? ' lack' : ''}">${c[k]}</span>`).join(' ');
@@ -86,6 +93,10 @@ export class Hud {
   private tip: HTMLDivElement;
   private hoverLabel: HTMLDivElement;
   private highlight: string | undefined;
+  private era: Era = 1;
+  private wonders: WonderBoard;
+  private quick: QuickBar;
+  private chips = document.createElement('div');
 
   constructor(
     host: HTMLElement,
@@ -154,11 +165,23 @@ export class Hud {
     this.tip = this.root.querySelector('#tip')!;
     this.hoverLabel = this.root.querySelector('#hover')!;
     const left = this.root.querySelector<HTMLElement>('.wb-left')!;
+    // en el teléfono, producción, objetivos y mercado son fichas que se abren de una en una
+    this.chips.className = 'wb-chips';
+    this.chips.innerHTML = `<button class="slab" data-open="make" aria-label="${tr('En producción')}" hidden>${ICON.make}<span></span></button><button class="slab" data-open="goals" aria-label="${tr('Objetivos')}">${ICON.goals}</button><button class="slab" data-open="market" aria-label="${tr('Mercado Central')}" hidden>${ICON.trade}</button>`;
+    left.appendChild(this.chips);
+    this.chips.addEventListener('click', e => {
+      const name = (e.target as HTMLElement).closest('button')?.dataset.open;
+      if (name) this.open(this.opened === name ? null : name);
+    });
+    space.renderer.domElement.addEventListener('pointerdown', () => { if (COMPACT.matches) this.open(null); });
     this.idle.className = 'wb-idle slab'; this.idle.hidden = true;
     this.idle.addEventListener('click', () => { this.input.selectIdleDrones(); this.idle.blur(); });
     left.appendChild(this.idle);
     this.production = new ProductionBoard(left, side, send);
     this.tutorial = new Tutorial(left);
+    this.wonders = new WonderBoard(this.root, side, p => space.rig.lookAt(p.x, p.z), (t, k) => this.toast(t, k));
+    this.quick = new QuickBar(this.root, input);
+    this.el.placing.addEventListener('click', e => { if ((e.target as HTMLElement).closest('button')) this.input.ui.buildMode = null; });
     wireCancel(this.el.sel, send);
     for (const id of ['b-pause', 'paused']) this.el[id].addEventListener('click', () => { this.actions.pause(); (document.activeElement as HTMLElement | null)?.blur(); });
     this.el['b-leave'].addEventListener('click', () => this.actions.leave());
@@ -175,7 +198,7 @@ export class Hud {
       const m = btn.module;
       const role = m ? ROLE_INFO[MODULE_ROLE[m]] : null;
       const preview = m && role ? `<div class="tip-preview" style="--role:${role.color}">
-          <img src="${moduleThumb(m, this.side)}" alt="${btn.label}"><span class="tip-role">${role.label}</span></div>
+          <img src="${moduleThumb(m, this.side, this.era)}" alt="${btn.label}"><span class="tip-role">${role.label}</span></div>
           <div class="tip-benefits">${MODULES[m].benefits.map(b => `<span>${b}</span>`).join('')}</div>` : '';
       this.tip.innerHTML = `${preview}<h4>${btn.glyph ? `<i${role ? ` style="color:${role.color}"` : ''}>${btn.glyph}</i>` : ''}${btn.label} <kbd>${btn.key === 'Backspace' ? '⌫' : btn.key}</kbd></h4>
         ${btn.help ? `<p>${btn.help}</p>` : ''}<div class="tip-cost">${btn.sub}</div>${btn.why ? `<em>${btn.why}</em>` : ''}`;
@@ -202,6 +225,25 @@ export class Hud {
     };
     resize();
     window.addEventListener('resize', resize);
+  }
+
+  private opened: string | null = null;
+  private open(name: string | null) {
+    this.opened = name;
+    for (const b of this.chips.querySelectorAll('button')) b.classList.toggle('on', b.dataset.open === name);
+    const left = this.chips.parentElement!;
+    left.classList.toggle('show-make', name === 'make'); left.classList.toggle('show-goals', name === 'goals');
+    this.root.classList.toggle('show-market', name === 'market');
+  }
+
+  /** título de la era nueva y lo que desbloquea */
+  private announceEra(era: Era) {
+    this.root.querySelector('.era-up')?.remove();
+    const d = document.createElement('div'), news = [...BUILD_ORDER.filter(t => MODULES[t].era === era).map(t => [moduleThumb(t, this.side, era), MODULES[t].name]), ...(Object.keys(UNITS) as UnitType[]).filter(t => UNITS[t].era === era).map(t => [unitThumb(t, this.side), UNITS[t].name])];
+    d.className = 'era-up'; d.style.setProperty('--e', ERA_COLOR[era]);
+    d.innerHTML = `<b>${tr('Era {0}', ERAS[era].name)}</b><span>${ERAS[era].lema}</span><div>${news.map(([img, name]) => `<span><img src="${img}" alt="">${name}</span>`).join('')}</div>`;
+    d.addEventListener('animationend', e => { if (e.target === d) d.remove(); });
+    this.root.appendChild(d);
   }
 
   hotkey(key: string): boolean {
@@ -242,8 +284,8 @@ export class Hud {
   onEvents(s: SimState) {
     for (const ev of s.events) {
       if (ev.kind === 'era') {
-        const who = ev.side === this.side ? tr('Tu estación') : tr('El rival');
-        this.toast(`${tr('{0} avanza a la Era {1}: {2}', who, ERAS[ev.era].name, ERAS[ev.era].lema)}`, ev.side === this.side ? 'good' : 'bad');
+        if (ev.side === this.side) this.announceEra(ev.era);
+        else this.toast(tr('{0} avanza a la Era {1}: {2}', tr('El rival'), ERAS[ev.era].name, ERAS[ev.era].lema), 'bad');
       } else if (ev.kind === 'anomaly') {
         // las anomalías llegan en pareja (campo y espejo): un solo aviso
         if (ev === s.events.find(x => x.kind === 'anomaly')) this.toast(`${tr('Anomalía detectada: apareció un campo de {0} en zona neutral (mira el minimapa)', DEPOSITS[ev.res].short)}`, 'good');
@@ -273,10 +315,13 @@ export class Hud {
 
   update(s: SimState) {
     const pl = s.players[this.side];
+    this.era = pl.era;
+    for (const p of s.players) eraNow[p.side] = p.era;
     this.updateMarket(s);
-    this.el['r-l'].textContent = fmt(pl.res.lumens);
-    this.el['r-m'].textContent = fmt(pl.res.metal);
-    this.el['r-e'].textContent = fmt(pl.res.energy);
+    const num = COMPACT.matches ? short : fmt;
+    this.el['r-l'].textContent = num(pl.res.lumens);
+    this.el['r-m'].textContent = num(pl.res.metal);
+    this.el['r-e'].textContent = num(pl.res.energy);
     const used = popUsed(s, this.side), cap = popCap(s, this.side);
     this.el['r-p'].textContent = `${used}/${cap}`;
     this.el['r-p'].parentElement!.classList.toggle('full', used >= cap);
@@ -284,6 +329,7 @@ export class Hud {
     this.el.era.textContent = `${tr('Era {0}', ERAS[pl.era].name)}`;
     if (this.el.pips.dataset.era !== String(pl.era)) {
       this.el.pips.dataset.era = String(pl.era);
+      this.el.pips.parentElement!.style.setProperty('--e', ERA_COLOR[pl.era]);
       this.el.pips.innerHTML = [1, 2, 3, 4].map(n => `<i${n <= pl.era ? ' class="on"' : ''}></i>`).join('');
     }
     // postura del rival: en paz hasta que le disparas
@@ -308,13 +354,18 @@ export class Hud {
       this.el['b-pause'].innerHTML = paused ? ICON.play : ICON.pause;
       this.el['b-pause'].title = paused ? tr('Reanudar') : tr('Pausar');
     }
-    this.el.placing.textContent = this.input.ui.buildMode
-      ? `${tr('{0}: {1} · Shift: colocar varios · Esc / clic derecho: cancelar', MODULES[this.input.ui.buildMode].name, this.input.placeReason() || tr('clic para acoplar'))}`
-      : '';
+    const plan = this.input.ui.buildMode;
+    const note = !plan ? '' : FINGER.matches ? `<span>${tr('{0}: {1}', MODULES[plan].name, this.input.placeReason() || tr('toca un hexágono verde'))}</span><button>${tr('Cancelar')}</button>`
+      : tr('{0}: {1} · Shift: colocar varios · Esc / clic derecho: cancelar', MODULES[plan].name, this.input.placeReason() || tr('clic para acoplar'));
+    if (this.note !== note) { this.note = note; this.el.placing.innerHTML = note; }
     this.el.placing.classList.toggle('show', !!this.input.ui.buildMode);
     this.highlight = this.tutorial.update(s, this.side, this.input.ui.selected);
     this.updateIdle();
     this.production.update(s);
+    this.wonders.update(s); this.quick.update(s);
+    const make = this.chips.children[0] as HTMLButtonElement, trade = this.chips.children[2] as HTMLButtonElement, n = String(this.production.busy);
+    if (make.dataset.n !== n) { make.dataset.n = n; make.hidden = n === '0'; make.lastElementChild!.textContent = n; }
+    if (trade.hidden === this.hadAccess) { trade.hidden = !this.hadAccess; if (trade.hidden && this.opened === 'market') this.open(null); }
     this.updateSelection(s);
     this.updateButtons(s);
     this.updateHover(s);
@@ -322,6 +373,7 @@ export class Hud {
     this.drawOverlay(s);
   }
 
+  private note = '';
   private idleList: Unit[] = [];
   /** aviso de drones sin trabajo: cuántos son; al pulsarlo los elige a todos */
   private updateIdle() {
@@ -381,7 +433,7 @@ export class Hud {
           : MODULES[e.type].trains.length ? tr('Doble clic: elegir todos los edificios de este tipo. Clic derecho en el mapa: a dónde irán las unidades nuevas.')
           : e.type === 'lab' ? tr('Ya puedes avanzar de era: selecciona el Núcleo y pulsa «Avanzar».') : MODULE_HELP[e.type];
         extra = `<div class="gains" style="--role:${ROLE_INFO[MODULE_ROLE[e.type]].color}">${d.benefits.map(b => `<span>${b}</span>`).join('')}</div>` + extra;
-        html = this.card(d.name, d.desc, e.hp, e.maxHp, e.side, extra, hint, moduleThumb(e.type, e.side));
+        html = this.card(e.type === 'beacon' ? wonderName(e.side) : d.name, d.desc, e.hp, e.maxHp, e.side, extra, hint, moduleThumb(e.type, e.side, s.players[e.side].era));
       } else if (e.kind === 'asteroid') {
         html = this.card(DEPOSITS[e.res].name, `${tr('Quedan {0} unidades.', Math.floor(e.amount))}`, 0, 0, -1, '',
           tr('Selecciona drones y haz clic derecho sobre él para minarlo.'), rockThumb(e.res));
@@ -392,7 +444,7 @@ export class Hud {
     } else if (sel.every(e => e.kind === 'module')) {
       const ms = sel as Module[], d = MODULES[ms[0].type], sum = (f: (m: Module) => number) => ms.reduce((n, m) => n + f(m), 0);
       html = this.card(`${d.name} ×${ms.length}`, d.trains.length ? tr('Cada clic fabrica una en cada edificio, empezando por el que tiene menos cola. Clic derecho en el mapa: todas irán ahí.') : d.desc, sum(m => m.hp), sum(m => m.maxHp), ms[0].side, d.trains.length ? groupHtml(ms) : '',
-        '', moduleThumb(ms[0].type, ms[0].side));
+        '', moduleThumb(ms[0].type, ms[0].side, s.players[ms[0].side].era));
     } else {
       const groups = new Map<UnitType, { n: number; hp: number; max: number }>();
       for (const e of sel) if (e.kind === 'unit') {
@@ -426,7 +478,7 @@ export class Hud {
       });
     }
     const access = marketAccess(s, this.side);
-    if (access && !this.hadAccess) this.toast(tr('Llegaste al Mercado Central: cambia recursos en el panel de la derecha'), 'good');
+    if (access && !this.hadAccess) this.toast(COMPACT.matches ? tr('Llegaste al Mercado Central: toca su botón para cambiar recursos') : tr('Llegaste al Mercado Central: cambia recursos en el panel de la derecha'), 'good');
     this.hadAccess = access;
     const pl = s.players[this.side];
     const keys: ResKey[] = ['lumens', 'metal', 'energy'];
@@ -472,7 +524,7 @@ export class Hud {
         const eraOk = pl.era >= d.era;
         const afford = canAfford(pl.res, d.cost);
         buttons.push({
-          key: d.hotkey, label: d.name, sub: costText(d.cost, pl.res), cost: d.cost, enabled: eraOk && afford, glyph: MODULE_GLYPH[t], tint: ROLE_INFO[MODULE_ROLE[t]].color, help: MODULE_HELP[t], module: t, img: moduleThumb(t, this.side),
+          key: d.hotkey, label: d.name, sub: costText(d.cost, pl.res), cost: d.cost, enabled: eraOk && afford, glyph: MODULE_GLYPH[t], tint: ROLE_INFO[MODULE_ROLE[t]].color, help: MODULE_HELP[t], module: t, img: moduleThumb(t, this.side, pl.era),
           why: !eraOk ? `${tr('Era {0}', ERAS[d.era].name)}` : !afford ? tr('Faltan recursos') : '',
           run: () => this.input.startBuild(t),
         });
@@ -687,6 +739,12 @@ export class Hud {
       c.fillStyle = col(e.side);
       if (e.kind === 'module') {
         const r = e.type === 'core' ? 7 : 4.5;
+        if (e.type === 'beacon') {
+          const k = this.calm ? 0.5 : (performance.now() / 1300) % 1;
+          c.strokeStyle = col(e.side); c.globalAlpha = 1 - k; c.lineWidth = 3; c.beginPath(); c.arc(p.x, p.y, 8 + k * 22, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1;
+          this.star(c, p.x, p.y, 13, 0);
+          continue;
+        }
         c.fillRect(p.x - r, p.y - r, r * 2, r * 2);
         c.strokeStyle = 'rgba(5,6,12,0.9)'; c.lineWidth = 1.5; c.strokeRect(p.x - r, p.y - r, r * 2, r * 2);
         if (this.input.ui.selected.has(e.id)) { c.strokeStyle = '#fdda24'; c.lineWidth = 2.5; c.strokeRect(p.x - r - 3, p.y - r - 3, r * 2 + 6, r * 2 + 6); }
@@ -828,10 +886,11 @@ export class Hud {
     const win = s.winner === this.side;
     const d = document.createElement('div');
     d.className = 'endscreen';
-    const core = coreOf(s, this.side);
+    const champ: Side = s.winner === 1 ? 1 : 0, core = coreOf(s, this.side), wonder = s.players[champ].beaconLedgers >= BEACON_LEDGERS_TO_WIN;
     d.innerHTML = `<div class="panel ${win ? 'win' : 'lose'}">
       <h1>${win ? tr('Victoria') : tr('Derrota')}</h1>
-      <p>${s.winReason}</p>
+      <p>${wonder ? win ? tr('{0} aguantó hasta el quórum', wonderName(this.side)) : tr('El rival mantuvo en pie su Maravilla, {0}, durante 2,5 minutos', wonderName(champ)) : s.winReason}</p>
+      ${wonder && !win ? `<p class="muted">${tr('La próxima vez: cuando salga su aviso arriba, tócalo para verla y ataca con todo.')}</p>` : ''}
       <p class="muted">${tr('Ledger #{0} · {1} min · Núcleo {2}', s.ledger, Math.floor(s.tick / TICK_HZ / 60), core ? tr('en pie') : tr('destruido'))}</p>
       ${opts.extra ? `<p class="settle">${opts.extra}</p>` : ''}
       <button>${opts.label ?? tr('Jugar de nuevo')}</button></div>`;
