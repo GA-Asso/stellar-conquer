@@ -67,6 +67,8 @@ export class Universe {
   private tailWorld = new THREE.Vector3();
   private shipVel = new THREE.Vector3();
   private autopilot: THREE.Vector3 | null = null;
+  /** lo que hay que tener enfrente al llegar; se suelta en cuanto el jugador mira o vuela a mano */
+  private facing: THREE.Vector3 | null = null;
   /** destino buscado: marcador en el objetivo y línea de ruta desde la nave */
   private route: { target: SearchTarget; marker: THREE.Group; line: THREE.Line; color: THREE.Color } | null = null;
   private nodes: NodeView[] = [];
@@ -397,7 +399,7 @@ export class Universe {
     const me = factionOf(this.world.faction), owner = factionOf(this.siege(s)?.owner);
     if (!me || this.cinema) return Promise.resolve();
     this.clearRoute();
-    this.autopilot = null; this.shipVel.set(0, 0, 0); this.keys.clear();
+    this.autopilot = null; this.facing = null; this.shipVel.set(0, 0, 0); this.keys.clear();
     this.level();
     this.frozen = true; this.hold = s.y + 4;
     this.hoverLabel.style.display = 'none';
@@ -485,6 +487,7 @@ export class Universe {
     const stop = Math.min(t.standoff, d);
     const at = stop < d ? berth(t, from, t.standoff, this.stars) : from;
     this.autopilot = new THREE.Vector3(at.x, y + 4, at.z);
+    this.facing = new THREE.Vector3(t.x, t.y ?? 14, t.z); // las estaciones se ven mejor apuntando a su mitad
     const color = new THREE.Color(t.color ?? '#fdda24');
     const marker = new THREE.Group();
     const mat = (o: number) => new THREE.MeshBasicMaterial({ color: color.clone().multiplyScalar(1.2), transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
@@ -556,7 +559,7 @@ export class Universe {
   jump(id: string) {
     const to = GALAXIES.find(g => g.id === id), near = this.atGate;
     if (!to || !near || this.cinema) return;
-    this.clearRoute(); this.autopilot = null; this.chosen = null; this.toObservatory = false; this.freeView = null;
+    this.clearRoute(); this.autopilot = null; this.facing = null; this.chosen = null; this.toObservatory = false; this.freeView = null;
     const exit = this.scenery.gates.find(g => g.galaxy === to), yaw = this.space.rig.yaw;
     const out: [THREE.Vector3, THREE.Vector3] = exit ? [exit.at.clone().setY(15), exit.at.clone().addScaledVector(exit.into, 66).setY(4)]
       : [new THREE.Vector3(to.center[0] + Math.sin(yaw) * 150, 30, to.center[1] + Math.cos(yaw) * 150), new THREE.Vector3(to.center[0] + Math.sin(yaw) * 80, 4, to.center[1] + Math.cos(yaw) * 80)];
@@ -647,7 +650,7 @@ export class Universe {
     const n = NODES.find(x => x.id === id);
     if (!n || calm()) return Promise.resolve();
     const [x, z] = nodeWorldPos(n), clouds = document.createElement('i');
-    this.clearRoute(); this.autopilot = null; this.frozen = true; this.freeView = null; this.falling = [x, z];
+    this.clearRoute(); this.autopilot = null; this.facing = null; this.frozen = true; this.freeView = null; this.falling = [x, z];
     this.space.rig.frame(this.space.rig.aim.yaw + 0.5, 1.1, 14);
     clouds.className = 'sf-dive'; this.host.append(clouds);
     this.cleanup.push(() => clouds.remove());
@@ -805,7 +808,7 @@ export class Universe {
     if (gate) { this.toGate(gate); return; }
     if (star) { this.helm.passed('aim'); this.flyToStar(star.kind, star.index); return; }
     const p = new THREE.Vector3();
-    if (this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -this.alt), p)) { this.clearRoute(); this.chosen = null; this.toObservatory = false; this.autopilot = p; }
+    if (this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -this.alt), p)) { this.clearRoute(); this.chosen = null; this.toObservatory = false; this.facing = null; this.autopilot = p; }
   }
 
   /** `alt`: altura del rumbo; `climb`: lo que se aparta de él para rodear un planeta */
@@ -839,12 +842,16 @@ export class Universe {
     this.boost = pushed && push > 0.97 ? Math.min(BOOST, this.boost + dt * 0.8) : 1;
     const helm = this.helm, fly = this.piloting && !held, gas = fly ? f + (pushed ? st.y : 0) : 0;
     if (this.cinema && !this.takeoff && (this.ship.rotation.x || this.ship.rotation.z)) this.level();
-    if (fly) helm.steer(dt, THREE.MathUtils.clamp(r + (pushed ? st.x * 0.9 : 0), -1, 1), this.autopilot && this.shipVel.lengthSq() > 9 ? Math.atan2(this.shipVel.x, this.shipVel.z) : null,
+    const goal = this.facing?.clone().sub(this.ship.position), far = this.autopilot ? this.autopilot.distanceTo(this.ship.position) : 0;
+    if (goal && far < 70) { // llegando: de frente al destino, aunque la nave se acomode de lado
+      if (!this.autopilot && (r || pushed || helm.looking)) this.facing = null;
+      if (fly) helm.steer(dt, THREE.MathUtils.clamp(r + (pushed ? st.x * 0.9 : 0), -1, 1), this.facing ? Math.atan2(goal.x, goal.z) : null, Math.atan2(goal.y, Math.hypot(goal.x, goal.z) || 1));
+    } else if (fly) helm.steer(dt, THREE.MathUtils.clamp(r + (pushed ? st.x * 0.9 : 0), -1, 1), this.autopilot && this.shipVel.lengthSq() > 9 ? Math.atan2(this.shipVel.x, this.shipVel.z) : null,
       this.autopilot ? Math.asin(THREE.MathUtils.clamp(this.shipVel.y / (this.shipVel.length() || 1), -0.9, 0.9)) * THREE.MathUtils.clamp(this.autopilot.distanceTo(this.ship.position) / 90 - 0.3, 0, 1) : 0);
     else helm.head(rig.yaw - Math.PI);
     const rise = fly ? (this.keys.has(' ') ? 1 : 0) - (this.keys.has('c') ? 1 : 0) : 0;
     if (fly && (f || r || pushed || rise)) {
-      this.autopilot = null; this.chosen = null; this.toObservatory = false;
+      this.autopilot = null; this.facing = null; this.chosen = null; this.toObservatory = false;
       if (this.route) this.clearRoute();
       const turbo = this.keys.has('shift') ? TURBO : this.boost;
       nose(helm.yaw, helm.pitch, want).multiplyScalar(SHIP_SPEED * (gas > 0 ? gas * turbo : gas * 0.45)); want.y += rise * SHIP_SPEED * 0.6;

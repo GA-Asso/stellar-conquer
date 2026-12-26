@@ -185,6 +185,7 @@ export class WorldHud {
       <section class="u-mission" id="u-mission" aria-live="polite"></section>
       <section class="u-scouts" id="u-scouts" aria-live="polite"></section>
       <div class="u-panel" id="u-panel"></div>
+      <div class="u-mini" id="u-mini"></div>
       <div class="dock" role="toolbar" aria-label="${tr('Qué hacer')}"><button class="u-peek" id="u-peek"></button><button id="u-next">${ICON.target}<span><b>${tr('Siguiente objetivo')}</b><small>${tr('Vuela al planeta más fácil')}</small></span></button>
         <div class="dk-more" id="u-more">
           <div class="dk-set"><button class="dk dk-open" aria-expanded="false" aria-haspopup="true">${ICON.world}<span>${tr('Explorar')}</span>${CHEVRON}</button><div class="dk-pop">
@@ -227,8 +228,9 @@ export class WorldHud {
     this.$('#u-menu').addEventListener('click', () => this.showMore(!this.root.classList.contains('more')));
     this.$('#u-more').addEventListener('click', e => { if (!(e.target as HTMLElement).closest('.dk-open')) this.showMore(false); });
     this.root.querySelectorAll<HTMLElement>('[data-go]').forEach(b => b.addEventListener('click', () => this.$(`#${b.dataset.go}`).click()));
-    this.$('#u-peek').addEventListener('click', () => this.showSheet(true));
-    new Stick(this.root, tr('Palanca para mover la nave'), (x, y) => { if (x || y) this.showMore(false); this.ev.onSteer(x, y); });
+    this.$('#u-peek').addEventListener('click', () => this.showMini(true));
+    this.wireMini();
+    new Stick(this.root, tr('Palanca para mover la nave'), (x, y) => { if (x || y) this.showMore(false); this.steering = !!(x || y); if (!this.steering) this.liftStick(); this.ev.onSteer(x, y); });
     this.root.querySelectorAll<HTMLElement>('.seats [data-seat]').forEach(b => b.addEventListener('click', () => { b.blur(); this.ev.onSeat(b.dataset.seat as Seat); }));
     const sets = [...this.root.querySelectorAll<HTMLElement>('.dk-open')], fold = (but?: HTMLElement) => sets.forEach(x => { if (x !== but) x.setAttribute('aria-expanded', 'false'); });
     for (const x of sets) x.addEventListener('click', () => { fold(x); x.setAttribute('aria-expanded', String(x.getAttribute('aria-expanded') !== 'true')); });
@@ -263,17 +265,61 @@ export class WorldHud {
   private keyHandler: (e: KeyboardEvent) => void;
 
   /** en el teléfono la ficha empieza recogida en la barra de abajo, para no tapar el mapa */
-  private showSheet(open: boolean) { this.root.classList.toggle('sheet', open); this.ev.onSheet(open); }
+  private showSheet(open: boolean) { if (open) this.showMini(false); this.root.classList.toggle('sheet', open); this.ev.onSheet(open); }
+
+  // ---------- tarjeta pequeña del teléfono: sale sola al llegar; de ahí a la ficha entera o a la barra ----------
+  private steering = false;
+  private place = '';
+  private arrival = 0;
+  private showMini(open: boolean) { this.root.classList.toggle('mini', open); this.liftStick(); }
+  /** la palanca sube para dejar sitio, pero nunca se mueve con el dedo encima */
+  private liftStick() { if (!this.steering) this.root.classList.toggle('lift', this.root.classList.contains('mini')); }
+  /** al cambiar de sitio se guarda la tarjeta anterior; la nueva espera a que sueltes la palanca, para no saltar con cada planeta que pasas */
+  private arrive(place: string) {
+    if (place === this.place) return;
+    this.place = place;
+    clearTimeout(this.arrival);
+    this.showSheet(false); this.showMini(false);
+    if (!place) return;
+    const show = () => { if (this.steering) this.arrival = window.setTimeout(show, 400); else if (!this.root.classList.contains('sheet')) this.showMini(true); };
+    this.arrival = window.setTimeout(show, 450);
+  }
+  private wireMini() {
+    const el = this.$('#u-mini');
+    let from: number | null = null, swiped = false;
+    el.addEventListener('pointerdown', e => { from = e.clientY; swiped = false; });
+    el.addEventListener('pointerup', e => {
+      const dy = from === null ? 0 : e.clientY - from;
+      from = null;
+      if (Math.abs(dy) < 28) return;
+      swiped = true;
+      if (dy > 0) this.showMini(false); else this.showSheet(true);
+    });
+    el.addEventListener('pointercancel', () => { from = null; });
+    el.addEventListener('click', e => {
+      if (swiped) { swiped = false; return; }
+      const b = (e.target as HTMLElement).closest<HTMLElement>('button');
+      if (!b) return;
+      if (b.hasAttribute('data-hide')) { this.showMini(false); return; }
+      // el botón principal es el mismo de la ficha
+      const act = b.dataset.act && this.panel.querySelector<HTMLElement>(b.dataset.act);
+      if (act) act.click(); else this.showSheet(true);
+    });
+  }
   private outside: (e: PointerEvent) => void = () => {}; private foldMenus: () => void = () => {};
   setSeat(seat: Seat) { this.root.dataset.seat = seat; this.root.querySelectorAll<HTMLElement>('.seats [data-seat]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.seat === seat))); }
   private showMore(open: boolean) { this.root.classList.toggle('more', open); this.$('#u-menu').setAttribute('aria-expanded', String(open)); }
-  private peek(name: string, detail: string, action: string) {
+  private peek(name: string, detail: string, action: string, act = '') {
+    this.$('#u-mini').innerHTML = `<button class="mi-text" aria-label="${tr('Ver ficha')}"><b>${esc(name)}</b><small>${esc(detail)}</small></button><button class="mi-x" data-hide aria-label="${tr('Cerrar ficha')}">×</button>
+      ${act ? `<button class="u-cta" data-act="${act}">${action}</button><button class="u-btn">${tr('Ver ficha')}</button>` : `<button class="u-cta mi-all">${action}</button>`}`;
     this.$('#u-peek').innerHTML = `<span><b>${esc(name)}</b><small>${esc(detail)}</small></span><em>${action}</em>`;
   }
   /** lo que el tutorial señala; si en el teléfono está recogido, el botón que lo abre */
   private pointAt(q: string): Element | null {
     const el = this.root.querySelector(q);
     if (!el || el.getClientRects().length) return el;
+    // la tarjeta pequeña hace de ficha, y su botón, del que hay dentro
+    if (this.root.classList.contains('mini') && el.closest('#u-panel')) return this.root.querySelector(q === '#u-siege' ? '#u-mini [data-act="#u-siege"]' : '#u-mini') ?? this.$('#u-mini');
     const open = el.closest('.dk-set')?.querySelector('.dk-open');
     if (open?.getClientRects().length) return open;
     return el.closest('#u-panel') ? this.$('#u-peek') : el.closest('#u-more') ? this.$('#u-menu') : el;
@@ -506,7 +552,8 @@ export class WorldHud {
 
   private renderPanel() {
     this.fillPanel();
-    if (!this.panel.classList.contains('on')) { this.showSheet(false); return; }
+    this.arrive(!this.panel.classList.contains('on') ? '' : this.node ? this.node.id : `${this.star!.kind} ${this.star!.index}`);
+    if (!this.place) return;
     const x = document.createElement('button');
     x.className = 'u-x u-fold'; x.setAttribute('aria-label', tr('Cerrar ficha')); x.textContent = '×';
     x.addEventListener('click', () => this.showSheet(false));
@@ -514,8 +561,11 @@ export class WorldHud {
     const k = !this.node && this.star ? this.ev.siege(this.star) : null;
     const ask = !this.node && this.star?.kind === 'project' ? stopAt(this.w, this.atlas!.projects[this.star.index].s) : null;
     if (ask) this.peek(this.panel.querySelector('h2')?.textContent ?? '', `${tr('Misión')} · ${tr('Parada {0} de {1}', ask.mission.stops.indexOf(ask.stop) + 1, ask.mission.stops.length)}`, tr('Responder'));
-    else if (this.node) this.peek(this.node.name, KIND_LABEL[this.node.kind], tr('Abrir'));
-    else if (this.star) this.peek(this.panel.querySelector('h2')?.textContent ?? '', k ? `${factionOf(k.owner)?.name ?? tr('libre')} · ${tr('defensa {0}', DEFENSE[k.level])}` : tr('Socio'), this.panel.querySelector('#u-siege') ? tr('Conquistar') : tr('Abrir'));
+    else if (this.node?.kind === 'frontier') {
+      const s = this.w.sectors.find(x => x.id === this.node!.sector)!;
+      this.peek(this.node.name, `${s.owner === 'player' ? tr('Tuyo') : tr('Rival')} · ${DIFF_LABEL[s.difficulty]} · +${LOOT_LMN * WAR_POINTS[s.difficulty]} LMN`, tr('Guerra total'), '#u-launch');
+    } else if (this.node) { const land = !!this.panel.querySelector('[data-land]'); this.peek(this.node.name, KIND_LABEL[this.node.kind], land ? tr('Aterrizar') : tr('Abrir'), land ? '[data-land]' : ''); }
+    else if (this.star) this.peek(this.panel.querySelector('h2')?.textContent ?? '', k ? `${factionOf(k.owner)?.name ?? tr('libre')} · ${tr('defensa {0}', DEFENSE[k.level])}` : tr('Socio'), this.panel.querySelector('#u-siege') ? tr('Conquistar') : tr('Abrir'), this.panel.querySelector('#u-siege') ? '#u-siege' : '');
   }
   private fillPanel() {
     const n = this.node;
@@ -1109,6 +1159,7 @@ export class WorldHud {
   }
 
   destroy() {
+    clearTimeout(this.arrival);
     window.removeEventListener('keydown', this.keyHandler); window.removeEventListener('pointerdown', this.outside);
     this.guide?.destroy();
     this.root.remove();

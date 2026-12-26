@@ -185,7 +185,7 @@ button.ut-cell { cursor: pointer; } :is(button, a).ut-cell:hover small { color: 
    .u-peek span { flex: 1; min-width: 0; } .u-peek :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; } .u-peek b { font: 800 21px/1 var(--display); text-transform: uppercase; } .u-peek small { margin-top: 2px; font-size: 12.5px; line-height: 1.15; white-space: normal; color: var(--soft); } .u-peek em { align-self: stretch; display: grid; place-items: center; padding: 0 9px; background: var(--stellar); color: #14100a; font-style: normal; font-size: 14px; font-weight: 750; }
   
   
-  .u-hud .u-panel { display: none; } .u-hud.sheet .u-panel.on { display: block; left: 10px; right: 10px; top: auto; bottom: 10px; width: auto; max-height: calc(100dvh - 200px); z-index: 6; }
+  .u-hud .u-panel { display: none; } .u-hud.sheet .u-panel.on { display: block; left: 10px; right: 10px; top: auto; bottom: 10px; width: auto; max-height: 62dvh; z-index: 6; }
   .u-panel .u-fold { display: grid; place-items: center; position: sticky; float: right; top: 0; right: 0; width: 44px; height: 44px; margin: -6px -8px 0 0; z-index: 2; font-size: 26px; background: var(--slab); color: #fff; }
   .u-hud .u-scouts { top: 128px; bottom: auto; left: 10px; right: 10px; max-height: 38vh; }
   .gd-on .u-hud :is(.u-galaxy, .u-search, .u-route) { display: none; }

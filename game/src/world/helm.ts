@@ -140,6 +140,8 @@ export class Helm {
     this.back = THREE.MathUtils.clamp(this.back * f, NEAR, FAR);
     return true;
   }
+  /** el jugador está moviendo la vista */
+  get looking() { return this.dragged > 0; }
   /** coloca el morro en un rumbo (0 = +z, como `rotation.y`) */
   head(rotation: number) { this.yaw = rotation + Math.PI; }
 
