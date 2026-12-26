@@ -11,6 +11,8 @@ import { MAP, NEUTRAL, TICK_HZ, total, type Building, type Fleet, type Owner, ty
 
 export const radiusOf = (p: Planet) => [0, 4.3, 5.7, 7.2, 8][p.size];
 const PITCH = 0.92, FOV = 34;
+/** en vertical: alto del panel de mejoras con su nombre encima, y de la barra de arriba (px) */
+const PANEL = 184, TOPBAR = 92;
 const SHIP_SCALE = { fighters: 0.7, bombers: 0.82, flagships: 0.85 };
 const KINDS = ['fighters', 'bombers', 'flagships'] as const;
 const LIMIT = { fighters: 700, bombers: 90, flagships: 40 };
@@ -126,10 +128,20 @@ export class ConquestView {
   shoot(s: Shot) { this.space.rig.lookAt(s.x, s.z); this.space.rig.frame(s.yaw, s.pitch, s.distance, true); }
   /** encuadre del mapa completo */
   wideShot(): Shot {
-    const cam = this.space.camera, portrait = cam.aspect < 0.9, w = (portrait ? MAP.z : MAP.x) + 11, h = portrait ? MAP.x + 52 : MAP.z + 18;
+    const cam = this.space.camera, portrait = cam.aspect < 0.9, w = MAP.x + 11, h = MAP.z + 18;
     const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    // en vertical, tu núcleo queda abajo, cerca del pulgar
-    return { x: portrait ? -17 : 0, z: portrait ? 0 : 18, yaw: portrait ? -Math.PI / 2 : 0, pitch: PITCH, distance: Math.max(w / (tan * cam.aspect), (h * Math.sin(PITCH)) / tan) + h * Math.cos(PITCH) * 0.62 };
+    if (portrait) return this.tallShot(tan);
+    return { x: 0, z: 18, yaw: 0, pitch: PITCH, distance: Math.max(w / (tan * cam.aspect), (h * Math.sin(PITCH)) / tan) + h * Math.cos(PITCH) * 0.62 };
+  }
+  /** en vertical, tu núcleo queda abajo, cerca del pulgar, y el mapa entero cabe entre la barra y el panel de mejoras */
+  private tallShot(tan: number): Shot {
+    const H = this.space.renderer.domElement.clientHeight || innerHeight, S = Math.sin(PITCH), C = Math.cos(PITCH);
+    // el borde de cada lado a la altura `n` de la pantalla (-1 abajo, 1 arriba), en unidades de la distancia
+    const edge = (n: number) => (n * tan) / (S - n * tan * C);
+    const near = edge(-1 + (2 * PANEL) / H), far = edge(1 - (2 * TOPBAR) / H);
+    const long = Math.max(...this.sites.map(s => Math.abs(s.mesh.group.position.x) + s.r * 1.75)), wide = Math.max(...this.sites.map(s => Math.abs(s.mesh.group.position.z) + s.r * 1.5));
+    const distance = Math.max((2 * long) / (far - near), wide / (tan * this.space.camera.aspect * (1 + near * C)));
+    return { x: -long - near * distance, z: 0, yaw: -Math.PI / 2, pitch: PITCH, distance };
   }
   /** encuadra el mapa completo; en vertical (celular) lo gira para aprovechar la pantalla */
   frameCamera(instant = false) {
