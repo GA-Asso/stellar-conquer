@@ -27,7 +27,7 @@ Soroban contract replays, move by move, before changing its owner on a map share
 
 | | |
 |---|---|
-| ![Universe](docs/img/universe-en.jpg) **The universe.** Fly it yourself or press **Next target** and the ship goes alone. Every planet is a Stellar project; the halo shows who controls it. Scouts find targets and your squadrons launch when you attack. | ![Battle](docs/img/battle-en.jpg) **A battle for a planet.** The contract replays it before changing the owner. |
+| ![Universe](docs/img/universe-en.jpg) **The universe.** Fly it yourself or press **Next target** and the ship goes alone. Planets float at different heights, so you fly above, below and between them. Every planet is a Stellar project; the halo shows who controls it. Scouts find targets and your squadrons launch when you attack. | ![Battle](docs/img/battle-en.jpg) **A battle for a planet.** The contract replays it before changing the owner. |
 | ![Victory](docs/img/victory-en.jpg) **Win or lose, you see it.** The Core falls, your commander speaks and the camera circles the planet. To continue, you open the website of each Stellar project you met in the battle. | ![Replay](docs/img/replay-en.jpg) **No blank wait.** While Stellar verifies a win, you watch the same battle in fast forward. |
 | ![Attack](docs/img/attack-en.jpg) **The attack.** While Stellar opens the battle, your mothership breaks the planet's shield. | ![Launch](docs/img/launch-en.jpg) **Launch.** You enter the universe from the Observatory's hangar: engines on, gates open. You can skip it. Then press **E** for scouts: they scan the nearest planets you don't hold and report their owner, defense and reward. |
 | ![Wallet](docs/img/wallet-en.jpg) **Your wallet.** One click creates it, funds it with test XLM and opens the day's session. No extension, no seed phrase. | ![Observatory](docs/img/observatory-en.jpg) **Observatory.** SCF funding, TVL and audits. |
@@ -41,6 +41,21 @@ Soroban contract replays, move by move, before changing its owner on a map share
 of the Frontier and protocols like Blend each have their own structure. They are our own designs, not the projects' logos.
 
 ![Six stations: the native DEX, the Raven Observatory, the trading port, the Armory market, a Frontier stronghold and Blend](docs/img/stations.jpg)
+
+**Four eras you can see.** In All-out war, advancing rebuilds your whole base: copper and scaffolding in Genesis, white hulls and
+beacons in Consensus, violet crystals in Soroban, ivory and gold in Galactic.
+
+![The same base in the Genesis, Consensus, Soroban and Galactic eras](docs/img/eras.jpg)
+
+**A Wonder for each faction.** It rises in stages: Zenit's Astrolabe, Magnar's Lance or Aurum's Temple. Keep it standing for 30
+ledgers (2.5 minutes) and you win, so everyone sees its countdown at the top; tap it and the camera goes there.
+
+![The three Wonders: Zenit's Astrolabe, Magnar's Lance and Aurum's Temple](docs/img/wonders.jpg)
+
+**All-out war on a phone.** One finger moves the map, buttons under your thumb select the army, an area or the attack, and
+buildings snap to the nearest free hexagon.
+
+<img src="docs/img/war-phone-en.jpg" width="720" alt="All-out war on a phone: building, placing and commanding the army">
 
 **Six battlefields.** Each battle picks one from its seed. Crystal planets give extra energy, fortresses have walls and
 linked gates let a fleet cross the map in a second. The Galaxy contract replays the same six maps on Stellar
@@ -494,9 +509,9 @@ The game is in English and Spanish; the switch is in the menu and in Help.
 
 | Controls | |
 |---|---|
-| Fly | Click a planet, or pilot the ship: **W** forward · **A** **D** turn · two fingers on the trackpad, or drag with the mouse, to look, climb and dive · pinch or wheel to zoom · **Shift** turbo · **F** (or the **Go** button) fly to what you aim at · **V** ship, cockpit or map. The first flight teaches this one step at a time; **Help** repeats it. On a phone: stick, drag to look, and tap a planet |
+| Fly | Click a planet, or pilot the ship: **W** forward · **A** **D** turn · two fingers on the trackpad, or drag with the mouse, to look and aim · **Space** up, **C** down · pinch or wheel to zoom · **Shift** turbo · **F** (or the **Go** button) fly to what you aim at · **V** ship, cockpit or map. The first flight teaches this one step at a time; **Help** repeats it. On a phone: stick, drag to look, and tap a planet |
 | Gates | Click the ring at the entrance of a galaxy to jump to another one. It shows how many planets are still free in each |
-| On a phone | Drag the stick to fly: the farther you push, the faster you go. Pinch to zoom. In All-out war, tap a unit and then its destination; use two fingers to move the map |
+| On a phone | Drag the stick to fly: the farther you push, the faster you go. Drag the screen to aim up or down. Pinch to zoom. In All-out war, tap a unit and then its destination; one finger moves the map, **Area** draws a box to select |
 | Coins | **X** DEX · **M** balances and crafting |
 | Panels | **O** Observatory · **I** Inventory · **H** Help · **/** search |
 | Battle | Drag from your planets to a target |

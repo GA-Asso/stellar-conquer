@@ -271,8 +271,8 @@ La partida se guarda sola en el navegador cada pocos segundos. Si vuelves atrás
 antes de salir; al regresar, el menú ofrece **Continuar**. La batalla rápida también se guarda.
 
 Empiezas con un Núcleo Estelar y cuatro drones. Recolectas, acoplas módulos alrededor del Núcleo, avanzas
-de era, armas tu flota y ganas de una de dos formas: **derribando el Núcleo rival** o **levantando el Faro
-de la Victoria y defendiéndolo 30 ledgers**.
+de era, armas tu flota y ganas de una de dos formas: **derribando el Núcleo rival** o **levantando tu
+Maravilla y defendiéndola 30 ledgers** (2,5 minutos).
 
 - **Producción a la vista.** Arriba a la izquierda está todo lo que se fabrica, con su barra de tiempo. Un clic lo cancela y
   devuelve su costo. Doble clic en un edificio elige todos los de su tipo: cada orden fabrica una unidad en cada uno. Clic
@@ -301,7 +301,17 @@ Sus nombres siguen la historia de la red.
 | **Génesis** | El primer ledger | — | Lo básico: vivienda, energía, hangar, forja, laboratorio, antena |
 | **Consenso** | El protocolo SCP une a la flota | 300 STAR + 200 metal · 30 s | Torreta Láser, Fábrica de Drones, Proyector de Escudo, Fragata |
 | **Soroban** | Contratos inteligentes en órbita | 600 STAR + 450 metal + 120 energía · 45 s | Planta Dyson, Titán |
-| **Galáctica** | Pagos sin fronteras entre estrellas | 1.000 STAR + 800 metal + 300 energía · 60 s | Centro de Cómputo, Faro de la Victoria, Acorazado |
+| **Galáctica** | Pagos sin fronteras entre estrellas | 1.000 STAR + 800 metal + 300 energía · 60 s | Centro de Cómputo, Maravilla, Acorazado |
+
+Al avanzar, toda la base se reforma a la vista: cobre y andamios en Génesis, blanco y balizas en Consenso, cristales violeta en
+Soroban, marfil y oro en Galáctica.
+
+![La misma base en las eras Génesis, Consenso, Soroban y Galáctica](docs/img/eras.jpg)
+
+**Una Maravilla por bando.** Se levanta por etapas: el Astrolabio de Zenit, la Lanza de Magnar o el Templo de Aurum. Su cuenta
+atrás aparece arriba para los dos bandos; tócala y la cámara va hasta allí.
+
+![Las tres Maravillas: Astrolabio de Zenit, Lanza de Magnar y Templo de Aurum](docs/img/wonders.jpg)
 
 ### Tarjeta de construcción
 
@@ -332,7 +342,7 @@ uno tiene una silueta propia para que no se confundan entre sí. El color indica
 | <img src="docs/img/edificios/shield.jpg" width="150"> | 🔵 **Proyector de Escudo** | Tus módulos y unidades en un radio de 42 reciben un 35 % menos de daño. | 60 STAR + 120 metal + 60 energía · Consenso | Cúpula de fuerza: la seguridad que dan las auditorías. |
 | <img src="docs/img/edificios/dyson.jpg" width="150"> | 🟠 **Planta Dyson** | +3 de energía por segundo. | 200 STAR + 260 metal · Soroban | Colectores en órbita de una estrella artificial. |
 | <img src="docs/img/edificios/matrioshka.jpg" width="150"> | 🟣 **Centro de Cómputo** | +30 % de minería y fabricación un 30 % más rápida. | 400 STAR + 400 metal + 200 energía · Galáctica | Torre escalonada de servidores con franjas de datos (un cerebro Matrioshka). |
-| <img src="docs/img/edificios/beacon.jpg" width="150"> | 🟣 **Faro de la Victoria** | Maravilla: si resiste 30 ledgers, ganas la partida. | 1.200 STAR + 1.000 metal + 400 energía · Galáctica | Alcanzar el **quórum**: como en el protocolo de consenso de Stellar, la victoria llega cuando el acuerdo se sostiene ledger tras ledger. |
+| <img src="docs/img/edificios/beacon.jpg" width="150"> | 🟣 **Maravilla** | Distinta en cada bando: si resiste 30 ledgers, ganas la partida. | 1.200 STAR + 1.000 metal + 400 energía · Galáctica | Alcanzar el **quórum**: como en el protocolo de consenso de Stellar, la victoria llega cuando el acuerdo se sostiene ledger tras ledger. |
 
 ### Unidades
 
@@ -658,7 +668,7 @@ El juego sigue en testnet: mover dinero real exige antes una auditoría independ
 - **Visibilidad para los equipos.** El tamaño de cada planeta crece con su financiación y su TVL, el
   anillo blanco premia las auditorías y la ficha enlaza a su web, su código y sus datos.
 - **Se aprende jugando.** El juego usa el vocabulario de la red y lo convierte en mecánicas: el tiempo pasa
-  en ledgers de 5 segundos, el Faro gana al sostener el quórum, el Puesto de Descarga funciona como un
+  en ledgers de 5 segundos, la Maravilla gana al sostener el quórum, el Puesto de Descarga funciona como un
   ancla, el Mercado Central es un libro de órdenes y las eras siguen la historia de Stellar.
 - **Las primitivas nativas, a la vista.** STAR y los recursos son activos clásicos con su SAC, se negocian
   en el DEX y los pools AMM nativos y circulan con path payments. El juego enseña que mucho se resuelve
@@ -974,10 +984,10 @@ pnpm snapshot     # refresca los datos del ecosistema
 
 Para ver una base completa al instante, abre `http://localhost:5174/?vitrina`, despliega **Entrenar una batalla suelta** y pulsa **Guerra total**.
 
-**En el teléfono:** arrastra la palanca para volar (cuanto más la empujas, más rápido) y pellizca para acercarte. En la Guerra total, toca una unidad
-y luego su destino; con dos dedos mueves el mapa.
+**En el teléfono:** arrastra la palanca para volar (cuanto más la empujas, más rápido) y pellizca para acercarte; arrastra la pantalla para apuntar arriba o abajo. En la Guerra total, toca una unidad
+y luego su destino; con un dedo mueves el mapa, **Área** dibuja un recuadro para elegir y los edificios se pegan al hexágono libre más cercano.
 
-**Controles del universo:** clic en un planeta y la nave va sola, o la pilotas: **W** avanza, **A** y **D** giran, con dos dedos en el trackpad (o arrastrando el ratón) miras, subes y bajas, **Shift** turbo, **F** o el botón **Ir** para volar a lo que miras, **V** nave, cabina o mapa. El primer vuelo lo enseña paso a paso y en **Ayuda** se repite · clic en un portal para saltar a otra galaxia · pellizco o rueda para el zoom · **X** DEX · **M** Monedas (saldos y fabricar) · **O** Observatorio ·
+**Controles del universo:** clic en un planeta y la nave va sola, o la pilotas: **W** avanza, **A** y **D** giran, con dos dedos en el trackpad (o arrastrando el ratón) miras y apuntas, **Espacio** sube, **C** baja, **Shift** turbo, **F** o el botón **Ir** para volar a lo que miras, **V** nave, cabina o mapa. El primer vuelo lo enseña paso a paso y en **Ayuda** se repite · clic en un portal para saltar a otra galaxia · pellizco o rueda para el zoom · **X** DEX · **M** Monedas (saldos y fabricar) · **O** Observatorio ·
 **I** Inventario · **H** Ayuda · **/** buscar.
 
 **Controles de la partida:**
