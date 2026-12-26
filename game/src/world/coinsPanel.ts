@@ -45,7 +45,7 @@ export interface DexOptions {
 const side = (id: 'from' | 'to', f: SwapForm) => `<label class="dx-tok"><span data-badge="${id}">${coin(f[id], 26)}</span><select id="dx-${id}" aria-label="${id === 'from' ? tr('Moneda que das') : tr('Moneda que recibes')}">${ASSETS.map(a => `<option ${a === f[id] ? 'selected' : ''}>${a}</option>`).join('')}</select></label>`;
 
 const swapHtml = (f: SwapForm) => `<div class="c-side"><header><label for="dx-amt">${tr('Das')}</label><span id="dx-have"></span></header>
-    <div><input id="dx-amt" type="number" inputmode="decimal" min="0" step="any" value="${f.amount}">${side('from', f)}</div>
+    <div><input id="dx-amt" type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="${f.amount}">${side('from', f)}</div>
     <footer>${[25, 50, 100].map(p => `<button data-part="${p}">${p === 100 ? tr('Todo') : `${p} %`}</button>`).join('')}</footer></div>
   <button class="c-flip" id="dx-flip" title="${tr('Invertir')}" aria-label="${tr('Invertir')}">⇅</button>
   <div class="c-side"><header><span>${tr('Recibes')}</span><span id="dx-gets"></span></header><div><output id="dx-out"></output>${side('to', f)}</div></div>
@@ -103,7 +103,15 @@ function wireSwap(root: HTMLElement, m: Market, f: SwapForm, act: (path: Asset[]
   to.addEventListener('change', () => pick('to', to.value as Asset));
   amt.addEventListener('input', () => { f.amount = amt.value; refresh(); });
   root.querySelectorAll<HTMLElement>('[data-part]').forEach(b => b.addEventListener('click', () => setAmount(m.wallet[f.from] * Number(b.dataset.part) / 100)));
-  root.querySelectorAll<HTMLElement>('[data-pick]').forEach(b => b.addEventListener('click', () => { f.from = 'XLM'; f.to = b.dataset.pick as Asset; refresh(); }));
+  // los mercados quedan debajo del cambio: al elegir uno se vuelve arriba y el cambio se enciende un momento
+  root.querySelectorAll<HTMLElement>('[data-pick]').forEach(b => b.addEventListener('click', () => {
+    f.from = 'XLM'; f.to = b.dataset.pick as Asset;
+    if (!(Number(f.amount) > 0)) amt.value = f.amount = String(Math.min(10, Math.floor(m.wallet.XLM)) || 10);
+    refresh();
+    const box = el('.c-swap'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    box.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+    box.classList.remove('picked'); void box.offsetWidth; box.classList.add('picked');
+  }));
   el('#dx-flip').addEventListener('click', () => {
     const out = shown?.out ?? 0;
     [f.from, f.to] = [f.to, f.from];
@@ -127,7 +135,7 @@ export function dexBox(root: HTMLElement, f: SwapForm, o: DexOptions) {
       return;
     }
     root.innerHTML = `<div class="dx"><section class="c-swap">${swapHtml(f)}${last}</section>
-      <details class="dx-pools" ${pools ? 'open' : ''}><summary>${tr('Ver los mercados y de dónde sale el precio')}</summary><ul>${market.pools.map(poolHtml).join('')}</ul>${HOW()}<button class="u-btn dx-supply" data-supply>${tr('Oferta y reparto')}</button></details></div>`;
+      <details class="dx-pools" ${pools ? 'open' : ''}><summary><span class="dx-pair">${(['STAR', 'USDC', 'LMN'] as const).map(a => coin(a, 30)).join('')}</span><span><b>${tr('Ver los mercados')}</b><small>${tr('Elige un par y mira de dónde sale su precio')}</small></span></summary><ul>${market.pools.map(poolHtml).join('')}</ul>${HOW()}<button class="u-btn dx-supply" data-supply>${tr('Oferta y reparto')}</button></details></div>`;
     root.querySelector('.dx-pools')!.addEventListener('toggle', e => { pools = (e.currentTarget as HTMLDetailsElement).open; });
     root.querySelector('[data-supply]')!.addEventListener('click', o.onSupply);
     // un precio que se alejó del suyo se corrige mientras el jugador mira; si no está cambiando nada, se vuelve a dibujar

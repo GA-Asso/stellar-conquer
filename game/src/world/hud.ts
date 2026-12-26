@@ -554,10 +554,13 @@ export class WorldHud {
     this.fillPanel();
     this.arrive(!this.panel.classList.contains('on') ? '' : this.node ? this.node.id : `${this.star!.kind} ${this.star!.index}`);
     if (!this.place) return;
-    const x = document.createElement('button');
-    x.className = 'u-x u-fold'; x.setAttribute('aria-label', tr('Cerrar ficha')); x.textContent = '×';
-    x.addEventListener('click', () => this.showSheet(false));
-    this.panel.prepend(x);
+    // franja fija de la ficha: el contenido pasa por debajo sin mezclarse con la ×; el nombre sale al bajar
+    const bar = document.createElement('div');
+    bar.className = 'u-fold';
+    bar.innerHTML = `<b aria-hidden="true">${esc(this.panel.querySelector('h2')?.textContent ?? '')}</b><button class="u-x" aria-label="${tr('Cerrar ficha')}">×</button>`;
+    bar.querySelector('button')!.addEventListener('click', () => this.showSheet(false));
+    this.panel.prepend(bar);
+    this.panel.onscroll = () => this.panel.classList.toggle('down', this.panel.scrollTop > 70);
     const k = !this.node && this.star ? this.ev.siege(this.star) : null;
     const ask = !this.node && this.star?.kind === 'project' ? stopAt(this.w, this.atlas!.projects[this.star.index].s) : null;
     if (ask) this.peek(this.panel.querySelector('h2')?.textContent ?? '', `${tr('Misión')} · ${tr('Parada {0} de {1}', ask.mission.stops.indexOf(ask.stop) + 1, ask.mission.stops.length)}`, tr('Responder'));
