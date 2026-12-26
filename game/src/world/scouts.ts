@@ -18,7 +18,7 @@ export class Scouts {
     this.ships = new Squadron(stars.length, color);
     root.add(this.ships.group);
     this.trips = stars.map((star, i) => {
-      const center = new THREE.Vector3(star.x, 0, star.z), d = center.distanceTo(ship.group.position);
+      const center = new THREE.Vector3(star.x, star.y, star.z), d = center.distanceTo(ship.group.position);
       return { star, hangar: i % 3, start: i * 0.28, fly: THREE.MathUtils.clamp(d / 70, 1.4, 4), told: false, home: false, orbit: new Orbit(center, star.size * 1.35 + 2, 1.7, i, 0.35, i * 1.7) };
     });
   }

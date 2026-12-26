@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { installMatter } from '../src/render/matter';
-import { lift, shove } from '../src/world/berth';
+import { shove } from '../src/world/berth';
 import { ahead, byTouchpad, nose } from '../src/world/helm';
 
 describe('timón de la nave', () => {
@@ -24,10 +24,10 @@ describe('timón de la nave', () => {
     expect(ahead(eye, dir, [far, near])?.body).toBe(near);
     expect(ahead(eye, dir, [{ x: 0, z: -2000, size: 9 }])).toBeNull();
   });
-  it('volando con la nave se pasa más pegado a los planetas, pero sin tocarlos', () => {
-    const p = [{ x: 0, z: 0, size: 10 }];
-    expect(lift(0, 0, p, 5)).toBeCloseTo(15);
-    expect(lift(0, 0, p)).toBeGreaterThan(lift(0, 0, p, 5));
+  it('la mira también encuentra planetas por encima y por debajo', () => {
+    const eye = new THREE.Vector3(0, 0, 0), up = { x: 0, z: -200, y: 80, size: 9 }, down = { x: 0, z: -200, y: -80, size: 9 };
+    expect(ahead(eye, nose(0, Math.atan2(80, 200)), [down, up])?.body).toBe(up);
+    expect(ahead(eye, nose(0, -Math.atan2(80, 200)), [down, up])?.body).toBe(down);
   });
 });
 

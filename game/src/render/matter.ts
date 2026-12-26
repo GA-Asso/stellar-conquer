@@ -84,8 +84,8 @@ export function softSun(light: THREE.DirectionalLight, dir: THREE.Vector3, half:
   const cam = light.shadow.camera, step = half * 2 / size * 8;
   Object.assign(cam, { left: -half, right: half, top: half, bottom: -half, near: 1, far: half * 6 }); cam.updateProjectionMatrix();
   /** la lleva a otro sitio a saltos de unos pocos puntos: si la siguiera sin parar, los bordes temblarían */
-  return (x: number, z: number) => {
-    light.target.position.set(Math.round(x / step) * step, 0, Math.round(z / step) * step); light.target.updateMatrixWorld();
+  return (x: number, z: number, y = 0) => {
+    light.target.position.set(Math.round(x / step) * step, Math.round(y / step) * step, Math.round(z / step) * step); light.target.updateMatrixWorld();
     light.position.copy(light.target.position).addScaledVector(dir, half * 3);
   };
 }

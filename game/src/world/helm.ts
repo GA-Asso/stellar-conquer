@@ -2,13 +2,15 @@
 // inclina la nave con el mando, y la mira que dice qué planeta hay delante. El movimiento lo aplica `universe.ts`.
 import * as THREE from 'three';
 import { tr } from '../i18n';
-import { lift, shove, type Body } from './berth';
+import { bump, shove, type Body } from './berth';
 import './helm.css';
 
 export type Seat = 'chase' | 'cabin' | 'map';
 const SEATS: Seat[] = ['chase', 'cabin', 'map'], KEY = 'stellar-conquer.seat';
-/** hasta dónde se sube, cuánto se acelera con el turbo y cuánto se aleja la cámara antes de pasar al mapa */
-export const CEILING = 110, TURBO = 2.4;
+/** hasta dónde se sube y se baja, cuánto se acelera con el turbo y cuánto se aleja la cámara antes de pasar al mapa */
+export const CEILING = 260, FLOOR = -190, TURBO = 2.4;
+/** cuánto se puede apuntar hacia arriba o hacia abajo */
+const STEEP = 1.2;
 const NEAR = 9, FAR = 40, TURN = 1.45, SIGHT = 900;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -22,7 +24,7 @@ export function nose(yaw: number, pitch: number, out = new THREE.Vector3()): THR
 export function ahead<T extends Body>(eye: THREE.Vector3, dir: THREE.Vector3, all: readonly T[], reach = SIGHT): { body: T; dist: number } | null {
   let best: T | null = null, score = Infinity, dist = 0;
   for (const b of all) {
-    const x = b.x - eye.x, y = -eye.y, z = b.z - eye.z, d = Math.hypot(x, y, z);
+    const x = b.x - eye.x, y = (b.y ?? 0) - eye.y, z = b.z - eye.z, d = Math.hypot(x, y, z);
     if (d > reach || d < b.size) continue;
     const cos = (x * dir.x + y * dir.y + z * dir.z) / d;
     if (cos < 0.9) continue;
@@ -44,7 +46,7 @@ export function byTouchpad(e: Pick<WheelEvent, 'deltaX' | 'deltaMode' | 'timeSta
 }
 
 const CLASS = 'stellar-conquer.flight';
-type Lesson = 'go' | 'look' | 'turn' | 'turbo' | 'aim';
+type Lesson = 'go' | 'look' | 'turn' | 'turbo' | 'aim' | 'rise';
 const HAND = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M19 26V11a3 3 0 0 1 6 0v11M25 21v-9a3 3 0 0 1 6 0v13M31 24a3 3 0 0 1 6 0v7c0 7-4 12-11 12-6 0-9-3-12-9l-3-6c-1-3 2-5 5-2l3 4M6 9h8M6 9l3-3M6 9l3 3M44 9h-6M44 9l-3-3M44 9l-3 3"/></svg>';
 const STICK = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="26" r="17"/><circle cx="24" cy="16" r="7" fill="#fdda24" stroke="none"/></svg>';
 const key = (...k: string[]) => k.map(x => `<kbd>${x}</kbd>`).join('');
@@ -53,12 +55,14 @@ const LESSONS = (touch: boolean): { id: Lesson; keys: string; name: string; how:
   { id: 'go', keys: STICK, name: tr('Empuja la palanca'), how: tr('Cuanto más lejos, más rápido. De lado, gira.'), need: 1.2 },
   { id: 'look', keys: HAND, name: tr('Mira alrededor'), how: tr('Arrastra con otro dedo por la pantalla.'), need: 160 },
   { id: 'aim', keys: STICK, name: tr('Ve a un planeta'), how: tr('Toca cualquiera y la nave va sola.'), need: 1 },
+  { id: 'rise', keys: HAND, name: tr('Sube y baja'), how: tr('Arrastra hacia arriba o hacia abajo y empuja la palanca.'), need: 0.7 },
 ] : [
   { id: 'go', keys: key('W'), name: tr('Avanza'), how: tr('Mantén pulsada la W o la flecha de arriba.'), need: 1 },
   { id: 'look', keys: HAND, name: tr('Mira alrededor'), how: tr('Dos dedos en el trackpad, o arrastra con el ratón.'), need: 260 },
   { id: 'turn', keys: key('A', 'D'), name: tr('Gira'), how: tr('A a la izquierda, D a la derecha.'), need: 0.6 },
   { id: 'turbo', keys: key('Shift', 'W'), name: tr('Turbo'), how: tr('Las dos a la vez para ir mucho más rápido.'), need: 0.8 },
   { id: 'aim', keys: key('F'), name: tr('Ve a un planeta'), how: tr('Pulsa F o haz clic en cualquiera: la nave va sola.'), need: 1 },
+  { id: 'rise', keys: key('Space', 'C'), name: tr('Sube y baja'), how: tr('Espacio sube y C baja. También mirando arriba o abajo mientras avanzas.'), need: 0.7 },
 ];
 
 export class Helm {
@@ -93,7 +97,8 @@ export class Helm {
     if (this.got >= l.need) { this.rest = 0.7; this.card.classList.add('ok'); }
   }
   restart() { this.step = 0; this.rest = 0; this.teach(); }
-  learn(dt: number, going: boolean, turning: boolean, fast: boolean) {
+  learn(dt: number, going: boolean, turning: boolean, fast: boolean, rising: boolean) {
+    if (rising) this.passed('rise', dt);
     if (going) this.passed('go', dt);
     if (turning) this.passed('turn', dt);
     if (going && fast) this.passed('turbo', dt);
@@ -126,7 +131,7 @@ export class Helm {
   next() { this.sit(SEATS[(SEATS.indexOf(this.seat) + 1) % SEATS.length]); }
 
   /** arrastrar: mueve la vista y, con ella, el morro */
-  drag(dx: number, dy: number) { this.passed('look', Math.abs(dx) + Math.abs(dy)); this.yaw -= dx * 0.0038; this.pitch = THREE.MathUtils.clamp(this.pitch - dy * 0.003, -0.55, 0.7); this.dragged = 1.2; }
+  drag(dx: number, dy: number) { this.passed('look', Math.abs(dx) + Math.abs(dy)); this.yaw -= dx * 0.0038; this.pitch = THREE.MathUtils.clamp(this.pitch - dy * 0.003, -STEEP, STEEP); this.dragged = 1.2; }
   /** acercar o alejar; devuelve false si ya no da más y toca pasar al mapa */
   zoom(f: number): boolean {
     if (f > 1 && this.seat === 'cabin') { this.sit('chase'); this.back = NEAR; return true; }
@@ -138,8 +143,8 @@ export class Helm {
   /** coloca el morro en un rumbo (0 = +z, como `rotation.y`) */
   head(rotation: number) { this.yaw = rotation + Math.PI; }
 
-  /** gira con el mando; `auto`: rumbo del piloto automático, que lleva la vista si el jugador no la está moviendo */
-  steer(dt: number, side: number, auto: number | null) {
+  /** gira con el mando; `auto` y `rise`: rumbo y subida del piloto automático, que lleva la vista si el jugador no la está moviendo */
+  steer(dt: number, side: number, auto: number | null, rise = 0) {
     this.turn += (side - this.turn) * (1 - Math.exp(-dt * 6));
     this.yaw -= this.turn * TURN * dt;
     this.dragged = Math.max(0, this.dragged - dt);
@@ -147,7 +152,7 @@ export class Helm {
     if (auto !== null && !this.dragged) {
       const d = wrap(auto + Math.PI - this.yaw), step = d * (1 - Math.exp(-dt * 2.6));
       this.yaw += step; swing -= THREE.MathUtils.clamp(d, -1, 1);
-      this.pitch += (0 - this.pitch) * (1 - Math.exp(-dt * 1.5));
+      this.pitch += (rise - this.pitch) * (1 - Math.exp(-dt * 1.5));
     }
     this.bank += (THREE.MathUtils.clamp(swing, -1, 1) - this.bank) * (1 - Math.exp(-dt * 4));
   }
@@ -164,8 +169,8 @@ export class Helm {
       // en una pantalla alta la nave taparía todo: la cámara va más atrás
       this.b.copy(ship.position).addScaledVector(dir, -this.back * (typeof innerWidth !== 'undefined' && innerWidth < innerHeight ? 1.45 : 1) * (1 + Math.min(0.25, pace * 0.1))); this.b.y += this.back * 0.27;
       // la cámara tampoco atraviesa planetas
-      this.b.y = Math.max(this.b.y, lift(this.b.x, this.b.z, stars, 5));
-      const wall = this.b.y < 40 ? shove(this.b.x, this.b.z, posts, 2) : null;
+      bump(this.b, stars, 5);
+      const wall = Math.abs(this.b.y) < 40 ? shove(this.b.x, this.b.z, posts, 2) : null;
       if (wall) { this.b.x = wall.x; this.b.z = wall.z; }
     }
     const stick = was === 0 || cabin ? 1 : 1 - Math.exp(-dt * 13);
@@ -181,10 +186,10 @@ export class Helm {
   }
 
   /** marca el astro que hay delante */
-  aim(cam: THREE.PerspectiveCamera, target: { x: number; z: number; size: number } | null, name: string, note: string, color: string, w: number, h: number) {
+  aim(cam: THREE.PerspectiveCamera, target: Body | null, name: string, note: string, color: string, w: number, h: number) {
     this.sight.classList.toggle('on', !!target && this.k > 0.6);
     if (!target) return;
-    this.a.set(target.x, 0, target.z); const d = this.a.distanceTo(cam.position), r = Math.max(26, target.size * 1.25 / (d * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))) * h / 2);
+    this.a.set(target.x, target.y ?? 0, target.z); const d = this.a.distanceTo(cam.position), r = Math.max(26, target.size * 1.25 / (d * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))) * h / 2);
     this.a.project(cam);
     this.sight.style.transform = `translate(${((this.a.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-this.a.y * 0.5 + 0.5) * h).toFixed(1)}px)`;
     this.sight.style.setProperty('--r', `${Math.min(r, h * 0.42).toFixed(0)}px`); this.sight.style.setProperty('--c', color);

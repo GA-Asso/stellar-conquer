@@ -997,7 +997,7 @@ export class WorldHud {
     if (this.$('#u-modal').classList.contains('on')) { this.closeModal(); return; }
     const m = this.openModal(`<h2>${tr('Cómo se juega')}</h2>
       <div class="u-help">
-        <div><b>${tr('Vuela')}</b><p>${tr('Pulsa un planeta y la nave va sola. También puedes pilotarla: W avanza, A y D giran, con dos dedos en el trackpad o arrastrando el ratón miras y subes, Shift es el turbo y V cambia entre cabina, detrás de la nave y mapa. Con la tecla E sueltas exploradores que encuentran planetas por conquistar.')}</p></div>
+        <div><b>${tr('Vuela')}</b><p>${tr('Pulsa un planeta y la nave va sola. También puedes pilotarla: W avanza, A y D giran, con dos dedos en el trackpad o arrastrando el ratón miras y apuntas, Espacio sube, C baja, Shift es el turbo y V cambia entre cabina, detrás de la nave y mapa. Con la tecla E sueltas exploradores que encuentran planetas por conquistar.')}</p></div>
         <div><b>${tr('Conquista')}</b><p>${tr('En la ficha del planeta pulsa «Conquistar este planeta». La batalla dura de 3 a 5 minutos; si ganas, pasa a tu bando.')}</p></div>
         <div><b>${tr('Descubre')}</b><p>${tr('Las estaciones explican cómo funciona Stellar. Responde su pregunta y cobra la recompensa.')}</p></div>
         <div><b>${tr('Apuesta, si quieres')}</b><p>${tr('En las batallas cortas puedes jugarte XLM o USDC de prueba a que ganas, o pronosticar las de otros en «Duelos en vivo». No hace falta para jugar.')}</p></div>

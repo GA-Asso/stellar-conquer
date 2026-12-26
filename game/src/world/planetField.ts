@@ -23,7 +23,7 @@ const LOOKS: Record<string, Look> = {
 /** proyectos cuyo planeta no usa el aspecto de su galaxia */
 export const OWN_LOOK: ReadonlySet<string> = new Set(['baf']);
 
-export interface FieldPlanet { /** no es un planeta sino una nave: aquí solo se dibuja su resplandor */ vessel?: boolean; /** clave de LOOKS: la galaxia o, si tiene aspecto propio, su slug */ look: string; x: number; z: number; size: number; seed: number; dim: boolean }
+export interface FieldPlanet { /** no es un planeta sino una nave: aquí solo se dibuja su resplandor */ vessel?: boolean; /** clave de LOOKS: la galaxia o, si tiene aspecto propio, su slug */ look: string; x: number; y: number; z: number; size: number; seed: number; dim: boolean }
 /** color del bando, o null si el planeta está libre */
 export type OwnerColor = string | null;
 
@@ -67,7 +67,7 @@ export class PlanetField {
       ids.forEach((i, k) => {
         const p = planets[i];
         const r = p.vessel ? 0 : p.size;
-        m.makeScale(r, r, r).setPosition(p.x, 0, p.z);
+        m.makeScale(r, r, r).setPosition(p.x, p.y, p.z);
         for (const mesh of meshes) mesh.setMatrixAt(k, m);
         info.setXY(k, (p.seed % 97) * 1.37, p.dim ? 1 : 0);
         this.slots[i] = { own, k };
@@ -79,7 +79,7 @@ export class PlanetField {
     // resplandor: de lejos, cuando el planeta es un punto, sigue diciendo de quién es
     const geo = new THREE.BufferGeometry(), n = planets.length;
     const pos = new Float32Array(n * 3), size = new Float32Array(n);
-    planets.forEach((p, i) => { pos.set([p.x, 0, p.z], i * 3); size[i] = p.size * 4.6; });
+    planets.forEach((p, i) => { pos.set([p.x, p.y, p.z], i * 3); size[i] = p.size * 4.6; });
     this.glowColor = new THREE.BufferAttribute(new Float32Array(n * 3), 3);
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));

@@ -14,6 +14,8 @@ export interface SearchTarget {
   tags?: string;
   x: number;
   z: number;
+  /** altura; sin ella, en el plano de las estaciones */
+  y?: number;
   /** distancia a la que se detiene la nave para no quedar encima del objetivo */
   standoff: number;
   color?: string;

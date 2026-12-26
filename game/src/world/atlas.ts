@@ -88,7 +88,7 @@ export function starSize(p: Pick<RavenProject, 'scf' | 'tvl'>): number {
   return 1.4 + Math.min(5.2, Math.log10(1 + weight) * 2.4);
 }
 
-export interface Star { kind: 'project' | 'partner'; index: number; galaxy: string; x: number; z: number; size: number }
+export interface Star { kind: 'project' | 'partner'; index: number; galaxy: string; x: number; z: number; /** altura sobre el plano del mapa, donde están las estaciones */ y: number; size: number }
 /** forma de la espiral de una galaxia: radio donde empiezan los brazos, dónde acaban y cuántos son */
 export interface Spiral { r0: number; R: number; arms: number }
 export interface AtlasLayout { stars: Star[]; radius: Record<string, number>; spiral: Record<string, Spiral> }
@@ -144,9 +144,17 @@ export function layoutAtlas(
       return { x: Math.cos(a) * r, z: Math.sin(a) * r, size: item.size };
     });
     separate(pts, r0, R);
-    list.forEach((item, i) => stars.push({ kind: item.kind, index: item.index, galaxy: g, x: c[0] + pts[i].x, z: c[1] + pts[i].z, size: item.size }));
+    list.forEach((item, i) => stars.push({ kind: item.kind, index: item.index, galaxy: g, x: c[0] + pts[i].x, z: c[1] + pts[i].z, y: height(g, item.index, pts[i], r0, R), size: item.size }));
   }
   return { stars, radius, spiral };
+}
+
+/** los brazos suben y bajan como una ola, más cuanto más afuera, y cada astro se sale un poco de ella */
+export const LOWEST = -100, HIGHEST = 80;
+function height(g: string, index: number, p: { x: number; z: number }, r0: number, R: number): number {
+  const out = Math.min(1, Math.max(0, (Math.hypot(p.x, p.z) - r0) / Math.max(1, R - r0))), a = Math.atan2(p.z, p.x);
+  const wave = Math.sin(a * 2 + hash(g, 7919) * Math.PI * 2) * (0.25 + 0.3 * out), own = (hash(g + '^', index) - 0.5) * 1.1;
+  return Math.round((LOWEST + HIGHEST) / 2 + Math.max(-1, Math.min(1, wave + own)) * (HIGHEST - LOWEST) / 2);
 }
 
 /** aparta los astros que se tocan, sin sacarlos de la corona entre r0 y R */
@@ -174,7 +182,7 @@ function separate(pts: { x: number; z: number; size: number }[], r0: number, R: 
  * largas que `maxLen`. Une cada astro con sus vecinos más cercanos sin cruzar a otra galaxia y sin formar una
  * maraña. Devuelve pares de índices sobre `pts`.
  */
-export function constellationEdges(pts: { x: number; z: number }[], maxLen = 90): [number, number][] {
+export function constellationEdges(pts: { x: number; z: number; y?: number }[], maxLen = 90): [number, number][] {
   const n = pts.length;
   if (n < 2) return [];
   const inTree = new Uint8Array(n), best = new Float64Array(n).fill(Infinity), from = new Int32Array(n).fill(-1);
@@ -187,7 +195,7 @@ export function constellationEdges(pts: { x: number; z: number }[], maxLen = 90)
     if (from[u] >= 0 && best[u] <= maxLen) edges.push([from[u], u]);
     for (let v = 0; v < n; v++) {
       if (inTree[v]) continue;
-      const d = Math.hypot(pts[u].x - pts[v].x, pts[u].z - pts[v].z);
+      const d = Math.hypot(pts[u].x - pts[v].x, (pts[u].y ?? 0) - (pts[v].y ?? 0), pts[u].z - pts[v].z);
       if (d < best[v]) { best[v] = d; from[v] = u; }
     }
   }

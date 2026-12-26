@@ -84,8 +84,8 @@ export class OrbitRig {
   /** velocidad con la que la cámara llega a su encuadre; más bajo = movimiento más largo y suave */
   glide = 10;
   /** encuadre al que va la cámara (no el actual) */
-  get aim() { return { yaw: this.goal.yaw, pitch: this.goal.pitch, distance: this.goal.distance, x: this.goal.target.x, z: this.goal.target.z }; }
-  lookAt(x: number, z: number) { this.goal.target.set(x, 0, z); this.clampTarget(); }
+  get aim() { return { yaw: this.goal.yaw, pitch: this.goal.pitch, distance: this.goal.distance, x: this.goal.target.x, y: this.goal.target.y, z: this.goal.target.z }; }
+  lookAt(x: number, z: number, y = 0) { this.goal.target.set(x, y, z); this.clampTarget(); }
   private clampTarget() {
     const m = this.bound;
     this.goal.target.x = THREE.MathUtils.clamp(this.goal.target.x, -m, m);

@@ -31,7 +31,7 @@ export class Assault {
   private shield: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   private wings: { orbit: Orbit; hangar: number; at: number }[] = [];
   private guards: { orbit: Orbit; dies: number; dead: boolean }[] = [];
-  private from: { yaw: number; pitch: number; distance: number; x: number; z: number };
+  private from: { yaw: number; pitch: number; distance: number; x: number; y: number; z: number };
   private yaw: number;
   private me: THREE.Color; private foe: THREE.Color;
   private a = new THREE.Vector3(); private b = new THREE.Vector3(); private c = new THREE.Vector3();
@@ -147,7 +147,7 @@ export class Assault {
     // cámara: detrás de la nodriza, después sobre el planeta y al final cae hacia él
     const near = smooth(t, 0, 1), over = smooth(t, 1.5, 3.3), dive = smooth(t, DIVE, END + 0.3), mix = THREE.MathUtils.lerp;
     const x = mix(g.position.x, planet.x, 0.12 + over * 0.68 + dive * 0.2), z = mix(g.position.z, planet.z, 0.12 + over * 0.68 + dive * 0.2);
-    rig.lookAt(mix(this.from.x, x, near), mix(this.from.z, z, near));
+    rig.lookAt(mix(this.from.x, x, near), mix(this.from.z, z, near), mix(this.from.y, planet.y, near));
     rig.frame(mix(this.from.yaw, this.yaw, near) + over * 0.42 + t * 0.035, mix(this.from.pitch, 0.3, near) - over * 0.06, mix(mix(this.from.distance, 25, near), size * 3.4 + 17, over) * (1 - dive * 0.62) * THREE.MathUtils.clamp(1.1 / rig.camera.aspect, 1, 1.6));  // en vertical, más lejos
     if (t > END) this.end();
   }

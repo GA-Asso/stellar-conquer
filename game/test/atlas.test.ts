@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { galaxyForProject, layoutAtlas, starSize, usd, type RavenProject } from '../src/world/atlas';
+import { galaxyForProject, HIGHEST, layoutAtlas, LOWEST, starSize, usd, type RavenProject } from '../src/world/atlas';
 import raven from '../src/world/data/raven.json';
 import { GALAXIES, CURATED_INNER, CURATED_SLUGS, NODES, nodeWorldPos } from '../src/world/ecosystem';
 
@@ -41,6 +41,17 @@ describe('atlas', () => {
       const [x, z] = nodeWorldPos(n);
       const closest = Math.min(...a.stars.map(s => Math.hypot(s.x - x, s.z - z)));
       expect(closest, n.id).toBeGreaterThan(14);
+    }
+  });
+
+  it('los planetas quedan repartidos en altura, sin pasarse, y vecinos a alturas distintas', () => {
+    const snap = raven as unknown as { projects: RavenProject[]; partners: never[] };
+    const centers = Object.fromEntries(GALAXIES.map(g => [g.id, g.center])) as Record<string, [number, number]>;
+    for (const g of GALAXIES) {
+      const ys = layoutAtlas(snap, centers, CURATED_INNER, CURATED_SLUGS).stars.filter(s => s.galaxy === g.id).map(s => s.y);
+      if (ys.length < 12) continue;
+      expect(Math.min(...ys)).toBeGreaterThanOrEqual(LOWEST); expect(Math.max(...ys)).toBeLessThanOrEqual(HIGHEST);
+      expect(Math.max(...ys) - Math.min(...ys), g.id).toBeGreaterThan(90);
     }
   });
 
