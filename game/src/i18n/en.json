@@ -1914,8 +1914,6 @@
  "Esa orden ya no está: alguien la tomó": "That order is gone: someone took it",
  "Este mercado llegó a su tope": "This market reached its cap",
  "Stellar no aceptó la operación. Revisa que tengas {0} suficientes": "Stellar rejected the trade. Check that you have enough {0}",
- "Abre uno, el que quieras, para saber qué hace y seguir.": "Open any one of them to see what it does and continue.",
- "Listo, puedes seguir. Los demás son opcionales.": "Done, you can continue. The rest are optional.",
  "Mercado de predicciones con libro de órdenes y AMM sobre qué bando tendrá un planeta. Lee el dueño en Galaxy.": "Prediction market with an order book and an AMM on which side will hold a planet. It reads the owner from Galaxy.",
  "Se puede comprar y vender: {0}": "Trading open: {0}",
  "Sin dueño seguro: cada acción pagó un tercio": "No proven owner: each share paid a third",
@@ -1996,5 +1994,7 @@
  "Orden completada: {0} acciones de {1}": "Order filled: {0} {1} shares",
  "Compraste {0} acciones de {1} por {2}": "You bought {0} {1} shares for {2}",
  "Vendiste {0} acciones de {1} por {2}": "You sold {0} {1} shares for {2}",
- "Abre un mercado de 10 minutos en un planeta ajeno y compra acciones de tu bando.": "Open a 10-minute market on a planet you don't hold and buy shares of your side."
+ "Abre un mercado de 10 minutos en un planeta ajeno y compra acciones de tu bando.": "Open a 10-minute market on a planet you don't hold and buy shares of your side.",
+ "Abre {0}, el planeta que conquistaste, para seguir.": "Open {0}, the planet you conquered, to continue.",
+ "Puedes seguir. Conocer los proyectos es opcional.": "You can continue. Getting to know the projects is optional."
 }

@@ -304,7 +304,9 @@ export class ConquestGame {
 
   private results() {
     const s = this.state, won = s.winner === ME, tie = s.winner === NEUTRAL;
-    const list = [...this.captured].map(i => this.places[i].project).filter((p): p is Project => !!p).slice(0, 4);
+    // el planeta conquistado va siempre primero
+    const prize = this.siege && won ? this.siege.project : null, others = [...this.captured].map(i => this.places[i].project).filter((p): p is Project => !!p && p.s !== prize?.s);
+    const list = [...(prize ? [prize] : []), ...others].slice(0, 4);
     const secs = Math.floor(s.tick / TICK_HZ), mine = s.planets.filter(p => p.owner === ME).length;
     const d = document.createElement('div');
     d.className = `cq-end ${won ? 'won' : tie ? 'tie' : ''}`;
@@ -324,13 +326,14 @@ export class ConquestGame {
     this.toMeet();
   }
 
-  /** hay que abrir la web de uno de los proyectos antes de seguir; las que ya se abrieron otro día cuentan */
+  /** al conquistar un planeta hay que abrir su web antes de seguir; las demás son opcionales. Cuenta si ya se abrió otro día */
   private toMeet() {
     const links = [...this.el.querySelectorAll<HTMLElement>('[data-meet]')], known = met();
     for (const a of links) { const ok = known.has(a.dataset.meet!); a.classList.toggle('ok', ok); a.querySelector('em')!.textContent = ok ? tr('Visto') : tr('Abrir'); }
-    this.unmet = links.length > 0 && !links.some(a => known.has(a.dataset.meet!));
+    const prize = this.siege && this.state.winner === ME ? this.siege.project : null;
+    this.unmet = !!prize && links.some(a => a.dataset.meet === prize.s) && !known.has(prize.s);
     const note = this.el.querySelector('#cq-todo');
-    if (note && links.length) { note.textContent = this.unmet ? tr('Abre uno, el que quieras, para saber qué hace y seguir.') : tr('Listo, puedes seguir. Los demás son opcionales.'); note.classList.toggle('ok', !this.unmet); }
+    if (note && links.length) { note.textContent = this.unmet ? tr('Abre {0}, el planeta que conquistaste, para seguir.', prize!.n) : tr('Puedes seguir. Conocer los proyectos es opcional.'); note.classList.toggle('ok', !this.unmet); }
     this.lock();
   }
   private unmet = false;
