@@ -38,7 +38,7 @@ export interface RavenSnapshot {
 
 /**
  * galaxias que añade el atlas a las del mapa curado (centros en el plano). Cada una tiene un tono propio,
- * separado del resto en la rueda de color, para que dos constelaciones vecinas no se confundan.
+ * separado del resto en la rueda de color, para que dos galaxias vecinas no se confundan.
  */
 export const ATLAS_GALAXIES = [
   { id: 'rwa', name: tr('Bóveda de Activos'), color: '#ff5d5d', center: [0, -880] as [number, number],
@@ -175,31 +175,6 @@ function separate(pts: { x: number; z: number; size: number }[], r0: number, R: 
     }
     if (!moved) return;
   }
-}
-
-/**
- * Líneas de constelación: árbol de expansión mínima (Prim) entre los astros de una galaxia, sin aristas más
- * largas que `maxLen`. Une cada astro con sus vecinos más cercanos sin cruzar a otra galaxia y sin formar una
- * maraña. Devuelve pares de índices sobre `pts`.
- */
-export function constellationEdges(pts: { x: number; z: number; y?: number }[], maxLen = 90): [number, number][] {
-  const n = pts.length;
-  if (n < 2) return [];
-  const inTree = new Uint8Array(n), best = new Float64Array(n).fill(Infinity), from = new Int32Array(n).fill(-1);
-  const edges: [number, number][] = [];
-  best[0] = 0;
-  for (let k = 0; k < n; k++) {
-    let u = -1;
-    for (let i = 0; i < n; i++) if (!inTree[i] && (u < 0 || best[i] < best[u])) u = i;
-    inTree[u] = 1;
-    if (from[u] >= 0 && best[u] <= maxLen) edges.push([from[u], u]);
-    for (let v = 0; v < n; v++) {
-      if (inTree[v]) continue;
-      const d = Math.hypot(pts[u].x - pts[v].x, (pts[u].y ?? 0) - (pts[v].y ?? 0), pts[u].z - pts[v].z);
-      if (d < best[v]) { best[v] = d; from[v] = u; }
-    }
-  }
-  return edges;
 }
 
 function hash(g: string, i: number): number {

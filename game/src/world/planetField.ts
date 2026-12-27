@@ -23,7 +23,7 @@ const LOOKS: Record<string, Look> = {
 /** proyectos cuyo planeta no usa el aspecto de su galaxia */
 export const OWN_LOOK: ReadonlySet<string> = new Set(['baf']);
 
-export interface FieldPlanet { /** no es un planeta sino una nave: aquí solo se dibuja su resplandor */ vessel?: boolean; /** clave de LOOKS: la galaxia o, si tiene aspecto propio, su slug */ look: string; x: number; y: number; z: number; size: number; seed: number; dim: boolean }
+export interface FieldPlanet { /** no es un planeta sino una nave: aquí solo se dibuja su resplandor */ vessel?: boolean; /** clave de LOOKS: la galaxia o, si tiene aspecto propio, su slug */ look: string; /** centro de su órbita */ cx: number; cz: number; x: number; y: number; z: number; size: number; seed: number; dim: boolean }
 /** color del bando, o null si el planeta está libre */
 export type OwnerColor = string | null;
 
@@ -33,7 +33,8 @@ export class PlanetField {
   readonly group = new THREE.Group();
   private time = { value: 0 };
   /** dónde vive el planeta i: su atributo de dueño y su puesto en él */
-  private slots: { own: THREE.InstancedBufferAttribute; k: number }[] = [];
+  private slots: { own: THREE.InstancedBufferAttribute; at: THREE.InstancedBufferAttribute; k: number }[] = [];
+  private glowAt: THREE.BufferAttribute;
   private glowColor: THREE.BufferAttribute;
   private moving = new Map<number, { from: THREE.Vector4; to: THREE.Vector4; t: number }>();
   private c = new THREE.Color();
@@ -55,10 +56,13 @@ export class PlanetField {
       } });
       const own = new THREE.InstancedBufferAttribute(new Float32Array(ids.length * 4), 4);
       const info = new THREE.InstancedBufferAttribute(new Float32Array(ids.length * 2), 2);
+      let at: THREE.InstancedBufferAttribute | null = null;
       const make = (geo: THREE.BufferGeometry, mat: THREE.Material) => {
         const g = geo.clone();
         g.setAttribute('aOwn', own); g.setAttribute('aInfo', info);
         const mesh = new THREE.InstancedMesh(g, mat, ids.length);
+        // la atmósfera comparte los sitios de la superficie: se suben una sola vez a la tarjeta
+        if (at) mesh.instanceMatrix = at; else { at = mesh.instanceMatrix; at.setUsage(THREE.DynamicDrawUsage); }
         this.group.add(mesh);
         return mesh;
       };
@@ -68,11 +72,13 @@ export class PlanetField {
         const p = planets[i];
         const r = p.vessel ? 0 : p.size;
         m.makeScale(r, r, r).setPosition(p.x, p.y, p.z);
-        for (const mesh of meshes) mesh.setMatrixAt(k, m);
+        meshes[0].setMatrixAt(k, m);
         info.setXY(k, (p.seed % 97) * 1.37, p.dim ? 1 : 0);
-        this.slots[i] = { own, k };
+        this.slots[i] = { own, at: meshes[0].instanceMatrix, k };
       });
-      for (const mesh of meshes) mesh.computeBoundingSphere();
+      // giran sin salir de su galaxia: con abarcar la órbita entera basta para saber si se ven
+      const far = Math.max(...ids.map(i => Math.hypot(planets[i].x - planets[i].cx, planets[i].z - planets[i].cz))) + 30, { cx, cz } = planets[ids[0]];
+      for (const mesh of meshes) { mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, 0, cz), Math.hypot(far, 110)); mesh.frustumCulled = ids.every(i => planets[i].cx === cx && planets[i].cz === cz); }
     }
     body.dispose(); sky.dispose(); fine.dispose();
 
@@ -81,16 +87,28 @@ export class PlanetField {
     const pos = new Float32Array(n * 3), size = new Float32Array(n);
     planets.forEach((p, i) => { pos.set([p.x, p.y, p.z], i * 3); size[i] = p.size * 4.6; });
     this.glowColor = new THREE.BufferAttribute(new Float32Array(n * 3), 3);
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    this.glowAt = new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('position', this.glowAt);
     geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
     geo.setAttribute('aColor', this.glowColor);
-    this.group.add(new THREE.Points(geo, new THREE.ShaderMaterial({
+    const glow = new THREE.Points(geo, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: `attribute vec3 aColor; attribute float aSize; varying vec3 vC;
         void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = max(9.0, aSize * 900.0 / -mv.z); vC = aColor; gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `varying vec3 vC; void main(){ float a = smoothstep(0.5, 0.0, length(gl_PointCoord - 0.5)); a = a * a * 0.42; gl_FragColor = vec4(vC * a, a); }`,
-    })));
+    }));
+    glow.frustumCulled = false; this.group.add(glow);
     planets.forEach((_, i) => this.setOwner(i, null, true));
+  }
+
+  /** lleva los planetas a donde están ahora; los que sobran en la lista no tienen malla */
+  move(all: readonly { x: number; y: number; z: number }[]) {
+    const glow = this.glowAt.array;
+    this.slots.forEach(({ at, k }, i) => {
+      const p = all[i], m = at.array, j = k * 16 + 12;
+      m[j] = glow[i * 3] = p.x; m[j + 1] = glow[i * 3 + 1] = p.y; m[j + 2] = glow[i * 3 + 2] = p.z; at.needsUpdate = true;
+    });
+    this.glowAt.needsUpdate = true;
   }
 
   /** cambia de bando un planeta; sin `instant` el color se extiende poco a poco */

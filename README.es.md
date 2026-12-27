@@ -156,7 +156,8 @@ calendario de entrega. Antes de usar dinero real harían falta varias firmas y r
 ![El universo desde detrás de la nave](docs/img/universo.jpg)
 
 Pilotas la nave o pulsas **Siguiente objetivo** y va sola. Hay tres vistas (tecla **V**): detrás de la nave, dentro de la cabina y el
-mapa entero. La mira dice qué planeta tienes delante; con **Ir** vuelas hasta él. El primer vuelo enseña un movimiento cada vez.
+mapa entero. La mira dice qué planeta tienes delante; con **Ir** vuelas hasta él. Los
+planetas giran en órbitas alrededor del centro de su galaxia, cada una con su inclinación, y la nave viaja con el que visitas. El primer vuelo enseña un movimiento cada vez.
 
 ![La cabina](docs/img/cabina.jpg)
 
@@ -1027,7 +1028,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 180 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 181 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
@@ -1075,7 +1076,7 @@ game/
   src/landing/   portada: película que avanza con el scroll y capturas; el juego 3D solo se descarga al pulsar «Jugar»
   scripts/       landing-frames.mjs convierte los videos de la portada en cuadros
   src/ui/guide.ts  tutorial hablado: el comandante de tu bando enseña cada modo la primera vez que lo juegas
-  src/world/     Universo: economía, mapa, atlas de Raven, planetas, constelaciones, HUD y Observatorio
+  src/world/     Universo: economía, mapa, atlas de Raven, planetas, órbitas, HUD y Observatorio
   src/conquest/  batalla rápida: simulación determinista, rival, planetas y pantalla
   src/sim/       simulación determinista de la partida (sin Three.js): mapa, combate, mercado, eventos
   src/render/    render 3D procedural con Three.js: modelos, miniaturas, íconos y elementos del mapa

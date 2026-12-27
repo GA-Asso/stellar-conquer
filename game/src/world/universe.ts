@@ -8,9 +8,10 @@ import { itemDef, type WorldState } from './economy';
 import { CURATED_INNER, CURATED_SLUGS, GALAXIES, NODES, galaxyOf, nodeSlug, nodeWorldPos, type Galaxy, type WorldNode } from './ecosystem';
 import { buildBeacon } from './beacon';
 import { Effects } from '../conquest/fx';
-import { PLANET_SCALE, STATUS_INFO, constellationEdges, layoutAtlas, type RavenSnapshot, type Spiral, type Star } from './atlas';
+import { PLANET_SCALE, STATUS_INFO, layoutAtlas, type RavenSnapshot, type Spiral, type Star } from './atlas';
 import { catalogEntry, factionOf, FACTIONS, initialOwner, ownerOf, siegeLevel, tally, type Control, type FactionId } from './factions';
 import { buildDisc, type Disc } from './galaxyDisc';
+import { lift, Orbits } from './orbits';
 import { Assault } from './assault';
 import { buildHangar, type Hangar } from './hangar';
 import { calm, Launch } from './launch';
@@ -60,6 +61,9 @@ export interface UniverseEvents {
 
 interface NodeView { node: WorldNode; obj: THREE.Group; core: THREE.Mesh; ring: THREE.Mesh; tick(t: number): void; label: HTMLDivElement; pos: THREE.Vector3 }
 
+/** las órbitas siguen por donde iban al volver de una batalla */
+let orbitClock = 0;
+
 export class Universe {
   private root = new THREE.Group();
   private ship: THREE.Group;
@@ -70,7 +74,7 @@ export class Universe {
   /** lo que hay que tener enfrente al llegar; se suelta en cuanto el jugador mira o vuela a mano */
   private facing: THREE.Vector3 | null = null;
   /** destino buscado: marcador en el objetivo y línea de ruta desde la nave */
-  private route: { target: SearchTarget; marker: THREE.Group; line: THREE.Line; color: THREE.Color } | null = null;
+  private route: { target: SearchTarget; marker: THREE.Group; line: THREE.Line; color: THREE.Color; near: boolean } | null = null;
   private nodes: NodeView[] = [];
   private galaxyLabels: { g: Galaxy; el: HTMLDivElement }[] = [];
   private labels: HTMLDivElement;
@@ -102,6 +106,9 @@ export class Universe {
   /** Lumen Loop: se conquista como un planeta, pero es una nave de investigación */
   private research: { i: number; ship: ResearchShip } | null = null;
   private projects: Star[] = [];
+  private orbits: Orbits | null = null; private audited: { mesh: THREE.InstancedMesh; list: Star[] } | null = null; private partners: { mesh: THREE.InstancedMesh; list: Star[] }[] = [];
+  /** segundos que las órbitas siguen quietas: durante una explosión el planeta no se va de debajo */
+  private hush = 0;
   private start: (FactionId | null)[] = [];
   private shown: (FactionId | null)[] = [];
   private rank = new Map<Star, number>();
@@ -200,7 +207,7 @@ export class Universe {
       this.gateLabels.push({ gate, el });
     }
     if (atlas) { this.beacon = buildBeacon(GALAXIES, nodeWorldPos(NODES.find(n => n.kind === 'atlas')!)); this.root.add(this.beacon.group); }
-    this.buildStars();
+    this.buildStars(spiral);
     this.hoverLabel = document.createElement('div');
     this.hoverLabel.className = 'u-hover';
     this.labels.appendChild(this.hoverLabel);
@@ -233,14 +240,17 @@ export class Universe {
     this.bindInput();
   }
 
-  private buildStars() {
+  private buildStars(spiral: Record<string, Spiral>) {
     if (!this.atlas || !this.stars.length) return;
     const atlas = this.atlas;
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pos = new THREE.Vector3();
     this.projects = this.stars.filter(s => s.kind === 'project');
     this.projects.forEach((s, i) => this.rank.set(s, i));
+    // de quién era cada planeta al empezar sale de su lugar en el mapa, no de por dónde vaya en su órbita
+    const first = this.projects.map(s => { const known = catalogEntry(atlas.projects[s.index].s); if (known) return known.initial; const c = galaxyOf(s.galaxy).center; return initialOwner(atlas.projects[s.index].s, s.galaxy, s.x - c[0], s.z - c[1]); });
+    this.orbits = new Orbits(this.stars, Object.fromEntries(GALAXIES.map(g => [g.id, g.center])), spiral, orbitClock);
     if (this.projects.length) {
-      this.field = new PlanetField(this.projects.map(s => ({ look: OWN_LOOK.has(atlas.projects[s.index].s) ? atlas.projects[s.index].s : s.galaxy, x: s.x, y: s.y, z: s.z, size: s.size, vessel: atlas.projects[s.index].s === RESEARCH_SLUG, seed: s.index, dim: !!atlas.projects[s.index].down })), SUN);
+      this.field = new PlanetField(this.projects.map(s => ({ look: OWN_LOOK.has(atlas.projects[s.index].s) ? atlas.projects[s.index].s : s.galaxy, cx: galaxyOf(s.galaxy).center[0], cz: galaxyOf(s.galaxy).center[1], x: s.x, y: s.y, z: s.z, size: s.size, vessel: atlas.projects[s.index].s === RESEARCH_SLUG, seed: s.index, dim: !!atlas.projects[s.index].down })), SUN);
       this.root.add(this.field.group);
       const at = this.projects.findIndex(s => atlas.projects[s.index].s === RESEARCH_SLUG), loop = this.projects[at];
       if (loop) {
@@ -250,7 +260,7 @@ export class Universe {
         castAll(g);
         this.root.add(g);
       }
-      this.start = this.projects.map(s => { const known = catalogEntry(atlas.projects[s.index].s); if (known) return known.initial; const c = galaxyOf(s.galaxy).center; return initialOwner(atlas.projects[s.index].s, s.galaxy, s.x - c[0], s.z - c[1]); });
+      this.start = first;
       this.projects.forEach((_, i) => { this.shown[i] = this.start[i]; this.tintPlanet(i, factionOf(this.start[i])?.color ?? null, true); });
     }
     // el proyecto Raven es el Observatorio: se conquista como los demás, pero su planeta es la estación del centro
@@ -267,27 +277,24 @@ export class Universe {
     if (partners.length) {
       for (const mesh of partnerMeshes(partners.length)) {
         partners.forEach((st, i) => mesh.setMatrixAt(i, m.compose(pos.set(st.x, st.y, st.z), q.setFromEuler(new THREE.Euler(0, st.index * 1.7, 0)), sc.setScalar(st.size))));
-        mesh.computeBoundingSphere();
+        mesh.frustumCulled = false; this.partners.push({ mesh, list: partners });
         this.root.add(mesh);
       }
     }
 
-    // líneas de constelación: unen los proyectos de una galaxia en su propio color
-    const seg: number[] = [], segCol: number[] = [];
-    for (const g of GALAXIES) {
-      const list = this.stars.filter(s => s.galaxy === g.id);
-      const c = new THREE.Color(g.color);
-      for (const [a, b] of constellationEdges(list, 115)) {
-        seg.push(list[a].x, list[a].y, list[a].z, list[b].x, list[b].y, list[b].z);
-        segCol.push(c.r, c.g, c.b, c.r, c.g, c.b);
+    // la órbita de cada grupo de planetas, en el color de su galaxia
+    const seg: number[] = [], segCol: number[] = [], STEPS = 144;
+    for (const o of this.orbits.orbits) {
+      const c = new THREE.Color(galaxyOf(o.galaxy).color);
+      for (let k = 0; k < STEPS; k++) for (const e of [k, k + 1]) {
+        const a = (e / STEPS) * Math.PI * 2;
+        seg.push(o.cx + Math.cos(a) * o.r, lift(o, a), o.cz + Math.sin(a) * o.r); segCol.push(c.r, c.g, c.b);
       }
     }
-    if (seg.length) {
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
-      geo.setAttribute('color', new THREE.Float32BufferAttribute(segCol, 3));
-      this.root.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending })));
-    }
+    const paths = new THREE.BufferGeometry();
+    paths.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
+    paths.setAttribute('color', new THREE.Float32BufferAttribute(segCol, 3));
+    this.root.add(new THREE.LineSegments(paths, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending })));
 
     // anillo como el de Saturno para los proyectos con auditoría registrada
     const audited = this.projects.filter(s => atlas.projects[s.index].au);
@@ -300,8 +307,48 @@ export class Universe {
       }), audited.length);
       const tilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2.35, 0.25, 0));
       audited.forEach((st, i) => rings.setMatrixAt(i, m.compose(pos.set(st.x, st.y, st.z), tilt, sc.setScalar(st.size))));
-      rings.renderOrder = 1;
+      rings.renderOrder = 1; rings.frustumCulled = false; this.audited = { mesh: rings, list: audited };
       this.root.add(rings);
+    }
+  }
+
+  /** hace girar los planetas y lleva con ellos lo que los acompaña: anillos, haces, ruta y la nave que está de visita */
+  private revolve(dt: number) {
+    this.hush = Math.max(0, this.hush - dt);
+    // en las cinemáticas, al bajar a un mundo y al celebrar, todo ocurre alrededor de un punto fijo
+    if (!this.orbits || this.cinema || this.falling || this.party || this.hush || calm()) return;
+    const by = this.currentStar, to = this.chosen, was = by && { x: by.x, y: by.y, z: by.z }, goal = to && { x: to.x, y: to.y, z: to.z };
+    this.orbits.advance(Math.min(dt, 0.1)); orbitClock = this.orbits.at;
+    this.field?.move(this.projects);
+    for (const { mesh, list } of [...this.partners, ...(this.audited ? [this.audited] : [])]) {
+      const m = mesh.instanceMatrix.array;
+      list.forEach((s, i) => { m[i * 16 + 12] = s.x; m[i * 16 + 13] = s.y; m[i * 16 + 14] = s.z; });
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    if (this.research) { const s = this.projects[this.research.i], g = this.research.ship.group; g.position.set(s.x, s.y, s.z); }
+    for (const d of this.discs) d.disc.mesh.rotation.z = -this.orbits.drift(d.g.id) * this.orbits.at;
+    for (const { star, b, r } of this.marks?.list ?? []) { b.position.set(star.x, star.y + star.size, star.z); r.position.set(star.x, star.y, star.z); }
+    // junto a un planeta, la nave viaja con él
+    if (by && was) { const p = this.ship.position; p.x += by.x - was.x; p.z += by.z - was.z; this.alt += by.y - was.y;
+      // y si un vecino la apartó, vuelve poco a poco a su lado
+      if (by === to && !this.autopilot) {
+        const dx = by.x - p.x, dz = by.z - p.z, off = Math.hypot(dx, dz), back = Math.min(off - by.size * 1.5 - 17, dt * 5);
+        if (back > 0) { p.x += dx / off * back; p.z += dz / off * back; }
+        this.alt += (by.y + 4 - this.alt) * Math.min(1, dt * 0.5);
+      }
+    }
+    if (to && goal) {
+      const go = new THREE.Vector3(to.x - goal.x, to.y - goal.y, to.z - goal.z);
+      this.autopilot?.add(go); this.facing?.add(go);
+      if (this.route) {
+        this.route.marker.position.add(go);
+        const end = this.route.line.geometry.attributes.position as THREE.BufferAttribute; end.setXYZ(1, to.x, to.y + 4, to.z); end.needsUpdate = true;
+        // ya cerca, busca de nuevo dónde parar: los vecinos se han movido durante el viaje
+        if (this.autopilot && !this.route.near && this.autopilot.distanceTo(this.ship.position) < 90) {
+          this.route.near = true;
+          const at = berth(to, this.ship.position, this.route.target.standoff, this.stars); this.autopilot.set(at.x, to.y + 4, at.z);
+        }
+      }
     }
   }
 
@@ -342,7 +389,7 @@ export class Universe {
     return ranked.sort((a, b) => a.d - b.d).slice(0, count).map(x => x.s);
   }
 
-  private marks: { group: THREE.Group; list: { star: Star; el: HTMLDivElement; mat: THREE.MeshBasicMaterial }[] } | null = null;
+  private marks: { group: THREE.Group; list: { star: Star; el: HTMLDivElement; mat: THREE.MeshBasicMaterial; b: THREE.Mesh; r: THREE.Mesh }[] } | null = null;
   /** señala las paradas pendientes de una misión con un haz de luz y su nombre; una lista vacía las quita */
   mark(stops: number[], color: string) {
     if (this.marks) {
@@ -367,7 +414,7 @@ export class Universe {
       el.className = 'u-label k-stop'; el.textContent = this.starName(star); el.style.setProperty('--c', color); el.classList.toggle('next', i === 0);
       el.addEventListener('click', () => this.flyToStar(star.kind, star.index));
       this.labels.appendChild(el);
-      return { star, el, mat };
+      return { star, el, mat, b, r };
     });
     this.root.add(group);
     this.marks = { group, list };
@@ -444,7 +491,7 @@ export class Universe {
   private celebrate(dt: number) {
     const p = this.party;
     if (!p || (p.wait -= dt) > 0) return;
-    this.party = null;
+    this.party = null; this.hush = 2;
     const s = this.projects[p.i], at = new THREE.Vector3(s.x, s.y, s.z), c = new THREE.Color(p.color ?? '#ffffff');
     this.shown[p.i] = this.world.faction ?? null;
     this.tintPlanet(p.i, p.color);
@@ -480,6 +527,8 @@ export class Universe {
   navigate(t: SearchTarget) {
     this.clearRoute();
     this.chosen = this.stars.find(s => s.kind === t.kind && s.index === t.ref) ?? null;
+    // el buscador guarda dónde estaba el planeta; se va a donde está ahora
+    if (this.chosen) t = { ...t, x: this.chosen.x, y: this.chosen.y, z: this.chosen.z };
     this.toObservatory = t.kind === 'node' && NODES.find(n => n.id === t.ref)?.kind === 'atlas';
     const from = this.ship.position, y = t.y ?? 0;
     const d = Math.hypot(t.x - from.x, y - from.y, t.z - from.z) || 1;
@@ -508,7 +557,7 @@ export class Universe {
     line.computeLineDistances();
     line.frustumCulled = false;
     this.root.add(line);
-    this.route = { target: t, marker, line, color };
+    this.route = { target: t, marker, line, color, near: false };
   }
 
   private clearRoute() {
@@ -833,6 +882,7 @@ export class Universe {
 
   update(dt: number) {
     this.t += dt;
+    this.revolve(dt);
     const rig = this.space.rig;
     // empuje manual relativo a la cámara
     const f = (this.keys.has('w') || this.keys.has('arrowup') ? 1 : 0) - (this.keys.has('s') || this.keys.has('arrowdown') ? 1 : 0);
@@ -976,7 +1026,8 @@ export class Universe {
       let bd = Infinity;
       for (const st of this.stars) {
         const d = Math.hypot(st.x - this.ship.position.x, st.y - this.ship.position.y, st.z - this.ship.position.z);
-        if (d < st.size * 1.5 + 19 && (d < bd || st === this.chosen)) { bd = st === this.chosen ? 0 : d; star = st; }
+        // aparcada junto al que eligió, puede apartarse de un vecino que pasa sin dar la visita por terminada
+        if (d < st.size * 1.5 + (st === this.chosen && st === this.currentStar && !this.autopilot ? 70 : 19) && (d < bd || st === this.chosen)) { bd = st === this.chosen ? 0 : d; star = st; }
       }
     }
     if (star !== this.currentStar) { this.currentStar = star; this.ev.onStar(star); }

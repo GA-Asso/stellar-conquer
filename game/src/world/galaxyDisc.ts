@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { NOISE } from '../conquest/planet';
 import { ARM_TWIST, type Spiral } from './atlas';
 
-export interface Disc { mesh: THREE.Mesh; setFocus(k: number): void; update(t: number): void }
+export interface Disc { /** el gas gira con sus planetas */ mesh: THREE.Mesh; setFocus(k: number): void; update(t: number): void }
 
 /** el gas suma luz sobre el fondo azul y se aclara: se compensa con un color más intenso */
 function saturate(hex: string) {

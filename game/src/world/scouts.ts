@@ -32,6 +32,7 @@ export class Scouts {
     this.trips.forEach((trip, i) => {
       const u = this.t - trip.start;
       if (u < 0 || trip.home) return;
+      trip.orbit.center.set(trip.star.x, trip.star.y, trip.star.z); // el planeta sigue su órbita
       if (u > trip.fly * 2 + SCAN) { trip.home = true; this.ships.hide(i); return; }
       this.where(trip, u, this.a); this.where(trip, u + 0.04, this.b);
       this.ships.set(i, this.a, this.b, 0.75 * Math.min(1, u / 0.4, (trip.fly * 2 + SCAN - u) / 0.4 + 0.05));
