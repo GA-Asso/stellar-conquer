@@ -161,6 +161,10 @@ planetas giran en órbitas alrededor del centro de su galaxia, cada una con su i
 
 ![La cabina](docs/img/cabina.jpg)
 
+En el **Astillero** (tecla N) hay cinco naves más, que se compran con lo ganado jugando:
+
+![El Astillero, con la nave en 3D y sus precios](docs/img/astillero.jpg)
+
 ![Entrada del comandante](docs/img/comandante.jpg)
 
 Al elegir bando, tu comandante hace su entrada: Zenit, Magnar o Aurum. Dura unos segundos y se puede saltar.

@@ -13,7 +13,7 @@ Soroban contract replays, move by move, before changing its owner on a map share
 
 [**Play now**](https://stellar-conquer.vercel.app) · [Watch the video](https://youtu.be/AncF9chrrzU) · [How it works](#how-it-works) · [Contracts](#contracts-on-testnet) · [How to run](#how-to-run)
 
-[![Demo video: three minutes of Stellar Conquer](docs/img/video.jpg)](https://youtu.be/AncF9chrrzU)
+[![Stellar Conquer demo video](docs/img/video.jpg)](https://youtu.be/AncF9chrrzU)
 
 ![Landing page](docs/img/landing-en.jpg)
 
@@ -21,17 +21,17 @@ Soroban contract replays, move by move, before changing its owner on a map share
 
 </div>
 
-![Your ship arriving at the station of Stellar's native DEX, with the swap panel open](docs/img/dex-station-en.jpg)
+![Your ship arriving at the station of Stellar's native DEX](docs/img/dex-station-en.jpg)
 
 *Fly your ship to the DEX station and swap right there: the trade runs on Soroswap, on testnet.*
 
 | | |
 |---|---|
 | ![Universe](docs/img/universe-en.jpg) **The universe.** Fly it yourself or press **Next target** and the ship goes alone. Planets orbit the center of their galaxy, each orbit with its own tilt, so you fly above, below and between them, and the autopilot curves around whatever is in the way by the shortest side; the ship travels with the one you visit. Every planet is a Stellar project; the halo shows who controls it. Scouts find targets and your squadrons launch when you attack. | ![Battle](docs/img/battle-en.jpg) **A battle for a planet.** The contract replays it before changing the owner. |
-| ![Victory](docs/img/victory-en.jpg) **Win or lose, you see it.** The Core falls, your commander speaks and the camera circles the planet. To continue, you open the website of each Stellar project you met in the battle. | ![Replay](docs/img/replay-en.jpg) **No blank wait.** While Stellar verifies a win, you watch the same battle in fast forward. |
+| ![Victory](docs/img/victory-en.jpg) **Win or lose, you see it.** The Core falls, your commander speaks and the camera circles the planet. To continue, you open the website of the project whose planet you conquered. | ![Replay](docs/img/replay-en.jpg) **No blank wait.** While Stellar verifies a win, you watch the same battle in fast forward. |
 | ![Attack](docs/img/attack-en.jpg) **The attack.** While Stellar opens the battle, your mothership breaks the planet's shield. | ![Launch](docs/img/launch-en.jpg) **Launch.** You enter the universe from the Observatory's hangar: engines on, gates open. You can skip it. Then press **E** for scouts: they scan the nearest planets you don't hold and report their owner, defense and reward. |
 | ![Wallet](docs/img/wallet-en.jpg) **Your wallet.** One click creates it, funds it with test XLM and opens the day's session. No extension, no seed phrase. | ![Observatory](docs/img/observatory-en.jpg) **Observatory.** SCF funding, TVL and audits. |
-| ![All-out war](docs/img/war-en.jpg) **All-out war.** Robots take a planet by orbiting it. Everything in production sits at the top left with its time bar; click to cancel. Double-click a building to select all of its type, marked in gold. A notice counts your idle drones; click it to select them. | **Leave whenever you want.** Battles and wars are saved in your browser: going back asks first, and the menu lets you continue where you left off. |
+| ![All-out war](docs/img/war-en.jpg) **All-out war.** Robots take a planet by orbiting it. Everything in production sits at the top left with its time bar; click to cancel. Double-click a building to select all of its type, marked in gold. A notice counts your idle drones; click it to select them. | ![Shipyard](docs/img/shipyard-en.jpg) **Shipyard (N).** Five more ships to buy with what you earn. Whatever you are doing, you can leave: battles and wars are saved in your browser and the menu lets you continue. |
 | ![Coins](docs/img/coins-en.jpg) **Coins (M).** One row per coin: what your testnet wallet holds and what you earned by playing. | ![Orders](docs/img/orders-en.jpg) **Orders.** Stations pay above the usual price, always in STAR; you see the profit before accepting. |
 | ![Cockpit](docs/img/cabin-en.jpg) **Three views (V).** Behind the ship, inside the cockpit or the whole map. The sight names the planet ahead; press **Go** and you fly there. | **Made to be easy.** The first flight teaches one move at a time. Two fingers on a trackpad look around, a stick and a **Go** button do it on a phone, and every menu option says what it is for. |
 | ![DEX](docs/img/dex-en.jpg) **DEX (X).** One button on the map opens the [real markets](#a-real-dex), with their reserves, prices and a chart of the last 7 days. | ![Commander](docs/img/commander-en.jpg) **Your commander.** Each faction has its own entrance when you choose it. You can skip it. |
