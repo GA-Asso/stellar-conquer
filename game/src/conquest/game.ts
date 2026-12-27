@@ -324,13 +324,13 @@ export class ConquestGame {
     this.toMeet();
   }
 
-  /** hay que abrir la web de cada proyecto antes de seguir; las que ya se abrieron otro día cuentan */
+  /** hay que abrir la web de uno de los proyectos antes de seguir; las que ya se abrieron otro día cuentan */
   private toMeet() {
     const links = [...this.el.querySelectorAll<HTMLElement>('[data-meet]')], known = met();
     for (const a of links) { const ok = known.has(a.dataset.meet!); a.classList.toggle('ok', ok); a.querySelector('em')!.textContent = ok ? tr('Visto') : tr('Abrir'); }
-    const left = links.filter(a => !known.has(a.dataset.meet!)).length, note = this.el.querySelector('#cq-todo');
-    if (note && links.length) { note.textContent = left ? tr('Abre cada uno para saber qué hace. Te faltan {0} de {1}.', left, links.length) : tr('Ya los conoces todos. Puedes seguir.'); note.classList.toggle('ok', !left); }
-    this.unmet = left > 0;
+    this.unmet = links.length > 0 && !links.some(a => known.has(a.dataset.meet!));
+    const note = this.el.querySelector('#cq-todo');
+    if (note && links.length) { note.textContent = this.unmet ? tr('Abre uno, el que quieras, para saber qué hace y seguir.') : tr('Listo, puedes seguir. Los demás son opcionales.'); note.classList.toggle('ok', !this.unmet); }
     this.lock();
   }
   private unmet = false;

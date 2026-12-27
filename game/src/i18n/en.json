@@ -1329,8 +1329,6 @@
  "Abriendo compuertas. Todo lo que verás ahí fuera se construye en Stellar.": "Opening the gates. Everything you will see out there is built on Stellar.",
  "Es hora de explorar el universo Stellar. ¡Despega!": "It's time to explore the Stellar universe. Launch!",
  "Visto": "Seen",
- "Abre cada uno para saber qué hace. Te faltan {0} de {1}.": "Open each one to learn what it does. {0} of {1} left.",
- "Ya los conoces todos. Puedes seguir.": "You know them all now. You can continue.",
  "Cambiar en este mercado": "Swap in this market",
  "Guarda {0} y {1}": "Holds {0} and {1}",
  "XLM por {0}": "XLM per {0}",
@@ -1920,5 +1918,7 @@
  "¿Con tiempo para más?": "Got more time?",
  "Trae USDC desde otra red con CCTP de Circle, con USDC de prueba gratis, o cámbialo en Soroswap y mira la gráfica del mercado.": "Bring USDC from another network with Circle's CCTP, using free test USDC, or swap it on Soroswap and see the market chart.",
  "Traer USDC de otra red": "Bring USDC from another network",
- "Después te decimos dónde pedir USDC de prueba gratis.": "Then we'll show you where to get free test USDC."
+ "Después te decimos dónde pedir USDC de prueba gratis.": "Then we'll show you where to get free test USDC.",
+ "Abre uno, el que quieras, para saber qué hace y seguir.": "Open any one of them to see what it does and continue.",
+ "Listo, puedes seguir. Los demás son opcionales.": "Done, you can continue. The rest are optional."
 }
