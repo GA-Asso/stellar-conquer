@@ -104,11 +104,13 @@ export class Helm {
     if (going && fast) this.passed('turbo', dt);
   }
 
+  /** ya se está dentro de la cabina: se dibuja ella y no el casco */
+  get inside() { return this.seat === 'cabin' && this.pose.k > 0.85; }
+
   constructor(host: HTMLElement, root: THREE.Group, private onSeat: (s: Seat) => void, onGo: () => void) {
     try { const s = localStorage.getItem(KEY) as Seat | null; if (s && SEATS.includes(s)) this.seat = s; } catch { /* sin almacenamiento */ }
     this.el.className = 'helm';
-    this.el.innerHTML = `<svg class="hm-cabin" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H1600V52L1180 84H420L0 52Z"/><path d="M0 52 250 74 96 900H0Z"/><path d="M1600 52 1350 74 1504 900H1600Z"/><path class="l" d="M250 74 96 900M1350 74 1504 900M420 84H1180"/></svg>
-      <i class="hm-dot"></i><div class="hm-sight"><i></i><button><span><b></b><small></small></span><em>${tr('Ir')} <kbd>F</kbd></em></button></div>
+    this.el.innerHTML = `<i class="hm-dot"></i><div class="hm-sight"><i></i><button><span><b></b><small></small></span><em>${tr('Ir')} <kbd>F</kbd></em></button></div>
       <div class="hm-class" role="status"><span class="k"></span><p><b></b><small></small></p><button>${tr('Ya sé volar')}</button><i></i></div>`;
     try { this.step = Number(localStorage.getItem(CLASS)) || 0; } catch { /* sin almacenamiento */ }
     this.el.querySelector('.hm-sight button')!.addEventListener('click', e => { (e.currentTarget as HTMLElement).blur(); onGo(); });
@@ -161,7 +163,7 @@ export class Helm {
     this.bank += (THREE.MathUtils.clamp(swing, -1, 1) - this.bank) * (1 - Math.exp(-dt * 4));
   }
 
-  /** `card`: hay una ficha a la derecha y lo que se mira se corre a la izquierda. `on`: la cámara puede ir con la nave. `pace`: velocidad de 0 a 1, y más con turbo */
+  /** `card`: hay una ficha abajo y lo que se mira se corre hacia arriba. `on`: la cámara puede ir con la nave. `pace`: velocidad de 0 a 1, y más con turbo */
   update(dt: number, ship: THREE.Object3D, on: boolean, pace: number, stars: readonly Body[], posts: readonly Body[] = [], card = false) {
     if (this.rest > 0 && (this.rest -= dt) <= 0) { this.step++; this.teach(); }
     const fly = on && this.seat !== 'map', was = this.k;
@@ -183,8 +185,8 @@ export class Helm {
     if (this.a2.lengthSq() < 900) { this.a2.multiplyScalar(0.88); this.eye.add(this.a2); this.look.add(this.a2); }
     this.eye.lerp(this.b, stick);
     this.b.copy(ship.position).addScaledVector(dir, 70); this.b.y += cabin ? 0.9 : 3;
-    this.aside += ((card ? 21 : 0) - this.aside) * (1 - Math.exp(-dt * 3));
-    this.b.x += Math.cos(this.yaw) * this.aside; this.b.z -= Math.sin(this.yaw) * this.aside;
+    this.aside += ((card ? 15 : 0) - this.aside) * (1 - Math.exp(-dt * 3));
+    this.b.y -= this.aside;
     this.look.lerp(this.b, stick);
     // el horizonte se inclina con la nave al girar
     this.pose.roll = calm() ? 0 : this.bank * (cabin ? 0.3 : 0.16);

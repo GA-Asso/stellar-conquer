@@ -15,6 +15,7 @@ import { spot, Orbits, widen } from './orbits';
 import { Assault } from './assault';
 import { buildHangar, type Hangar } from './hangar';
 import { calm, Launch } from './launch';
+import { Cockpit } from './cockpit';
 import { buildMothership, type Mothership } from './mothership';
 import { Scouts } from './scouts';
 import { around, berth, bump, shove, yieldTo, type Body } from './berth';
@@ -90,6 +91,7 @@ export class Universe {
   private stick = { x: 0, y: 0, held: false };
   private boost = 1;
   private helm: Helm; private alt = 4; private aimed: Star | null = null; private shade: (x: number, z: number, y?: number) => void;
+  private cockpit = new Cockpit();
   lesson() { this.helm.restart(); }
   get seatNow() { return this.helm.seat; }
   /** elige la vista; repetir la que ya hay la centra. Sin nada, pasa a la siguiente */
@@ -104,7 +106,7 @@ export class Universe {
   private posts: { x: number; y: number; z: number; size: number }[] = [];
   private toAimed = () => { if (this.piloting && this.aimed) { this.helm.passed('aim'); this.flyToStar(this.aimed.kind, this.aimed.index); } };
   steer(x: number, y: number, held = !!(x || y)) { this.stick = { x, y, held }; }
-  /** la ficha está desplegada sobre la parte baja de la pantalla (teléfono) */
+  /** la ficha está desplegada sobre la parte baja de la pantalla */
   covered = false;
   private current: WorldNode | null = null;
   private currentGalaxy: Galaxy | null = null;
@@ -240,10 +242,9 @@ export class Universe {
       this.nearLabels.push(el);
     }
 
-    this.pilot = buildMothership();
+    this.pilot = buildMothership(this.world.ship);
     this.ship = this.pilot.group;
     this.ship.scale.setScalar(0.6);
-    castAll(this.ship);
     // se empieza frente al Observatorio, con él al centro de la pantalla
     const yaw = space.rig.yaw;
     this.ship.position.set(Math.sin(yaw) * 80, 4, Math.cos(yaw) * 80);
@@ -253,6 +254,7 @@ export class Universe {
     this.root.add(this.ship, this.fx.group, this.bay.group);
     this.trail.reset(this.ship.position);
     this.root.add(this.trail.points, this.debris.group);
+    space.scene.add(space.camera); space.camera.add(this.cockpit.group);
     this.helm = new Helm(host, this.root, s => this.ev.onSeat?.(s), () => this.toAimed());
     this.helm.head(this.ship.rotation.y);
     this.refresh();
@@ -688,6 +690,7 @@ export class Universe {
       v.label.classList.toggle('found', found);
     }
     const skin = this.world.skin ? itemDef(this.world.skin).color : null;
+    this.pilot.wear(this.world.ship); this.cockpit.tint(factionOf(this.world.faction)?.color ?? '#5cc8ff');
     this.pilot.paint(factionOf(this.world.faction)?.color ?? null, skin ?? null);
     this.projects.forEach((st, i) => {
       if (this.party?.i === i) return;
@@ -896,6 +899,7 @@ export class Universe {
     const st = this.stick, held = this.frozen || !!this.takeoff || !!this.hop, thumb = !held && this.piloting && st.held, pushed = !held && (thumb || st.x || st.y), push = Math.hypot(st.x, st.y);
     // pilotando, el pulgar en la palanca es el acelerador; en línea recta va ganando velocidad
     this.boost = thumb ? (Math.abs(st.x) < 0.5 ? Math.min(BOOST, this.boost + dt * 0.3) : Math.max(1, this.boost - dt * 1.2)) : pushed && push > 0.97 ? Math.min(BOOST, this.boost + dt * 0.8) : 1;
+    const cruise = SHIP_SPEED * this.pilot.speed;
     const helm = this.helm, fly = this.piloting && !held, gas = fly ? f + (thumb ? 1 : 0) : 0;
     if (thumb) helm.tilt(dt, st.y);
     if (this.cinema && !this.takeoff && (this.ship.rotation.x || this.ship.rotation.z)) this.level();
@@ -911,14 +915,14 @@ export class Universe {
       this.autopilot = null; this.facing = null; this.chosen = null; this.toObservatory = false;
       if (this.route) this.clearRoute();
       const turbo = this.keys.has('shift') ? TURBO : this.boost;
-      nose(helm.yaw, helm.pitch, want).multiplyScalar(SHIP_SPEED * (gas > 0 ? gas * turbo : gas * 0.45)); want.y += rise * SHIP_SPEED * 0.6;
+      nose(helm.yaw, helm.pitch, want).multiplyScalar(cruise * (gas > 0 ? gas * turbo : gas * 0.45)); want.y += rise * cruise * 0.6;
     } else if (!held && (f || r || pushed || rise)) {
       this.autopilot = null;
       this.chosen = null; this.toObservatory = false;
       if (this.route) this.clearRoute();
-      want.set(Math.cos(rig.yaw) * r - Math.sin(rig.yaw) * f, 0, -Math.sin(rig.yaw) * r - Math.cos(rig.yaw) * f).normalize().multiplyScalar(SHIP_SPEED); want.y = rise * SHIP_SPEED * 0.6;
+      want.set(Math.cos(rig.yaw) * r - Math.sin(rig.yaw) * f, 0, -Math.sin(rig.yaw) * r - Math.cos(rig.yaw) * f).normalize().multiplyScalar(cruise); want.y = rise * cruise * 0.6;
       if (pushed) {
-        want.set(Math.cos(rig.yaw) * st.x - Math.sin(rig.yaw) * st.y, 0, -Math.sin(rig.yaw) * st.x - Math.cos(rig.yaw) * st.y).multiplyScalar(SHIP_SPEED * this.boost);
+        want.set(Math.cos(rig.yaw) * st.x - Math.sin(rig.yaw) * st.y, 0, -Math.sin(rig.yaw) * st.x - Math.cos(rig.yaw) * st.y).multiplyScalar(cruise * this.boost);
         // la cámara gira con la nave: se conduce con un solo dedo
         if (st.y > -0.35) rig.rotate(-st.x * dt * 1.1, 0);
       }
@@ -928,7 +932,7 @@ export class Universe {
       // llega cuando está ahí y casi parada: si no, se pasaría de largo
       if (len < 2 && this.shipVel.length() < 14) { this.autopilot = null; if (this.route) this.clearRoute(); }
       // crucero: en viajes largos acelera hasta 8× y frena al acercarse. El rumbo rodea lo que haya en medio
-      else { const go = Math.min(SHIP_SPEED * THREE.MathUtils.clamp(len / 240, 1, 8), len * 2.2); want.copy(around(this.ship.position, d.normalize(), Math.min(len, 90 + go * 1.4), this.solid, this.autopilot) as THREE.Vector3).multiplyScalar(go); }
+      else { const go = Math.min(cruise * THREE.MathUtils.clamp(len / 240, 1, 8), len * 2.2); want.copy(around(this.ship.position, d.normalize(), Math.min(len, 90 + go * 1.4), this.solid, this.autopilot) as THREE.Vector3).multiplyScalar(go); }
     }
     const hand = fly && !this.autopilot;
     if (!this.cinema && !this.autopilot && want.lengthSq() < 1 && !this.round) want.add(yieldTo(this.ship.position, this.stars) as THREE.Vector3);
@@ -965,7 +969,7 @@ export class Universe {
     if (film) film.update(dt); else this.frameVisit();
     this.visitGate();
     this.shade(this.ship.position.x, this.ship.position.z, this.ship.position.y);
-    helm.update(dt, this.ship, this.piloting, this.shipVel.length() / SHIP_SPEED, this.stars, this.posts, !!this.current && this.space.renderer.domElement.clientWidth > 900);
+    helm.update(dt, this.ship, this.piloting, this.shipVel.length() / SHIP_SPEED, this.stars, this.posts, !!this.current && this.covered && this.space.renderer.domElement.clientWidth > 760);
     if (fly && !this.autopilot) helm.learn(dt, gas > 0.3, Math.abs(r) + (pushed ? Math.abs(st.x) : 0) > 0.4, this.keys.has('shift') || this.boost > 1.2, Math.abs(this.shipVel.y) > 45);
     this.ship.scale.setScalar(helm.size * (1 - 0.3 * this.round));
     // las cinemáticas ponen su propio plano; el del timón solo ocupa el sitio si está libre
@@ -1043,6 +1047,7 @@ export class Universe {
 
     this.takeAim();
     this.placeLabels();
+    this.showCabin(dt);
   }
 
   /** 0..1: cuánto de lleno está la nave dando la vuelta al planeta elegido */
@@ -1058,6 +1063,18 @@ export class Universe {
     this.alt += (s.y + Math.sin(a) * r * ROUND_TILT - this.alt) * ease;
     this.space.rig.rotate(step, 0);
     return a + Math.PI / 2;
+  }
+
+  /** dentro de la cabina se ve la cabina, no el casco de la nave por dentro */
+  private showCabin(dt: number) {
+    const inside = this.helm.inside && !this.cinema && !this.hop && !this.party, at = this.ship.position;
+    this.ship.visible = !inside;
+    // los letreros no se escriben encima del tablero
+    this.labels.style.clipPath = inside ? 'inset(0 0 29% 0)' : '';
+    this.cockpit.update(dt, this.space.camera, inside, this.space.scene.environment, () => {
+      const t = this.aimed ?? this.currentStar, goal = this.route?.target;
+      return { speed: this.shipVel.length(), alt: at.y, yaw: this.helm.yaw, at, near: this.solid, goal: goal ?? t, name: goal?.label ?? (t ? this.starName(t) : ''), dist: goal || t ? Math.hypot((goal ?? t!).x - at.x, (goal ?? t!).z - at.z) : 0 };
+    });
   }
 
   /** la mira: qué planeta hay delante, a qué distancia y de quién es */
@@ -1084,19 +1101,18 @@ export class Universe {
   private frameVisit() {
     if (this.falling) { this.space.rig.lookAt(...this.falling); return; }
     const rig = this.space.rig, dish = this.toObservatory && this.current?.kind === 'atlas' ? nodeWorldPos(this.current) : null;
-    const st = dish ? { x: dish[0], y: 0, z: dish[1], size: 56 } : this.currentStar === this.chosen ? this.chosen : null, still = this.shipVel.length() < 40 && !this.autopilot;
+    const st = dish ? { x: dish[0], y: 0, z: dish[1], size: 56 } : this.currentStar === this.chosen ? this.chosen : null, still = this.shipVel.length() < 40 && !this.autopilot, el = this.space.renderer.domElement;
     if (st && still) {
-      const el = this.space.renderer.domElement, tall = el.clientWidth < el.clientHeight, distance = st.size * (tall ? 6.4 : 5) + (tall ? 44 : 34);
+      const tall = el.clientWidth < el.clientHeight, distance = st.size * (tall ? 6.4 : 5.8) + (tall ? 44 : 38);
       if (!this.freeView) {
         this.freeView = { pitch: rig.aim.pitch, distance: Math.min(900, rig.aim.distance) };
         // desde detrás de la nave y un poco de lado: caben ella y el planeta
         const behind = Math.atan2(this.ship.position.x - st.x, this.ship.position.z - st.z) + (tall ? 0.28 : 0.6), turn = behind - rig.aim.yaw;
         rig.frame(rig.aim.yaw + (dish ? 0 : Math.atan2(Math.sin(turn), Math.cos(turn))), 0.4, distance);
       }
-      // con la ficha abierta a la derecha (o abajo en el móvil) el planeta se centra en lo que queda libre
-      const wide = this.space.renderer.domElement.clientWidth > 760, k = rig.aim.distance * (wide ? 0.17 : 0);
-      const back = wide ? 0 : rig.aim.distance * (this.covered ? 0.3 : 0.04);
-      rig.lookAt(st.x + Math.cos(rig.yaw) * k + Math.sin(rig.yaw) * back, st.z - Math.sin(rig.yaw) * k + Math.cos(rig.yaw) * back, st.y);
+      // la ficha sube desde abajo: el planeta se centra en lo que queda libre por encima
+      const wide = el.clientWidth > 760, back = wide ? 0 : rig.aim.distance * (this.covered ? 0.3 : 0.04), low = wide ? rig.aim.distance * (this.covered ? 0.18 : 0.05) : 0;
+      rig.lookAt(st.x + Math.sin(rig.yaw) * back, st.z + Math.cos(rig.yaw) * back, st.y - low);
       return;
     }
     if (this.freeView && !(st && this.shipVel.length() < 60)) {
@@ -1198,6 +1214,7 @@ export class Universe {
     this.space.rig.bound = this.prevBound;
     this.space.camera.fov = 50;
     this.space.camera.updateProjectionMatrix();
+    this.space.camera.remove(this.cockpit.group); this.space.scene.remove(this.space.camera);
     this.space.setWarp(0); this.space.setBlur(0);
     const b = this.before, rig = this.space.rig;
     rig.lookAt(rig.aim.x, rig.aim.z);  // las demás pantallas miran al plano
