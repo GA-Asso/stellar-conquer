@@ -127,7 +127,7 @@ export interface WorldHudEvents {
   searchTargets(): SearchTarget[];
   onNavigate(t: SearchTarget): void;
   /** palanca táctil, de -1 a 1 en cada eje */
-  onSteer(x: number, y: number): void;
+  onSteer(x: number, y: number, held: boolean): void;
   onSheet(open: boolean): void;
 }
 
@@ -193,7 +193,7 @@ export class WorldHud {
           <div class="dk-set"><button class="dk dk-open" aria-expanded="false" aria-haspopup="true">${ICON.war}<span>${tr('Jugar')}</span>${CHEVRON}</button><div class="dk-pop">
             ${item('u-war', ICON.war, tr('Guerra total'), tr('Partida larga: base, ejército y Núcleo rival'))}${item('u-duels', ICON.duel, tr('Duelos en vivo'), tr('Pronostica quién gana las batallas de otros'))}${MARKET ? item('u-market', ICON.market, tr('Mercado'), tr('Pronostica qué bando tendrá cada planeta')) : ''}</div></div>
           <button class="dk" id="u-mine" title="${tr('Recoge lo que producen los planetas que conquistaste')}">${ICON.mine}<span>${tr('Mis planetas')}</span></button>
-          <div class="dk-only">${([['u-rank', tr('Clasificación')], ['u-obs', tr('Observatorio')], ['u-inv', tr('Inventario')]] as const).map(([id, text]) => `<button data-go="${id}">${text}</button>`).join('')}</div>
+          <div class="dk-only">${([['u-rank', tr('Clasificación')], ['u-obs', tr('Observatorio')], ['u-inv', tr('Inventario')], ['u-me', tr('Perfil')], ['u-help', tr('Ayuda')]] as const).map(([id, text]) => `<button data-go="${id}">${text}</button>`).join('')}</div>
         </div>
         <button class="dk" id="u-dex" title="${tr('Cambia XLM, USDC y las monedas del juego')}"><span class="dk-coins">${coin('XLM', 25)}${coin('STAR', 25)}</span><span>${tr('Cambiar')}</span></button><button class="dk" id="u-menu" aria-expanded="false">${MORE}<span>${tr('Más')}</span></button></div>
       <div class="seats" role="group" aria-label="${tr('Vista')}">${SEAT_LIST.map(([id, name, tip]) => `<button data-seat="${id}" title="${tip}" aria-pressed="false">${SEAT_ICON[id]}<span>${name}</span></button>`).join('')}<button class="st-near" data-zoom="0.7" title="${tr('Acercar')}" aria-label="${tr('Acercar')}">+</button><button class="st-near" data-zoom="1.43" title="${tr('Alejar')}" aria-label="${tr('Alejar')}">−</button></div>
@@ -230,8 +230,14 @@ export class WorldHud {
     this.root.querySelectorAll<HTMLElement>('[data-go]').forEach(b => b.addEventListener('click', () => this.$(`#${b.dataset.go}`).click()));
     this.$('#u-peek').addEventListener('click', () => this.showMini(true));
     this.wireMini();
-    new Stick(this.root, tr('Palanca para mover la nave'), (x, y) => { if (x || y) this.showMore(false); this.steering = !!(x || y); if (!this.steering) this.liftStick(); this.ev.onSteer(x, y); });
-    this.root.querySelectorAll<HTMLElement>('.seats [data-seat]').forEach(b => b.addEventListener('click', () => { b.blur(); this.ev.onSeat(b.dataset.seat as Seat); }));
+    new Stick(this.root, tr('Palanca para mover la nave'), (x, y, held) => { if (held) this.showMore(false); this.steering = held; this.root.classList.toggle('flying', held); if (!held) this.liftStick(); this.ev.onSteer(x, y, held); });
+    this.root.querySelectorAll<HTMLElement>('.seats [data-seat]').forEach(b => b.addEventListener('click', () => {
+      b.blur();
+      // en el teléfono solo se ve la vista de ahora: tocarla enseña las otras
+      const box = b.parentElement!; box.classList.toggle('open', !box.classList.contains('open') && b.getAttribute('aria-pressed') === 'true');
+      this.ev.onSeat(b.dataset.seat as Seat);
+    }));
+    this.$('#u-galaxy').addEventListener('click', () => this.$('#u-galaxy').classList.toggle('open'));
     const sets = [...this.root.querySelectorAll<HTMLElement>('.dk-open')], fold = (but?: HTMLElement) => sets.forEach(x => { if (x !== but) x.setAttribute('aria-expanded', 'false'); });
     for (const x of sets) x.addEventListener('click', () => { fold(x); x.setAttribute('aria-expanded', String(x.getAttribute('aria-expanded') !== 'true')); });
     // elegir algo, tocar fuera o Escape cierran el menú

@@ -15,7 +15,7 @@ export class Stick {
   private knob = document.createElement('i');
   private id: number | null = null;
 
-  constructor(host: HTMLElement, label: string, private onMove: (x: number, y: number) => void) {
+  constructor(host: HTMLElement, label: string, private onMove: (x: number, y: number, held: boolean) => void) {
     this.el.className = 'stick';
     this.el.setAttribute('role', 'application');
     this.el.setAttribute('aria-label', label);
@@ -39,12 +39,12 @@ export class Stick {
     this.knob.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
     const v = stickVector(dx, dy, reach);
     this.el.classList.toggle('full', Math.hypot(v.x, v.y) > 0.97);
-    this.onMove(v.x, v.y);
+    this.onMove(v.x, v.y, true);
   }
   release() {
     this.id = null;
     this.el.classList.remove('on', 'full');
     this.knob.style.transform = '';
-    this.onMove(0, 0);
+    this.onMove(0, 0, false);
   }
 }

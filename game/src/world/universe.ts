@@ -80,7 +80,7 @@ export class Universe {
   private labels: HTMLDivElement;
   private keys = new Set<string>();
   /** palanca táctil: x a la derecha, y hacia delante; a fondo sube `boost` */
-  private stick = { x: 0, y: 0 };
+  private stick = { x: 0, y: 0, held: false };
   private boost = 1;
   private helm: Helm; private alt = 4; private aimed: Star | null = null; private shade: (x: number, z: number, y?: number) => void;
   lesson() { this.helm.restart(); }
@@ -90,7 +90,7 @@ export class Universe {
   /** núcleo de cada estación, a la altura a la que vuela la nave */
   private posts: { x: number; z: number; size: number }[] = [];
   private toAimed = () => { if (this.piloting && this.aimed) { this.helm.passed('aim'); this.flyToStar(this.aimed.kind, this.aimed.index); } };
-  steer(x: number, y: number) { this.stick = { x, y }; }
+  steer(x: number, y: number, held = !!(x || y)) { this.stick = { x, y, held }; }
   /** la ficha está desplegada sobre la parte baja de la pantalla (teléfono) */
   covered = false;
   private current: WorldNode | null = null;
@@ -881,9 +881,11 @@ export class Universe {
     const f = (this.keys.has('w') || this.keys.has('arrowup') ? 1 : 0) - (this.keys.has('s') || this.keys.has('arrowdown') ? 1 : 0);
     const r = (this.keys.has('d') || this.keys.has('arrowright') ? 1 : 0) - (this.keys.has('a') || this.keys.has('arrowleft') ? 1 : 0);
     const want = new THREE.Vector3();
-    const st = this.stick, held = this.frozen || !!this.takeoff || !!this.hop, pushed = !held && (st.x || st.y), push = Math.hypot(st.x, st.y);
-    this.boost = pushed && push > 0.97 ? Math.min(BOOST, this.boost + dt * 0.8) : 1;
-    const helm = this.helm, fly = this.piloting && !held, gas = fly ? f + (pushed ? st.y : 0) : 0;
+    const st = this.stick, held = this.frozen || !!this.takeoff || !!this.hop, thumb = !held && this.piloting && st.held, pushed = !held && (thumb || st.x || st.y), push = Math.hypot(st.x, st.y);
+    // pilotando, el pulgar en la palanca es el acelerador; en línea recta va ganando velocidad
+    this.boost = thumb ? (Math.abs(st.x) < 0.5 ? Math.min(BOOST, this.boost + dt * 0.3) : Math.max(1, this.boost - dt * 1.2)) : pushed && push > 0.97 ? Math.min(BOOST, this.boost + dt * 0.8) : 1;
+    const helm = this.helm, fly = this.piloting && !held, gas = fly ? f + (thumb ? 1 : 0) : 0;
+    if (thumb) helm.tilt(dt, st.y);
     if (this.cinema && !this.takeoff && (this.ship.rotation.x || this.ship.rotation.z)) this.level();
     const goal = this.facing?.clone().sub(this.ship.position), far = this.autopilot ? this.autopilot.distanceTo(this.ship.position) : 0;
     if (goal && far < 70) { // llegando: de frente al destino, aunque la nave se acomode de lado

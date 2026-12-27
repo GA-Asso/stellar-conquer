@@ -52,10 +52,10 @@ const STICK = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="2
 const key = (...k: string[]) => k.map(x => `<kbd>${x}</kbd>`).join('');
 /** la lección: qué hacer, cuánto hay que hacerlo para darlo por aprendido */
 const LESSONS = (touch: boolean): { id: Lesson; keys: string; name: string; how: string; need: number }[] => touch ? [
-  { id: 'go', keys: STICK, name: tr('Empuja la palanca'), how: tr('Cuanto más lejos, más rápido. De lado, gira.'), need: 1.2 },
+  { id: 'go', keys: STICK, name: tr('Deja el pulgar en la palanca'), how: tr('La nave avanza sola. Muévelo hacia donde quieras ir.'), need: 1.2 },
   { id: 'look', keys: HAND, name: tr('Mira alrededor'), how: tr('Arrastra con otro dedo por la pantalla.'), need: 160 },
   { id: 'aim', keys: STICK, name: tr('Ve a un planeta'), how: tr('Toca cualquiera y la nave va sola.'), need: 1 },
-  { id: 'rise', keys: HAND, name: tr('Sube y baja'), how: tr('Arrastra hacia arriba o hacia abajo y empuja la palanca.'), need: 0.7 },
+  { id: 'rise', keys: STICK, name: tr('Sube y baja'), how: tr('Empuja la palanca hacia arriba o hacia abajo.'), need: 0.7 },
 ] : [
   { id: 'go', keys: key('W'), name: tr('Avanza'), how: tr('Mantén pulsada la W o la flecha de arriba.'), need: 1 },
   { id: 'look', keys: HAND, name: tr('Mira alrededor'), how: tr('Dos dedos en el trackpad, o arrastra con el ratón.'), need: 260 },
@@ -132,6 +132,8 @@ export class Helm {
 
   /** arrastrar: mueve la vista y, con ella, el morro */
   drag(dx: number, dy: number) { this.passed('look', Math.abs(dx) + Math.abs(dy)); this.yaw -= dx * 0.0038; this.pitch = THREE.MathUtils.clamp(this.pitch - dy * 0.003, -STEEP, STEEP); this.dragged = 1.2; }
+  /** palanca del teléfono: marca cuánto se sube o se baja; al centrarla, la nave se nivela. Si otro dedo mueve la vista, manda ese */
+  tilt(dt: number, y: number) { if (!this.looking) this.pitch += (y * 0.72 - this.pitch) * (1 - Math.exp(-dt * 1.7)); }
   /** acercar o alejar; devuelve false si ya no da más y toca pasar al mapa */
   zoom(f: number): boolean {
     if (f > 1 && this.seat === 'cabin') { this.sit('chase'); this.back = NEAR; return true; }

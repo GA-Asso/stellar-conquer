@@ -554,7 +554,7 @@ The game is in English and Spanish; the switch is in the menu and in Help.
 |---|---|
 | Fly | Click a planet, or pilot the ship: **W** forward · **A** **D** turn · two fingers on the trackpad, or drag with the mouse, to look and aim · **Space** up, **C** down · pinch or wheel to zoom · **Shift** turbo · **F** (or the **Go** button) fly to what you aim at · **V** ship, cockpit or map. The first flight teaches this one step at a time; **Help** repeats it. On a phone: stick, drag to look, and tap a planet |
 | Gates | Click the ring at the entrance of a galaxy to jump to another one. It shows how many planets are still free in each |
-| On a phone | Drag the stick to fly: the farther you push, the faster you go. Drag the screen to aim up or down. Pinch to zoom. In All-out war, tap a unit and then its destination; one finger moves the map, **Area** draws a box to select |
+| On a phone | Rest your thumb on the stick and the ship moves on its own: slide it left or right to turn, up or down to climb or dive. Drag the screen to look around. Pinch to zoom. In All-out war, tap a unit and then its destination; one finger moves the map, **Area** draws a box to select |
 | Coins | **X** DEX · **M** balances and crafting |
 | Panels | **J** Missions · **O** Observatory · **I** Inventory · **H** Help · **/** search |
 | Battle | Drag from your planets to a target |

@@ -1035,7 +1035,7 @@ pnpm snapshot     # refresca los datos del ecosistema
 
 Para ver una base completa al instante, abre `http://localhost:5174/?vitrina`, despliega **Entrenar una batalla suelta** y pulsa **Guerra total**.
 
-**En el teléfono:** arrastra la palanca para volar (cuanto más la empujas, más rápido) y pellizca para acercarte; arrastra la pantalla para apuntar arriba o abajo. En la Guerra total, toca una unidad
+**En el teléfono:** deja el pulgar en la palanca y la nave avanza sola: muévelo a los lados para girar y arriba o abajo para subir o bajar. Arrastra la pantalla para mirar alrededor y pellizca para acercarte. En la Guerra total, toca una unidad
 y luego su destino; con un dedo mueves el mapa, **Área** dibuja un recuadro para elegir y los edificios se pegan al hexágono libre más cercano.
 
 **Controles del universo:** clic en un planeta y la nave va sola, o la pilotas: **W** avanza, **A** y **D** giran, con dos dedos en el trackpad (o arrastrando el ratón) miras y apuntas, **Espacio** sube, **C** baja, **Shift** turbo, **F** o el botón **Ir** para volar a lo que miras, **V** nave, cabina o mapa. El primer vuelo lo enseña paso a paso y en **Ayuda** se repite · clic en un portal para saltar a otra galaxia · pellizco o rueda para el zoom · **X** DEX · **M** Monedas (saldos y fabricar) · **O** Observatorio ·

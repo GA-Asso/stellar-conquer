@@ -18,7 +18,7 @@
 .st-panel .u-foot { flex-wrap: wrap; } .u-hud .ms-done .u-lead { margin-inline: auto; } .ms-done > small { font-size: 16px; font-weight: 650; color: var(--e); } .ms-prize { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; margin: 16px 0 6px; font-size: 21px; } .ms-prize i { display: inline-block; width: 11px; height: 11px; margin-right: 8px; border-radius: 50%; } .ms-done .u-foot { justify-content: center; }
 @media (min-width: 901px) and (max-width: 1240px) { .u-mission { top: 134px; } }
 @media (max-width: 900px) {
-  .u-mission { top: 146px; left: 10px; right: auto; width: min(330px, calc(100vw - 20px)); padding: 7px 8px 7px 11px; gap: 8px; } .ms-what { gap: 2px; } .ms-what small { font-size: 12.5px; } .ms-what b { font-size: 15.5px; } .u-mission .u-cta { min-height: 44px; }
+  .u-mission { top: 104px; left: 10px; right: auto; width: auto; max-width: calc(100vw - 20px); padding: 0 0 0 11px; gap: 11px; border-left-width: 3px; box-shadow: none; } .ms-what { min-height: 44px; align-content: center; gap: 0; } .ms-what small { display: none; } .ms-what b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ms-what i { margin-top: 5px; } .ms-what u { height: 3px; } .u-mission .u-cta { min-width: 48px; min-height: 44px; padding: 0 12px; clip-path: none; }
   .u-hud:is(.more, .sheet, :has(.u-route.on), :has(.u-scouts.on)) .u-mission, .gd-on .u-mission { display: none; }
-  .u-hud:has(.u-mission.on) .toasts { top: 222px; } .ms-list { grid-template-columns: 1fr; }
+  .u-hud:has(.u-mission.on) .toasts { top: 156px; } .ms-list { grid-template-columns: 1fr; }
 }

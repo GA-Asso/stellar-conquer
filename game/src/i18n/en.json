@@ -1744,8 +1744,6 @@
  "Todo desde arriba": "Everything from above",
  "Ir": "Go",
  "Ya sé volar": "I can fly",
- "Empuja la palanca": "Push the stick",
- "Cuanto más lejos, más rápido. De lado, gira.": "The farther, the faster. Sideways, it turns.",
  "Arrastra con otro dedo por la pantalla.": "Drag another finger across the screen.",
  "Ve a un planeta": "Go to a planet",
  "Toca cualquiera y la nave va sola.": "Tap any and the ship flies itself.",
@@ -1792,7 +1790,6 @@
  "El rival mantuvo en pie su Maravilla, {0}, durante 2,5 minutos": "The rival kept its Wonder, {0}, standing for 2.5 minutes",
  "La próxima vez: cuando salga su aviso arriba, tócalo para verla y ataca con todo.": "Next time: when its alert shows up at the top, tap it to see the Wonder and attack with everything.",
  "Sube y baja": "Go up and down",
- "Arrastra hacia arriba o hacia abajo y empuja la palanca.": "Drag up or down and push the stick.",
  "Espacio sube y C baja. También mirando arriba o abajo mientras avanzas.": "Space goes up, C goes down. Looking up or down while moving works too.",
  "El pulso de la red": "The pulse of the network",
  "Una app no puede leer Stellar a ciegas. Sigue el camino de un dato, desde la red hasta la pantalla.": "An app can't read Stellar blindly. Follow a piece of data from the network to the screen.",
@@ -2001,5 +1998,8 @@
  "Los planetas giran alrededor del centro de su galaxia, cada uno en su órbita. Lo que ves se grabó dentro del juego.": "Planets circle the center of their galaxy, each on its own orbit. What you see was recorded inside the game.",
  "Vuela hacia donde quieras": "Fly anywhere",
  "Arriba, abajo o entre dos planetas. Y si prefieres mirar, el piloto automático los rodea por ti.": "Above, below or between two planets. And if you would rather watch, the autopilot steers around them for you.",
- "Pilotar la nave": "Fly the ship"
+ "Pilotar la nave": "Fly the ship",
+ "Deja el pulgar en la palanca": "Rest your thumb on the stick",
+ "La nave avanza sola. Muévelo hacia donde quieras ir.": "The ship moves on its own. Slide toward where you want to go.",
+ "Empuja la palanca hacia arriba o hacia abajo.": "Push the stick up or down."
 }

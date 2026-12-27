@@ -170,14 +170,18 @@ button.ut-cell { cursor: pointer; } :is(button, a).ut-cell:hover small { color: 
 @media (min-width: 761px) and (max-width: 1640px) { .u-hud .toasts { bottom: 192px; } .gd.gd-universe { bottom: 112px; } }
 /* ---------- teléfono y dedo ---------- */
  .u-peek, .u-fold { display: none; } [id='u-menu'] { display: none; }
-@media (max-width: 760px), (pointer: coarse) { .u-hud .stick { display: block; left: 16px; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 4; } .u-hud:is(.sheet, .more, :has(.u-modal.on)) .stick { display: none; } }
+@media (max-width: 760px), (pointer: coarse) { .u-hud .stick { display: block; left: 16px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 4; } .u-hud:is(.sheet, .more, :has(.u-modal.on)) .stick { display: none; } }
 /* teléfono: arriba dónde estás, abajo una sola barra, y el resto libre para volar */
 @media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
   .u-hud .u-legend { display: none; }
-  .u-hud .u-galaxy { top: 64px; left: 10px; right: auto; width: min(290px, calc(100vw - 76px)); max-width: none; box-sizing: border-box; padding: 8px 11px; } .u-hud .u-galaxy b { font-size: 20px; margin: 0; } .u-hud .u-galaxy > :is(span, em) { display: none; } .u-hud .u-control { margin-top: 5px; } .u-hud .u-control em { font-size: 11.5px; }
-  .u-hud .u-search { top: 64px; left: auto; right: 10px; transform: none; width: 46px; } .u-hud .u-search label { height: 46px; box-sizing: border-box; padding: 0 15px; cursor: pointer; } .u-hud .u-search kbd { display: none; } .u-hud .u-search input { font-size: 16px; opacity: 0; }
+  .u-top { height: 48px; padding: 0 6px 0 10px; } .u-top .logo { width: 34px; height: 34px; } .u-top :is(#u-me, #u-help) { display: none; } .u-hud .ut-cell b { font-size: 21px; } .u-hud .ut-cell small { font-size: 12px; }
+  /* dónde estás, en una etiqueta; tocarla enseña el reparto */
+  .u-hud .u-galaxy { top: 56px; left: 10px; right: auto; width: auto; min-width: 116px; max-width: calc(100vw - 80px); box-sizing: border-box; padding: 7px 11px 8px; pointer-events: auto; } .u-hud .u-galaxy b { font-size: 18px; line-height: 1; margin: 0; } .u-hud .u-galaxy > :is(span, em) { display: none; } .u-hud .u-control { margin-top: 5px; } .u-hud .u-control em { font-size: 12.5px; } .u-hud .u-galaxy:not(.open) .u-control em { display: none; } .u-galaxy.open ~ .u-mission { display: none; }
+  .u-hud .u-search { top: 56px; left: auto; right: 10px; transform: none; width: 44px; } .u-hud .u-search label { height: 44px; box-sizing: border-box; padding: 0 14px; cursor: pointer; } .u-hud .u-search kbd { display: none; } .u-hud .u-search input { font-size: 16px; opacity: 0; }
   .u-hud .u-search:focus-within { width: calc(100vw - 20px); } .u-hud .u-search:focus-within input { opacity: 1; } .u-hud:has(.u-search:focus-within) .u-galaxy { visibility: hidden; }
-  .u-hud .u-route { top: 128px; } .u-hud .toasts { top: 172px; bottom: auto; }
+  .u-hud .u-route { top: 106px; } .u-hud .toasts { top: 158px; bottom: auto; }
+  /* con el pulgar en la palanca solo queda el espacio: lo demás se aparta y vuelve al soltar */
+  .u-hud :is(.u-galaxy, .u-search, .u-mission, .seats, .dock) { transition: opacity 0.25s; } .u-hud.flying :is(.u-galaxy, .u-search, .u-mission, .seats) { opacity: 0; pointer-events: none; } .u-hud.flying .dock { opacity: 0.35; }
   
   
   

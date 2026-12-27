@@ -374,7 +374,7 @@ async function enterUniverse(back: { slug: string; won: boolean } | null = null,
     onFlyToStar: (kind, index) => universe.flyToStar(kind, index),
     searchTargets: () => universe.targets(),
     onNavigate: t => universe.navigate(t),
-    onSteer: (x, y) => universe.steer(x, y),
+    onSteer: (x, y, held) => universe.steer(x, y, held),
     onSheet: open => { universe.covered = open; },
   }, atlas);
   hud.setSeat(universe.seatNow);
