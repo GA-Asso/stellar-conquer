@@ -11,7 +11,7 @@
 Un universo 3D donde cada planeta es un proyecto real de Stellar. Se conquista en batallas de 3 a 5 minutos
 que un contrato de Soroban vuelve a jugar antes de cambiar el dueño en un mapa compartido por todos.
 
-[**Jugar ahora**](https://stellar-conquer.vercel.app) ·
+[**Jugar ahora**](https://stellar-conquer.vercel.app) · [**Recorrido rápido**](https://stellar-conquer.vercel.app/?tour) ·
 [Ver el video](https://youtu.be/AncF9chrrzU) ·
 [El universo](#el-universo) ·
 [Conquista](#conquistar-un-planeta) ·
@@ -238,7 +238,9 @@ Da una insignia y recursos para fabricar, nunca STAR: la cuenta la lleva tu nave
 
 ![¿Qué quieres hacer?](docs/img/start-es.jpg)
 
-- **Un punto de partida.** La primera pantalla pregunta qué quieres hacer: aprender a jugar, pasear por un mundo, conocer
+- **Un recorrido rápido.** [Cinco paradas](https://stellar-conquer.vercel.app/?tour), sin wallet: vuela a un proyecto real, pasea por el mundo de Blend, abre en
+  Stellar una victoria comprobada y mira el DEX y los mercados de planetas. En el orden que quieras.
+- **Un punto de partida.** La primera pantalla pregunta qué quieres hacer: hacer el recorrido, aprender a jugar, pasear por un mundo, conocer
   proyectos o abrir una wallet. Toca el logo para volver a ella.
 - **La wallet, en un clic.** Se crea, recibe XLM de prueba y abre la sesión del día, todo seguido.
 - **Tu comandante puede jugar por ti.** En la batalla por un planeta, el botón **Ayuda de Zenit** (o de Magnar, o de Aurum) da
@@ -535,7 +537,7 @@ Dura de 10 minutos a 23 horas, y se deja de operar cuando queda la quinta parte 
 **Market** lee el dueño en Galaxy. Si no puede demostrar quién lo tenía, o no era de nadie, cada acción paga un tercio de XLM en
 vez de adivinar. No hay oráculo ni administrador, y nadie puede cambiarlo.
 
-**¿Poco tiempo?** [`/?ruta`](https://stellar-conquer.vercel.app/?ruta) es un recorrido guiado: crear la wallet, hacer un
+**¿Quieres comprobarlo tú?** [`/?ruta`](https://stellar-conquer.vercel.app/?ruta) es un recorrido guiado: crear la wallet, hacer un
 pronóstico, conquistar el planeta y cobrar. Toma unos 15 minutos, porque el mercado más corto dura 10.
 
 Recorrido real con dos cuentas nuestras de prueba, 26 de diciembre de 2026: [abrir con 100 XLM](https://stellar.expert/explorer/testnet/tx/e04a4d40a87fa206a2c1dafc40e87d09b535aee83768c2360a87c44863c9cdf5), [comprar al AMM](https://stellar.expert/explorer/testnet/tx/bb6c305eb43cd4938c8ec63aa5d0cb2c24e8e62ef06fad3096504c69ec5fa845),
@@ -1035,7 +1037,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 182 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 187 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```

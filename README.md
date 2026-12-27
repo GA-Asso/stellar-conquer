@@ -11,7 +11,7 @@
 A 3D universe where every planet is a real Stellar project. You conquer it in a 3 to 5 minute battle that a
 Soroban contract replays, move by move, before changing its owner on a map shared by every player.
 
-[**Play now**](https://stellar-conquer.vercel.app) · [Watch the video](https://youtu.be/AncF9chrrzU) · [How it works](#how-it-works) · [Contracts](#contracts-on-testnet) · [How to run](#how-to-run)
+[**Play now**](https://stellar-conquer.vercel.app) · [**Quick tour**](https://stellar-conquer.vercel.app/?tour) · [Watch the video](https://youtu.be/AncF9chrrzU) · [How it works](#how-it-works) · [Contracts](#contracts-on-testnet) · [How to run](#how-to-run)
 
 [![Stellar Conquer demo video](docs/img/video.jpg)](https://youtu.be/AncF9chrrzU)
 
@@ -79,7 +79,9 @@ since 24 December 2026, after a public 24-hour notice ([upgrade](https://stellar
 
 ![What would you like to do?](docs/img/start-en.jpg)
 
-- **A starting point.** The first screen asks what you want to do: learn to play, walk around a world, meet the projects or
+- **A quick tour.** [Five stops](https://stellar-conquer.vercel.app/?tour), no wallet: fly to a real project, walk around Blend's world, open a verified win on
+  Stellar, see the DEX and the planet markets. Take them in any order.
+- **A starting point.** The first screen asks what you want to do: take the tour, learn to play, walk around a world, meet the projects or
   open a wallet. Tap the logo to come back to it.
 - **Your commander can play for you.** In a planet battle, the **Zenit's help** button (or Magnar's, or Aurum's) gives the
   orders. You can keep giving yours or switch it off. The contract checks those moves like any other. It isn't available
@@ -269,7 +271,7 @@ A market lasts from 10 minutes to 23 hours, and trading stops when a fifth of th
 **Market** contract reads the owner from Galaxy. If it can't prove who held the planet, or nobody did, each share pays a third
 of an XLM instead of guessing. It has no oracle and no admin, and nobody can change it.
 
-**Short on time?** [`/?ruta`](https://stellar-conquer.vercel.app/?ruta) is a guided route: create a wallet, make a prediction,
+**Want to check it yourself?** [`/?ruta`](https://stellar-conquer.vercel.app/?ruta) is a guided route: create a wallet, make a prediction,
 conquer the planet and collect. It takes about 15 minutes, because the shortest market lasts 10.
 
 A real run with two of our test accounts, 26 December 2026: [open with 100 XLM](https://stellar.expert/explorer/testnet/tx/e04a4d40a87fa206a2c1dafc40e87d09b535aee83768c2360a87c44863c9cdf5), [buy from the AMM](https://stellar.expert/explorer/testnet/tx/bb6c305eb43cd4938c8ec63aa5d0cb2c24e8e62ef06fad3096504c69ec5fa845),
@@ -529,7 +531,7 @@ Example: [a planet conquered with a passkey wallet and its session key](https://
 
 ## How to run
 
-**Nothing to install:** play the [live version](https://stellar-conquer.vercel.app), or take the [guided tour](https://stellar-conquer.vercel.app/?ruta).
+**Nothing to install:** play the [live version](https://stellar-conquer.vercel.app), or take the [quick tour](https://stellar-conquer.vercel.app/?tour).
 
 **Locally,** one command starts it and there are no environment variables:
 
@@ -543,7 +545,7 @@ Passkeys work on `localhost`, not on `127.0.0.1`. To run the tests and build eve
 
 ```bash
 cd game
-pnpm test     # 182 tests
+pnpm test     # 187 tests
 pnpm build
 
 cd ../contracts
