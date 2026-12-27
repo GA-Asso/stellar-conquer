@@ -31,7 +31,7 @@ const FILL = 0.56;
 /** pinta el astro en una textura con transparencia */
 function bake(renderer: THREE.WebGLRenderer, b: Backdrop): THREE.WebGLRenderTarget {
   const target = new THREE.WebGLRenderTarget(SIZE, SIZE, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-  const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20), sun = new THREE.Vector3(-0.72, 0.5, 0.42).normalize();
+  const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20), sun = new THREE.Vector3(-0.66, 0.72, 0.12).normalize();
   cam.position.z = 10;
   const glow = new THREE.Color(b.glow), trash: THREE.Mesh[] = [];
   const add = (geo: THREE.BufferGeometry, mat: THREE.Material) => { const m = new THREE.Mesh(geo, mat); scene.add(m); trash.push(m); return m; };

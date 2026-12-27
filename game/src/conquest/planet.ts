@@ -186,6 +186,10 @@ void main() {
   lit += mix(uGlow, uOwner, 0.35) * night * (1.0 - day * 0.8) * (1.0 - cl) * 5.0;
   float rim = pow(clamp(1.0 - dot(normalize(vN), V), 0.0, 1.0), 3.2);
   lit += mix(vec3(0.3, 0.5, 0.9), uOwner, uOwned) * rim * (0.3 + day * 0.75) * HALO;
+#ifdef DUSK
+  // sol bajo: el borde que le da la cara se enciende en dorado
+  lit += vec3(1.0, 0.62, 0.28) * rim * 1.5 * smoothstep(0.1, 0.9, geo) * (1.0 - uOwned * 0.6) + col * vec3(1.0, 0.86, 0.66) * max(ndl, 0.0) * 0.7;
+#endif
 #ifdef DETAIL
   float dusk = smoothstep(-0.12, 0.02, geo) * smoothstep(0.16, 0.04, geo);
   // atardecer en la línea de sombra, tormentas en el lado oscuro y auroras cerca de los polos
@@ -218,7 +222,11 @@ void main() {
   float k = max(-dot(normalize(vN), V), 0.0);
   float a = smoothstep(0.0, 0.62, k); a *= a;
   float day = 0.35 + 0.65 * smoothstep(-0.5, 0.6, dot(normalize(vN), uSun));
-  gl_FragColor = vec4(mix(vec3(0.3, 0.5, 0.95), uOwner, uOwned) * a * day * 1.25 * HALO * (1.0 - DIM * 0.6), 1.0);
+  vec3 tone = mix(vec3(0.3, 0.5, 0.95), uOwner, uOwned);
+#ifdef DUSK
+  float dusk = smoothstep(0.15, 0.95, dot(normalize(vN), uSun)); tone = mix(tone, vec3(1.5, 0.92, 0.42), dusk * 0.75 * (1.0 - uOwned * 0.8)) * (1.0 + dusk * 0.7);
+#endif
+  gl_FragColor = vec4(tone * a * day * 1.25 * HALO * (1.0 - DIM * 0.6), 1.0);
 }`;
 
 const DOME = /* glsl */ `
@@ -246,12 +254,12 @@ export function buildPlanet(world: World, radius: number, seed: number, sun: THR
   const p = PALETTE[world], group = new THREE.Group();
   const c = (hex: string) => ({ value: new THREE.Color(hex) });
   const common = { uSun: { value: sun }, uOwner: { value: new THREE.Color('#ffffff') }, uOwned: { value: 0 }, uTime: { value: 0 }, uScale: { value: 1 } };
-  const surface = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: SURFACE, uniforms: {
+  const surface = new THREE.ShaderMaterial({ defines: { DUSK: '' }, vertexShader: VERT, fragmentShader: SURFACE, uniforms: {
     ...common, uDeep: c(p.deep), uLow: c(p.low), uHigh: c(p.high), uPeak: c(p.peak), uGlow: c(p.glow), uSea: { value: p.sea }, uClouds: { value: p.clouds },
     uBands: { value: p.bands }, uLava: { value: world === 'lava' ? 1 : 0 }, uSeed: { value: (seed % 97) * 1.37 }, uCity: { value: 0 },
   } });
   const add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false } as const;
-  const air = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: AIR, uniforms: common, side: THREE.BackSide, ...add });
+  const air = new THREE.ShaderMaterial({ defines: { DUSK: '' }, vertexShader: VERT, fragmentShader: AIR, uniforms: common, side: THREE.BackSide, ...add });
   const dome = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: DOME, uniforms: { ...common, uHit: { value: 0 }, uOn: { value: 0 } }, ...add });
   const sphere = new THREE.SphereGeometry(1, 72, 48);
   const body = new THREE.Mesh(sphere, surface), halo = new THREE.Mesh(sphere, air), shell = new THREE.Mesh(sphere, dome);

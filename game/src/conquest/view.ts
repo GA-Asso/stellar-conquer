@@ -64,7 +64,8 @@ interface Site { mesh: PlanetMesh; r: number; base: THREE.Mesh<THREE.BufferGeome
 export class ConquestView {
   readonly fx = new Effects();
   private root = new THREE.Group();
-  private sun = new THREE.Vector3(-0.62, 0.62, 0.48).normalize();
+  /** sol bajo y por detrás del mapa: planetas y naves quedan a contraluz */
+  private sun = new THREE.Vector3(-0.7, 0.46, -0.3).normalize();
   private sites: Site[] = [];
   private mats = { 0: materials(0), 1: materials(1), [-1]: materials(-1) } as Record<Owner, Record<Slot, THREE.Material>>;
   private swarms: Record<Owner, Record<(typeof KINDS)[number], Swarm>>;
@@ -85,15 +86,16 @@ export class ConquestView {
     scene.fog = null;
     space.bloom.strength = 0.3; space.bloom.radius = 0.45;
     for (const o of scene.children) if (o instanceof THREE.DirectionalLight) o.intensity = 0;
-    const map = state.map ?? 0, theme = THEMES[map];
+    const map = state.map ?? 0, theme = THEMES[map], gold = new THREE.Color(theme.sun).lerp(new THREE.Color('#ffae5c'), 0.45);
     space.setSky(theme.sky);
-    const key = new THREE.DirectionalLight(theme.sun, theme.power);
+    const key = new THREE.DirectionalLight(gold, theme.power * 1.35);
     key.position.copy(this.sun).multiplyScalar(180);
     key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.05;
-    Object.assign(key.shadow.camera, { left: -105, right: 105, top: 80, bottom: -80, near: 20, far: 360 });
+    Object.assign(key.shadow.camera, { left: -105, right: 105, top: 80, bottom: -80, near: 20, far: 400 });
     // bancos de niebla del color del cielo entre los planetas; el sol los atraviesa y las sombras de los planetas los cortan
     this.fx.mist = space.mist;
-    this.haze = space.mist.set({ air: new THREE.Color(theme.sky.blue).multiplyScalar(0.5), light: new THREE.Color(theme.sky.violet).multiplyScalar(1.5), density: 0.016, base: -4, fall: 6, bottom: -18, top: 12, reach: 1500, scale: 70, sun: key });
+    this.haze = space.mist.set({ air: new THREE.Color(theme.sky.blue).multiplyScalar(0.5), light: new THREE.Color(theme.sky.violet).multiplyScalar(1.5), density: 0.016, base: -4, fall: 6, bottom: -18, top: 12, reach: 1500, scale: 70, sun: key,
+      glow: { color: gold.clone().lerp(new THREE.Color('#ff7a24'), 0.65), far: 1400, rays: 0.34, wash: 1.15 } });
     const fill = new THREE.DirectionalLight(theme.fill, 0.9); fill.position.set(80, 40, -90);
     this.root.add(key, fill, this.fx.group);
 

@@ -16,7 +16,9 @@ export interface MistLook {
   /** luz principal: si da sombra, la niebla la dibuja como rayos */
   sun: THREE.DirectionalLight;
   /** sol bajo: tiñe lo lejano al mirar hacia él y saca rayos por detrás de lo que lo tapa. `far`: distancia a la que ya cubre */
-  glow?: { color: THREE.Color; far: number; rays: number };
+  glow?: { color: THREE.Color; far: number; rays: number;
+    /** para las cámaras que miran desde arriba: el sol queda fuera del cuadro, así que su luz entra por el borde. Es cuánto lo baña */
+    wash?: number };
 }
 
 export const FLARES = 10;
@@ -42,7 +44,7 @@ export function grain(n = 32): Uint8Array<ArrayBuffer> {
 const FRAG = /* glsl */ `
   uniform sampler2D tDepth; uniform sampler3D tGrain; uniform highp sampler2DShadow tShadow;
   uniform mat4 uBack, uShadowM; uniform vec3 uEye, uSun, uAir, uLight, uDrift; uniform vec4 uLayer; // base, caída, fondo, techo
-  uniform vec3 uGlow; uniform vec4 uDisc; uniform vec2 uWarm; // disco: x, y, si se ve, proporción; calor: distancia y rayos
+  uniform vec3 uGlow; uniform vec4 uDisc; uniform vec3 uWarm; // disco: x, y, si se ve, proporción; calor: distancia, rayos y baño desde el borde
   uniform float uDensity, uReach, uScale, uShade; uniform vec4 uFlare[FLARES]; uniform vec3 uFlareC[FLARES]; uniform int uFlares;
   varying vec2 vUv;
   float puff(vec3 p) {
@@ -76,18 +78,25 @@ const FRAG = /* glsl */ `
     if (uWarm.x > 0.0) {
       float c = max(dot(ray, uSun), 0.0), sky = step(0.99999, texture2D(tDepth, vUv).r);
       // bruma dorada: lo lejano se funde con la luz, más cuanto más cerca del sol se mira
-      float veil = (1.0 - sky) * (1.0 - exp(-dist / uWarm.x)) * (0.04 + 0.2 * pow(c, 5.0) + 0.3 * pow(c, 32.0));
+      float behind = mix(0.16, 1.0, sky), veil = (1.0 - sky) * (1.0 - exp(-dist / uWarm.x)) * (0.04 + 0.2 * pow(c, 5.0) + 0.3 * pow(c, 32.0));
       sum += through * veil * uGlow; through *= 1.0 - veil * 0.8;
       // rayos: se camina hacia el sol y se cuenta cuánto cielo queda sin tapar
       if (uDisc.z > 0.0) {
-        vec2 to = uDisc.xy - vUv; float len = length(to * vec2(uDisc.w, 1.0)), open = 0.0;
+        vec2 to = uDisc.xy - vUv; float len = length(to * vec2(uDisc.w, 1.0)), open = 0.0, wide = uWarm.z > 0.0 ? 1.6 : 14.0;
         float jump = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
         for (int i = 0; i < 12; i++) {
           vec2 at = vUv + to * (float(i) + jump) / 12.0, off = (at - uDisc.xy) * vec2(uDisc.w, 1.0);
-          if (at.x > 0.0 && at.x < 1.0 && at.y > 0.0 && at.y < 1.0) open += step(0.99999, texture2D(tDepth, at).r) * exp(-dot(off, off) * 14.0);
+          if (at.x > 0.0 && at.x < 1.0 && at.y > 0.0 && at.y < 1.0) open += step(0.99999, texture2D(tDepth, at).r) * exp(-dot(off, off) * wide);
         }
         // lo que está al lado de la cámara queda delante de los rayos, no detrás
-        sum += uGlow * (open / 12.0) * exp(-len * 3.4) * uWarm.y * uDisc.z * smoothstep(4.0, 60.0, dist);
+        if (uWarm.z <= 0.0) sum += uGlow * (open / 12.0) * exp(-len * 3.4) * uWarm.y * uDisc.z * smoothstep(4.0, 60.0, dist);
+        // desde el borde: la luz queda detrás de planetas y naves, que la cortan y conservan su contraste
+        else {
+          open /= 12.0; vec2 k = vec2(uDisc.w, 1.0), mid = normalize((0.5 - uDisc.xy) * k + 1e-5), d = -to * k;
+          // haces: el ángulo se mide desde el centro de la imagen, así la costura queda siempre fuera del cuadro
+          float turn = atan(mid.x * d.y - mid.y * d.x, dot(mid, d) + 1e-5), beam = smoothstep(0.34, 0.68, texture(tGrain, vec3(turn * 1.1, uDrift.y * 1.5, 0.3)).r * 0.6 + texture(tGrain, vec3(turn * 2.9, 0.7, uDrift.x)).r * 0.4);
+          sum += uGlow * uDisc.z * behind * (uWarm.z * (exp(-len * 5.2) + vec3(1.6, 1.35, 1.0) * exp(-len * 13.0)) + uWarm.y * open * open * exp(-len * 1.7) * (0.25 + 1.5 * beam));
+        }
       }
     }
     // cada destello ilumina el aire que tiene alrededor: la suma a lo largo del rayo tiene solución exacta y no hay que recorrerla
@@ -138,7 +147,7 @@ export class Mist {
         tDepth: { value: depth }, tGrain: { value: vol }, tShadow: { value: null }, uBack: { value: new THREE.Matrix4() }, uShadowM: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uSun: { value: new THREE.Vector3(0, 1, 0) },
         uAir: { value: new THREE.Color() }, uLight: { value: new THREE.Color() }, uDrift: { value: new THREE.Vector3() }, uLayer: { value: new THREE.Vector4(0, 1, 0, 0) }, uDensity: { value: 0 }, uReach: { value: 1 }, uScale: { value: 1 }, uShade: { value: 0 },
         uFlare: { value: Array.from({ length: FLARES }, () => new THREE.Vector4()) }, uFlareC: { value: Array.from({ length: FLARES }, () => new THREE.Color()) }, uFlares: { value: 0 },
-        uGlow: { value: new THREE.Color() }, uDisc: { value: new THREE.Vector4() }, uWarm: { value: new THREE.Vector2() },
+        uGlow: { value: new THREE.Color() }, uDisc: { value: new THREE.Vector4() }, uWarm: { value: new THREE.Vector3() },
       },
     });
     this.quad = new FullScreenQuad(this.mat);
@@ -151,7 +160,7 @@ export class Mist {
     this.look = look; this.flares.length = 0; this.next = 0;
     const u = this.mat.uniforms;
     u.uDensity.value = this.tired ? 0 : look?.density ?? 0;
-    u.uWarm.value.set(this.tired ? 0 : look?.glow?.far ?? 0, look?.glow?.rays ?? 0); if (look?.glow) u.uGlow.value.copy(look.glow.color);
+    u.uWarm.value.set(this.tired ? 0 : look?.glow?.far ?? 0, look?.glow?.rays ?? 0, look?.glow?.wash ?? 0); if (look?.glow) u.uGlow.value.copy(look.glow.color);
     if (!look) return look;
     u.uAir.value.copy(look.air); u.uLight.value.copy(look.light); u.uLayer.value.set(look.base, look.fall, look.bottom, look.top); u.uReach.value = look.reach; u.uScale.value = look.scale;
     return look;
@@ -176,7 +185,7 @@ export class Mist {
     // un tirón suelto (cargar algo, volver a la pestaña) no cuenta
     if (dt > 0 && dt < 0.25 && this.look && !this.tired) {
       this.pace += (dt - this.pace) * 0.05; this.late = this.pace > 0.028 ? this.late + dt : 0;
-      if (this.late > 4) { this.tired = true; this.mat.uniforms.uDensity.value = 0; this.mat.uniforms.uWarm.value.set(0, 0); }
+      if (this.late > 4) { this.tired = true; this.mat.uniforms.uDensity.value = 0; this.mat.uniforms.uWarm.value.set(0, 0, 0); }
     }
     for (const f of this.flares) f.life -= dt;
     this.flares = this.flares.filter(f => f.life > 0);
@@ -193,6 +202,15 @@ export class Mist {
       // dónde cae el sol en la pantalla; al salir por un lado los rayos se apagan poco a poco
       const p = this.spot.copy(u.uSun.value as THREE.Vector3).multiplyScalar(1000).add(u.uEye.value as THREE.Vector3).project(camera), front = camera.getWorldDirection(this.ahead).dot(u.uSun.value as THREE.Vector3);
       u.uDisc.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, front > 0.05 ? 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(p.x), Math.abs(p.y)), 0.9, 1.5) : 0, camera.aspect);
+      const wash = this.look?.glow?.wash;
+      if (wash && !(front > 0.05 && Math.max(Math.abs(p.x), Math.abs(p.y)) < 1)) {
+        // fuera del cuadro: se pone en el borde por el que entraría, según el giro de la cámara
+        const e = camera.matrixWorld.elements, s = u.uSun.value as THREE.Vector3;
+        const x = (s.x * e[0] + s.y * e[1] + s.z * e[2]) / camera.aspect, y = s.x * e[4] + s.y * e[5] + s.z * e[6], m = Math.max(Math.abs(x), Math.abs(y), 1e-4);
+        u.uDisc.value.set(x / m * 0.5 + 0.5, y / m * 0.5 + 0.5, 1, camera.aspect);
+      }
+      // en una pantalla estrecha todo queda cerca del borde: con la misma fuerza la inundaría
+      if (wash) (u.uDisc.value as THREE.Vector4).z = THREE.MathUtils.clamp(camera.aspect * 0.85, 0.36, 1);
     }
     u.tShadow.value = map; u.uShade.value = map ? 1 : 0;
     this.flares.forEach((f, i) => { const k = f.life / f.span; u.uFlare.value[i].set(f.at.x, f.at.y, f.at.z, f.power * k * k); u.uFlareC.value[i].copy(f.color); });

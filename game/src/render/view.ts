@@ -9,7 +9,7 @@ import { Fx } from './fx';
 import { iconSprite, MODULE_ROLE, ROLE_INFO } from './icons';
 import { pose } from './army';
 import { buildAsteroid } from './rocks';
-import { WarPlanet } from './worlds';
+import { SUN, WarPlanet } from './worlds';
 import { castAll, softSun } from './matter';
 import type { MistLook } from './mist';
 import { buildConnector, buildModule, buildUnit, mats, SIDE_COLORS, unitShadow, type Spin } from './models';
@@ -82,7 +82,7 @@ export class GameView {
   private ringGeo = new THREE.RingGeometry(1, 1.12, 48);
   /** los edificios son grandes: el mismo aro se vería como un disco */
   private wideRingGeo = new THREE.RingGeometry(1, 1.025, 96);
-  private haze: MistLook; private env: number; private sunPower: number;
+  private haze: MistLook; private env: number; private sunWas: { power: number; color: THREE.Color; at: THREE.Vector3 };
   /** lleva la sombra a donde mira la cámara */
   private shade: (x: number, z: number) => void;
   private ghost: { type: ModuleType; obj: THREE.Group } | null = null;
@@ -101,12 +101,13 @@ export class GameView {
     this.env = space.scene.environmentIntensity;
     space.scene.environmentIntensity = 0.42;
     space.renderer.shadowMap.enabled = true; space.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.sunPower = space.sun.intensity; space.sun.intensity = 2.6;
-    this.shade = softSun(space.sun, space.sun.position.clone().normalize(), 130);
+    this.sunWas = { power: space.sun.intensity, color: space.sun.color.clone(), at: space.sun.position.clone() }; space.sun.intensity = 3.9; space.sun.color.set('#ffcf96');
+    this.shade = softSun(space.sun, SUN, 130);
     space.scene.add(space.sun.target);
     this.fx = new Fx(space.scene, space.mist);
     // una capa fina sobre el plano de juego: da profundidad sin tapar unidades
-    this.haze = space.mist.set({ air: new THREE.Color(0.05, 0.07, 0.2), light: new THREE.Color(0.5, 0.42, 0.85), density: 0.008, base: -3, fall: 7, bottom: -16, top: 14, reach: 1500, scale: 95, sun: space.sun });
+    this.haze = space.mist.set({ air: new THREE.Color(0.05, 0.07, 0.2), light: new THREE.Color(0.5, 0.42, 0.85), density: 0.008, base: -3, fall: 7, bottom: -16, top: 14, reach: 1500, scale: 95, sun: space.sun,
+      glow: { color: new THREE.Color('#ff8c3c'), far: 1600, rays: 0.24, wash: 0.8 } });
     this.scenery = new Scenery(space.scene, space.renderer);
     const hexRing = new THREE.RingGeometry(10.2, 11.6, 6).rotateX(-Math.PI / 2).rotateY(Math.PI / 6);
     this.ports = new THREE.InstancedMesh(hexRing, new THREE.MeshBasicMaterial({
@@ -490,7 +491,8 @@ export class GameView {
     this.comet?.dispose();
     this.market?.dispose();
     this.space.rig.setFov(50); this.space.mist.drop(this.haze);
-    this.space.scene.environmentIntensity = this.env; this.space.sun.intensity = this.sunPower; this.space.sun.castShadow = false;
+    this.space.scene.environmentIntensity = this.env; this.space.sun.castShadow = false;
+    const was = this.sunWas, sun = this.space.sun; sun.intensity = was.power; sun.color.copy(was.color); sun.position.copy(was.at); sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld();
   }
 
   // materiales compartidos: se exponen para que el HUD pinte iconos con el color del lado

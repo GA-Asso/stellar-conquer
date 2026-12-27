@@ -9,7 +9,8 @@ import { paints, SIDE_COLORS, type Paint, type Shape } from './forge';
 import { rockGeometry, rockMaterial } from './rocks';
 
 /** el sol entra bajo: así siempre se ve la línea de sombra y las ciudades encendidas del lado oscuro */
-const SUN = new THREE.Vector3(-0.62, 0.56, 0.2).normalize();
+/** sol bajo de la Guerra total: el mismo para la luz, las sombras y los planetas */
+export const SUN = new THREE.Vector3(-0.66, 0.44, -0.34).normalize();
 const KINDS: { world: World; metro: number; sea?: number; belt?: string; seed: number }[] = [
   { world: 'terra', metro: 0.1, sea: 0.545, seed: 3.1 }, { world: 'desert', metro: 0.12, belt: '#d9a877', seed: 7.7 },
   { world: 'ice', metro: 0.35, seed: 12.4 }, { world: 'metal', metro: 0.75, seed: 21.9 },
@@ -124,16 +125,16 @@ class Craft {
 /** superficie de un planeta. `photo`: para la miniatura, que se pinta sin el posproceso de la escena */
 function surface(k: (typeof KINDS)[number], common: Record<string, THREE.IUniform>, photo = false): THREE.ShaderMaterial {
   const p = PALETTE[k.world], c = (hex: string) => ({ value: new THREE.Color(hex) });
-  return new THREE.ShaderMaterial({ defines: photo ? { DETAIL: 1, PHOTO: 1 } : { DETAIL: 1 }, vertexShader: VERT, fragmentShader: SURFACE, uniforms: {
+  return new THREE.ShaderMaterial({ defines: photo ? { DETAIL: 1, PHOTO: 1 } : { DETAIL: 1, DUSK: 1 }, vertexShader: VERT, fragmentShader: SURFACE, uniforms: {
     ...common, uDeep: c(p.deep), uLow: c(p.low), uHigh: c(p.high), uPeak: c(p.peak), uGlow: c('#ffb765'), uSea: { value: k.sea ?? p.sea }, uClouds: { value: Math.max(0.3, p.clouds) },
     uBands: { value: 0 }, uLava: { value: 0 }, uSeed: { value: k.seed }, uCity: { value: 1 }, uDamage: { value: 0 }, uMetro: { value: k.metro },
   } });
 }
-const sunlit = () => ({ uSun: { value: SUN }, uOwner: { value: new THREE.Color('#ffd9a0') }, uOwned: { value: 0 }, uTime: { value: 0 }, uScale: { value: 1 } });
+const sunlit = (sun = SUN) => ({ uSun: { value: sun }, uOwner: { value: new THREE.Color('#ffd9a0') }, uOwned: { value: 0 }, uTime: { value: 0 }, uScale: { value: 1 } });
 
 /** el planeta solo, para su ficha */
 export function portrait(slot: number): THREE.Group {
-  return new THREE.Group().add(new THREE.Mesh(new THREE.SphereGeometry(10, 64, 48), surface(KINDS[slot % KINDS.length], sunlit(), true)));
+  return new THREE.Group().add(new THREE.Mesh(new THREE.SphereGeometry(10, 64, 48), surface(KINDS[slot % KINDS.length], sunlit(new THREE.Vector3(-0.62, 0.56, 0.2).normalize()), true)));
 }
 
 export class WarPlanet {
@@ -151,7 +152,7 @@ export class WarPlanet {
     const k = KINDS[index % KINDS.length];
     this.surface = surface(k, this.common);
     const sphere = new THREE.SphereGeometry(1, 96, 64);
-    const ground = new THREE.Mesh(sphere, this.surface), air = new THREE.Mesh(sphere, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: AIR, uniforms: this.common, side: THREE.BackSide, ...add }));
+    const ground = new THREE.Mesh(sphere, this.surface), air = new THREE.Mesh(sphere, new THREE.ShaderMaterial({ defines: { DUSK: 1 }, vertexShader: VERT, fragmentShader: AIR, uniforms: this.common, side: THREE.BackSide, ...add }));
     ground.scale.setScalar(radius); air.scale.setScalar(radius * 1.13);
     this.traffic = traffic(radius, 88, k.seed);
     this.body.add(ground, air, this.traffic.points);
