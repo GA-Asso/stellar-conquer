@@ -35,6 +35,8 @@ import {
   visitProject, type Asset, type ItemCategory, type Order, type Result, type Sector, type WorldState, LOOT_LMN, WAR_POINTS,
 } from './economy';
 import './hud.css';
+import './sheet.css';
+import { buyShip, flyShip, shipDef } from './shipyard';
 import { GALAXIES, NODES, DISCOVERABLE, galaxyOf, nodeSlug, type Galaxy, type WorldNode } from './ecosystem';
 import { surfaceOf, WORLDS } from '../surface/worlds';
 import { ICON, WORLD_ICON } from './goalIcons';
@@ -191,7 +193,7 @@ export class WorldHud {
       <div class="dock" role="toolbar" aria-label="${tr('Qué hacer')}"><button class="u-peek" id="u-peek"></button><button id="u-next">${ICON.target}<span><b>${tr('Siguiente objetivo')}</b><small>${tr('Vuela al planeta más fácil')}</small></span></button>
         <div class="dk-more" id="u-more">
           <div class="dk-set"><button class="dk dk-open" aria-expanded="false" aria-haspopup="true">${ICON.world}<span>${tr('Explorar')}</span>${CHEVRON}</button><div class="dk-pop">
-            ${item('u-missions', ICON.flag, tr('Misiones'), tr('Cuatro planetas por visitar en cada galaxia'), 'J')}${item('u-worlds', ICON.world, tr('Explorar mundos'), tr('Aterriza y camina por diez proyectos'))}${item('u-scout', ICON.scout, tr('Exploradores'), tr('Buscan planetas fáciles cerca de ti'), 'E')}</div></div>
+            ${item('u-missions', ICON.flag, tr('Misiones'), tr('Cuatro planetas por visitar en cada galaxia'), 'J')}${item('u-ships', ICON.ship, tr('Astillero'), tr('Compra naves nuevas con lo que ganas'), 'N')}${item('u-worlds', ICON.world, tr('Explorar mundos'), tr('Aterriza y camina por diez proyectos'))}${item('u-scout', ICON.scout, tr('Exploradores'), tr('Buscan planetas fáciles cerca de ti'), 'E')}</div></div>
           <div class="dk-set"><button class="dk dk-open" aria-expanded="false" aria-haspopup="true">${ICON.war}<span>${tr('Jugar')}</span>${CHEVRON}</button><div class="dk-pop">
             ${item('u-war', ICON.war, tr('Guerra total'), tr('Partida larga: base, ejército y Núcleo rival'))}${item('u-duels', ICON.duel, tr('Duelos en vivo'), tr('Pronostica quién gana las batallas de otros'))}${MARKET ? item('u-market', ICON.market, tr('Mercado'), tr('Pronostica qué bando tendrá cada planeta')) : ''}</div></div>
           <button class="dk" id="u-mine" title="${tr('Recoge lo que producen los planetas que conquistaste')}">${ICON.mine}<span>${tr('Mis planetas')}</span></button>
@@ -220,6 +222,7 @@ export class WorldHud {
     this.$('#u-duels').addEventListener('click', () => this.openDuels());
     this.$('#u-mine').addEventListener('click', () => this.openMine());
     this.$('#u-missions').addEventListener('click', () => this.openMissions());
+    this.$('#u-ships').addEventListener('click', () => this.openShips());
     this.$('#u-worlds').addEventListener('click', () => this.openWorlds());
     this.root.querySelector('#u-market')?.addEventListener('click', () => this.openMarket());
     this.showWallet();
@@ -257,6 +260,7 @@ export class WorldHud {
       if (e.key === 'i' || e.key === 'I') this.toggleInventory();
       if ((e.key === 'm' || e.key === 'M') && !e.metaKey && !e.ctrlKey) this.toggleCoins();
       if ((e.key === 'j' || e.key === 'J') && !e.metaKey && !e.ctrlKey) { if (this.$('#u-modal').classList.contains('on')) this.closeModal(); else this.openMissions(); }
+      if ((e.key === 'n' || e.key === 'N') && !e.metaKey && !e.ctrlKey) { if (this.$('#u-modal').classList.contains('on')) this.closeModal(); else this.openShips(); }
       if ((e.key === 'x' || e.key === 'X') && !e.metaKey && !e.ctrlKey) this.toggleDex();
       if ((e.key === 'p' || e.key === 'P') && !e.metaKey && !e.ctrlKey) { if (this.$('#u-modal').classList.contains('on')) this.closeModal(); else this.openProfile(); }
       if (e.key === 'h' || e.key === 'H') this.toggleHelp();
@@ -275,6 +279,28 @@ export class WorldHud {
   /** en el teléfono la ficha empieza recogida en la barra de abajo, para no tapar el mapa */
   private showSheet(open: boolean) { if (open) this.showMini(false); this.root.classList.toggle('sheet', open); this.ev.onSheet(open); }
 
+  /** altura de la hoja en computadora: recogida (solo el nombre), media o alta */
+  private setSheet(size: 'low' | 'mid' | 'tall') {
+    this.root.classList.toggle('low', size === 'low'); this.root.classList.toggle('tall', size === 'tall');
+    if (size !== 'tall') this.panel.scrollTop = 0; else this.root.style.setProperty('--tall', `${(this.panel.querySelector<HTMLElement>('.u-body')?.offsetHeight ?? 560) + 110}px`);
+    if (!matchMedia(TOUCH).matches) this.ev.onSheet(size !== 'low');
+  }
+  /** el tirador: sigue al ratón y al soltar se queda en la altura más cercana; un clic la agranda o la devuelve */
+  private grip(el: HTMLElement) {
+    el.addEventListener('pointerdown', e => {
+      if ((e.target as HTMLElement).closest('button')) return;
+      const y0 = e.clientY, h0 = this.panel.offsetHeight, was = this.root.classList.contains('low') ? 0 : this.root.classList.contains('tall') ? 2 : 1; let dy = 0;
+      el.setPointerCapture(e.pointerId); this.panel.classList.add('drag');
+      const move = (m: PointerEvent) => { dy = y0 - m.clientY; this.panel.style.height = `${Math.max(78, Math.min(innerHeight - 190, h0 + dy))}px`; };
+      const end = () => {
+        el.removeEventListener('pointermove', move); this.panel.classList.remove('drag'); this.panel.style.height = '';
+        const to = Math.abs(dy) < 6 ? (was === 1 ? 2 : 1) : Math.max(0, Math.min(2, was + Math.sign(dy) * (Math.abs(dy) > 300 ? 2 : 1)));
+        this.setSheet((['low', 'mid', 'tall'] as const)[to]);
+      };
+      el.addEventListener('pointermove', move); el.addEventListener('pointerup', end, { once: true }); el.addEventListener('pointercancel', end, { once: true });
+    });
+  }
+
   // ---------- tarjeta pequeña del teléfono: sale sola al llegar; de ahí a la ficha entera o a la barra ----------
   private steering = false;
   private place = '';
@@ -287,7 +313,7 @@ export class WorldHud {
     if (place === this.place) return;
     this.place = place;
     clearTimeout(this.arrival);
-    this.showSheet(false); this.showMini(false);
+    this.showSheet(false); this.showMini(false); this.setSheet('mid');
     if (!place) return;
     const show = () => { if (this.steering) this.arrival = window.setTimeout(show, 400); else if (!this.root.classList.contains('sheet')) this.showMini(true); };
     this.arrival = window.setTimeout(show, 450);
@@ -572,7 +598,16 @@ export class WorldHud {
     bar.className = 'u-fold';
     bar.innerHTML = `<b aria-hidden="true">${esc(this.panel.querySelector('h2')?.textContent ?? '')}</b><button class="u-x" aria-label="${tr('Cerrar ficha')}">×</button>`;
     bar.querySelector('button')!.addEventListener('click', () => this.showSheet(false));
-    this.panel.prepend(bar);
+    // en computadora la hoja es ancha: el contenido va en columnas y el tirador cambia su altura
+    const body = document.createElement('div'); body.className = 'u-body';
+    body.append(...[...this.panel.childNodes].filter(x => !(x instanceof HTMLElement && x.classList.contains('u-ph'))));
+    const grip = document.createElement('div'); grip.className = 'sh-bar'; grip.title = tr('Arrastra para agrandar o recoger');
+    grip.innerHTML = `<button class="u-x" aria-label="${tr('Recoger o abrir la ficha')}">${CHEVRON}</button>`;
+    grip.querySelector('button')!.addEventListener('click', () => this.setSheet(this.root.classList.contains('low') ? 'mid' : 'low'));
+    this.grip(grip);
+    this.panel.append(body); this.panel.prepend(grip, bar);
+    // una ficha corta no ocupa más de lo que necesita
+    this.root.style.setProperty('--fit', `${Math.max(170, body.offsetTop + body.offsetHeight + 24)}px`);
     this.panel.onscroll = () => this.panel.classList.toggle('down', this.panel.scrollTop > 70);
     const k = !this.node && this.star ? this.ev.siege(this.star) : null;
     const ask = !this.node && this.star?.kind === 'project' ? stopAt(this.w, this.atlas!.projects[this.star.index].s) : null;
@@ -650,7 +685,7 @@ export class WorldHud {
     const usdc = this.funds?.id === loadWallet()?.id ? this.funds?.coins.USDC ?? 0 : 0;
     const packs = `<div class="u-packs"><div><b>${tr('Compra STAR con USDC')}</b><small>${usdc > 0 ? tr('Tienes {0} USDC en tu wallet', fmt(usdc)) : tr('Tráelo desde otra red y llega como USDC nativo')}</small></div>
       ${usdc > 0 ? [5, 10, 25].map(n => `<button class="u-btn" data-pack="${n}">${coin('USDC', 20)}${n} USDC</button>`).join('') : ''}<button class="${usdc > 0 ? 'u-btn' : 'u-cta'}" data-bring>${tr('Agregar USDC')}</button></div>`;
-    return tabs + packs + ITEMS.map(d => `<div class="u-row"><div><b>${d.color ? `<i class="u-sw" style="background:${d.color}"></i>` : ''}${esc(d.name)}</b><small>${esc(d.desc)}</small></div>
+    return tabs + packs + `<div class="u-row"><div><b>${tr('Astillero')}</b><small>${tr('Compra naves nuevas con lo que ganas')}</small></div><button data-ships>${tr('Ver naves')}</button></div>` + ITEMS.map(d => `<div class="u-row"><div><b>${d.color ? `<i class="u-sw" style="background:${d.color}"></i>` : ''}${esc(d.name)}</b><small>${esc(d.desc)}</small></div>
       <span class="u-price">${tr('{0} STAR', d.price)}</span><button data-shop="${d.id}">${tr('Comprar')}</button></div>`).join('') +
       `<p class="u-note">${tr('La mitad de cada compra en la tienda se quema: el suministro de STAR baja con el uso. Quemados hasta ahora: {0} STAR.', fmt(this.w.stats.burned))}</p>`;
   }
@@ -859,6 +894,15 @@ export class WorldHud {
     card.querySelectorAll<HTMLElement>('[data-jump]').forEach(b => b.addEventListener('click', () => { this.closeModal(); this.ev.onJump(b.dataset.jump!); }));
   }
   /** los mundos que se recorren a pie, completados o no: siempre se puede volver */
+  /** Astillero: naves que se pagan con las monedas ganadas */
+  private openShips() {
+    const card = this.openModal('<div class="sy-panel"></div>').querySelector<HTMLElement>('.sy-panel')!, side = factionOf(this.w.faction), trim = this.w.skin ? itemDef(this.w.skin).color ?? null : null;
+    void import('./shipPanel').then(m => {
+      if (!card.isConnected) return;
+      this.stopPanel = m.shipPanel(card, { world: this.w, color: side?.color ?? null, trim, purse: this.purse,
+        buy: id => this.pay(`nave-${id}`, shipDef(id).cost, () => buyShip(this.w, id)), fly: id => { this.act(flyShip(this.w, id)); } });
+    });
+  }
   private openWorlds() {
     const done = (id: string) => this.w.discovered.includes(id), won = WORLDS.filter(w => done(w.node)).length;
     const card = this.openModal(`<div class="wd-panel"><h2>${tr('Explorar mundos')}</h2><p class="u-lead">${tr('Aterriza y descubre cómo funciona cada proyecto. Completados: {0} de {1}.', won, WORLDS.length)}</p><div class="wd-grid">${WORLDS.map(w => {
@@ -1093,6 +1137,7 @@ export class WorldHud {
     if (box) dexBox(box, this.swap, this.dexOptions);
     p.querySelectorAll<HTMLButtonElement>('[data-shop]').forEach(b => b.addEventListener('click', () => void this.pay(b.dataset.shop!, { STAR: itemDef(b.dataset.shop!).price }, () => buyFromShop(this.w, b.dataset.shop!))));
     p.querySelectorAll<HTMLButtonElement>('[data-pack]').forEach(b => b.addEventListener('click', () => this.buyStar(Number(b.dataset.pack))));
+    p.querySelector('[data-ships]')?.addEventListener('click', () => this.openShips());
     p.querySelector('[data-bring]')?.addEventListener('click', () => { if (loadWallet()?.funded) this.openBridge(); else this.openWallet(); });
     p.querySelectorAll<HTMLButtonElement>('[data-buyl]').forEach(b => b.addEventListener('click', () => { const l = this.w.listings.find(x => x.id === Number(b.dataset.buyl)); if (l) void this.pay(l.item, { STAR: l.price }, () => buyListing(this.w, l.id)); }));
     p.querySelectorAll<HTMLButtonElement>('[data-cancel]').forEach(b => b.addEventListener('click', () => this.act(cancelListing(this.w, Number(b.dataset.cancel)))));
@@ -1120,10 +1165,20 @@ export class WorldHud {
 
   private openModal(html: string) {
     const m = this.$('#u-modal');
-    m.innerHTML = `<div class="u-card"><button class="u-x" aria-label="${tr('Cerrar')}">×</button>${html}</div>`;
+    m.innerHTML = `<div class="u-card"><div class="sh-bar"><button class="u-x" aria-label="${tr('Cerrar')}">×</button></div>${html}</div>`;
     m.classList.add('on');
     m.querySelector('.u-x')!.addEventListener('click', () => this.closeModal());
-    m.addEventListener('pointerdown', e => { if (e.target === m) this.closeModal(); }, { once: true });
+    m.onpointerdown = e => { if (e.target === m) this.closeModal(); };
+    // deslizar la hoja hacia abajo la cierra
+    const card = m.querySelector<HTMLElement>('.u-card')!, bar = m.querySelector<HTMLElement>('.sh-bar')!;
+    bar.addEventListener('pointerdown', e => {
+      if ((e.target as HTMLElement).closest('button')) return;
+      const y0 = e.clientY; let dy = 0;
+      bar.setPointerCapture(e.pointerId); card.classList.add('drag');
+      const move = (q: PointerEvent) => { dy = Math.max(0, q.clientY - y0); card.style.transform = `translateY(${dy}px)`; };
+      const end = () => { bar.removeEventListener('pointermove', move); card.classList.remove('drag'); card.style.transform = ''; if (dy > 110) this.closeModal(); };
+      bar.addEventListener('pointermove', move); bar.addEventListener('pointerup', end, { once: true }); bar.addEventListener('pointercancel', end, { once: true });
+    });
     this.ev.setFrozen(true);
     return m;
   }
@@ -1140,6 +1195,7 @@ export class WorldHud {
       return `<div class="u-slot ${id ? 'full' : ''}">${id ? `${esc(itemDef(id).name)}<button data-unload="${i}">×</button>` : tr('vacío')}</div>`;
     }).join('');
     const m = this.openModal(`<h2>${tr('Inventario')}</h2>${amounts(this.purse)}
+      <h4>${tr('Tu nave')}</h4><div class="u-row"><div><b>${shipDef(this.w.ship).name}</b><small>${shipDef(this.w.ship).desc}</small></div><button data-ships>${tr('Ver naves')}</button></div>
       <h4>${tr('Carga de la próxima partida')} <small>${tr('(se quema al despegar, como Vault.open)')}</small></h4><div class="u-slots">${slots}</div>
       <h4>${tr('Tus ítems')}</h4>${owned.length ? owned.map(([id, n]) => {
         const d = itemDef(id);
@@ -1150,6 +1206,7 @@ export class WorldHud {
       }).join('') : `<p class="u-note">${tr('Aún no tienes ítems. Fabrícalos con tus recursos en «Monedas» o cómpralos con STAR en el Mercado de la Armería.')}</p>`}
       <h4>${tr('Economía')}</h4><p class="u-note">${tr('Swaps: {0} · Encargos: {1} · Victorias: {2} · Derrotas: {3} · STAR quemados: {4}', this.w.stats.swaps, this.w.stats.orders, this.w.stats.wins, this.w.stats.losses, fmt(this.w.stats.burned))}</p>`);
     const rerender = (r: Result) => { this.toast(r.msg, r.ok ? 'good' : 'bad'); if (r.ok) this.ev.onChange(); this.update(); this.renderInventory(); };
+    m.querySelector('[data-ships]')?.addEventListener('click', () => this.openShips());
     m.querySelectorAll<HTMLButtonElement>('[data-equip]').forEach(b => b.addEventListener('click', () => rerender(equipSkin(this.w, this.w.skin === b.dataset.equip ? null : b.dataset.equip!))));
     m.querySelectorAll<HTMLButtonElement>('[data-load]').forEach(b => b.addEventListener('click', () => rerender(addToLoadout(this.w, b.dataset.load!))));
     m.querySelectorAll<HTMLButtonElement>('[data-unload]').forEach(b => b.addEventListener('click', () => rerender(removeFromLoadout(this.w, Number(b.dataset.unload)))));

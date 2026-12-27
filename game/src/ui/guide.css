@@ -43,6 +43,12 @@
 .u-sides button img { width: calc(100% + 36px); margin: -18px -18px 0; border-radius: 13px 13px 0 0; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--f) 45%, transparent), transparent 72%); -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent); }
 
 @media (max-width: 1180px) and (min-width: 761px) { .gd { --size: 200px; } .gd-say { width: 320px; } }
+/* con la ficha abierta abajo, habla desde la derecha y por encima de ella: no tapa el botón que hay que pulsar */
+@media (min-width: 761px) and (min-height: 501px) {
+  .gd-on .u-hud:not(.low):has(.u-panel.on) ~ .gd-universe { --size: 180px; left: auto; right: 16px; bottom: calc(100px + var(--sheet, min(306px, 42vh))); }
+  .gd-on .u-hud:not(.low):has(.u-panel.on) ~ .gd-universe .gd-say { left: auto; right: calc(var(--size) * 0.8); bottom: 22px; width: 330px; }
+  .gd-on .u-hud:not(.low):has(.u-panel.on) ~ .gd-universe .gd-say::before { left: auto; right: -17px; transform: scaleX(-1); }
+}
 @media (max-width: 760px) {
   .gd { --size: 128px; left: 0; right: 0; bottom: 118px; } .gd .gd-who { margin-left: -14px; }
   .gd .gd-say { left: 92px; right: 10px; bottom: 8px; width: auto; padding: 10px 13px 8px; border-radius: 16px; } .gd-say::before { bottom: 40px; }

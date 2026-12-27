@@ -154,7 +154,7 @@ audits, developer activity and hackathons. The data is a snapshot from Stellar S
 | DEX | **Real on testnet**: swaps on Soroswap, signed with the passkey. See [the markets](#a-real-dex) |
 | Prizes for conquering | **Real on testnet**: 10 STAR, 20 LMN, 20 MTL and 10 NRG per win proven by Galaxy, paid by [`CAZFCGUV…WNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7) |
 | Other earnings (stations, orders, All-out war) | **They stay in the game.** The browser counts them, so they can't be proven: they buy and craft items, but never reach your wallet. All-out war pays no STAR; it gives a rank, badges and crafting resources, all kept in your browser |
-| Item shop, orders, crafting, and the long All-out war mode | **They run in the browser**, items included. When your in-game balance falls short, the rest is paid from your wallet with a real transaction. The Conquest, Armory and Vault contracts are deployed, but the game doesn't call them yet |
+| Item shop, shipyard, orders, crafting, and the long All-out war mode | **They run in the browser**, items and ships included. When your in-game balance falls short, the rest is paid from your wallet with a real transaction. The Conquest, Armory and Vault contracts are deployed, but the game doesn't call them yet |
 
 ## Business model
 
@@ -195,7 +195,7 @@ The USDC / XLM market already existed on Soroswap and isn't ours.
   account is locked, so nobody can create more. It can only go down: half of every shop purchase paid from a wallet is burned.
 - **LMN, MTL and NRG have no fixed maximum.** Only the Vault contract can create more, up to 50,000 of each a day. The game doesn't call it yet.
 - **How coins reach players:** by winning (Rewards, at most 5,000 STAR and 20,000 of each other coin a day among everyone) or by buying them on the DEX.
-- **How they leave:** the shop, crafting and orders. Half of the STAR is burned, the rest refills the prize pot.
+- **How they leave:** the shop, the shipyard (five ships to buy with what you earn), crafting and orders. Half of the STAR is burned, the rest refills the prize pot.
 - **Stable price.** The [Anchor contract](docs/CONTRACTS.md#anchor) brings each market back to its price when it drifts more than 2%:
   STAR 1, LMN 0.10, MTL 0.15 and NRG 0.25 XLM. The target is in XLM, not dollars, and lasts as long as its reserve.
 
@@ -559,7 +559,7 @@ The game is in English and Spanish; the switch is in the menu and in Help.
 | Gates | Click the ring at the entrance of a galaxy to jump to another one. It shows how many planets are still free in each |
 | On a phone | Rest your thumb on the stick and the ship moves on its own: slide it left or right to turn, up or down to climb or dive. Drag the screen to look around. Pinch to zoom. In All-out war, tap a unit and then its destination; one finger moves the map, **Area** draws a box to select |
 | Coins | **X** DEX · **M** balances and crafting |
-| Panels | **J** Missions · **O** Observatory · **I** Inventory · **H** Help · **/** search |
+| Panels | **N** Shipyard · **J** Missions · **O** Observatory · **I** Inventory · **H** Help · **/** search |
 | Battle | Drag from your planets to a target |
 | Worlds | WASD to walk · **Space** to fly · drag to look · **E** to use what is in front of you. The first landing teaches the controls. On a phone, stick and fly button |
 

@@ -73,7 +73,7 @@ Se entra con **Explorar mundos** en el mapa, que deja elegir entre los diez, o d
 | DEX | **Real en testnet**: cambios en Soroswap firmados con la passkey. Ver [los mercados](#un-dex-real) |
 | Premios por conquistar | **Reales en testnet**: 10 STAR, 20 LMN, 20 MTL y 10 NRG por cada victoria comprobada por Galaxy. Los paga [`CAZFCGUV…WNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7) |
 | Lo demás que ganas (estaciones, encargos, Guerra total) | **Se queda en el juego.** Lo cuenta el navegador, así que no se puede comprobar: sirve para comprar y fabricar ítems, pero nunca llega a tu wallet. La Guerra total no paga STAR; da rango, insignias y recursos para fabricar, y todo se guarda en tu navegador |
-| Tienda, encargos, fabricación y Guerra total | **Funcionan en el navegador**, ítems incluidos. Si no te alcanza con lo ganado en el juego, el resto se paga desde tu wallet con una transacción real. Los contratos Conquest, Armory y Vault están en testnet, pero el juego todavía no los llama |
+| Tienda, Astillero, encargos, fabricación y Guerra total | **Funcionan en el navegador**, ítems y naves incluidos. Si no te alcanza con lo ganado en el juego, el resto se paga desde tu wallet con una transacción real. Los contratos Conquest, Armory y Vault están en testnet, pero el juego todavía no los llama |
 | Sin wallet o sin conexión | Se juega igual, como práctica: la conquista solo se guarda en el navegador |
 
 | Vista | |
@@ -144,7 +144,7 @@ El mercado USDC / XLM ya existía en Soroswap y no es nuestro.
   emisora está bloqueada y nadie puede crear más. Solo puede bajar: se quema la mitad de cada compra pagada desde una wallet.
 - **LMN, MTL y NRG no tienen un máximo fijo.** Solo el contrato Vault puede crear más, hasta 50.000 de cada una al día. El juego aún no lo llama.
 - **Cómo llegan a los jugadores:** ganando (Rewards, con un tope de 5.000 STAR y 20.000 de cada otra moneda al día entre todos) o comprándolas en el DEX.
-- **Cómo salen:** tienda, fabricación y encargos. La mitad del STAR se quema y el resto vuelve al fondo de premios.
+- **Cómo salen:** tienda, Astillero (cinco naves que se compran con lo ganado), fabricación y encargos. La mitad del STAR se quema y el resto vuelve al fondo de premios.
 - **Precio estable.** El [contrato Anchor](docs/CONTRATOS.md#anchor) devuelve cada mercado a su precio cuando se aleja más de un 2 %:
   STAR 1, LMN 0,10, MTL 0,15 y NRG 0,25 XLM. El precio es en XLM, no en dólares, y aguanta mientras dure la reserva.
 
@@ -1042,7 +1042,7 @@ Para ver una base completa al instante, abre `http://localhost:5174/?vitrina`, d
 y luego su destino; con un dedo mueves el mapa, **Área** dibuja un recuadro para elegir y los edificios se pegan al hexágono libre más cercano.
 
 **Controles del universo:** clic en un planeta y la nave va sola, o la pilotas: **W** avanza, **A** y **D** giran, con dos dedos en el trackpad (o arrastrando el ratón) miras y apuntas, **Espacio** sube, **C** baja, **Shift** turbo, **F** o el botón **Ir** para volar a lo que miras, **V** nave, cabina o mapa. El primer vuelo lo enseña paso a paso y en **Ayuda** se repite · clic en un portal para saltar a otra galaxia · pellizco o rueda para el zoom · **X** DEX · **M** Monedas (saldos y fabricar) · **O** Observatorio ·
-**J** Misiones · **I** Inventario · **H** Ayuda · **/** buscar.
+**N** Astillero · **J** Misiones · **I** Inventario · **H** Ayuda · **/** buscar.
 
 **Controles de la partida:**
 
