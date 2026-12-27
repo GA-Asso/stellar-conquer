@@ -69,7 +69,7 @@ function drawOdds(plot: HTMLElement, m: Market, trades: Trade[]) {
 export function marketPanel(root: HTMLElement, o: MarketPanelOptions): () => void {
   const chain = import('../chain/market');
   chain.catch(() => { /* se avisa al leer */ });
-  let list: Market[] | null = null, failed = false, busy = '', note = '', hash = '', good = false, making = !!o.slug, pool = 100, seconds = 600, alive = true;
+  let oldOpen = false, list: Market[] | null = null, failed = false, busy = '', note = '', hash = '', good = false, making = !!o.slug, pool = 100, seconds = 600, alive = true;
   // el mercado abierto y su boleto
   let open = 0, side = 0, buy = true, limit = false, amount = 10, price = 0, quote: Quote | null = null, trouble = '', asked = 0;
   const trades = new Map<number, Trade[]>();
@@ -131,16 +131,25 @@ export function marketPanel(root: HTMLElement, o: MarketPanelOptions): () => voi
   const row = (m: Market) => `<li><div class="f-head"><div><button class="f-name" data-open="${m.id}">${o.planet(m.planet)}</button><span>${status(m)}</span></div><p><small>${tr('Movido')}</small><b>${xlm(m.volume)}</b></p></div>
       <div class="f-sides">${sides(m)}</div>
       <div class="f-foot"><span>${has(m) ? tr('Tienes algo en este mercado') : tr('Lo abrió {0}', short(m.sponsor))}</span>${claim(m) || `<button class="u-btn" data-open="${m.id}">${trading(m) ? tr('Comprar o vender') : tr('Ver mercado')}</button>`}</div></li>`;
+  /** los que ya acabaron y no te deben nada: una línea cada uno, con su fecha, para distinguir los del mismo planeta */
+  const over = (m: Market) => now() > m.ends && !claim(m) && open !== m.id;
+  const past = (m: Market) => `<li><button data-open="${m.id}"><b>${o.planet(m.planet)}</b><span>${m.state === 'won' ? tr('Ganó {0}', FACTIONS[m.holder].name) : m.state === 'split' ? tr('Sin ganador') : tr('Sin cerrar')}</span><span>${new Date(m.ends * 1000).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })}, ${new Date(m.ends * 1000).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })}</span></button></li>`;
+  const board = () => {
+    if (!list) return `<p class="d-empty">${failed ? tr('No se pudieron leer los mercados') : tr('Leyendo los mercados en Stellar…')}</p>`;
+    const live = list.filter(m => !over(m)), old = list.filter(over);
+    return `${live.length ? `<ul class="f-list">${live.map(row).join('')}</ul>` : `<p class="d-empty">${tr('Ahora no hay ninguno abierto. Abre el primero con un planeta que quieras defender o atacar.')}</p>`}
+      ${old.length ? `<details class="mk-old" ${oldOpen ? 'open' : ''}><summary>${tr('Mercados terminados: {0}', old.length)}</summary><ul>${old.map(past).join('')}</ul></details>` : ''}`;
+  };
   const form = (slug: string) => `<section class="f-new"><h4>${tr('Nuevo mercado: {0}', o.planet(slug))}</h4>${fate(((i: number) => i < 0 ? 3 : i)(FACTIONS.findIndex(f => f.id === o.owner(slug))), slug)}
       ${pick('pool', tr('Liquidez'), POOLS.map(p => [p, xlm(p)]), pool)}${pick('time', tr('Duración'), TIMES, seconds)}
       <p class="u-note">${tr('Se compra y se vende durante {0}. Después solo se pelea, hasta que acaba el reloj.', TRADED[seconds])}</p>
       <p class="u-note">${tr('Tu dinero permite que los demás compren y vendan desde el primer segundo. Ganas el 1 % de cada operación que pase por él, pero puedes perder una parte si el resultado sorprende.')}</p>
       <button class="u-cta" id="f-open" ${off()}>${spin('open', tr('Abrir con {0}', xlm(pool)))}</button></section>`;
-  const index = () => `<h2>${tr('Mercado de planetas')}</h2>
+  const index = () => `<h2 class="mk-title">${tr('Mercado de planetas')}</h2>
       <p class="u-lead">${tr('¿Qué bando tendrá el planeta cuando acabe el reloj?')}</p>
       <ol class="mk-steps"><li><b>${tr('Compra un bando')}</b><span>${tr('Cada acción paga 1 XLM si ese bando tiene el planeta al final.')}</span></li><li><b>${tr('Pelea por él')}</b><span>${tr('No hay batalla con horario: tú o cualquiera puede conquistarlo hasta el último segundo.')}</span></li><li><b>${tr('Cobra')}</b><span>${tr('Al acabar el reloj, el contrato mira quién lo tiene y paga.')}</span></li></ol>${said()}
       ${making && o.slug ? form(o.slug) : `<button class="u-btn" id="f-new">${tr('Abrir un mercado')}</button>`}
-      ${list?.length ? `<ul class="f-list">${list.map(row).join('')}</ul>` : `<p class="d-empty">${failed ? tr('No se pudieron leer los mercados') : list ? tr('Todavía no hay mercados. Abre el primero con un planeta que quieras defender o atacar.') : tr('Leyendo los mercados en Stellar…')}</p>`}
+      ${board()}
       <p class="u-note">${tr('El dueño lo dice el contrato Galaxy, que repite cada batalla. Son monedas de prueba.')}</p>`;
 
   // ---- un mercado ----
@@ -235,6 +244,7 @@ export function marketPanel(root: HTMLElement, o: MarketPanelOptions): () => voi
       on('#f-open', () => void run('open', async () => { const h = await (await chain).openMarket(o.slug!, pool, seconds); making = false; return { text: tr('Mercado abierto. Ya se puede comprar y vender.'), hash: h }; }));
       on('[data-pool]', d => { pool = Number(d.pool); draw(); });
       on('[data-time]', d => { seconds = Number(d.time); draw(); });
+      root.querySelector('.mk-old')?.addEventListener('toggle', e => { oldOpen = (e.currentTarget as HTMLDetailsElement).open; });
       on('[data-open]', d => { const x = list!.find(k => k.id === Number(d.open))!, best = odds(x.pool), top = Math.max(...best); choose(`${x.id}:${me >= 0 && best[me] > top - 0.01 ? me : best.indexOf(top)}`); });
       on('[data-side]', d => choose(d.side!));
       return;

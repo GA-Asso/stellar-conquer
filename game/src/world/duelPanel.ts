@@ -50,7 +50,7 @@ export function duelPanel(root: HTMLElement, o: DuelPanelOptions): () => void {
   }
 
   function draw() {
-    root.innerHTML = `<h2>${tr('Duelos en vivo')}</h2>
+    root.innerHTML = `<h2 class="mk-title">${tr('Duelos en vivo')}</h2>
       <p class="u-lead">${tr('Apuesta con monedas de prueba en las batallas cortas. Es opcional: para jugar no hace falta.')}</p>
       <ol class="d-how"><li><b>${tr('Apuesta por ti')}</b>${tr('Elige un planeta, decide cuántos XLM o USDC pones y ataca.')}</li><li><b>${tr('O por otro piloto')}</b>${tr('Durante 90 segundos puedes decir si gana o pierde.')}</li><li><b>${tr('Cobra')}</b>${tr('Al terminar la batalla, el contrato reparte lo que puso el lado perdedor.')}</li></ol>
       <button class="u-cta" id="d-self">${tr('Elegir un planeta y apostar por mí')}</button>
