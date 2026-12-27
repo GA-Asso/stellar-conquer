@@ -9,7 +9,7 @@ export interface Structure { obj: THREE.Group; core: THREE.Mesh; ring: THREE.Mes
 
 // ---------- materiales ----------
 
-export type Slot = 'hull' | 'dark' | 'gold' | 'win' | 'lamp' | 'red' | 'solar' | 'accent' | 'c0' | 'c1' | 'c2' | 'c3';
+export type Slot = 'hull' | 'dark' | 'gold' | 'win' | 'lamp' | 'red' | 'solar' | 'accent' | 'foil' | 'white' | 'hot' | 'c0' | 'c1' | 'c2' | 'c3';
 
 /** textura pintada en un lienzo, que se repite */
 function paint(n: number, repeat: number, draw: (g: CanvasRenderingContext2D) => void) {
@@ -27,18 +27,33 @@ function makeMats() {
     g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256);
     for (let y = 6; y < 256; y += 16) for (let x = 3; x < 256; x += 8) if (rnd() > 0.38) { g.fillStyle = `rgba(255,${200 + rnd() * 45},${130 + rnd() * 90},${0.45 + rnd() * 0.55})`; g.fillRect(x, y, 4, 6); }
   });
-  const cells = paint(128, 6, g => {
-    g.fillStyle = '#1b3f96'; g.fillRect(0, 0, 128, 128);
-    g.fillStyle = '#0f2562'; for (let x = 0; x < 128; x += 32) for (let y = 0; y < 128; y += 32) if ((x + y) / 32 % 2) g.fillRect(x, y, 32, 32);
-    g.strokeStyle = '#7f9ad6'; g.lineWidth = 1.5; for (let i = 0; i <= 128; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 128); g.moveTo(0, i); g.lineTo(128, i); g.stroke(); }
+  // celdas solares: silicio casi negro con vetas azules y violetas, sus hilos de plata y el borde de cada placa
+  const cells = paint(256, 6, g => {
+    g.fillStyle = '#c3cde6'; g.fillRect(0, 0, 256, 256);
+    for (let x = 0; x < 256; x += 64) for (let y = 0; y < 256; y += 64) {
+      const f = g.createLinearGradient(x, y, x + 64, y + 64), h = 222 + rnd() * 26; f.addColorStop(0, `hsl(${h} 74% ${25 + rnd() * 7}%)`); f.addColorStop(1, `hsl(${h + 14} 70% 13%)`);
+      g.fillStyle = f; g.beginPath(); g.moveTo(x + 9, y + 2); g.lineTo(x + 55, y + 2); g.lineTo(x + 62, y + 9); g.lineTo(x + 62, y + 55); g.lineTo(x + 55, y + 62); g.lineTo(x + 9, y + 62); g.lineTo(x + 2, y + 55); g.lineTo(x + 2, y + 9); g.fill();
+      g.fillStyle = 'rgba(205,220,255,0.34)'; for (let k = 1; k < 9; k++) g.fillRect(x + 2, y + k * 7, 60, 0.8); g.fillStyle = 'rgba(225,235,255,0.75)'; for (const q of [20, 43]) g.fillRect(x + q, y + 2, 1.8, 60);
+    }
   });
+  // lámina térmica: relieve de papel arrugado, hecho con facetas al azar
+  const crumple = paint(256, 1.6, g => {
+    const pts = Array.from({ length: 70 }, () => [rnd() * 256, rnd() * 256, (rnd() - 0.5) * 150, (rnd() - 0.5) * 150]), px = g.createImageData(256, 256);
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+      let best = 1e9, at = pts[0]; for (const q of pts) { const dx = Math.abs(q[0] - x), dy = Math.abs(q[1] - y), d = Math.min(dx, 256 - dx) ** 2 + Math.min(dy, 256 - dy) ** 2; if (d < best) { best = d; at = q; } }
+      const o = (y * 256 + x) * 4; px.data[o] = 128 + at[2]; px.data[o + 1] = 128 + at[3]; px.data[o + 2] = 215; px.data[o + 3] = 255;
+    }
+    g.putImageData(px, 0, 0);
+  }); crumple.colorSpace = THREE.NoColorSpace;
   const metal = (color: number, metalness: number, roughness: number) => new THREE.MeshStandardMaterial({ ...panels(), color, metalness, roughness, normalScale: relief(0.6) });
   return {
-    hull: metal(0x9aa5bd, 0.78, 0.72), dark: metal(0x4a546e, 0.88, 0.68),
+    hull: metal(0xa9b4cc, 0.8, 0.6), dark: metal(0x4c5878, 0.9, 0.58),
     gold: new THREE.MeshStandardMaterial({ color: 0xb98a26, metalness: 0.85, roughness: 0.38, emissive: 0x4a3200, emissiveIntensity: 0.35 }),
     win: new THREE.MeshStandardMaterial({ color: 0x222a3c, metalness: 0.5, roughness: 0.5, emissive: 0xffffff, emissiveMap: windows, emissiveIntensity: 0.95 }),
     lamp: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.45, 1.3) }), red: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.3, 0.26) }),
-    solar: new THREE.MeshStandardMaterial({ map: cells, metalness: 0.65, roughness: 0.32, emissive: 0x0b1c55, emissiveIntensity: 0.35 }),
+    solar: new THREE.MeshStandardMaterial({ map: cells, metalness: 0.72, roughness: 0.2, emissive: 0x0a1a5a, emissiveIntensity: 0.3 }),
+    foil: new THREE.MeshStandardMaterial({ color: 0xd99a35, metalness: 1, roughness: 0.27, normalMap: crumple, normalScale: relief(0.85), emissive: 0x3a1f00, emissiveIntensity: 0.3 }),
+    white: metal(0xc6cfe2, 0.35, 0.62), hot: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 0.95, 0.28) }),
     c0: metal(0x9c4a2a, 0.3, 0.9), c1: metal(0x2f6684, 0.3, 0.9), c2: metal(0x96772a, 0.3, 0.9), c3: metal(0x55587a, 0.3, 0.9),
   };
 }
@@ -72,15 +87,29 @@ export function truss(k: Kit<Slot>, a: V3, b: V3, w: number, slot: Slot = 'dark'
     for (let i = 0; i < n; i++) strut(k, slot, at(i, c), at(i + 1, (c + 1) % 4), w * 0.045, 4);
   }
 }
-/** dos alas solares a los lados de un mástil */
+/** dos alas solares a los lados de un mástil: junta giratoria, paños con bastidor y tensores */
 function wings(k: Kit<Slot>, span: number, chord: number, y: number, from = 2, panes = 3) {
-  strut(k, 'dark', [-span - from, y, 0], [span + from, y, 0], 0.16, 6);
+  strut(k, 'dark', [-span - from, y, 0], [span + from, y, 0], chord * 0.035, 8);
   const w = span / panes;
-  for (const s of [-1, 1]) for (let i = 0; i < panes; i++) {
-    const x = s * (from + w * (i + 0.5));
-    k.add('solar', new THREE.BoxGeometry(w - 0.24, 0.07, chord), [x, y, 0]);
-    for (const z of [-1, 1]) k.add('hull', new THREE.BoxGeometry(w - 0.1, 0.16, 0.12), [x, y, z * chord / 2]);
-    k.add('hull', new THREE.BoxGeometry(0.12, 0.16, chord), [x + s * (w - 0.1) / 2, y, 0]);
+  for (const s of [-1, 1]) {
+    k.add('foil', can(chord * 0.12, chord * 0.12, from * 0.34, 14).rotateZ(Math.PI / 2), [s * from * 0.72, y, 0]).add('white', can(chord * 0.15, chord * 0.15, 0.14, 16).rotateZ(Math.PI / 2), [s * from * 0.92, y, 0]);
+    for (const z of [-1, 1]) strut(k, 'dark', [s * from * 0.9, y, 0], [s * (from + 0.1), y, z * chord * 0.46], 0.05, 5);
+    for (let i = 0; i < panes; i++) {
+      const x = s * (from + w * (i + 0.5));
+      for (const z of [-1, 1]) k.add('solar', new THREE.BoxGeometry(w - 0.3, 0.05, chord * 0.46), [x, y, z * chord * 0.245]).add('white', new THREE.BoxGeometry(w - 0.12, 0.13, 0.09), [x, y, z * chord * 0.49]);
+      for (const e of [-1, 1]) k.add('white', new THREE.BoxGeometry(0.09, 0.13, chord), [x + e * (w - 0.18) / 2, y, 0]);
+      k.add('dark', new THREE.BoxGeometry(w - 0.4, 0.07, 0.14), [x, y - 0.1, 0]);
+    }
+    k.add('lamp', ball(0.1, 8, 6), [s * (span + from + 0.1), y, 0]);
+  }
+}
+/** detalle de casco repartido alrededor de un cuerpo: cajas de equipo, tuberías y tanques */
+function fittings(k: Kit<Slot>, r: number, y0: number, y1: number, n: number, seed: number) {
+  for (let i = 0; i < n; i++) {
+    const h = Math.imul(seed * 131 + i * 17, 2654435761) >>> 0, a = (i + (h % 100) / 180) / n * TAU, y = y0 + (y1 - y0) * ((h >>> 9) % 100) / 100, big = 0.6 + ((h >>> 17) % 60) / 100, at = polar(a, r + 0.12 * big, y), turnTo: V3 = [0, -a, 0];
+    if (h % 7 < 3) k.add(h % 2 ? 'dark' : 'white', new THREE.BoxGeometry(0.34 * big, 0.6 * big, 0.8 * big), at, turnTo);
+    else if (h % 7 < 5) { k.add('foil', new THREE.CapsuleGeometry(0.2 * big, 0.5 * big, 4, 12), at); }
+    else strut(k, 'dark', polar(a, r + 0.09, y0), polar(a, r + 0.09, y1), 0.06, 6);
   }
 }
 /** antena parabólica con grosor, costillas por detrás y trípode; mira hacia +y con el vértice en el origen */
@@ -325,24 +354,55 @@ function satellite(galaxy: string, c: Ctx) {
       c.core.position.y = 7.4;
       return (t: number) => rings.forEach((r, i) => r.rotation.set(i * 1.1 + (i === 0 ? t * 0.5 : 0), i === 1 ? t * 0.4 : 0, i * 0.7 + (i === 2 ? t * 0.35 : 0)));
     }
-    case 'soroban': { // forja: horno abierto, lingotes al rojo y una grúa que gira
+    case 'soroban': { // forja: crisol abierto sobre una plataforma de seis lados, con canales de metal al rojo y una grúa que lleva un lingote
       body('forja', k => {
-        k.add('dark', turn([[0, -3.6], [2.6, -3.4], [6.4, -1.4], [7.2, -0.8], [7.2, 0.2], [6.6, 0.7], [0, 0.7]], 6)).add('win', turn([[7.26, -0.65], [7.26, 0.05]], 6));
-        k.add('hull', turn([[3.8, 0.7], [3.4, 2.6], [2.5, 4.2], [2.8, 5.2], [3.2, 5.6], [2.7, 5.8], [2.2, 5.1], [0, 4.8]], 12)).add('gold', hoop(3.1, 3.4, 0.3, 24), [0, 5.6, 0]);
-        for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * TAU; k.add('accent', new THREE.BoxGeometry(0.2, 1.5, 0.5), polar(a, 3.45, 2.1), [0, -a, 0.2]).add('dark', new THREE.BoxGeometry(1.5, 0.5, 0.9), polar(a, 5.7, 0.9), [0, -a, 0]).add('accent', new THREE.BoxGeometry(1, 0.24, 0.5), polar(a, 5.7, 1.25), [0, -a, 0]); }
+        k.add('dark', turn([[0, -5.4], [1, -5.2], [1.6, -4], [3, -3.2], [6.6, -1.5], [7.6, -0.9], [7.6, 0.1], [7, 0.6], [0, 0.6]], 6)).add('win', turn([[7.66, -0.72], [7.66, -0.08]], 6)).add('white', turn([[7.7, 0.1], [7.1, 0.72], [6.5, 0.72], [6.5, 0.56]], 6));
+        // vientre: tanques y tuberías
+        for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; k.add('foil', new THREE.CapsuleGeometry(0.62, 1.1, 6, 18).rotateZ(0.6), polar(a, 4.3, -2.7), [0, -a, 0]); strut(k, 'dark', polar(a, 2.2, -4), polar(a, 5.9, -1.9), 0.11, 7); }
+        // crisol: camisa blindada con costillas, boca y el metal fundido dentro
+        k.add('hull', turn([[4.1, 0.6], [4, 1.3], [3.3, 2.8], [2.6, 4], [2.75, 4.8], [3.3, 5.4], [3.1, 5.75], [2.6, 5.6], [2.2, 4.7]], 36)).add('hot', turn([[2.3, 4.85], [0, 4.85]], 32)).add('gold', hoop(3.05, 3.42, 0.26, 48), [0, 5.55, 0]).add('dark', hoop(3.2, 3.7, 0.4, 36), [0, 2.4, 0]);
+        for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * TAU; strut(k, 'dark', polar(a, 4.15, 0.9), polar(a, 2.75, 4.05), 0.13, 6); if (i % 2) k.add('hot', new THREE.BoxGeometry(0.1, 0.9, 0.24), polar(a + 0.26, 3.62, 2), [0, -a - 0.26, 0.42]); }
+        // seis bahías: canal al rojo, molde y su brazo
+        for (let i = 0; i < 6; i++) {
+          const a = (i + 0.5) / 6 * TAU, t: V3 = [0, -a, 0];
+          k.add('dark', new THREE.BoxGeometry(2.3, 0.34, 0.9), polar(a, 5.1, 0.72), t).add('hot', new THREE.BoxGeometry(2, 0.06, 0.3), polar(a, 5, 0.92), t);
+          k.add('white', new THREE.BoxGeometry(0.5, 0.9, 1.5), polar(a, 6.35, 1), t).add('hot', new THREE.BoxGeometry(0.08, 0.36, 0.8), polar(a, 6.07, 1.1), t);
+          if (i % 2) { truss(k, polar(a + 0.3, 6.3, 0.6), polar(a + 0.3, 6.3, 3.4), 0.42); strut(k, 'gold', polar(a + 0.3, 6.3, 3.4), polar(a + 0.12, 4.2, 3.9), 0.11, 7); }
+          else k.add('foil', new THREE.CapsuleGeometry(0.4, 1.3, 6, 16), polar(a + 0.36, 6.1, 1.7));
+          for (const q of [-0.32, 0.32]) k.add('lamp', new THREE.BoxGeometry(0.14, 0.08, 0.3), polar(a + q, 6.9, 0.8), t);
+        }
+        // radiadores hacia fuera
+        for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.52; truss(k, polar(a, 7, -0.4), polar(a, 8.8, -0.4), 0.6); for (let q = 0; q < 4; q++) k.add('white', new THREE.BoxGeometry(3.2, 0.06, 0.62), polar(a, 10.4, -0.4 + (q - 1.5) * 0.02), [0, -a, 0]).add('dark', new THREE.BoxGeometry(3.3, 0.12, 0.08), [Math.cos(a) * 10.4 - Math.sin(a) * (q - 1.5) * 0.7, -0.4, Math.sin(a) * 10.4 + Math.cos(a) * (q - 1.5) * 0.7], [0, -a, 0]); }
       });
-      const crane = part('forja-grua', 0.7, k => { k.add('dark', new THREE.BoxGeometry(1.8, 1, 1.8), [6, 0.4, 0]); truss(k, [6, 0.8, 0], [6, 11, 0], 0.9, 'gold'); truss(k, [7.6, 11, 0], [-2.2, 11, 0], 0.9, 'gold'); k.add('dark', new THREE.BoxGeometry(1.6, 1.4, 1.4), [7.8, 11, 0]).add('dark', new THREE.BoxGeometry(0.9, 0.5, 0.9), [-1.4, 10.4, 0]).add('hull', new THREE.BoxGeometry(1.5, 0.8, 1.1), [-1.4, 8, 0]); strut(k, 'dark', [-1.4, 10.4, 0], [-1.4, 8.3, 0], 0.05); });
-      c.core.position.y = 5.6; c.core.scale.setScalar(0.72);
+      const crane = part('forja-grua', 0.7, k => {
+        k.add('dark', turn([[0.95, 0], [0.95, 0.5], [0.7, 0.8], [0, 0.8]], 18), [6, 0, 0]).add('gold', hoop(0.7, 1, 0.16, 28), [6, 0.6, 0]);
+        truss(k, [6, 0.8, 0], [6, 10.4, 0], 0.8, 'white'); truss(k, [8.6, 10.6, 0], [-1.6, 10.6, 0], 0.7, 'white');
+        k.add('hull', new THREE.BoxGeometry(1.5, 1.2, 1.3), [6, 10.7, 0]).add('win', new THREE.BoxGeometry(0.9, 0.44, 1.36), [5.5, 10.8, 0]).add('dark', new THREE.BoxGeometry(1.3, 1.1, 1.2), [8.5, 10.5, 0]).add('dark', new THREE.BoxGeometry(0.7, 0.4, 0.9), [0, 10.2, 0]);
+        strut(k, 'dark', [6, 12.6, 0], [-1.2, 11, 0], 0.045, 5); strut(k, 'dark', [6, 12.6, 0], [8.5, 11, 0], 0.045, 5); strut(k, 'dark', [6, 11, 0], [6, 12.7, 0], 0.14, 8); for (const z of [-0.2, 0.2]) strut(k, 'dark', [0, 10.1, z], [0, 8.7, z], 0.035, 5);
+        k.add('gold', new THREE.BoxGeometry(0.7, 0.3, 0.7), [0, 8.6, 0]).add('hot', new THREE.BoxGeometry(1.1, 0.42, 0.5), [0, 8.2, 0]).add('red', ball(0.13, 8, 6), [6, 12.8, 0]);
+      });
+      c.core.position.y = 5.7; c.core.scale.setScalar(0.5);
       return (t: number) => { crane.rotation.y = t * 0.22; };
     }
-    default: { // satélite de comunicaciones
+    default: { // satélite de comunicaciones: cuerpo envuelto en lámina, plato grande, bocinas, paneles y propulsores
       body('comsat', k => {
-        k.add('hull', turn([[0, -3.2], [1.9, -3.2], [2.5, -2.4], [2.5, 2.4], [1.9, 3.2], [0, 3.2]], 8), [0, 4, 0]).add('gold', turn([[2.56, -1.9], [2.56, -0.4]], 8), [0, 4, 0]).add('win', turn([[2.55, 0.5], [2.55, 1.7]], 8), [0, 4, 0]).add('dark', turn([[0.9, -1.2], [1.4, 0], [0.8, 0.5]], 16), [0, 0.4, 0]).add('accent', hoop(2.3, 2.75, 0.24, 8), [0, 4.1, 0]);
-        wings(k, 9, 3.2, 4, 2.6, 3); claw(k, 9.6, 1.1); strut(k, 'dark', [1.2, 7, 0.8], [1.2, 13, 0.8], 0.06); strut(k, 'dark', [0, 4, 2], [0, 4, 4], 0.3, 8);
+        k.add('foil', turn([[0, -2.5], [2.05, -2.5], [2.3, -2.2], [2.3, 2.2], [2.05, 2.5], [0, 2.5]], 8), [0, 4, 0]);
+        for (const y of [-2.62, 0, 2.62]) k.add('white', turn([[0, -0.16], [2.36, -0.16], [2.5, 0], [2.36, 0.16], [0, 0.16]], 8), [0, 4 + y, 0]);
+        for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * TAU; k.add('white', new THREE.BoxGeometry(0.14, 5.1, 0.2), polar(i / 8 * TAU, 2.32, 4), [0, -i / 8 * TAU, 0]); if (i % 2) k.add('win', new THREE.BoxGeometry(0.06, 0.9, 1.05), polar(a, 2.16, 5.4), [0, -a, 0]); else k.add('dark', new THREE.BoxGeometry(0.2, 1.3, 1.1), polar(a, 2.18, 2.7), [0, -a, 0]); }
+        fittings(k, 2.14, 1.9, 6, 9, 5);
+        // motor de apogeo y propulsores de maniobra
+        k.add('dark', turn([[1, -1.5], [0.72, -0.8], [0.42, 0], [0.7, 0.4]], 24), [0, 1.1, 0]).add('gold', hoop(0.95, 1.1, 0.12, 28), [0, -0.3, 0]);
+        for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.4; k.add('dark', new THREE.ConeGeometry(0.2, 0.46, 12), polar(a, 1.7, 1), [0, 0, 0]).add('foil', ball(0.46, 14, 10), polar(a + 0.7, 1.45, 0.98)); }
+        wings(k, 10, 3.4, 4, 3, 4);
+        // cubierta de antenas: bocinas, hélice y un segundo plato
+        for (let i = 0; i < 3; i++) k.add('gold', can(0.42, 0.15, 0.8, 16), polar(i / 3 * TAU + 0.9, 1.3, 7.2), [0.2, 0, 0.2]); strut(k, 'white', [1.2, 6.6, -0.8], [1.2, 12.4, -0.8], 0.06, 6); for (let i = 0; i < 6; i++) k.add('gold', new THREE.TorusGeometry(0.24, 0.03, 5, 18).rotateX(Math.PI / 2), [1.2, 8.6 + i * 0.6, -0.8]);
+        claw(k, 9.6, 1); strut(k, 'dark', [0, 4, 2], [0, 4, 4.1], 0.3, 10); for (const s of [-1, 1]) strut(k, 'white', [s * 1.2, 3, 2.2], [0, 3.8, 4], 0.09, 6);
       });
-      const d = assemble(once('comsat-plato', () => dish(2.6)), c.tint); d.position.set(0, 4, 4); d.rotation.x = 1.1; c.g.add(d);
-      c.core.position.y = 9.6; c.core.scale.setScalar(0.4);
-      return () => {};
+      const d = assemble(once('comsat-plato', () => dish(3.3)), c.tint); d.position.set(0, 4, 4.2); d.rotation.x = 1.1; c.g.add(d);
+      const mini = assemble(once('comsat-menor', () => dish(1.3)), c.tint); mini.position.set(-1, 7.1, -0.9); c.g.add(mini);
+      c.core.position.y = 9.6; c.core.scale.setScalar(0.36);
+      beacons(c, 'comsat', [[1.2, 12.5, -0.8]], 0.15);
+      return (t: number) => { mini.rotation.set(0.6, t * 0.4, 0, 'YXZ'); };
     }
   }
 }
@@ -366,12 +426,28 @@ export function buildStructure(n: WorldNode, color: string): Structure {
   return { obj: g, core, ring, tick: t => { move(t); const on = (t * 0.7 + phase) % 1 < 0.5; for (const b of c.beacons) b.visible = on; } };
 }
 
-/** socios: estaciones pequeñas en forma de diamante, dibujadas por instancias. Miden 1 de radio */
+/** socios: gemas de metal partidas por la mitad, con el corazón encendido, un aro habitado y tres alas solares. Dibujadas por instancias; miden 1 de radio */
 export function partnerMeshes(count: number): THREE.InstancedMesh[] {
   const k = kit(0.32);
-  k.add('hull', turn([[0, -1.7], [0.16, -1.5], [0.86, -0.22], [0.86, 0.22], [0.16, 1.5], [0, 1.7]], 6)).add('win', turn([[0.875, -0.17], [0.875, 0.17]], 6)).add('dark', hoop(1.16, 1.34, 0.2, 40)).add('gold', hoop(1.35, 1.4, 0.08, 40));
-  for (let i = 0; i < 3; i++) { const a = (i + 0.5) / 3 * TAU; strut(k, 'dark', polar(a, 0.8), polar(a, 1.2), 0.05); k.add('solar', new THREE.BoxGeometry(1.1, 0.03, 0.6), polar(a, 2), [0, -a, 0]).add('hull', new THREE.BoxGeometry(1.16, 0.05, 0.05), polar(a, 2), [0, -a, 0]); }
-  k.add('lamp', ball(0.06, 8, 6), [0, 1.74, 0]);
+  // cada punta son dos pieles de seis caras con una junta en medio: se lee como gema y no como un cono
+  for (const s of [-1, 1]) {
+    const cone = (pts: [number, number][]) => turn(s > 0 ? pts : pts.map(([r, y]): [number, number] => [r, -y]).reverse(), 6);
+    k.add('hull', cone([[0.9, 0.2], [0.94, 0.26], [0.6, 0.86], [0.56, 0.86]])).add('dark', cone([[0.86, 0.22], [0.5, 0.92]])).add('hull', cone([[0.56, 0.95], [0.53, 0.99], [0.15, 1.62], [0, 1.66]])).add('gold', hoop(0.5, 0.6, 0.06, 6), [0, s * 0.905, 0]);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + Math.PI / 2; strut(k, 'gold', polar(a, 0.95, s * 0.24), polar(a, 0.6, s * 0.86), 0.016, 5); }
+    strut(k, 'dark', [0, s * 1.6, 0], [0, s * 2.05, 0], 0.022, 6);
+  }
+  k.add('lamp', turn([[0.8, -0.13], [0.8, 0.13]], 6)).add('dark', turn([[0.94, -0.2], [0.98, -0.13], [0.9, -0.13]], 6)).add('dark', turn([[0.9, 0.13], [0.98, 0.13], [0.94, 0.2]], 6));
+  // aro: casco, ventanas por fuera y módulos
+  k.add('hull', hoop(1.2, 1.42, 0.2, 64)).add('win', turn([[1.427, -0.05], [1.427, 0.05]], 64)).add('gold', hoop(1.27, 1.35, 0.23, 64));
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; k.add(i % 3 ? 'white' : 'foil', new THREE.BoxGeometry(0.3, 0.29, i % 3 ? 0.1 : 0.24), polar(a, 1.31), [0, -a, 0]); }
+  for (let i = 0; i < 3; i++) {
+    const a = (i + 0.5) / 3 * TAU, side = (r: number, z: number): V3 => [Math.cos(a) * r - Math.sin(a) * z, 0, Math.sin(a) * r + Math.cos(a) * z];
+    for (const y of [-0.07, 0.07]) strut(k, 'dark', polar(a, 0.86, y), polar(a, 1.22, y), 0.03, 6);
+    strut(k, 'dark', polar(a, 1.4), polar(a, 3.05), 0.026, 6); k.add('foil', can(0.07, 0.07, 0.16, 12).rotateZ(Math.PI / 2), polar(a, 1.52), [0, -a, 0]);
+    for (let q = 0; q < 3; q++) for (const z of [-0.21, 0.21]) k.add('solar', new THREE.BoxGeometry(0.44, 0.014, 0.36), side(1.88 + q * 0.48, z), [0, -a, 0]);
+    for (const z of [-0.41, 0.41]) k.add('white', new THREE.BoxGeometry(1.46, 0.03, 0.025), side(2.36, z), [0, -a, 0]);
+  }
+  for (const y of [-2.07, 2.07]) k.add('lamp', ball(0.05, 8, 6), [0, y, 0]);
   const m = stationMats();
   return (Object.entries(k.build()) as [Exclude<Slot, 'accent'>, THREE.BufferGeometry][]).map(([slot, geo]) => new THREE.InstancedMesh(geo, m[slot], count));
 }
