@@ -8,6 +8,7 @@ import type { Funds } from '../chain/dex';
 import { loadWallet } from '../chain/session';
 import { gem, RESOURCES } from './resources';
 import { supplyBox } from './supplyPanel';
+import { changeIn, drawChart, percent, windowOf, type ChartView } from './poolChart';
 
 const MARK: Record<Asset, string> = {
   // el símbolo de Stellar
@@ -68,12 +69,12 @@ const HOW = () => `<details class="c-how"><summary>${tr('¿Quién decide los pre
   <p>${tr('Cada mercado cobra 0,30 %. Si el precio empeora más de 1 % mientras firmas, el cambio se cancela y no pierdes nada. Todo es dinero de prueba: no vale nada fuera del juego.')}</p></details>`;
 
 /** marca los mercados por los que pasa el cambio y mantiene al día los números */
-function wireSwap(root: HTMLElement, m: Market, f: SwapForm, act: (path: Asset[], amount: number, min: number) => void) {
+function wireSwap(root: HTMLElement, m: Market, f: SwapForm, act: (path: Asset[], amount: number, min: number) => void, /** cambió el par elegido */ seen: () => void) {
   const el = <T extends HTMLElement>(q: string) => root.querySelector<T>(q)!;
   const go = el<HTMLButtonElement>('#dx-go'), from = el<HTMLSelectElement>('#dx-from'), to = el<HTMLSelectElement>('#dx-to'), amt = el<HTMLInputElement>('#dx-amt');
   let shown: { path: Asset[]; out: number } | null = null;  // lo último que vio el jugador: es lo que se le garantiza
   const refresh = () => {
-    from.value = f.from; to.value = f.to;
+    from.value = f.from; to.value = f.to; seen();
     for (const s of ['from', 'to'] as const) el(`[data-badge="${s}"]`).innerHTML = coin(f[s], 26);
     const x = Number(f.amount), have = m.wallet[f.from], r = shown = bestRoute(m, f.from, f.to, x), lacks = x > have + 1e-9;
     el('#dx-have').textContent = tr('Tienes {0} {1}', fmt(have), f.from);
@@ -123,7 +124,26 @@ function wireSwap(root: HTMLElement, m: Market, f: SwapForm, act: (path: Asset[]
 
 /** el cambio y los mercados. Los precios se ven sin wallet; para cambiar hace falta una con fondos */
 export function dexBox(root: HTMLElement, f: SwapForm, o: DexOptions) {
-  let last = '', busy = false, pools = false;
+  let last = '', busy = false, pools = false, view: ChartView = { kind: 'price', days: 7 }, drawn = '';
+  // en computadora la gráfica sale abierta al lado del cambio; en el teléfono y en la ficha, a un toque
+  let chart = innerWidth > 900 && !root.closest('.u-panel');
+  /** la moneda cuyo mercado se enseña: la que no es XLM */
+  const shown = () => (f.to === 'XLM' ? f.from : f.to);
+  const plot = async (fresh = false) => {
+    const a = shown(), side = root.querySelector<HTMLElement>('.dx-chart');
+    if (!side || (!fresh && drawn === a)) return;
+    drawn = a;
+    side.querySelector('.dx-pair')!.innerHTML = coin(a, 30) + coin('XLM', 30);
+    side.querySelector('summary b')!.textContent = `${a} / XLM`;
+    const box = side.querySelector<HTMLElement>('.ch')!, note = side.querySelector<HTMLElement>('summary small')!;
+    const all = await import('../chain/history').then(h => h.readHistory(fresh)).catch(e => { console.warn('Historia de los mercados:', e); return null; });
+    if (!side.isConnected || shown() !== a) return;
+    if (!all) { drawn = ''; note.textContent = tr('No se pudo leer la historia'); box.innerHTML = ''; return; }
+    const moves = all[a] ?? [], c = changeIn(windowOf(moves, 'price', 7, Date.now()));
+    note.textContent = tr('{0} en 7 días', percent(c));
+    const paint = () => { if (side.isConnected && (side as HTMLDetailsElement).open) drawChart(box, a, moves, view, v => { view = v; paint(); }); };
+    paint(); side.ontoggle = () => { chart = (side as HTMLDetailsElement).open; paint(); };
+  };
   const draw = async () => {
     const wallet = loadWallet(), ready = !!wallet?.funded;
     if (!root.firstElementChild) root.innerHTML = `<p class="u-note">${tr('Leyendo los precios en Stellar…')}</p>`;
@@ -135,7 +155,9 @@ export function dexBox(root: HTMLElement, f: SwapForm, o: DexOptions) {
       return;
     }
     root.innerHTML = `<div class="dx"><section class="c-swap">${swapHtml(f)}${last}</section>
-      <details class="dx-pools" ${pools ? 'open' : ''}><summary><span class="dx-pair">${(['STAR', 'USDC', 'LMN'] as const).map(a => coin(a, 30)).join('')}</span><span><b>${tr('Ver los mercados')}</b><small>${tr('Elige un par y mira de dónde sale su precio')}</small></span></summary><ul>${market.pools.map(poolHtml).join('')}</ul>${HOW()}<button class="u-btn dx-supply" data-supply>${tr('Oferta y reparto')}</button></details></div>`;
+      <div class="dx-side"><details class="dx-chart" ${chart ? 'open' : ''}><summary><span class="dx-pair"></span><span><b></b><small>${tr('Leyendo 7 días de movimientos…')}</small></span><em>${tr('Gráfica')}</em></summary><div class="ch"></div></details>
+      <details class="dx-pools" ${pools ? 'open' : ''}><summary><span class="dx-pair">${(['STAR', 'USDC', 'LMN'] as const).map(a => coin(a, 30)).join('')}</span><span><b>${tr('Ver los mercados')}</b><small>${tr('Elige un par y mira de dónde sale su precio')}</small></span></summary><ul>${market.pools.map(poolHtml).join('')}</ul>${HOW()}<button class="u-btn dx-supply" data-supply>${tr('Oferta y reparto')}</button></details></div></div>`;
+    drawn = '';
     root.querySelector('.dx-pools')!.addEventListener('toggle', e => { pools = (e.currentTarget as HTMLDetailsElement).open; });
     root.querySelector('[data-supply]')!.addEventListener('click', o.onSupply);
     // un precio que se alejó del suyo se corrige mientras el jugador mira; si no está cambiando nada, se vuelve a dibujar
@@ -153,8 +175,8 @@ export function dexBox(root: HTMLElement, f: SwapForm, o: DexOptions) {
         o.onFunds();
       } catch (e) { last = `<p class="u-warn">${(e as Error).message}</p>`; }
       busy = false;
-      if (root.isConnected) void draw();
-    });
+      if (root.isConnected) void draw().then(() => plot(true));
+    }, () => void plot());
     if (ready) return;
     const gate = document.createElement('div');
     gate.className = 'c-gate';

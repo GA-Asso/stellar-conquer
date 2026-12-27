@@ -19,7 +19,7 @@ export const leaveRoute = () => { try { sessionStorage.removeItem(KEY); sessionS
 export interface RouteOptions {
   /** planetas que esta wallet conquistó en el contrato */
   held(): string[];
-  onWallet(): void; /** `bet`: ya hay una apuesta, basta con enseñar la lista */ onMarket(bet: boolean): void; onPlanet(slug?: string): void; onLeave(): void;
+  onWallet(): void; /** `bet`: ya hay una apuesta, basta con enseñar la lista */ onMarket(bet: boolean): void; onPlanet(slug?: string): void; onLeave(): void; onBridge(): void; onSwap(): void;
 }
 /** devuelve la función que la apaga */
 export function routePanel(root: HTMLElement, o: RouteOptions): () => void {
@@ -36,7 +36,9 @@ export function routePanel(root: HTMLElement, o: RouteOptions): () => void {
     const next = steps.findIndex(s => !s[0]);
     root.innerHTML = `<h2>${tr('Compruébalo en 15 minutos')}</h2><p class="u-lead">${tr('Cuatro pasos sobre Stellar testnet. Se marcan solos con lo que ya está en la red.')}</p>
       <ol class="t-steps">${steps.map(([ok, title, text, go, label], i) => `<li class="${ok ? 'ok' : i === next ? 'now' : ''}"><div><b>${title}</b><p>${text}</p>${ok && i === 0 ? explorer(w!.id) : ''}</div>${ok ? `<em>${tr('Hecho')}</em>` : i === next ? `<button class="u-cta" data-step="${go}">${label}</button>` : ''}</li>`).join('')}</ol>
+      <div class="t-more"><b>${tr('¿Con tiempo para más?')}</b><p>${tr('Trae USDC desde otra red con CCTP de Circle, con USDC de prueba gratis, o cámbialo en Soroswap y mira la gráfica del mercado.')}</p><button class="u-btn" id="t-bridge" ${ready ? '' : 'disabled'}>${tr('Traer USDC de otra red')}</button> <button class="u-btn" id="t-swap">${tr('Cambiar monedas')}</button></div>
       <div class="u-foot"><button class="u-btn" id="t-leave">${tr('Salir de la ruta')}</button></div>`;
+    root.querySelector('#t-bridge')!.addEventListener('click', o.onBridge); root.querySelector('#t-swap')!.addEventListener('click', o.onSwap);
     root.querySelector('#t-leave')!.addEventListener('click', () => { leaveRoute(); o.onLeave(); });
     root.querySelectorAll<HTMLElement>('[data-step]').forEach(b => b.addEventListener('click', () => b.dataset.step === 'wallet' ? o.onWallet() : b.dataset.step === 'market' ? o.onMarket(!!bet) : o.onPlanet(bet?.planet)));
   }

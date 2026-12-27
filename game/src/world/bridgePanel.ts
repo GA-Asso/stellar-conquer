@@ -11,6 +11,16 @@ const steps = (red: string): { id: Step; text: string }[] => [
   { id: 'approve', text: tr('Das permiso desde tu wallet de {0}', red) }, { id: 'burn', text: tr('El USDC sale de {0}', red) },
   { id: 'attest', text: tr('Circle, quien emite USDC, lo confirma') }, { id: 'mint', text: tr('Llega a tu wallet de Stellar') },
 ];
+/** faucet oficial de Circle: da 20 USDC de prueba cada 2 horas en cualquiera de estas redes */
+const FAUCET = 'https://faucet.circle.com';
+/** dónde pedir la moneda con la que cada red cobra la comisión; en Arc es el propio USDC */
+export const GAS_FAUCETS: Record<number, string> = {
+  80002: 'https://faucet.polygon.technology', 84532: 'https://portal.cdp.coinbase.com/products/faucet', 11155111: 'https://cloud.google.com/application/web3/faucet/ethereum/sepolia',
+  421614: 'https://www.alchemy.com/faucets/arbitrum-sepolia', 11155420: 'https://console.optimism.io/faucet', 43113: 'https://build.avax.network/console/primary-network/faucet',
+};
+/** primero Arc: ahí basta con USDC, sin pedir otra moneda */
+const NETS = [...CHAINS].sort((a, b) => Number(b.gas === 'USDC') - Number(a.gas === 'USDC'));
+const circleName = (c: Chain) => (c.id === 80002 ? 'Polygon PoS Amoy' : c.name);
 const short = (c: Chain) => c.name.replace(/ (Sepolia|Amoy|Fuji|Testnet)$/, '');
 /** comisión en USDC, redondeada hacia arriba al centavo */
 const cents = (n: bigint) => (Math.ceil(Number(n) / 1e4) / 100).toLocaleString(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -19,7 +29,7 @@ const safe = (s: string) => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 
 export function bridgePanel(root: HTMLElement, o: { onBack(): void; onDone(): void; /** ya con USDC: comprar STAR por ese monto */ onBuy(usdc: number): void; /** conseguirlo aquí mismo, cambiando XLM */ onSwap(): void }): () => void {
   const bridge = import('../chain/bridge');
-  let chain: Chain = CHAINS[0], amount = '5', wallets: EvmWallet[] | null = null, step: Step | null = null, error = '', done = '', got = 0, from = '', funds: bigint | null = null, pending: Pending | null = null, alive = true;
+  let chain: Chain = NETS[0], amount = '5', wallets: EvmWallet[] | null = null, step: Step | null = null, error = '', done = '', got = 0, from = '', funds: bigint | null = null, pending: Pending | null = null, alive = true;
   let used: EvmWallet | null = null;
   // depósito por dirección: mientras está abierto se mira cada pocos segundos si ya llegó
   const deposits = import('../chain/deposit'), me = loadWallet()?.id;
@@ -120,17 +130,19 @@ export function bridgePanel(root: HTMLElement, o: { onBack(): void; onDone(): vo
     const near = short(chain), list = way === 'address' ? steps(near).map((s, i) => (i ? s : { ...s, text: tr('Preparamos el envío en {0}', near) })) : steps(near);
     const mark = (ok: boolean, text: string) => `<li class="${ok ? 'done' : 'now'}"><i>${ok ? '✓' : ''}</i><span>${text}</span></li>`;
     const cost = fee === null ? '' : tr('La comisión se descuenta de lo que mandes: hasta {0} USDC.', cents(fee));
-    const deposit = () => blocked ? `<div class="b-lock"><p>${tr('{0} todavía no permite recibir así. Conecta tu wallet, o manda el USDC por otra red.', short(chain))}</p></div>` : !address ? `<div class="b-lock"><p>${tr('Tu huella crea una dirección solo tuya. No se guarda ninguna llave: con la misma huella vuelve a salir.')}</p><button class="u-cta" id="b-open" ${asking ? 'disabled' : ''}>${asking ? tr('Esperando tu huella…') : tr('Crear mi dirección')}</button></div>`
+    const deposit = () => blocked ? `<div class="b-lock"><p>${tr('{0} todavía no permite recibir así. Conecta tu wallet, o manda el USDC por otra red.', short(chain))}</p></div>` : !address ? `<div class="b-lock"><p>${tr('Tu huella crea una dirección solo tuya. No se guarda ninguna llave: con la misma huella vuelve a salir.')} ${tr('Después te decimos dónde pedir USDC de prueba gratis.')}</p><button class="u-cta" id="b-open" ${asking ? 'disabled' : ''}>${asking ? tr('Esperando tu huella…') : tr('Crear mi dirección')}</button></div>`
       : `<div class="b-box"><div class="b-qr">${qrSvg(address, tr('Código QR de tu dirección de depósito'))}</div><div>
           <p class="b-warn">${tr('Manda solo USDC, y solo por la red {0}.', `<b>${chain.name}</b>`)}</p>
           <label for="b-addr">${tr('Tu dirección de depósito')}</label><div class="b-copy"><input id="b-addr" readonly value="${address}"><button class="u-btn" id="b-copy">${copied ? tr('Copiada') : tr('Copiar')}</button></div>
+          ${seen ? '' : `<div class="b-faucet"><b>${tr('¿No tienes USDC de prueba?')}</b><p>${tr('Circle regala 20. Elige {0}, pega tu dirección y pulsa «Send 20 USDC».', `<b>${circleName(chain)}</b>`)}</p><a class="u-btn" id="b-free" href="${FAUCET}" target="_blank" rel="noopener">${tr('Copiar mi dirección y abrir Circle')} ↗</a></div>`}
           <ul class="b-wait" role="status">${mark(!!seen && fee !== null && seen > fee, !seen ? tr('Esperando tu USDC…') : fee !== null && seen <= fee ? tr('Llegaron {0} USDC, pero no alcanzan para la comisión. Manda un poco más.', usd(seen)) : tr('Llegaron {0} USDC', usd(seen)))}</ul>
           ${seen && fee !== null && seen > fee && !box ? `<button class="u-cta" id="b-carry" ${asking ? 'disabled' : ''}>${asking ? tr('Esperando tu huella…') : tr('Traerlo a Stellar con mi huella')}</button>` : ''}
           <p class="b-from">${cost} ${tr('No necesitas otra moneda.')}</p></div></div>`;
     const form = () => `<ol class="b-ask">
-        <li><h4 id="b-l1">${tr('¿En qué red está tu USDC?')}</h4><div class="b-nets" role="group" aria-labelledby="b-l1">${CHAINS.map(c => `<button data-net="${c.id}" class="${c === chain ? 'on' : ''}" aria-pressed="${c === chain}">${short(c)}</button>`).join('')}</div></li>
+        <li><h4 id="b-l1">${tr('¿En qué red está tu USDC?')}</h4><div class="b-nets" role="group" aria-labelledby="b-l1">${NETS.map(c => `<button data-net="${c.id}" class="${c === chain ? 'on' : ''}" aria-pressed="${c === chain}">${short(c)}${c.gas === 'USDC' ? `<small>${tr('la más fácil')}</small>` : ''}</button>`).join('')}</div></li>
         <li><h4 id="b-l2">${tr('¿Cómo lo quieres mandar?')}</h4><div class="b-way" role="group" aria-labelledby="b-l2">${([['link', tr('Conectar mi wallet'), tr('MetaMask, Rabby u otra')], ['address', tr('Mandarlo a una dirección'), tr('Sin conectar nada')]] as const).map(([id, t, sub]) => `<button data-way="${id}" class="${id === way ? 'on' : ''}" aria-pressed="${id === way}"><b>${t}</b><span>${sub}</span></button>`).join('')}</div>${way === 'address' ? deposit() : ''}</li>
-        ${way === 'address' ? '' : `<li><h4><label for="b-amount">${tr('¿Cuánto quieres traer?')}</label></h4><div class="b-much"><input id="b-amount" inputmode="decimal" autocomplete="off" value="${safe(amount)}"><span>USDC</span>${[5, 10, 25].map(n => `<button class="u-btn" data-n="${n}">${n}</button>`).join('')}</div></li>
+        ${way === 'address' ? '' : `<li><h4>${tr('¿No tienes USDC de prueba?')}</h4><div class="b-faucet"><p>${tr('Circle regala 20. Elige {0}, pega la dirección de tu wallet y pulsa «Send 20 USDC».', `<b>${circleName(chain)}</b>`)}</p><a class="u-btn" href="${FAUCET}" target="_blank" rel="noopener">${tr('Pedir 20 USDC a Circle')} ↗</a>${GAS_FAUCETS[chain.id] ? ` <a class="u-btn" href="${GAS_FAUCETS[chain.id]}" target="_blank" rel="noopener">${tr('Pedir {0} para la comisión', chain.gas)} ↗</a>` : ''}</div></li>
+        <li><h4><label for="b-amount">${tr('¿Cuánto quieres traer?')}</label></h4><div class="b-much"><input id="b-amount" inputmode="decimal" autocomplete="off" value="${safe(amount)}"><span>USDC</span>${[5, 10, 25].map(n => `<button class="u-btn" data-n="${n}">${n}</button>`).join('')}</div></li>
         <li><h4>${tr('Conecta la wallet donde lo tienes')}</h4>${used ? `<p class="b-from"><b>${safe(used.name)}</b> ${safe(from.slice(0, 6))}…${safe(from.slice(-4))}${funds !== null ? ` · ${tr('Tienes {0}', `${usd(funds)} USDC`)}` : ''}</p>`
           : wallets?.length ? `<div class="b-wallets">${wallets.map((x, i) => `<button class="u-btn" data-w="${i}">${x.icon ? `<img src="${safe(x.icon)}" width="22" height="22" alt="">` : ''}${tr('Conectar {0}', safe(x.name))}</button>`).join('')}</div>`
           : wallets ? `<p class="b-from">${tr('No encontramos ninguna en este navegador. Instala MetaMask o Rabby; en el teléfono, abre el juego dentro del navegador de tu wallet.')}</p><button class="u-btn" id="b-look">${tr('Ya la instalé, buscar otra vez')}</button>` : `<p class="b-from">${tr('Buscando tu wallet…')}</p>`}</li>`}</ol>`;
@@ -141,7 +153,7 @@ export function bridgePanel(root: HTMLElement, o: { onBack(): void; onDone(): vo
           <h3 class="b-or">${tr('O tráelo desde otra red')}</h3>${form()}`}
       ${error ? `<p class="w-error" role="alert">${error}</p>` : ''}
       <div class="u-foot">${step || done ? '' : pending ? `<button class="u-cta" id="b-retry">${tr('Terminar la transferencia')}</button>` : way === 'address' ? (error && address ? `<button class="u-cta" id="b-again">${tr('Reintentar')}</button>` : '') : used ? `<button class="u-cta" id="b-go">${tr('Traer {0} USDC a Stellar', safe(amount))}</button>` : ''}<button class="u-btn" id="b-back">${tr('Volver a mi wallet')}</button></div>
-      ${step || done ? '' : `<details class="c-how"><summary>${tr('¿Qué necesito y cómo funciona?')}</summary><p>${tr('Son redes de prueba, sin dinero real.')} <a href="https://faucet.circle.com" target="_blank" rel="noopener">${tr('Pide USDC de prueba')}</a>. ${way === 'address' ? '' : tr('Necesitas también un poco de {0} de prueba en {1} para pagar la comisión.', chain.gas, chain.name)}</p>${way === 'address' ? `<p>${tr('La dirección sale de tu passkey, así que puedes abrirla en cualquier dispositivo que la tenga. Lo que llegue solo va a tu wallet de Stellar.')}</p>` : ''}<p>${tr('Lo mueve CCTP, el protocolo de Circle: el USDC se destruye en una red y se crea en la otra, sin que nadie lo guarde en medio. No admite USDT.')}</p></details>`}`;
+      ${step || done ? '' : `<details class="c-how"><summary>${tr('¿Qué necesito y cómo funciona?')}</summary><p>${tr('Son redes de prueba, sin dinero real.')} ${way === 'address' || !GAS_FAUCETS[chain.id] ? '' : tr('Necesitas también un poco de {0} de prueba en {1} para pagar la comisión.', chain.gas, chain.name)}</p>${way === 'address' ? `<p>${tr('La dirección sale de tu passkey, así que puedes abrirla en cualquier dispositivo que la tenga. Lo que llegue solo va a tu wallet de Stellar.')}</p>` : ''}<p>${tr('Lo mueve CCTP, el protocolo de Circle: el USDC se destruye en una red y se crea en la otra, sin que nadie lo guarde en medio. No admite USDT.')}</p></details>`}`;
     const on = (id: string, ev: string, f: (e: Event) => void) => root.querySelector(id)?.addEventListener(ev, f);
     root.querySelectorAll<HTMLElement>('[data-net]').forEach(b => b.addEventListener('click', () => { chain = CHAINS.find(c => c.id === Number(b.dataset.net))!; funds = null; error = ''; picked = true; if (way === 'address') { void toAddress(); return; } draw(); if (used) void link(used); }));
     root.querySelectorAll<HTMLElement>('[data-way]').forEach(b => b.addEventListener('click', () => { if (b.dataset.way === way) return; if (b.dataset.way === 'address') { void toAddress(); return; } watching++; way = 'link'; error = ''; if (me && address) void deposits.then(d => d.waitOn(me, address, undefined)); draw(); }));
@@ -153,6 +165,7 @@ export function bridgePanel(root: HTMLElement, o: { onBack(): void; onDone(): vo
     on('#b-open', 'click', () => void open());
     on('#b-carry', 'click', () => void carry());
     on('#b-addr', 'focus', e => (e.target as HTMLInputElement).select());
+    on('#b-free', 'click', () => { void navigator.clipboard.writeText(address).then(() => { copied = true; draw(); }, () => { /* la dirección sigue a la vista para copiarla a mano */ }); });
     on('#b-copy', 'click', () => {
       void navigator.clipboard.writeText(address).then(() => { copied = true; draw(); }, () => root.querySelector<HTMLInputElement>('#b-addr')?.select());
     });

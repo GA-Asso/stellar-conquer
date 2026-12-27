@@ -814,7 +814,7 @@ export class WorldHud {
       onWallet: () => { this.closeModal(); this.openWallet(); },
       onMarket: bet => this.openMarket(bet ? undefined : this.ev.targetSlug() ?? undefined),
       onPlanet: s => { this.closeModal(); this.flyTo(s); },
-      onLeave: () => this.closeModal(),
+      onLeave: () => this.closeModal(), onBridge: () => this.openBridge(), onSwap: () => { this.closeModal(); this.openDex(); },
     });
   }
   private planetName(slug: string): string { return this.atlas?.projects.find(p => p.s === slug)?.n ?? slug; }
