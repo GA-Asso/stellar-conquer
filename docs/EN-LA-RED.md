@@ -2,7 +2,7 @@
 
 [English](ONCHAIN.md) · Cómo funciona cada contrato y qué encontró nuestra revisión: [Contratos](CONTRATOS.md)
 
-**10 contratos propios · 8 monedas · 4 mercados · USDC desde 7 redes · una wallet que se abre con la huella.**
+**11 contratos propios · 8 monedas · 4 mercados · USDC desde 7 redes · una wallet que se abre con la huella.**
 
 Todo está en la **red de pruebas** de Stellar y no tiene valor real. Cada fila enlaza al contrato y a la transacción que lo creó, comprobadas en la red el 25 de diciembre de 2026. Fechas en UTC.
 
@@ -12,7 +12,7 @@ flowchart LR
   W -->|órdenes de la batalla| G[Galaxy]
   G -->|victoria comprobada| R[Rewards]
   R -->|STAR · LMN · MTL · NRG| W
-  G -->|quién ganó, quién lo tiene| D[Duel · Forecast]
+  G -->|quién ganó, quién lo tiene| D[Duel · Market]
   D <-->|XLM · USDC| W
   G -->|dueño del planeta| M[Mine]
   M -->|4 recursos| W
@@ -22,18 +22,19 @@ flowchart LR
 
 ## 1. Contratos
 
-Escritos por nosotros en Rust (Soroban). Siete mueven el juego hoy; Duel está desplegado dos veces, una por moneda. Los otros tres son del modo largo de estrategia: están desplegados y probados, pero el juego todavía no los llama.
+Escritos por nosotros en Rust (Soroban). Siete mueven el juego hoy; Duel está desplegado dos veces, una por moneda. Forecast es la primera versión de Market y ya no se usa. Los otros tres son del modo largo de estrategia: están desplegados y probados, pero el juego todavía no los llama.
 
 | Contrato | Qué hace | Lo usa el juego | Dirección | Creación |
 |---|---|---|---|---|
 | **Galaxy** | El árbitro. Repite cada batalla y solo entonces cambia el dueño del planeta | Sí | [`CBSMPIM3…SK4Y`](https://stellar.expert/explorer/testnet/contract/CBSMPIM3K57XJ5OXI52MFLF5YMZLTRBS6ASXLMDOY7GVC6TACQR4SK4Y) | 22 dic · [26910ae0](https://stellar.expert/explorer/testnet/tx/26910ae02ed1ec2bb24acb16118f759c9b4a6f199702c976115d0210b7e434c9) |
 | **Duel (XLM)** | Pronósticos sobre batallas en vivo, en XLM | Sí | [`CAUKL27D…75MH`](https://stellar.expert/explorer/testnet/contract/CAUKL27DXQJZE2A5Y33TQTEDNBGDTKGLT27QFJGJOCCPU5HC77DO75MH) | 23 dic · [9bba1c86](https://stellar.expert/explorer/testnet/tx/9bba1c862aa5b3d81d982f82fbc4850500336237dfb50bde2feab2c2466984cc) |
 | **Duel (USDC)** | El mismo contrato, en USDC | Sí | [`CATWSW7R…7B5Z`](https://stellar.expert/explorer/testnet/contract/CATWSW7RFMATBKDFTQNTZB2EEJU7YIDUVO7SK2WETNLIXNRNRY7F7B5Z) | 23 dic · [d2570cd2](https://stellar.expert/explorer/testnet/tx/d2570cd21a0ac50426feaab1aba6bf6e2bce22dd77843b95ee5573a43d9d1b31) |
-| **Forecast** | Mercado sobre qué bando tendrá un planeta | Sí | [`CDMHXWUZ…6XET`](https://stellar.expert/explorer/testnet/contract/CDMHXWUZIOSU7SNWUS6O3YQXCHONOOAA7YQ3YGNL6UBC2OSJIXHC6XET) | 23 dic · [c341a3c2](https://stellar.expert/explorer/testnet/tx/c341a3c2711a2147606dda8d139d795d314f0e2cae4d72f76e80fa6b533b8d59) |
+| **Market** | Mercado de predicciones sobre qué bando tendrá un planeta, con libro de órdenes y AMM | Sí | [`CDNDPDCG…JJQZ`](https://stellar.expert/explorer/testnet/contract/CDNDPDCG5D33CINCNE6ALTR6BJKUAGA6UQMKAZMXOGTE6PT6OVR6JJQZ) | 26 dic · [386c4e7a](https://stellar.expert/explorer/testnet/tx/386c4e7a0a4cda2e14248a8e53ce3eedce0e50c1251a932cb2f5e120054fd3bc) |
 | **Mine** | Emite cuatro recursos, solo a quien controla el planeta | Sí | [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7) | 22 dic · [2aad9019](https://stellar.expert/explorer/testnet/tx/2aad9019b5afb1b8309b0377068d0789f0a03c224f0b8bfc82c52bc005c69b3a) |
 | **Rewards** | Paga cada victoria comprobada y cobra las compras | Sí | [`CAZFCGUV…WNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7) | 23 dic · [8bf26993](https://stellar.expert/explorer/testnet/tx/8bf26993ef2e8c1d713dbe2ddeb2156672caf36c406e7c15883be632d60a1c7a) |
 | **Anchor** | Mantiene las cuatro monedas del juego cerca de su precio | Sí | [`CCPHHNU3…TP36`](https://stellar.expert/explorer/testnet/contract/CCPHHNU3GZGMZYWGORTFD65EYLKSHRANBBJS6YW7PMMP4DFCOJ4OTP36) | 23 dic · [b00f2fe6](https://stellar.expert/explorer/testnet/tx/b00f2fe60b423c077dd60e597c2fb4e6d45ef4c3e1376d26b65d8de45fa9260b) |
 | **Profile** | Nombre y bio que cada jugador decide publicar | Sí | [`CDFRCGCZ…YLVP`](https://stellar.expert/explorer/testnet/contract/CDFRCGCZMWF3DD7BEPIAE6UXVDXLEHTRAB54RFEP2CC24Q2RTYJRYLVP) | 23 dic · [a1ac7db7](https://stellar.expert/explorer/testnet/tx/a1ac7db7ed997ca94fa4380ba802a7d338fce26c1f1e7950baeb234936e2a512) |
+| **Forecast** | Primera versión del mercado de planetas, con un bote común | Ya no: lo sustituye Market | [`CDMHXWUZ…6XET`](https://stellar.expert/explorer/testnet/contract/CDMHXWUZIOSU7SNWUS6O3YQXCHONOOAA7YQ3YGNL6UBC2OSJIXHC6XET) | 23 dic · [c341a3c2](https://stellar.expert/explorer/testnet/tx/c341a3c2711a2147606dda8d139d795d314f0e2cae4d72f76e80fa6b533b8d59) |
 | **Conquest** | Resultados y premios del modo largo | Desplegado, todavía no | [`CDLYRDS5…MH4F`](https://stellar.expert/explorer/testnet/contract/CDLYRDS54S4JORCXDG2WEI4WQM2UHJNTWNPAWRWRM7OOYKNOH3UOMH4F) | 26 nov · [a220d2b9](https://stellar.expert/explorer/testnet/tx/a220d2b9417cc3abcfe6da761757c6fda1fae94364812f8a0635232f94467606) |
 | **Armory** | Ítems, tienda y mercado entre jugadores | Desplegado, todavía no | [`CBTEP7D3…3SVD`](https://stellar.expert/explorer/testnet/contract/CBTEP7D3PBXYIU5NR5MVWZ5QYYMWWJVN2CY4JPZNTS5Q4YIKNAOD3SVD) | 26 nov · [bbad0ba0](https://stellar.expert/explorer/testnet/tx/bbad0ba01349acb65d72240c3d33a35eca1cc5b3ba3e9c28e941263901fb02d9) |
 | **Vault** | Único emisor de LMN, MTL y NRG | Desplegado, todavía no | [`CDXT746J…PWOR`](https://stellar.expert/explorer/testnet/contract/CDXT746JJMMTC2ILHGC7WB2QZLXPW7FUABWCUQOF665KW7BRRMWHPWOR) | 26 nov · [9248460c](https://stellar.expert/explorer/testnet/tx/9248460c640dc91890e1e0d19bf9f450306b704bfb94ea38c897fc56cd74bcd7) |
@@ -96,12 +97,13 @@ Con la CLI de Stellar y Rust, en la red de pruebas. Los scripts crean sus propia
 | Paso | Comando | Qué crea |
 |---|---|---|
 | 1 | `infra/deploy.sh` | STAR, LMN, MTL, NRG, Armory, Conquest, Vault y el bloqueo del emisor |
-| 2 | `stellar contract deploy` con `galaxy.wasm` (`--admin --catalog`), `duel.wasm` y `forecast.wasm` (`--galaxy --token --treasury`), `profile.wasm` | El mapa compartido, las apuestas y los perfiles |
+| 2 | `stellar contract deploy` con `galaxy.wasm` (`--admin --catalog`), `duel.wasm` (`--galaxy --token --treasury`), `profile.wasm` | El mapa compartido, las apuestas y los perfiles |
 | 3 | `GALAXY=C… ISSUER=… infra/deploy-mine.sh` | Mine y sus cuatro recursos |
 | 4 | `SEND=1 infra/seed-dex.sh` | Los cuatro mercados |
 | 5 | `SEND=1 infra/deploy-rewards.sh` | Rewards y su fondo de premios |
 | 6 | `SEND=1 infra/deploy-anchor.sh` | Anchor y su reserva |
-| 7 | `node infra/keep-alive.mjs status` | Nada: dice cuándo vence cada contrato y puede renovarlo |
+| 7 | `SEND=1 infra/deploy-market.sh` | El mercado de planetas |
+| 8 | `node infra/keep-alive.mjs status` | Nada: dice cuándo vence cada contrato y puede renovarlo |
 
 ## Lo que no está en la red
 

@@ -12,7 +12,7 @@ flowchart LR
   S([24 h session key]) --> W
   W -->|start · conquer · resign| G[Galaxy]
   W -->|open · bet| D[Duel XLM / USDC]
-  W -->|open · bet| F[Forecast]
+  W -->|open · trade · provide| F[Market]
   W -->|build| M[Mine]
   W -->|spend| Q[Rewards]
   B([Anyone]) -->|win| Q
@@ -25,12 +25,12 @@ flowchart LR
   Q -->|outcome · pilot| G
   Q <-->|prizes and purchases| V[(STAR · LMN · MTL · NRG)]
   D <-->|stakes and payouts| T[(XLM · USDC)]
-  F <-->|prizes, bets and payouts| T
+  F <-->|shares, liquidity and payouts| T
   M -->|mint · burn| R[(LITHIUM · HELIUM3 · TITANIUM · ICE)]
   A([Admin]) -->|announce, wait 24 h, apply| G
 ```
 
-**Galaxy is the only source of truth.** It decides who won by replaying the battle. Duel, Forecast, Mine and Rewards ask
+**Galaxy is the only source of truth.** It decides who won by replaying the battle. Duel, Market, Mine and Rewards ask
 Galaxy and none of them has an admin. Only one function trusts the browser: `cash` in Rewards. It has a daily limit and the game no longer calls it. That makes Galaxy the contract to protect.
 
 A second group, **Conquest, Armory and Vault**, is the economy of the long strategy mode. It is deployed and tested, but
@@ -40,7 +40,7 @@ the game doesn't call it yet.
 |---|---|---|---|---|
 | Galaxy | No | Yes, with 24 h notice | Yes, with 24 h notice | Nobody |
 | Duel | Yes: open pots | No | No | Galaxy, the token |
-| Forecast | Yes: prizes and bets | No | No | Galaxy, the token |
+| Market | Yes: shares, orders and liquidity | No | No | Galaxy, the token |
 | Mine | No, but it is the only minter | No | No | Galaxy |
 | Rewards | Yes: the prize pot | No | No | Galaxy, the tokens. `cash` also trusts the browser, up to a daily limit |
 | Anchor | Yes: the price reserve | No | No | Soroswap, the tokens |
@@ -108,24 +108,31 @@ Predictions on a live battle. There is one instance per currency.
 - Each side accepts at most what the pilot staked.
 - State is saved before money moves, and Soroban doesn't allow a contract to be re-entered.
 
-## Forecast
+## Market
 
-A market on which side will hold a planet at a given hour. It runs in XLM.
+A prediction market on which side will hold a planet at a given hour, with order book and AMM. It runs in XLM.
 
 | Function | Who signs | What it does |
 |---|---|---|
-| `open` | Sponsor's passkey | Puts up a prize of 1 to 500 on a planet, for 10 minutes to 23 hours |
-| `bet` | Bettor's passkey | Stakes 1 to 500 on Nova, Pulsar or Quasar, during the first half |
+| `open` | Opener's passkey | Opens a market on a planet with 10 to 50,000 XLM of liquidity, for 10 minutes to 23 hours |
+| `trade` | Trader's passkey | Buys or sells shares against the book and the AMM, with a limit price and a minimum to receive |
+| `cancel` | Owner's passkey | Removes an order and returns what it held |
+| `split` · `merge` | Trader's passkey | Turns 1 XLM into one share of each side, and back |
+| `provide` · `withdraw` | Provider's passkey | Adds or removes AMM liquidity |
+| `collect` | Nobody | Delivers what filled orders earned. Money can only go to its owner |
 | `observe` | Nobody | Writes down who holds the planet now, as evidence for the close |
-| `settle` | Nobody | After the hour, decides the result from Galaxy |
-| `claim` | Nobody | Settles if needed and pays `who` their share. Money can only go to `who` |
-| `forecast` · `bet_of` · `recent` | Nobody | Reads |
+| `settle` · `claim` | Nobody | After the hour, decides from Galaxy and pays everyone their share |
+| `quote` · `market` · `book` · `position` · `recent` | Nobody | Reads |
 
-- **How it knows who held the planet at the hour.** Galaxy stores when the current owner arrived. If that was before the
-  hour, they held it. If the planet changed hands later, the contract uses the last observation, but only when it proves
-  nothing happened in between.
-- **When in doubt, it refunds.** If the owner can't be proven, or nobody was right, bets go back and so does the prize.
-- Winners recover their stake and share the prize and the losing bets in proportion. The 2% fee applies to the losing bets only.
+- **Prices are probabilities.** 1 XLM creates one share of each side, so the contract always holds 1 XLM per set and can't owe
+  more. The AMM keeps the product of its three balances constant.
+- **Best price first.** `trade` walks up to 8 orders of the book and fills with the AMM up to the price of each one. The book
+  holds 16 orders per side; when it's full, a better order pushes out the worst, which gets its money back.
+- **Fees:** 1% to liquidity on what the AMM trades and 1% to the treasury, paid by whoever takes. A waiting order is free.
+- **Trading stops at four fifths of the time**, so nobody can buy a result that is already decided. Cap: 100,000 XLM per market.
+- **If the owner can't be proven**, or the planet is free, every share pays a third.
+
+It replaces **Forecast** (23 December 2026), a simpler version with a shared pot that the game no longer calls. Its code is still in `contracts/forecast`.
 
 ## Profile
 
@@ -253,10 +260,12 @@ Galaxy changed again on 24 December 2026 to replay the six battle maps ([upgrade
   and 10 in the others. When it runs out, prizes stop until someone sends more coins.
 - **Profile is newer than this review** too. It has 3 tests and holds no money. Names aren't unique or moderated, so the game
   always shows the address next to them.
-- **Forecast is newer than this review.** It was written on 23 December 2026 and has 12 tests, but it wasn't part of the
-  line-by-line review above.
-- **A late attack can force a refund in Forecast.** If a planet changes hands right after the hour and nobody had called
-  `observe`, the result can't be proven and everyone is refunded. Nobody can steal the pot that way.
+- **Market is newer than this review.** It was written on 26 December 2026 and has 27 tests, including random trades that check
+  it always holds enough to pay, but it wasn't part of the line-by-line review above.
+- **A late attack can cloud a result in Market.** If a planet changes hands right after the hour and nobody had called `observe`,
+  the owner can't be proven and every share pays a third. The game calls `observe` after each conquest to prevent it.
+- **Liquidity can lose money in Market.** It is the counterpart of whoever is right. The fee makes up for it only with enough trading.
+- **Someone can buy and then conquer.** That is the game, but it means prices reflect who is willing to fight, not only opinions.
 - **A pilot can lose on purpose** with an accomplice betting against them. The cap per side limits the damage but doesn't
   prevent it.
 - **The rival is predictable.** With the seed, a program can look for a winning match before the 90 seconds end. A pilot
@@ -302,7 +311,7 @@ Reviewed on 23 December 2026 with the Stellar security guide that Raven serves.
 
 ```bash
 cd contracts
-cargo test                                      # 77 tests
+cargo test                                      # 104 tests
 stellar contract build
 cargo test -p galaxy -- --ignored --nocapture   # real cost of the longest battles
 ```

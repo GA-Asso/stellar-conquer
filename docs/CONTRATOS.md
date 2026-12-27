@@ -12,7 +12,7 @@ flowchart LR
   S([Llave de sesión, 24 h]) --> W
   W -->|start · conquer · resign| G[Galaxy]
   W -->|open · bet| D[Duel XLM / USDC]
-  W -->|open · bet| F[Forecast]
+  W -->|open · trade · provide| F[Market]
   W -->|build| M[Mine]
   W -->|spend| Q[Rewards]
   B([Cualquiera]) -->|win| Q
@@ -23,14 +23,14 @@ flowchart LR
   F -->|planet| G
   M -->|planet| G
   D <-->|apuestas y pagos| T[(XLM · USDC)]
-  F <-->|premios, apuestas y pagos| T
+  F <-->|acciones, liquidez y pagos| T
   M -->|emite · quema| R[(LITHIUM · HELIUM3 · TITANIUM · ICE)]
   Q -->|outcome · pilot| G
   Q <-->|premios y compras| V[(STAR · LMN · MTL · NRG)]
   A([Administrador]) -->|anuncia, espera 24 h, aplica| G
 ```
 
-**Galaxy es la única fuente de verdad.** Decide quién ganó repitiendo la batalla. Duel, Forecast, Mine y Rewards le
+**Galaxy es la única fuente de verdad.** Decide quién ganó repitiendo la batalla. Duel, Market, Mine y Rewards le
 preguntan a Galaxy y ninguno tiene administrador. Solo una función confía en el navegador: `cash`, en Rewards. Tiene un tope diario y el juego ya no la llama. Por eso Galaxy es el contrato que más hay que proteger.
 
 Un segundo grupo, **Conquest, Armory y Vault**, es la economía del modo largo de estrategia. Está desplegado y probado, pero
@@ -40,7 +40,7 @@ el juego todavía no lo llama.
 |---|---|---|---|---|
 | Galaxy | No | Sí, con 24 h de aviso | Sí, con 24 h de aviso | Nadie |
 | Duel | Sí: los botes abiertos | No | No | Galaxy y el token |
-| Forecast | Sí: premios y apuestas | No | No | Galaxy y el token |
+| Market | Sí: acciones, órdenes y liquidez | No | No | Galaxy y el token |
 | Mine | No, pero es el único emisor | No | No | Galaxy |
 | Rewards | Sí: el fondo de premios | No | No | Galaxy y los tokens. `cash` también confía en el navegador, hasta un tope diario |
 | Anchor | Sí: la reserva del precio | No | No | Soroswap y los tokens |
@@ -108,23 +108,33 @@ Pronósticos sobre una batalla en vivo. Hay una copia por moneda.
 - Cada lado acepta como máximo lo que puso el piloto.
 - El estado se guarda antes de mover dinero, y Soroban no permite volver a entrar en un contrato a medias.
 
-## Forecast
+## Market
 
-Un mercado sobre qué bando tendrá un planeta a una hora dada. Funciona en XLM.
+Un mercado de predicciones sobre qué bando tendrá un planeta a una hora dada, con libro de órdenes y AMM. Funciona en XLM.
 
 | Función | Quién firma | Qué hace |
 |---|---|---|
-| `open` | Passkey del patrocinador | Pone un premio de 1 a 500 sobre un planeta, por 10 minutos a 23 horas |
-| `bet` | Passkey de quien apuesta | Pone de 1 a 500 por Nova, Pulsar o Quásar, durante la primera mitad |
+| `open` | Passkey de quien lo abre | Abre un mercado sobre un planeta con 10 a 50.000 XLM de liquidez, por 10 minutos a 23 horas |
+| `trade` | Passkey de quien opera | Compra o vende acciones contra el libro y el AMM, con precio límite y un mínimo a recibir |
+| `cancel` | Passkey del dueño | Quita una orden y devuelve lo que guardaba |
+| `split` · `merge` | Passkey de quien opera | Cambia 1 XLM por una acción de cada bando, y al revés |
+| `provide` · `withdraw` | Passkey de quien aporta | Pone o retira liquidez del AMM |
+| `collect` | Nadie | Entrega lo de las órdenes que alguien tomó. El dinero solo puede ir a su dueño |
 | `observe` | Nadie | Anota quién tiene el planeta ahora, como prueba para el cierre |
-| `settle` | Nadie | Pasada la hora, decide el resultado según Galaxy |
-| `claim` | Nadie | Cierra si hace falta y paga a `who` lo suyo. El dinero solo puede ir a `who` |
-| `forecast` · `bet_of` · `recent` | Nadie | Lecturas |
+| `settle` · `claim` | Nadie | Pasada la hora, decide según Galaxy y paga a cada quien lo suyo |
+| `quote` · `market` · `book` · `position` · `recent` | Nadie | Lecturas |
 
-- **Cómo sabe quién lo tenía a la hora exacta.** Galaxy guarda cuándo llegó el dueño actual. Si llegó antes de la hora, lo
-  tenía. Si el planeta cambió de manos después, usa la última observación, pero solo cuando demuestra que no pasó nada en medio.
-- **Ante la duda, devuelve.** Si no se puede demostrar el dueño, o nadie acertó, vuelven las apuestas y también el premio.
-- Quien acierta recupera lo suyo y se reparte el premio y las apuestas perdedoras en proporción. El 2 % solo se cobra de estas últimas.
+- **Los precios son probabilidades.** 1 XLM crea una acción de cada bando, así que el contrato siempre guarda 1 XLM por juego y no
+  puede deber más. El AMM mantiene constante el producto de sus tres saldos.
+- **Primero el mejor precio.** `trade` recorre hasta 8 órdenes del libro y completa con el AMM hasta el precio de cada una. El
+  libro guarda 16 órdenes por lado; si está lleno, una mejor saca a la peor, que recupera su dinero.
+- **Comisiones:** 1 % para la liquidez en lo que pase por el AMM y 1 % para la tesorería, a cargo de quien toma. Dejar una orden
+  esperando es gratis.
+- **Se deja de operar a las cuatro quintas partes del tiempo**, para que nadie compre un resultado ya decidido. Tope: 100.000 XLM
+  por mercado.
+- **Si no se puede demostrar el dueño**, o el planeta está libre, cada acción paga un tercio.
+
+Sustituye a **Forecast** (23 de diciembre de 2026), una versión más simple con un bote común que el juego ya no llama. Su código sigue en `contracts/forecast`.
 
 ## Profile
 
@@ -253,10 +263,12 @@ Galaxy cambió otra vez el 24 de diciembre de 2026 para repetir los seis mapas d
   premios hasta que alguien envíe más monedas.
 - **Profile también es posterior a esta revisión.** Tiene 3 pruebas y no guarda dinero. Los nombres no son únicos ni se
   moderan: por eso el juego siempre muestra la dirección al lado.
-- **Forecast es posterior a esta revisión.** Se escribió el 23 de diciembre de 2026 y tiene 12 pruebas, pero no entró en la
-  revisión línea por línea de arriba.
-- **Un ataque tardío puede forzar la devolución en Forecast.** Si un planeta cambia de manos justo después de la hora y nadie
-  llamó a `observe`, el resultado no se puede demostrar y se devuelve todo. Nadie puede quedarse el bote así.
+- **Market es posterior a esta revisión.** Se escribió el 26 de diciembre de 2026 y tiene 27 pruebas, entre ellas operaciones al
+  azar que comprueban que siempre guarda lo suficiente para pagar, pero no entró en la revisión línea por línea de arriba.
+- **Un ataque tardío puede enturbiar un resultado en Market.** Si un planeta cambia de manos justo después de la hora y nadie llamó
+  a `observe`, el dueño no se puede demostrar y cada acción paga un tercio. El juego llama a `observe` tras cada conquista para evitarlo.
+- **La liquidez puede perder dinero en Market.** Es la contraparte de quien acierta, y la comisión solo lo compensa si se opera bastante.
+- **Alguien puede comprar y después conquistar.** Así es el juego, pero los precios reflejan quién está dispuesto a pelear, no solo opiniones.
 - **Un piloto puede perder a propósito** con un cómplice en contra. El tope por lado limita el daño, pero no lo evita.
 - **El rival es predecible.** Con la semilla, un programa puede buscar una partida ganadora antes de que terminen los 90
   segundos. Un piloto también puede descartar una batalla y pedir otra semilla. Con dinero real haría falta un azar que se
@@ -302,7 +314,7 @@ Revisada el 23 de diciembre de 2026 con la guía de seguridad de Stellar que ofr
 
 ```bash
 cd contracts
-cargo test                                      # 77 pruebas
+cargo test                                      # 104 pruebas
 stellar contract build
 cargo test -p galaxy -- --ignored --nocapture   # costo real de las batallas más largas
 ```

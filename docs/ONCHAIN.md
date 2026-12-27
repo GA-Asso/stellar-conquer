@@ -2,7 +2,7 @@
 
 [Español](EN-LA-RED.md) · How each contract works and what our review found: [Contracts](CONTRACTS.md)
 
-**10 contracts of our own · 8 tokens · 4 markets · USDC from 7 networks · a wallet that opens with a fingerprint.**
+**11 contracts of our own · 8 tokens · 4 markets · USDC from 7 networks · a wallet that opens with a fingerprint.**
 
 All of it is on Stellar **testnet** and has no real value. Every row links to the contract and to the transaction that created it, checked against the network on 25 December 2026. Dates are in UTC.
 
@@ -12,7 +12,7 @@ flowchart LR
   W -->|orders of the battle| G[Galaxy]
   G -->|proven win| R[Rewards]
   R -->|STAR · LMN · MTL · NRG| W
-  G -->|who won, who holds it| D[Duel · Forecast]
+  G -->|who won, who holds it| D[Duel · Market]
   D <-->|XLM · USDC| W
   G -->|owner of the planet| M[Mine]
   M -->|4 resources| W
@@ -22,18 +22,19 @@ flowchart LR
 
 ## 1. Contracts
 
-Written by us in Rust (Soroban). Seven run the game today; Duel is deployed twice, once per currency. The other three belong to the long strategy mode: deployed and tested, but the game doesn’t call them yet.
+Written by us in Rust (Soroban). Seven run the game today; Duel is deployed twice, once per currency. Forecast is the first version of Market and is no longer used. The other three belong to the long strategy mode: deployed and tested, but the game doesn’t call them yet.
 
 | Contract | What it does | Used by the game | Address | Created |
 |---|---|---|---|---|
 | **Galaxy** | The referee. Replays every battle and only then changes a planet’s owner | Yes | [`CBSMPIM3…SK4Y`](https://stellar.expert/explorer/testnet/contract/CBSMPIM3K57XJ5OXI52MFLF5YMZLTRBS6ASXLMDOY7GVC6TACQR4SK4Y) | 22 Dec · [26910ae0](https://stellar.expert/explorer/testnet/tx/26910ae02ed1ec2bb24acb16118f759c9b4a6f199702c976115d0210b7e434c9) |
 | **Duel (XLM)** | Predictions on live battles, in XLM | Yes | [`CAUKL27D…75MH`](https://stellar.expert/explorer/testnet/contract/CAUKL27DXQJZE2A5Y33TQTEDNBGDTKGLT27QFJGJOCCPU5HC77DO75MH) | 23 Dec · [9bba1c86](https://stellar.expert/explorer/testnet/tx/9bba1c862aa5b3d81d982f82fbc4850500336237dfb50bde2feab2c2466984cc) |
 | **Duel (USDC)** | The same contract, in USDC | Yes | [`CATWSW7R…7B5Z`](https://stellar.expert/explorer/testnet/contract/CATWSW7RFMATBKDFTQNTZB2EEJU7YIDUVO7SK2WETNLIXNRNRY7F7B5Z) | 23 Dec · [d2570cd2](https://stellar.expert/explorer/testnet/tx/d2570cd21a0ac50426feaab1aba6bf6e2bce22dd77843b95ee5573a43d9d1b31) |
-| **Forecast** | Market on which side will hold a planet | Yes | [`CDMHXWUZ…6XET`](https://stellar.expert/explorer/testnet/contract/CDMHXWUZIOSU7SNWUS6O3YQXCHONOOAA7YQ3YGNL6UBC2OSJIXHC6XET) | 23 Dec · [c341a3c2](https://stellar.expert/explorer/testnet/tx/c341a3c2711a2147606dda8d139d795d314f0e2cae4d72f76e80fa6b533b8d59) |
+| **Market** | Prediction market on which side will hold a planet, with order book and AMM | Yes | [`CDNDPDCG…JJQZ`](https://stellar.expert/explorer/testnet/contract/CDNDPDCG5D33CINCNE6ALTR6BJKUAGA6UQMKAZMXOGTE6PT6OVR6JJQZ) | 26 Dec · [386c4e7a](https://stellar.expert/explorer/testnet/tx/386c4e7a0a4cda2e14248a8e53ce3eedce0e50c1251a932cb2f5e120054fd3bc) |
 | **Mine** | Mints four resources, only for whoever holds the planet | Yes | [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7) | 22 Dec · [2aad9019](https://stellar.expert/explorer/testnet/tx/2aad9019b5afb1b8309b0377068d0789f0a03c224f0b8bfc82c52bc005c69b3a) |
 | **Rewards** | Pays each proven win and charges purchases | Yes | [`CAZFCGUV…WNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7) | 23 Dec · [8bf26993](https://stellar.expert/explorer/testnet/tx/8bf26993ef2e8c1d713dbe2ddeb2156672caf36c406e7c15883be632d60a1c7a) |
 | **Anchor** | Keeps the four game coins near their price | Yes | [`CCPHHNU3…TP36`](https://stellar.expert/explorer/testnet/contract/CCPHHNU3GZGMZYWGORTFD65EYLKSHRANBBJS6YW7PMMP4DFCOJ4OTP36) | 23 Dec · [b00f2fe6](https://stellar.expert/explorer/testnet/tx/b00f2fe60b423c077dd60e597c2fb4e6d45ef4c3e1376d26b65d8de45fa9260b) |
 | **Profile** | Name and bio each player chooses to publish | Yes | [`CDFRCGCZ…YLVP`](https://stellar.expert/explorer/testnet/contract/CDFRCGCZMWF3DD7BEPIAE6UXVDXLEHTRAB54RFEP2CC24Q2RTYJRYLVP) | 23 Dec · [a1ac7db7](https://stellar.expert/explorer/testnet/tx/a1ac7db7ed997ca94fa4380ba802a7d338fce26c1f1e7950baeb234936e2a512) |
+| **Forecast** | First version of the planet market, with a shared pot | No longer, replaced by Market | [`CDMHXWUZ…6XET`](https://stellar.expert/explorer/testnet/contract/CDMHXWUZIOSU7SNWUS6O3YQXCHONOOAA7YQ3YGNL6UBC2OSJIXHC6XET) | 23 Dec · [c341a3c2](https://stellar.expert/explorer/testnet/tx/c341a3c2711a2147606dda8d139d795d314f0e2cae4d72f76e80fa6b533b8d59) |
 | **Conquest** | Results and prizes of the long mode | Deployed, not yet | [`CDLYRDS5…MH4F`](https://stellar.expert/explorer/testnet/contract/CDLYRDS54S4JORCXDG2WEI4WQM2UHJNTWNPAWRWRM7OOYKNOH3UOMH4F) | 26 Nov · [a220d2b9](https://stellar.expert/explorer/testnet/tx/a220d2b9417cc3abcfe6da761757c6fda1fae94364812f8a0635232f94467606) |
 | **Armory** | Items, shop and player market | Deployed, not yet | [`CBTEP7D3…3SVD`](https://stellar.expert/explorer/testnet/contract/CBTEP7D3PBXYIU5NR5MVWZ5QYYMWWJVN2CY4JPZNTS5Q4YIKNAOD3SVD) | 26 Nov · [bbad0ba0](https://stellar.expert/explorer/testnet/tx/bbad0ba01349acb65d72240c3d33a35eca1cc5b3ba3e9c28e941263901fb02d9) |
 | **Vault** | Only issuer of LMN, MTL and NRG | Deployed, not yet | [`CDXT746J…PWOR`](https://stellar.expert/explorer/testnet/contract/CDXT746JJMMTC2ILHGC7WB2QZLXPW7FUABWCUQOF665KW7BRRMWHPWOR) | 26 Nov · [9248460c](https://stellar.expert/explorer/testnet/tx/9248460c640dc91890e1e0d19bf9f450306b704bfb94ea38c897fc56cd74bcd7) |
@@ -96,12 +97,13 @@ With the Stellar CLI and Rust, on testnet. The scripts create their own test ide
 | Step | Command | What it creates |
 |---|---|---|
 | 1 | `infra/deploy.sh` | STAR, LMN, MTL, NRG, Armory, Conquest, Vault and the issuer lock |
-| 2 | `stellar contract deploy` with `galaxy.wasm` (`--admin --catalog`), `duel.wasm` and `forecast.wasm` (`--galaxy --token --treasury`), `profile.wasm` | The shared map, bets and profiles |
+| 2 | `stellar contract deploy` with `galaxy.wasm` (`--admin --catalog`), `duel.wasm` (`--galaxy --token --treasury`), `profile.wasm` | The shared map, bets and profiles |
 | 3 | `GALAXY=C… ISSUER=… infra/deploy-mine.sh` | Mine and its four resources |
 | 4 | `SEND=1 infra/seed-dex.sh` | The four markets |
 | 5 | `SEND=1 infra/deploy-rewards.sh` | Rewards and its prize pot |
 | 6 | `SEND=1 infra/deploy-anchor.sh` | Anchor and its reserve |
-| 7 | `node infra/keep-alive.mjs status` | Nothing: shows when each contract expires, and can renew it |
+| 7 | `SEND=1 infra/deploy-market.sh` | The planet market |
+| 8 | `node infra/keep-alive.mjs status` | Nothing: shows when each contract expires, and can renew it |
 
 ## What is not on the network
 

@@ -122,8 +122,9 @@ audits, developer activity and hackathons. The data is a snapshot from Stellar S
   including the rival, and only then changes the owner. Faking a win gets rejected.
 - **No oracle.** The **Duel** contract lets players predict live battles. It asks Galaxy who won, because Galaxy
   already replayed the match.
-- **A market that settles itself.** The **Forecast** contract takes predictions on which side will hold a planet at a given
-  hour. The answer is the planet's owner in Galaxy, so nobody has to report it.
+- **A prediction market you can move by playing.** **Market** trades shares in which side will hold a planet, with an order
+  book and an automated market maker in the same contract. Galaxy settles it from its own record: no oracle and no admin. And
+  unlike any other prediction market, you can go and fight for the outcome you bought.
 - **No extension, no seed phrase.** Each player gets an OpenZeppelin smart account controlled by a passkey. They sign
   once and play for 24 hours with a session key that can only call Galaxy.
 - **Funding from other networks.** Players bring USDC from Polygon, Base and others with the wallet they already use.
@@ -140,7 +141,7 @@ audits, developer activity and hackathons. The data is a snapshot from Stellar S
 | Leaderboard | **Real on testnet**: wins and planets read from Galaxy. It lists players who hold a planet now, plus you |
 | Profile name and bio | Saved in your browser. **Real on testnet** if you choose to publish them: [`CDFRCGCZ…YLVP`](https://stellar.expert/explorer/testnet/contract/CDFRCGCZMWF3DD7BEPIAE6UXVDXLEHTRAB54RFEP2CC24Q2RTYJRYLVP) |
 | Live duels (predictions between players) | **Real on testnet** with valueless test money: [`CAUKL27D…75MH`](https://stellar.expert/explorer/testnet/contract/CAUKL27DXQJZE2A5Y33TQTEDNBGDTKGLT27QFJGJOCCPU5HC77DO75MH) (XLM) and [`CATWSW7R…7B5Z`](https://stellar.expert/explorer/testnet/contract/CATWSW7RFMATBKDFTQNTZB2EEJU7YIDUVO7SK2WETNLIXNRNRY7F7B5Z) (USDC) |
-| Planet market | **Real on testnet** with valueless test XLM: [`CDMHXWUZ…6XET`](https://stellar.expert/explorer/testnet/contract/CDMHXWUZIOSU7SNWUS6O3YQXCHONOOAA7YQ3YGNL6UBC2OSJIXHC6XET) |
+| Planet market | **Real on testnet** with valueless test XLM: [`CDNDPDCG…JJQZ`](https://stellar.expert/explorer/testnet/contract/CDNDPDCG5D33CINCNE6ALTR6BJKUAGA6UQMKAZMXOGTE6PT6OVR6JJQZ) |
 | Player wallet | **Real on testnet**: passkey smart account, funded by Friendbot |
 | Space resources, robots and satellites | **Real tokens on testnet**, minted by [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7). They belong to the game: they don't represent real lithium, satellites or robots, and nothing backs them |
 | USDC from other networks | **Real on testnets** through Circle's CCTP. Full transfer tested from Arc; see [what was tested](#usdc-from-other-networks) |
@@ -162,8 +163,8 @@ audits, developer activity and hackathons. The data is a snapshot from Stellar S
 
 | Income | Who pays | Status |
 |---|---|---|
-| **Sponsored planets.** A project puts up a prize on its own planet and players compete over it | Ecosystem projects | **The contract works on testnet**: anyone can sponsor with `open` in Forecast. Selling campaigns, with a price and a report of visits, is the next step |
-| **2% of the losing side** in duels and planet markets | Players who bet | **Works on testnet**: the contracts send it to the treasury |
+| **Sponsored planets.** A project puts up a prize on its own planet and players compete over it | Ecosystem projects | **The contract works on testnet**: anyone can open a market on their own planet with `open` in Market, putting up its liquidity. Selling campaigns, with a price and a report of visits, is the next step |
+| **2% of the losing side** in duels and **1% of each trade** in planet markets | Players who bet | **Works on testnet**: the contracts send it to the treasury |
 | **0.30% per swap** in the STAR, LMN, MTL and NRG pools | Players who swap | **Works on testnet**: the treasury provides nearly all of that liquidity, so it earns nearly all of the fee. The USDC pool isn't ours |
 | **Cosmetics and season pass**, priced in USDC | Players | **Planned.** Today the shop charges STAR: half is burned, the rest refills the prize pot, and we keep nothing |
 
@@ -249,17 +250,28 @@ right share the losing side minus a 2% fee; if nobody takes the other side, ever
 
 ![Planet market](docs/img/market-en.jpg)
 
-Which side will hold this planet when time runs out? Anyone can open a market on a planet by putting up a prize, and it lasts
-from 10 minutes to 23 hours. Players bet during the first half, and then they can go and fight for the planet they bet on.
+Which side will hold this planet when time runs out? Each side has shares, and a share of the side that wins pays **1 XLM**. So
+a price of 0.40 XLM means the market gives it a 40% chance. Buy low, sell whenever you like, or keep them until the end.
 
-At the exact hour, the **Forecast** contract reads the owner from Galaxy. If it can't prove who held the planet at that
-moment, it refunds everyone instead of guessing. It has no oracle and no admin.
+- **Order book and AMM together.** An order takes whichever is cheaper, step by step, from the players' orders or from the
+  automated market maker. With a limit price, whatever isn't filled waits in the book.
+- **There is always a price.** Whoever opens a market puts up its liquidity, from 10 XLM. Anyone can add more and earns 1% of
+  what the AMM trades. Another 1% goes to the game treasury; leaving an order waiting is free.
+- **It never owes more than it holds.** Every set of three shares is created by depositing exactly 1 XLM, and a set can always
+  be turned back into 1 XLM.
+- **You see the cost first.** The screen asks the contract for the exact result before you sign, and the trade is cancelled if
+  the price moves beyond what you accepted.
 
-**Short on time?** [`/?ruta`](https://stellar-conquer.vercel.app/?ruta) is a guided route in four steps: create a wallet, make a
-prediction, conquer the planet and collect. It takes about 15 minutes, because the shortest market lasts 10.
+A market lasts from 10 minutes to 23 hours, and trading stops when a fifth of the time is left. At the exact hour, the
+**Market** contract reads the owner from Galaxy. If it can't prove who held the planet, or nobody did, each share pays a third
+of an XLM instead of guessing. It has no oracle and no admin, and nobody can change it.
 
-A complete run with our own test wallet, 23 December 2026: [bet of 5 XLM](https://stellar.expert/explorer/testnet/tx/3dfb9e4e84ff8583e4e2961cff8e2ed146de85aa1ff7be8f419324e6a9b577f8), [conquest](https://stellar.expert/explorer/testnet/tx/4b750ff9d7c8196a36ae4d8559ffda974b9461ee39dec0e1435026821f783859) and
-[payout of 15 XLM](https://stellar.expert/explorer/testnet/tx/e9ea83196d8e77ed9a1c4c69d570c86bf07a848fd8934193631288332ab9071b), the stake plus a prize of 10.
+**Short on time?** [`/?ruta`](https://stellar-conquer.vercel.app/?ruta) is a guided route: create a wallet, make a prediction,
+conquer the planet and collect. It takes about 15 minutes, because the shortest market lasts 10.
+
+A real run with two of our test accounts, 26 December 2026: [open with 100 XLM](https://stellar.expert/explorer/testnet/tx/e04a4d40a87fa206a2c1dafc40e87d09b535aee83768c2360a87c44863c9cdf5), [buy from the AMM](https://stellar.expert/explorer/testnet/tx/bb6c305eb43cd4938c8ec63aa5d0cb2c24e8e62ef06fad3096504c69ec5fa845),
+[leave a limit order](https://stellar.expert/explorer/testnet/tx/094c063ac09f21d6b93006b9c1754c2618ea5be11e860d75a3e4fbeba9e762b0), [sell into that order](https://stellar.expert/explorer/testnet/tx/30ee4fb3d554b6a0235461f6675130c142126e3614bb1469fd1986ee5c3bbce8), [cancel another](https://stellar.expert/explorer/testnet/tx/0429a62bd918723850e22cb07550fa85c785419ec519695c18c9535e014b52dc), [add](https://stellar.expert/explorer/testnet/tx/f08045eadca8fec97da8f027f2a79967c16d51929a9576f5f2f3642cc9863b22) and [withdraw](https://stellar.expert/explorer/testnet/tx/239a67cb0c651f3e3b5379cfe851972201ce0bd74aef94f0e00004f5c12ca72a) liquidity,
+and collect at the end ([13.05 XLM](https://stellar.expert/explorer/testnet/tx/2b122d5a8af5330551516567d0276f97085f7a9922db47d4f2d1a9b288860911) and [103.58 XLM](https://stellar.expert/explorer/testnet/tx/5d9f477932e49361f0fc4486ef5dbb2faa53edd37b6acba1d993ae05854131a8)). Everything adds up: between both accounts, only the 0.22 XLM treasury fee is missing. Repeat it with `node scripts/e2e-market.mjs`.
 
 ### Where the money comes from
 
@@ -267,11 +279,13 @@ Always from players, never from the house, and nothing is minted to pay a bet. A
 
 | Situation | Duel: a pilot bets on themselves | Planet market |
 |---|---|---|
-| Nobody bets the other way | Everything is refunded, win or lose, with no fee | Whoever is right collects their stake and the sponsor's prize |
-| You are right | Your stake back, plus a share of what the losing side put in | Your stake back, plus a share of the prize and of the losing bets |
-| You are wrong | Your stake goes to those who bet against you | Your stake goes to those who were right |
-| Nobody is right | It can't happen: the pilot wins or doesn't | Bets are refunded and the prize goes back to the sponsor |
-| Fee | 2% of the losing side, to the game treasury | The same. The prize pays no fee |
+| Nobody bets the other way | Everything is refunded, win or lose, with no fee | You still trade against the AMM, at its price |
+| You are right | Your stake back, plus a share of what the losing side put in | 1 XLM per share |
+| You are wrong | Your stake goes to those who bet against you | Your shares pay nothing. You can sell them before trading closes |
+| The result can't be proven | It can't happen: the pilot wins or doesn't | Every share pays a third of an XLM |
+| Fee | 2% of the losing side, to the game treasury | 1% to the treasury, plus 1% to liquidity on what the AMM trades |
+
+Whoever provides liquidity can lose part of it: when the market closes, the AMM is left holding more shares of the losing sides.
 
 ### Planets that produce
 
@@ -458,7 +472,7 @@ How each one works, how they fit together and what our review found: **[Contract
 |---|---|---|
 | **Galaxy** | Shared map: opens battles, replays them, changes planet owners | [`CBSMPIM3…SK4Y`](https://stellar.expert/explorer/testnet/contract/CBSMPIM3K57XJ5OXI52MFLF5YMZLTRBS6ASXLMDOY7GVC6TACQR4SK4Y) |
 | **Duel** | Predictions on live battles, settled by Galaxy. One instance per currency | XLM [`CAUKL27D…75MH`](https://stellar.expert/explorer/testnet/contract/CAUKL27DXQJZE2A5Y33TQTEDNBGDTKGLT27QFJGJOCCPU5HC77DO75MH)<br>USDC [`CATWSW7R…7B5Z`](https://stellar.expert/explorer/testnet/contract/CATWSW7RFMATBKDFTQNTZB2EEJU7YIDUVO7SK2WETNLIXNRNRY7F7B5Z) |
-| **Forecast** | Market on which side will hold a planet, settled by Galaxy | [`CDMHXWUZ…6XET`](https://stellar.expert/explorer/testnet/contract/CDMHXWUZIOSU7SNWUS6O3YQXCHONOOAA7YQ3YGNL6UBC2OSJIXHC6XET) |
+| **Market** | Shares in which side will hold a planet, with order book and AMM; settled by Galaxy | [`CDNDPDCG…JJQZ`](https://stellar.expert/explorer/testnet/contract/CDNDPDCG5D33CINCNE6ALTR6BJKUAGA6UQMKAZMXOGTE6PT6OVR6JJQZ) |
 | **Mine** | Resources produced by conquered planets, robots and satellites | [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7) |
 | **Rewards** | Pays prizes to the player's wallet and charges purchases. No admin | [`CAZFCGUV…WNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7) |
 | **Profile** | Name and short bio each player chooses to publish | [`CDFRCGCZ…YLVP`](https://stellar.expert/explorer/testnet/contract/CDFRCGCZMWF3DD7BEPIAE6UXVDXLEHTRAB54RFEP2CC24Q2RTYJRYLVP) |
@@ -488,7 +502,7 @@ Resource assets: [LITHIUM](https://stellar.expert/explorer/testnet/contract/CAFN
 |---|---|
 | Galaxy | `start` opens a battle, `conquer` replays it, `outcome` tells other contracts who won, `resign` gives up |
 | Duel | `open` bets on yourself and starts the battle, `bet` takes a side for 90 seconds, `claim` pays |
-| Forecast | `open` puts up a prize on a planet, `bet` picks a side, `claim` settles and pays |
+| Market | `open` starts a market with its liquidity, `trade` buys or sells against the book and the AMM, `cancel` removes an order, `provide` and `withdraw` move liquidity, `claim` settles and pays |
 | Mine | `mine` mints what a planet produced for its owner, `build` burns resources for a robot or satellite, `yields` reads production |
 | Rewards | `win` pays a win proven by Galaxy, `cash` pays other earnings up to a daily limit (the game doesn't use it), `spend` charges a purchase and burns half the STAR, `left` reads what you can still collect today |
 | Profile | `set` publishes or changes your own profile, `clear` removes it, `get` reads one |
@@ -526,11 +540,11 @@ Passkeys work on `localhost`, not on `127.0.0.1`. To run the tests and build eve
 
 ```bash
 cd game
-pnpm test     # 177 tests
+pnpm test     # 180 tests
 pnpm build
 
 cd ../contracts
-cargo test    # 77 tests
+cargo test    # 104 tests
 stellar contract build
 ```
 
@@ -558,7 +572,7 @@ game/src/sim/       All-out war simulation and saved games
 game/src/render/    procedural 3D models with Three.js; matter.ts gives every material noise, relief, occlusion and rim light, mist.ts adds volumetric fog lit by every shot
 game/src/chain/     passkey wallet, session key, contract clients and CCTP
 game/src/i18n/      English and Spanish
-contracts/          Soroban contracts in Rust: galaxy, duel, forecast, mine, profile, rewards, anchor, conquest, armory, vault
+contracts/          Soroban contracts in Rust: galaxy, duel, market, mine, profile, rewards, anchor, conquest, armory, vault
 infra/              deployment scripts
 ```
 
@@ -566,7 +580,7 @@ infra/              deployment scripts
 
 - **Before (25 to 28 November 2026):** the 3D universe, the long strategy mode, and the Conquest, Armory and Vault contracts.
 - **During Stellar Hacks: Full Orbit (from 14 December 2026):** the quick conquest battle, the Galaxy contract and its
-  on-chain replay, the shared map, passkey wallets and sessions, the Duel, Mine, Forecast, Profile, Rewards and Anchor contracts, the 24-hour notice for admin changes, USDC through CCTP, the new graphics and menu, and
+  on-chain replay, the shared map, passkey wallets and sessions, the Duel, Mine, Market, Profile, Rewards and Anchor contracts, the 24-hour notice for admin changes, USDC through CCTP, the new graphics and menu, and
   the English version. The commit history shows each step.
 - **AI tools:** we wrote the code with help from Claude. Landing art comes from Kling AI; voices and music, from ElevenLabs.
 
