@@ -463,7 +463,7 @@ The game stays on testnet: moving real money first needs an independent audit an
 
 ## Contracts on testnet
 
-**10 contracts of our own, 8 tokens, 4 markets, USDC from 7 networks and a passkey wallet.** The full list, with the transaction that
+**10 contracts of our own (plus one retired), 8 tokens, 4 markets, USDC from 7 networks and a passkey wallet.** The full list, with the transaction that
 created each piece and the steps to deploy it again: **[Everything we put on Stellar](docs/ONCHAIN.md)**.
 
 How each one works, how they fit together and what our review found: **[Contracts: architecture and security review](docs/CONTRACTS.md)**.

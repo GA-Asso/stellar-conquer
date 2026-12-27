@@ -727,7 +727,7 @@ El juego sigue en testnet: mover dinero real exige antes una auditoría independ
 
 ## Contratos desplegados en testnet
 
-**10 contratos propios, 8 monedas, 4 mercados, USDC desde 7 redes y una wallet con huella.** La lista completa, con la transacción que
+**10 contratos propios (y uno ya retirado), 8 monedas, 4 mercados, USDC desde 7 redes y una wallet con huella.** La lista completa, con la transacción que
 creó cada pieza y los pasos para volver a desplegarla: **[Todo lo que pusimos en Stellar](docs/EN-LA-RED.md)**.
 
 Nueve contratos Soroban escritos en Rust. Las direcciones están en
