@@ -55,16 +55,20 @@ export function showMenu(host: HTMLElement, ev: MenuEvents): () => void {
     <header class="mn-top"><span class="mn-brand"><i class="logo"></i>Stellar Conquer</span><span>${soundButton('mn-lang')}${langButton('mn-lang')}</span></header>
     <main class="mn-main">
       <h1 id="mn-title"></h1><p class="mn-lead" id="mn-lead"></p>
-      ${mine ? '' : `<div class="mn-pick" role="group" aria-label="${tr('Elige tu bando')}">${FACTIONS.map(f => `<button data-side="${f.id}" style="--f:${f.color}">${f.name}</button>`).join('')}</div>`}
-      <button class="mn-play" id="go-universe"><span></span>${ARROW}</button>
       ${mine ? `<button class="mn-meet" id="mn-meet">${tr('Ver la entrada de {0}', COMMANDERS[mine].name)}</button>` : ''}
-      ${ev.saved.map((x, i) => `<div class="mn-saved"><div><strong>${x.name}</strong><span>${tr('Guardada')} · ${x.note}</span></div><button data-resume="${x.id}" data-i="${i}">${tr('Continuar')}</button><button class="mn-drop" data-drop="${x.id}" data-i="${i}" aria-label="${tr('Borrar partida guardada')}">✕</button></div>`).join('')}
     </main>
-    <section class="mn-train"><header><h2>${tr('Entrena sin arriesgar nada')}</h2><div class="mn-levels" role="group" aria-label="${tr('Dificultad')}"><button data-d="facil" class="on">${tr('Fácil')}</button><button data-d="normal">${tr('Normal')}</button><button data-d="dificil">${tr('Difícil')}</button></div></header>
-      <button id="go-conquest" style="--img:url(${battleImg})"><strong>${tr('Batalla rápida')}</strong><span>${tr('De 3 a 5 minutos, sin wallet')}</span></button>
-      <button id="go-match" style="--img:url(${warImg})"><strong>${tr('Guerra total')}</strong><span>${tr('Partida larga, con base')}</span></button></section>
-    <section class="mn-war" aria-label="${tr('Estado de la guerra')}"><p id="mn-note"></p><div id="mn-bar"></div></section>
-    <footer class="mn-foot"><a href="https://stellar.expert/explorer/testnet/contract/${TESTNET.contracts.galaxy}" target="_blank" rel="noopener">${tr('Contrato en Stellar testnet')}</a><a href="${location.pathname}">${tr('Ver la portada')}</a><span id="mn-data">${tr('Datos: Stellar Scout vía Raven')}</span>${saved ? `<button id="mn-reset">${tr('Empezar de cero')}</button>` : ''}</footer>`;
+    <div class="mn-sheet">
+      <section class="mn-go">
+        ${mine ? '' : `<div class="mn-pick" role="group" aria-label="${tr('Elige tu bando')}">${FACTIONS.map(f => `<button data-side="${f.id}" style="--f:${f.color}">${f.name}</button>`).join('')}</div>`}
+        <button class="mn-play" id="go-universe"><span></span>${ARROW}</button>
+        ${ev.saved.map((x, i) => `<div class="mn-saved"><div><strong>${x.name}</strong><span>${tr('Guardada')} · ${x.note}</span></div><button data-resume="${x.id}" data-i="${i}">${tr('Continuar')}</button><button class="mn-drop" data-drop="${x.id}" data-i="${i}" aria-label="${tr('Borrar partida guardada')}">✕</button></div>`).join('')}
+        <div class="mn-war" role="group" aria-label="${tr('Estado de la guerra')}"><div id="mn-bar"></div><p id="mn-note"></p></div>
+      </section>
+      <section class="mn-train"><header><h2>${tr('Entrena sin arriesgar nada')}</h2><div class="mn-levels" role="group" aria-label="${tr('Dificultad')}"><button data-d="facil" class="on">${tr('Fácil')}</button><button data-d="normal">${tr('Normal')}</button><button data-d="dificil">${tr('Difícil')}</button></div></header>
+        <button id="go-conquest"><img src="${battleImg}" alt=""><strong>${tr('Batalla rápida')}</strong><span>${tr('De 3 a 5 minutos, sin wallet')}</span></button>
+        <button id="go-match"><img src="${warImg}" alt=""><strong>${tr('Guerra total')}</strong><span>${tr('Partida larga, con base')}</span></button></section>
+      <footer class="mn-foot"><a href="https://stellar.expert/explorer/testnet/contract/${TESTNET.contracts.galaxy}" target="_blank" rel="noopener">${tr('Contrato en Stellar testnet')}</a><a href="${location.pathname}">${tr('Ver la portada')}</a><span id="mn-data">${tr('Datos: Stellar Scout vía Raven')}</span>${saved ? `<button id="mn-reset">${tr('Empezar de cero')}</button>` : ''}</footer>
+    </div>`;
   const $ = <T extends HTMLElement = HTMLElement>(q: string) => d.querySelector<T>(q)!;
   const all = (q: string, f: (b: HTMLButtonElement) => void) => d.querySelectorAll<HTMLButtonElement>(q).forEach(b => b.addEventListener('click', () => f(b)));
 
