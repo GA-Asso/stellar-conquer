@@ -136,8 +136,8 @@ export function marketPanel(root: HTMLElement, o: MarketPanelOptions): () => voi
   const past = (m: Market) => `<li><button data-open="${m.id}"><b>${o.planet(m.planet)}</b><span>${m.state === 'won' ? tr('Ganó {0}', FACTIONS[m.holder].name) : m.state === 'split' ? tr('Sin ganador') : tr('Sin cerrar')}</span><span>${new Date(m.ends * 1000).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })}, ${new Date(m.ends * 1000).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })}</span></button></li>`;
   const board = () => {
     if (!list) return `<p class="d-empty">${failed ? tr('No se pudieron leer los mercados') : tr('Leyendo los mercados en Stellar…')}</p>`;
-    const live = list.filter(m => !over(m)), old = list.filter(over);
-    return `${live.length ? `<ul class="f-list">${live.map(row).join('')}</ul>` : `<p class="d-empty">${tr('Ahora no hay ninguno abierto. Abre el primero con un planeta que quieras defender o atacar.')}</p>`}
+    const live = list.filter(m => !over(m)), old = list.filter(over), best = old.filter(m => m.state === 'won').sort((a, b) => b.volume - a.volume)[0];
+    return `${live.length ? `<ul class="f-list">${live.map(row).join('')}</ul>` : `<p class="mk-none">${tr('Ahora no hay ninguno abierto. Abre el primero con un planeta que quieras defender o atacar.')}</p>${best ? `<h4 class="mk-last">${tr('Así terminó el más movido')}</h4><ul class="f-list">${row(best)}</ul>` : ''}`}
       ${old.length ? `<details class="mk-old" ${oldOpen ? 'open' : ''}><summary>${tr('Mercados terminados: {0}', old.length)}</summary><ul>${old.map(past).join('')}</ul></details>` : ''}`;
   };
   const form = (slug: string) => `<section class="f-new"><h4>${tr('Nuevo mercado: {0}', o.planet(slug))}</h4>${fate(((i: number) => i < 0 ? 3 : i)(FACTIONS.findIndex(f => f.id === o.owner(slug))), slug)}
@@ -150,7 +150,7 @@ export function marketPanel(root: HTMLElement, o: MarketPanelOptions): () => voi
       <ol class="mk-steps"><li><b>${tr('Compra un bando')}</b><span>${tr('Cada acción paga 1 XLM si ese bando tiene el planeta al final.')}</span></li><li><b>${tr('Pelea por él')}</b><span>${tr('No hay batalla con horario: tú o cualquiera puede conquistarlo hasta el último segundo.')}</span></li><li><b>${tr('Cobra')}</b><span>${tr('Al acabar el reloj, el contrato mira quién lo tiene y paga.')}</span></li></ol>${said()}
       ${making && o.slug ? form(o.slug) : `<button class="u-btn" id="f-new">${tr('Abrir un mercado')}</button>`}
       ${board()}
-      <p class="u-note">${tr('El dueño lo dice el contrato Galaxy, que repite cada batalla. Son monedas de prueba.')}</p>`;
+      <p class="u-note">${tr('El dueño lo dice el contrato Galaxy, que comprueba cada victoria. Son monedas de prueba.')}</p>`;
 
   // ---- un mercado ----
   function bookOf(m: Market): string {

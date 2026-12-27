@@ -30,7 +30,7 @@ export function routePanel(root: HTMLElement, o: RouteOptions): () => void {
     const steps: [boolean, string, string, string, string][] = [
       [ready, tr('Crea tu wallet'), tr('Una huella, sin extensión ni frase secreta. Llega con monedas de prueba.'), 'wallet', tr('Crear wallet')],
       [!!bet, tr('Haz un pronóstico'), tr('Abre un mercado de 10 minutos en un planeta ajeno y compra acciones de tu bando.'), 'market', tr('Ir al mercado')],
-      [paid || (!!bet && held.includes(bet.planet)), tr('Conquista ese planeta'), tr('Una batalla de 3 a 5 minutos. El contrato la repite entera antes de cambiar el dueño.'), 'planet', tr('Ir al planeta')],
+      [paid || (!!bet && held.includes(bet.planet)), tr('Conquista ese planeta'), tr('Una batalla de 3 a 5 minutos. Stellar comprueba quién ganó antes de cambiar el dueño.'), 'planet', tr('Ir al planeta')],
       [paid, tr('Cobra'), late ? tr('Ya llegó la hora: cierra el mercado y cobra.') : tr('Al llegar la hora, el contrato mira quién tiene el planeta y paga.'), 'market', tr('Ir al mercado')],
     ];
     const next = steps.findIndex(s => !s[0]);

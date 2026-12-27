@@ -351,7 +351,7 @@ export class ConquestGame {
 
   /** registra la victoria y cuenta cómo va; si la red falla se puede volver a enviar sin repetir la batalla */
   private async settle(siege: Siege) {
-    this.report('busy', siege.onChain ? tr('Stellar está repitiendo tu batalla para confirmar la victoria…') : tr('Guardando…'));
+    this.report('busy', siege.onChain ? tr('Stellar está comprobando tu victoria…') : tr('Guardando…'));
     try {
       const r = await siege.onWin(this.state.log, this.state.seed, ledger => {
         this.report('busy', tr('Victoria confirmada en el ledger {0}. Recogiendo el botín…', ledger.toLocaleString(LOCALE)));

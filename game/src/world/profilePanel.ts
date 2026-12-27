@@ -130,7 +130,7 @@ export function profilePanel(root: HTMLElement, w: WorldState, o: ProfileOptions
     const mine = rows.findIndex(r => r.id === me);
     return `<div class="pf-sides">${sides.map(x => `<div style="--f:${x.f.color}"><b>${n(x.wins)}</b><span>${tr('Victorias de {0}', x.f.name)}</span></div>`).join('')}</div>
       <ol class="pf-list">${rows.slice(0, SHOWN).map(row).join('')}${mine >= SHOWN ? row(rows[mine]) : ''}</ol>
-      <p class="u-note">${tr('Son las victorias que el contrato Galaxy comprobó repitiendo cada batalla. Salen los jugadores que tienen algún planeta ahora mismo, y tú. Cada quien elige su nombre: lo que identifica a un jugador es su dirección. Es la red de pruebas: varias wallets son nuestras.')}</p>`;
+      <p class="u-note">${tr('Son las victorias que el contrato Galaxy comprobó en Stellar. Salen los jugadores que tienen algún planeta ahora mismo, y tú. Cada quien elige su nombre: lo que identifica a un jugador es su dirección. Es la red de pruebas: varias wallets son nuestras.')}</p>`;
   }
 
   function wireData() {

@@ -71,7 +71,7 @@ export function showLanding(play: () => Promise<void>) {
   const rows = [0, 1, 2].map(r => NAMES.filter((_, i) => i % 3 === r));
   const c = TESTNET.contracts;
   const proofs: [string, string, string][] = [
-    ['Galaxy', tr('Sortea el mapa, repite tu batalla entera y solo entonces cambia el dueño del planeta.'), c.galaxy],
+    ['Galaxy', tr('Sortea el mapa, comprueba quién ganó y solo entonces cambia el dueño del planeta.'), c.galaxy],
     ['Duel', tr('Guarda los pronósticos y paga según lo que dice Galaxy. Nadie decide el resultado.'), c.duel],
     ...('market' in c ? [['Market', tr('Mercado de predicciones con libro de órdenes y AMM sobre qué bando tendrá un planeta. Lee el dueño en Galaxy.'), String(c.market)] as [string, string, string]] : []),
     ['Mine', tr('Emite litio, helio-3, titanio e hielo solo a quien controla el planeta.'), c.mine],
@@ -94,7 +94,7 @@ export function showLanding(play: () => Promise<void>) {
           <div class="lp-pitch"><div><p>${tr('El juego de estrategia donde cada planeta es un proyecto real de Stellar y cada victoria queda en la red.')}</p><p aria-hidden="true">${tr('Baja para entrar')}</p></div><button class="lp-btn" data-play>${tr('Jugar gratis')}${ARROW}</button></div></div>
         <div class="lp-cue lp-at-tl"><h2>${tr('{0} planetas por conquistar', CATALOG_SLUGS.length)}</h2><p>${tr('Todos existen: wallets, exchanges, pagos y herramientas que se construyeron sobre Stellar.')}</p></div>
         <div class="lp-cue lp-at-bl"><h2>${tr('Rompe el escudo en cinco minutos')}</h2><p>${tr('Batallas cortas, contra una defensa que crece con el tamaño del proyecto.')}</p></div>
-        <div class="lp-cue lp-at-tl lp-narrow"><h2>${tr('La red comprueba tu victoria')}</h2><p>${tr('El contrato repite tu batalla jugada por jugada. Si ganaste, el planeta es de tu bando para todos.')}</p></div>
+        <div class="lp-cue lp-at-tl lp-narrow"><h2>${tr('La red comprueba tu victoria')}</h2><p>${tr('Stellar comprueba quién ganó. Si fuiste tú, el planeta es de tu bando para todos.')}</p></div>
         ${side('nova')}${side('pulsar')}${side('quasar')}
         <div class="lp-rail" aria-hidden="true"><i></i></div>
       </div></section>

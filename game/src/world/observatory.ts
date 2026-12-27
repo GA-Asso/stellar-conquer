@@ -97,11 +97,12 @@ export function observatoryHtml(a: RavenSnapshot, visited: number): string {
 export function wireObservatory(root: HTMLElement, onFly: (kind: 'project', index: number) => void) {
   const tip = root.querySelector<HTMLDivElement>('#o-tip')!;
   root.querySelectorAll<HTMLElement>('[data-tip]').forEach(el => {
-    el.addEventListener('pointerenter', () => { tip.textContent = el.dataset.tip!; tip.style.display = 'block'; });
-    el.addEventListener('pointermove', e => {
+    const at = (e: PointerEvent) => {
       const r = root.getBoundingClientRect();
-      tip.style.transform = `translate(${e.clientX - r.left + 14}px, ${e.clientY - r.top + root.scrollTop + 12}px)`;
-    });
+      tip.style.transform = `translate(${Math.min(e.clientX - r.left + 14, root.clientWidth - tip.offsetWidth - 12)}px, ${e.clientY - r.top + root.scrollTop + 16}px)`;
+    };
+    el.addEventListener('pointerenter', e => { tip.textContent = el.dataset.tip!; tip.style.display = 'block'; at(e); });
+    el.addEventListener('pointermove', at);
     el.addEventListener('pointerleave', () => { tip.style.display = 'none'; });
     const f = el.dataset.fly;
     if (f) el.addEventListener('click', () => onFly('project', Number(f.split(':')[1])));

@@ -65,7 +65,7 @@
 }
 
 /* ---------- lo que se queda sobre el espacio ---------- */
-@media (min-width: 901px) { .u-hud .u-top { overflow: hidden; } .u-hud .ut-wal b { max-width: 150px; overflow: hidden; text-overflow: ellipsis; } } @media (max-width: 1820px) { .u-hud .u-top #u-net { display: none; } .u-hud .ut-cell { padding: 0 14px; } .u-hud .u-top .u-btn { padding: 0 9px; } } @media (min-width: 901px) and (max-width: 1500px) { .u-hud .u-top #u-obs span { display: none; } }
+@media (min-width: 901px) { .u-hud .u-top { overflow: hidden; } .u-hud .ut-wal b { white-space: nowrap; } } @media (max-width: 1820px) { .u-hud .u-top #u-net { display: none; } .u-hud .ut-cell { padding: 0 14px; } .u-hud .u-top .u-btn { padding: 0 9px; } } @media (min-width: 901px) and (max-width: 1500px) { .u-hud .u-top #u-obs span { display: none; } }
 .u-hud .u-top { background: linear-gradient(180deg, rgba(17, 36, 84, 0.96), rgba(12, 26, 64, 0.88)); }
 .u-hud .u-galaxy { border-radius: 18px; border: 1px solid var(--edge); background: linear-gradient(160deg, rgba(30, 58, 128, 0.9), rgba(13, 27, 66, 0.9)); }
 .u-hud .u-search label { border-radius: 99px; } .u-hud .u-results { border-radius: 20px; } .u-hud .u-route { border-radius: 99px; } .u-hud .u-scouts { border-radius: 18px; overflow: hidden; }
@@ -114,7 +114,7 @@
 
 /* pronósticos */
 .pr-tabs { margin-bottom: 14px; } .u-hud .pr-tabs ~ div > h2.mk-title { display: none; }
-.mk-old { margin: -8px 0 18px; } .mk-old summary { padding: 16px 0; font-size: 16px; font-weight: 700; cursor: pointer; } .mk-old ul { margin: 0; padding: 0; list-style: none; } .mk-old button { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 16px; width: 100%; min-height: 48px; padding: 6px 0; border: 0; border-top: 1px solid var(--edge); background: none; font: inherit; font-size: 15px; color: var(--hi); text-align: left; cursor: pointer; } .mk-old button:hover { background: rgba(29, 73, 214, 0.06); } .mk-old button b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mk-old button span { color: var(--soft); font-size: 14px; }
+.mk-none { margin: 18px 0 22px; padding-top: 18px; border-top: 1px solid var(--edge); font-size: 16px; } .mk-last { margin: 0 0 4px; font-size: 15px; color: var(--soft); } .mk-old { margin: -8px 0 18px; } .mk-old summary { padding: 16px 0; font-size: 16px; font-weight: 700; cursor: pointer; } .mk-old ul { margin: 0; padding: 0; list-style: none; } .mk-old button { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 16px; width: 100%; min-height: 48px; padding: 6px 0; border: 0; border-top: 1px solid var(--edge); background: none; font: inherit; font-size: 15px; color: var(--hi); text-align: left; cursor: pointer; } .mk-old button:hover { background: rgba(29, 73, 214, 0.06); } .mk-old button b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mk-old button span { color: var(--soft); font-size: 14px; }
 
 /* camino del cambio */
 .dx-path { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; margin: 12px 2px 0; font-size: 14.5px; line-height: 1.4; color: var(--mid); } .dx-path b { display: inline-flex; align-items: center; gap: 6px; color: var(--hi); } .dx-path:empty { display: none; }

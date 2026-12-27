@@ -78,7 +78,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 .hover-label.lumen b { color: var(--stellar); } .hover-label.metal b { color: #d0946a; } .hover-label.energy b { color: #a58bff; }
 
 [data-tip] { position: relative; cursor: help; }
-[data-tip]:hover::after { content: attr(data-tip); position: absolute; top: 30px; left: 0; white-space: nowrap; background: rgba(8,10,20,0.96); border: 1px solid var(--line); padding: 5px 9px; border-radius: 6px; font-family: 'Inter Tight', sans-serif; font-size: 12px; color: var(--ink); z-index: 6; }
+[data-tip]:not(.o-row):hover::after { content: attr(data-tip); position: absolute; top: 30px; left: 0; white-space: nowrap; background: rgba(8,10,20,0.96); border: 1px solid var(--line); padding: 5px 9px; border-radius: 6px; font-family: 'Inter Tight', sans-serif; font-size: 12px; color: var(--ink); z-index: 6; }
 
 /* lobby: cómo jugar */
 .lobby-card { max-width: 860px !important; }
@@ -248,7 +248,7 @@ a.u-srcl:hover { border-color: rgba(253,218,36,0.5); background: rgba(253,218,36
 .o-table small { display: block; color: var(--muted); }
 .o-foot { font-size: 11.5px; color: var(--muted); margin-top: 14px; }
 .o-foot code { font-family: var(--mono); color: var(--ink); }
-.o-tip { position: absolute; left: 0; top: 0; display: none; background: rgba(5,6,12,0.95); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 12px; color: var(--ink); pointer-events: none; max-width: 320px; z-index: 5; }
+.o-tip { position: absolute; left: 0; top: 0; display: none; background: rgba(5,6,12,0.95); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 13px; color: #fff; pointer-events: none; max-width: 320px; z-index: 5; }
 @media (max-width: 900px) {
   .o-tiles { grid-template-columns: repeat(2, 1fr); }
   .o-grid { grid-template-columns: 1fr; }

@@ -61,7 +61,7 @@ export class Finale {
     this.el.className = `fn fn-${ending}`;
     this.el.innerHTML = `<i class="fn-flash"></i><i class="fn-bar top"></i><i class="fn-bar low"></i>
       <div class="fn-hero"><img src="${FIGURE[side]}" alt=""><div><h2>${[...word].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</h2><p>${line}<small>${COMMANDERS[side].name}</small></p></div></div>
-      <div class="fn-verify"><div><b>${tr('Stellar repite tu batalla')}</b><span>${tr('El contrato la juega entera con tus {0} órdenes. Aquí la ves a cámara rápida.', state.log.filter(l => l.side === 0).length)}</span></div><em id="fn-tick"></em><i><i id="fn-fill"></i></i></div>
+      <div class="fn-verify"><div><b>${tr('Stellar comprueba tu victoria')}</b><span>${tr('Tus {0} órdenes van camino a la red. Mira tu batalla a cámara rápida.', state.log.filter(l => l.side === 0).length)}</span></div><em id="fn-tick"></em><i><i id="fn-fill"></i></i></div>
       <div class="fn-stamp" role="status"></div>
       <button class="fn-skip">${tr('Saltar')}</button>`;
     host.appendChild(this.el);

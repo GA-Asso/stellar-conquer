@@ -18,7 +18,7 @@ export interface Receipt { hash: string; ledger: number; planet: ChainPlanet }
 
 export const MESSAGES: Record<number, string> = {
   1: tr('Ese bando no existe'), 2: tr('Este planeta no está en el catálogo del contrato'), 3: tr('Ese planeta ya es de tu bando en el mapa compartido'),
-  4: tr('La batalla caducó: tienes una hora para enviarla'), 5: tr('El contrato rechazó una de las órdenes'), 6: tr('Al repetir la batalla, el contrato no te da la victoria'),
+  4: tr('La batalla caducó: tienes una hora para enviarla'), 5: tr('El contrato rechazó una de las órdenes'), 6: tr('Al comprobar la batalla, el contrato no te da la victoria'),
   7: tr('La batalla se envió demasiado pronto'), 8: tr('Esta cuenta ya juega con otro bando'),
 };
 interface Player { id: string; sign: (e: xdr.SorobanAuthorizationEntry) => Promise<xdr.SorobanAuthorizationEntry> }
