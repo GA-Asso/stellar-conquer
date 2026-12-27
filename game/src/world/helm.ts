@@ -75,7 +75,7 @@ export class Helm {
   /** 1 = la cámara va con la nave; 0 = manda la órbita (mapa, fichas y cinemáticas) */
   k = 0;
   private aside = 0; private back = 14; private dragged = 0; private turn = 0;
-  private eye = new THREE.Vector3(); private look = new THREE.Vector3(); private a = new THREE.Vector3(); private b = new THREE.Vector3();
+  private eye = new THREE.Vector3(); private look = new THREE.Vector3(); private a = new THREE.Vector3(); private b = new THREE.Vector3(); private a2 = new THREE.Vector3(); private wasAt = new THREE.Vector3();
   readonly pose = { eye: this.eye, look: this.look, k: 0, roll: 0 };
   private el = document.createElement('div'); private sight: HTMLElement; private streaks: THREE.LineSegments<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private shown = '';
@@ -171,13 +171,16 @@ export class Helm {
     if (cabin) this.b.copy(ship.position).addScaledVector(dir, 0.6).add(UP3);
     else {
       // en una pantalla alta la nave taparía todo: la cámara va más atrás
-      this.b.copy(ship.position).addScaledVector(dir, -this.back * (typeof innerWidth !== 'undefined' && innerWidth < innerHeight ? 1.45 : 1) * (1 + Math.min(0.25, pace * 0.1))); this.b.y += this.back * 0.27;
+      this.b.copy(ship.position).addScaledVector(dir, -this.back * (typeof innerWidth !== 'undefined' && innerWidth < innerHeight ? 1.45 : 1) * (1 + Math.min(0.12, pace * 0.04))); this.b.y += this.back * (0.27 + Math.min(0.1, pace * 0.04));
       // la cámara tampoco atraviesa planetas
       bump(this.b, stars, 5);
       const wall = Math.abs(this.b.y) < 40 ? shove(this.b.x, this.b.z, posts, 2) : null;
       if (wall) { this.b.x = wall.x; this.b.z = wall.z; }
     }
     const stick = was === 0 || cabin ? 1 : 1 - Math.exp(-dt * 13);
+    // la cámara acompaña a la nave y solo se retrasa un poco: a toda velocidad se tiene que ver grande
+    this.a2.copy(ship.position).sub(this.wasAt); this.wasAt.copy(ship.position);
+    if (this.a2.lengthSq() < 900) { this.a2.multiplyScalar(0.88); this.eye.add(this.a2); this.look.add(this.a2); }
     this.eye.lerp(this.b, stick);
     this.b.copy(ship.position).addScaledVector(dir, 70); this.b.y += cabin ? 0.9 : 3;
     this.aside += ((card ? 21 : 0) - this.aside) * (1 - Math.exp(-dt * 3));

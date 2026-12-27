@@ -22,6 +22,7 @@ import { ahead, byTouchpad, CEILING, FLOOR, Helm, nose, TURBO, type Seat } from 
 import { castAll, softSun } from '../render/matter';
 import type { MistLook } from '../render/mist';
 import { OWN_LOOK, PlanetField } from './planetField';
+import { Debris } from './debris';
 import { Scenery, Trail, type Gate } from './spacecraft';
 import { buildResearchShip, RESEARCH_SLUG, type ResearchShip } from './researchShip';
 import { buildStructure, partnerMeshes } from './stations';
@@ -31,6 +32,8 @@ import { COMMANDERS } from '../ui/guide';
 const SHIP_SPEED = 170;
 /** con la palanca a fondo, la nave acelera poco a poco hasta este múltiplo */
 const BOOST = 2.6;
+/** en teléfonos se ahorra: menos rocas y sin desenfoque */
+const TOUCH = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 /** a qué distancia se considera que la nave llegó: el Observatorio es mucho más grande que el resto */
 /** radio de cada clase de estación, con sus anillos (medido en los modelos) */
 const SOLID: Partial<Record<WorldNode['kind'], number>> = { atlas: 52, dex: 31, trade: 39, market: 19, frontier: 27 }, SMALL = 14;
@@ -129,6 +132,7 @@ export class Universe {
   private scenery: Scenery;
   private beacon: ReturnType<typeof buildBeacon> | null = null;
   private trail = new Trail();
+  private debris = new Debris(TOUCH);
   private warp = 0;
   frozen = false;
   private scouts: Scouts | null = null;
@@ -233,7 +237,7 @@ export class Universe {
     this.bay.group.rotation.y = yaw;
     this.root.add(this.ship, this.fx.group, this.bay.group);
     this.trail.reset(this.ship.position);
-    this.root.add(this.trail.points);
+    this.root.add(this.trail.points, this.debris.group);
     this.helm = new Helm(host, this.root, s => this.ev.onSeat?.(s), () => this.toAimed());
     this.helm.head(this.ship.rotation.y);
     this.refresh();
@@ -985,7 +989,7 @@ export class Universe {
     this.celebrate(dt);
     this.fx.update(dt);
     const pace = this.takeoff ? this.takeoff.speed * SHIP_SPEED : this.hop ? SHIP_SPEED : this.shipVel.length();
-    this.pilot.tick(this.t, Math.min(1, pace / SHIP_SPEED), Math.max(film?.alert ?? 0, this.scouts?.alert ?? 0));
+    this.pilot.tick(this.t, Math.min(2, pace / SHIP_SPEED), Math.max(film?.alert ?? 0, this.scouts?.alert ?? 0));
     this.trail.update(dt, this.ship.localToWorld(this.tailWorld.copy(this.pilot.tail)), pace);
     // sensación de velocidad: el campo de visión se abre y los bordes se oscurecen al acelerar
     const k = THREE.MathUtils.smoothstep(pace / SHIP_SPEED, 0.45, 1);
@@ -994,6 +998,8 @@ export class Universe {
     const rush = Math.min(1, Math.max(0, pace / SHIP_SPEED - 1) / 1.4), fov = (this.takeoff?.fov ?? 50) + helm.pose.k * 12 + this.warp * 8 + rush * helm.pose.k * 10;
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
     this.space.setWarp(this.warp);
+    this.space.setBlur(calm() || TOUCH ? 0 : this.warp * helm.pose.k);
+    this.debris.update(this.t, this.ship.position, this.takeoff || this.hop ? 0 : helm.pose.k);
     if (this.takeoff) { if (!this.takeoff.over) return; this.takeoff = null; this.gate = 1; }
     this.gate = Math.max(0, this.gate - dt / 4);
     this.bay.update(this.t, 1, this.gate, 1);
@@ -1159,7 +1165,7 @@ export class Universe {
     this.space.rig.bound = this.prevBound;
     this.space.camera.fov = 50;
     this.space.camera.updateProjectionMatrix();
-    this.space.setWarp(0);
+    this.space.setWarp(0); this.space.setBlur(0);
     const b = this.before, rig = this.space.rig;
     rig.lookAt(rig.aim.x, rig.aim.z);  // las demás pantallas miran al plano
     this.space.scene.environmentIntensity = b.env; this.space.scene.fog = b.fog; this.space.bloom.strength = b.bloom;

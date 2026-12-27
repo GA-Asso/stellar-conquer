@@ -93,6 +93,32 @@ function nozzle(k: Kit, [x, y, z]: V3, r: number) {
   for (const q of [0.3, 0.62]) k.add('gold', new THREE.TorusGeometry(r * (0.66 + q * 0.32), r * 0.035, 6, 28), [x, y, z - q]);
   k.add('engine', tube(r * 0.52, r * 0.52, 0.05, 20), [x, y, z - 0.16]);
 }
+/** los chorros: cintas que siempre miran a la cámara, con el centro casi blanco, hebras que corren hacia atrás y rombos de choque */
+function plasma(at: V3[]): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
+  const g = new THREE.BufferGeometry(), root: number[] = [], uv: number[] = [], idx: number[] = [];
+  at.forEach((p, i) => { for (const [x, v] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) { root.push(...p); uv.push(x, v, i); } idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2); });
+  g.setAttribute('position', new THREE.Float32BufferAttribute(root, 3)); g.setAttribute('aJet', new THREE.Float32BufferAttribute(uv, 3)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { uT: { value: 0 }, uLong: { value: 2 }, uOn: { value: 1 }, uC: { value: new THREE.Color('#5fb8ff') } },
+    vertexShader: `attribute vec3 aJet; uniform float uLong; varying vec3 vJ;
+      void main() { vJ = aJet; vec3 a = (modelViewMatrix * vec4(position, 1.0)).xyz, b = (modelViewMatrix * vec4(position - vec3(0.0, 0.0, uLong), 1.0)).xyz, s = cross(b - a, a);
+        float l = length(s), w = length(modelMatrix[0].xyz) * mix(1.0, 2.1, aJet.y); s = l > 1e-5 ? s / l : vec3(1.0, 0.0, 0.0);
+        gl_Position = projectionMatrix * vec4(mix(a, b, aJet.y) + s * aJet.x * w, 1.0); }`,
+    fragmentShader: `uniform float uT, uOn, uLong; uniform vec3 uC; varying vec3 vJ;
+      float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+      float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
+      void main() {
+        float x = abs(vJ.x), v = clamp(vJ.y, 0.0, 1.0), z = v * uLong, body = max(0.0, 1.0 - x);
+        float strand = n(vec2(vJ.x * 5.0 + vJ.z * 17.0, z * 0.55 - uT * 16.0)) * 0.6 + n(vec2(vJ.x * 13.0 + vJ.z * 9.0, z * 0.9 - uT * 27.0)) * 0.4;
+        float fade = (1.0 - v) * (1.0 - v), soft = body * body * fade * mix(1.0, 0.25 + 1.5 * strand, smoothstep(0.02, 0.35, v));
+        float core = pow(body, mix(2.4, 7.0, smoothstep(0.0, 0.5, v))) * fade * (1.0 + 0.35 * sin(z * 4.2) * exp(-z * 0.35));
+        gl_FragColor = vec4((uC * soft * 1.7 + mix(uC, vec3(1.0), 0.8) * core * 1.5) * uOn * smoothstep(0.0, 0.015, v), 1.0);
+      }`,
+  }));
+  m.frustumCulled = false;
+  return m;
+}
 /** gira una placa para que se apoye en la campana: su cara superior mira hacia fuera, con la inclinación del casco */
 function turned(a: number): V3 {
   const out = new THREE.Vector3(Math.cos(a), Math.sin(a), 0).multiplyScalar(0.74).add(new THREE.Vector3(0, 0, 0.67)).normalize();
@@ -112,9 +138,8 @@ export function buildMothership(): Mothership {
   halo.add(new THREE.Mesh(kit.build().gold!, mats.gold));
   halo.position.z = 3.1;
   group.add(halo);
-  const flame = new THREE.MeshBasicMaterial({ color: 0x66ccff, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false });
-  const cone = new THREE.ConeGeometry(0.54, 1, 18, 1, true).translate(0, 0.5, 0).rotateX(-Math.PI / 2);
-  const flames = GAPS.map(a => { const f = new THREE.Mesh(cone, flame); f.position.set(...around(a, 2.35, -4.9)); group.add(f); return f; });
+  const jets = plasma([...GAPS.map((a): V3 => around(a, 2.35, -5.2)), [0, 0, -2.9]]), jet = jets.material.uniforms;
+  group.add(jets);
   const gold = mats.gold.color.clone(), light = new THREE.Color(), fire = new THREE.Color(1, 1, 1); let burning = 1;
   return {
     group, tail: new THREE.Vector3(0, 0, -6), muzzle: new THREE.Vector3(0, 0, 16.6),
@@ -125,15 +150,14 @@ export function buildMothership(): Mothership {
       mats.team.color.copy(c); mats.team.emissive.copy(c); mats.glass.emissive.copy(c);
       light.copy(c).lerp(new THREE.Color('#ffffff'), 0.25);
       fire.copy(c).lerp(new THREE.Color('#ffffff'), 0.5).multiplyScalar(2.4); mats.engine.color.copy(fire).multiplyScalar(burning);
-      flame.color.copy(c).lerp(new THREE.Color('#9fe0ff'), 0.4).multiplyScalar(1.3);
+      jet.uC.value.copy(c).lerp(new THREE.Color('#5fb8ff'), 0.45);
       if (skin) mats.gold.color.set(skin); else mats.gold.color.copy(gold);
     },
     burn(k) { burning = k; mats.engine.color.copy(fire).multiplyScalar(k); },
     tick(t, k, alert = 0) {
       halo.rotation.z = t * (0.35 + alert * 1.6);
       mats.glow.color.copy(light).multiplyScalar(1.5 + alert * (1.6 + Math.sin(t * 14) * 0.8));
-      for (const f of flames) f.scale.set(1, 1, 0.6 + k * 5 + Math.sin(t * 38) * 0.12);
-      flame.opacity = (0.16 + k * 0.3) * Math.min(1, burning);
+      jet.uT.value = t; jet.uLong.value = 1.6 + k * 22; jet.uOn.value = (0.35 + 0.65 * Math.min(1, k)) * Math.min(1, burning);
     },
   };
 }

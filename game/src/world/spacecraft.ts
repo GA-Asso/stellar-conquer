@@ -182,11 +182,11 @@ export class Trail {
       vertexShader: `attribute vec3 aNext; attribute vec2 aSide; varying vec2 vS; varying float vNear;
         void main() { vec4 p = modelViewMatrix * vec4(position, 1.0), q = modelViewMatrix * vec4(aNext, 1.0);
           vec3 d = p.xyz - q.xyz, s = cross(d, normalize(p.xyz)); float l = length(s); s = l > 1e-5 ? s / l : vec3(0.0);
-          vS = aSide; vNear = smoothstep(4.0, 26.0, -p.z);  // junto a la cámara desaparece: nunca tapa la nave
-          p.xyz += s * aSide.x * (0.75 + 0.5 * aSide.y); gl_Position = projectionMatrix * p; }`,
+          vS = aSide; vNear = smoothstep(24.0, 70.0, -p.z);  // junto a la cámara desaparece: nunca tapa la nave
+          p.xyz += s * aSide.x * (0.34 + 0.5 * aSide.y); gl_Position = projectionMatrix * p; }`,
       fragmentShader: `varying vec2 vS; varying float vNear;
         void main() { float x = 1.0 - abs(vS.x), f = pow(clamp(1.0 - vS.y, 0.0, 1.0), 1.8), core = pow(clamp(x, 0.0, 1.0), 6.0);
-          gl_FragColor = vec4((vec3(0.12, 0.5, 1.1) * x * x + vec3(0.9, 1.3, 1.6) * core) * f * vNear * 0.8, 1.0); }`,
+          gl_FragColor = vec4((vec3(0.12, 0.5, 1.1) * x * x + vec3(0.9, 1.3, 1.6) * core) * f * vNear * 0.42, 1.0); }`,
     }));
     this.points.frustumCulled = false;
   }

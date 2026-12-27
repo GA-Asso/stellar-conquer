@@ -82,6 +82,7 @@ export class PlanetField {
       for (const mesh of meshes) { mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, 0, cz), Math.hypot(far, SWING) + 20); mesh.frustumCulled = ids.every(i => planets[i].cx === cx && planets[i].cz === cz); }
     }
     body.dispose(); sky.dispose(); fine.dispose();
+    this.buildRings(sun);
 
     // resplandor: de lejos, cuando el planeta es un punto, sigue diciendo de quién es
     const geo = new THREE.BufferGeometry(), n = planets.length;
@@ -102,6 +103,33 @@ export class PlanetField {
     planets.forEach((_, i) => this.setOwner(i, null, true));
   }
 
+  /** los mayores de cada galaxia llevan anillos de hielo y polvo, con la sombra del planeta encima */
+  private ringed: number[] = [];
+  private rings!: THREE.InstancedMesh;
+  private buildRings(sun: THREE.Vector3) {
+    const byPlace = new Map<string, number[]>();
+    this.planets.forEach((p, i) => { if (!p.vessel && !p.dim) { const k = `${p.cx},${p.cz}`; (byPlace.get(k) ?? byPlace.set(k, []).get(k)!).push(i); } });
+    for (const ids of byPlace.values()) this.ringed.push(...ids.sort((a, b) => this.planets[b].size - this.planets[a].size).slice(1, 6).filter((_, k) => k % 2 === 0));
+    const geo = new THREE.RingGeometry(1.4, 2.35, 96, 1).rotateX(-Math.PI / 2), n = this.ringed.length;
+    this.rings = new THREE.InstancedMesh(geo, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uSun: { value: sun } },
+      vertexShader: `varying vec3 vP, vC; varying float vR; void main() { vR = length(position); vP = mat3(instanceMatrix) * position / length(instanceMatrix[0].xyz); vC = instanceColor; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform vec3 uSun; varying vec3 vP, vC; varying float vR;
+        float h(float x) { return fract(sin(x * 91.7) * 4375.5); } float n(float x) { float i = floor(x), f = fract(x); return mix(h(i), h(i + 1.0), f * f * (3.0 - 2.0 * f)); }
+        void main() { float r = (vR - 1.4) / 0.95, px = fwidth(r) * 60.0, band = 0.55 * n(r * 9.0 + vC.r * 7.0) + mix(0.45 * n(r * 60.0), 0.22, clamp(px, 0.0, 1.0));
+          float a = smoothstep(0.0, 0.06, r) * smoothstep(1.0, 0.86, r) * (0.18 + 0.95 * band) * (1.0 - 0.85 * smoothstep(0.03, 0.0, abs(r - 0.63)));
+          vec3 s = normalize(uSun); float t = dot(vP, s), dark = t < 0.0 ? smoothstep(0.86, 1.04, length(vP - s * t)) : 1.0;
+          gl_FragColor = vec4(mix(vC, vec3(0.8, 0.74, 0.68), 0.3) * (0.14 + 0.62 * band) * (0.06 + 0.94 * dark), a * 0.8); }`,
+    }), n);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
+    this.ringed.forEach((i, k) => {
+      const p = this.planets[i];
+      m.compose(new THREE.Vector3(p.x, p.y, p.z), q.setFromEuler(e.set(0.25 + (p.seed % 7) * 0.05, p.seed % 6, 0.12 + (p.seed % 5) * 0.06)), new THREE.Vector3().setScalar(p.size));
+      this.rings.setMatrixAt(k, m); this.rings.setColorAt(k, c.set((LOOKS[p.look] ?? LOOKS.comunidad).peak));
+    });
+    this.rings.frustumCulled = false; this.group.add(this.rings);
+  }
+
   /** lleva los planetas a donde están ahora; los que sobran en la lista no tienen malla */
   move(all: readonly { x: number; y: number; z: number }[]) {
     const glow = this.glowAt.array;
@@ -110,6 +138,9 @@ export class PlanetField {
       m[j] = glow[i * 3] = p.x; m[j + 1] = glow[i * 3 + 1] = p.y; m[j + 2] = glow[i * 3 + 2] = p.z; at.needsUpdate = true;
     });
     this.glowAt.needsUpdate = true;
+    const ring = this.rings.instanceMatrix.array;
+    this.ringed.forEach((i, k) => { ring[k * 16 + 12] = all[i].x; ring[k * 16 + 13] = all[i].y; ring[k * 16 + 14] = all[i].z; });
+    this.rings.instanceMatrix.needsUpdate = true;
   }
 
   /** cambia de bando un planeta; sin `instant` el color se extiende poco a poco */

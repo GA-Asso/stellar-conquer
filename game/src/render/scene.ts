@@ -156,7 +156,7 @@ void main() {
 /** todo lo que va después de dibujar la escena, en un solo pase: suma el resplandor, ajusta el tono y da el acabado.
  *  Antes eran cuatro pases a pantalla completa, varios con suavizado de bordes, y costaban más que la propia escena */
 const FinishShader = {
-  uniforms: { tDiffuse: { value: null as THREE.Texture | null }, tBloom: { value: null as THREE.Texture | null }, tMist: { value: null as THREE.Texture | null }, tDepth: { value: null as THREE.Texture | null }, uMist: { value: 0 }, uPlane: { value: new THREE.Vector2(1, 6000) }, uTime: { value: 0 }, uWarp: { value: 0 }, uAspect: { value: 1 } },
+  uniforms: { tDiffuse: { value: null as THREE.Texture | null }, tBloom: { value: null as THREE.Texture | null }, tMist: { value: null as THREE.Texture | null }, tDepth: { value: null as THREE.Texture | null }, uMist: { value: 0 }, uBlur: { value: 0 }, uBack: { value: new THREE.Matrix4() }, uPlane: { value: new THREE.Vector2(1, 6000) }, uTime: { value: 0 }, uWarp: { value: 0 }, uAspect: { value: 1 } },
   vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse; uniform sampler2D tBloom; uniform float uTime; uniform float uWarp; uniform float uAspect; varying vec2 vUv;
@@ -172,6 +172,19 @@ const FinishShader = {
       }
       return sum / all;
     }
+    // desenfoque de velocidad: cuánto se movió cada punto en pantalla desde el cuadro anterior, según su distancia. Lo que va
+    // pegado a la cámara (la nave) queda nítido y no mancha lo que tiene al lado
+    uniform float uBlur; uniform mat4 uBack;
+    float free(vec2 p) { return smoothstep(24.0, 40.0, away(p)); }
+    vec3 rush(vec3 sharp) {
+      vec4 was = uBack * vec4(vUv * 2.0 - 1.0, texture2D(tDepth, vUv).r * 2.0 - 1.0, 1.0);
+      vec2 v = (vUv - (was.xy / max(was.w, 1e-4) * 0.5 + 0.5)) * uBlur * free(vUv); float l = length(v);
+      if (was.w <= 0.0 || l < 0.0008) return sharp;
+      v *= min(1.0, 0.045 / l);
+      float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5, all = 1.0; vec3 sum = sharp;
+      for (int i = 0; i < 7; i++) { vec2 p = clamp(vUv + v * ((float(i) + 0.5 + j) / 7.0 - 0.5), 0.001, 0.999); float w = free(p); sum += min(texture2D(tDiffuse, p).rgb, vec3(6.0)) * w; all += w; }
+      return sum / all;
+    }
     float rnd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
       vec2 c = vUv - 0.5;
@@ -179,6 +192,7 @@ const FinishShader = {
       // aberración cromática que crece hacia los bordes (y un poco más a toda velocidad)
       vec2 off = c * (0.0016 + uWarp * 0.004) * smoothstep(0.15, 0.75, r);
       vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
+      if (uBlur > 0.01) col = rush(col);
       if (uMist > 0.5) { vec4 m = mist(); col = col * m.a + m.rgb; }
       gl_FragColor = vec4(col + texture2D(tBloom, vUv).rgb, 1.0);
       #include <tonemapping_fragment>
@@ -216,6 +230,8 @@ export interface SpaceScene {
   bloom: UnrealBloomPass;
   /** 0..1: intensidad del efecto de velocidad (viñeta y aberración) */
   setWarp(k: number): void;
+  /** 0..1: desenfoque de lo que pasa deprisa */
+  setBlur(k: number): void;
   resize(): void;
   /** el resplandor se calcula a media resolución: se ve casi igual y cuesta mucho menos */
   setLightBloom(on: boolean): void;
@@ -233,7 +249,6 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#03040a');
   // lo que reflejan los metales; la intensidad baja mantiene el espacio oscuro
-  scene.environment = studio(renderer);
   scene.environmentIntensity = 0.12;
   scene.fog = new THREE.FogExp2(0x05060f, 0.0011);
   const camera = new THREE.PerspectiveCamera(50, 1, 1, 6000);
@@ -246,6 +261,8 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
     const sky = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), nebula);
     new THREE.CubeCamera(0.1, 100, cube).update(renderer, new THREE.Scene().add(sky));
     sky.geometry.dispose(); nebula.dispose();
+    // el cielo también ilumina: naves y estaciones recogen el color de su nebulosa
+    scene.environment?.dispose(); scene.environment = studio(renderer, cube.texture);
   };
   paintSky(SKY);
   scene.background = cube.texture;
@@ -294,17 +311,21 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
   resize();
   window.addEventListener('resize', resize);
 
-  let t = 0;
+  let t = 0, blur = 0;
+  const now = new THREE.Matrix4(), before = new THREE.Matrix4();
   return {
     renderer, scene, camera, rig, sun, mist, bloom, resize,
     setSky(c) { paintSky({ uBlue: new THREE.Color(c.blue), uViolet: new THREE.Color(c.violet), uVein: new THREE.Color(c.vein) }, c.shift); },
     setLightBloom(on) { bloomScale = on ? 0.5 : 1; resize(); },
+    setBlur(k: number) { blur = k; },
     setWarp(k: number) { finish.uniforms.uWarp.value = k; },
     render(dt: number) {
       t += dt;
       finish.uniforms.uTime.value = t;
       rig.update(dt);
       renderer.setRenderTarget(target); renderer.render(scene, camera);
+      // el mismo arrastre a 30 que a 120 cuadros por segundo
+      now.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); finish.uniforms.uBlur.value = blur * Math.min(1.4, 0.014 / Math.max(0.004, dt)); finish.uniforms.uBack.value.copy(before).multiply(before.copy(now).invert()); before.copy(now);
       mist.tick(dt); finish.uniforms.uMist.value = mist.on ? 1 : 0; finish.uniforms.uPlane.value.set(camera.near, camera.far);
       if (mist.on) mist.render(renderer, camera);
       bloom.render(renderer, nowhere, nowhere, dt, false);

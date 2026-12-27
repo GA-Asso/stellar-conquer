@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 
 const frag = /* glsl */ `
-varying vec3 vDir;
+varying vec3 vDir; uniform samplerCube uSky;
 /** pantalla de luz: hacia dónde está, su tamaño en ancho y alto (tangentes) y lo borroso del canto */
 float card(vec3 d, vec3 at, vec2 size, float soft) {
   vec3 n = normalize(at), r = normalize(cross(vec3(0.0, 1.0, 0.0), n)), u = cross(n, r); float z = dot(d, n);
@@ -21,11 +21,12 @@ void main() {
   c += vec3(4.0, 5.0, 7.0) * card(d, vec3(0.2, 0.45, -1.0), vec2(1.1, 0.07), 0.06);
   c += vec3(3.2, 4.0, 5.6) * card(d, vec3(-0.35, 0.12, 1.0), vec2(0.9, 0.045), 0.05);
   c += vec3(0.75, 0.55, 1.35) * card(d, vec3(-0.9, -0.15, -0.6), vec2(0.5, 0.4), 0.4);         // relleno violeta
-  gl_FragColor = vec4(c * 0.62, 1.0);
+  c = c * 0.6 + textureCube(uSky, d).rgb * 2.4;                                                // y encima, la nebulosa
+  gl_FragColor = vec4(c, 1.0);
 }`;
 
-export function studio(renderer: THREE.WebGLRenderer): THREE.Texture {
-  const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, toneMapped: false, fragmentShader: frag, vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }' });
+export function studio(renderer: THREE.WebGLRenderer, sky: THREE.CubeTexture | THREE.Texture): THREE.Texture {
+  const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, toneMapped: false, uniforms: { uSky: { value: sky } }, fragmentShader: frag, vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }' });
   const ball = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), mat), gen = new THREE.PMREMGenerator(renderer), out = gen.fromScene(new THREE.Scene().add(ball), 0.012).texture;
   ball.geometry.dispose(); mat.dispose(); gen.dispose();
   return out;
