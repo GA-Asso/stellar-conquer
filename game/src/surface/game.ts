@@ -488,7 +488,7 @@ export class SurfaceGame {
     }
     if (middle < CORE_NEAR && q) {
       if (this.lit < this.towers.length) this.show('wait', `<h2>${tr('El centro está apagado')}</h2><p>${tr('Enciende las cuatro torres, en el orden en que pasan las cosas, y vuelve.')}</p>`);
-      else this.show('quiz', `<h2>${esc(q.q)}</h2><div class="sf-opts">${q.options.map((x, i) => `<button data-do="answer" data-i="${i}">${esc(x)}</button>`).join('')}</div>`);
+      else this.show('quiz', `<h2>${esc(q.q)}</h2><div class="qz-opts">${q.options.map((x, i) => `<button data-do="answer" data-i="${i}">${esc(x)}</button>`).join('')}</div>`);
     } else this.show('');
     return near;
   }

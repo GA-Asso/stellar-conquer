@@ -10,7 +10,7 @@
 .pf-sides div { color: #fff; }
 
 /* piezas de dentro: esquinas redondas y superficies blancas en vez de cajas grises */
-.u-hud :is(.u-panel, .u-card) :is(.u-chips span, .u-spec, .u-metrics div, .u-srcl, .u-alert, .u-quiz, .u-opt, .u-form select, .u-form input, .u-quote, .u-row input, .u-row button, .u-order button, .u-slot, .u-slot button, .u-sides button, .u-stake button, .d-amt button, .st-grid button, .gt-grid button, .wd-grid button, .w-acts button, .f-new, .f-sides > *, .c-side, .c-side select, .c-side footer button, .c-game, .o-tile, .o-chart, .t-more, .u-land, .mk-fate, .w-open, .w-free, .c-done, .w-address input, .u-steps, .pf-war li, .pf-chips > *, .pf-sides div, .u-packs, .ms-box) { border-radius: 14px; }
+.u-hud :is(.u-panel, .u-card) :is(.u-chips span, .u-spec, .u-metrics div, .u-srcl, .u-alert, .u-opt, .u-form select, .u-form input, .u-quote, .u-row input, .u-row button, .u-order button, .u-slot, .u-slot button, .u-sides button, .u-stake button, .d-amt button, .st-grid button, .gt-grid button, .wd-grid button, .w-acts button, .f-new, .f-sides > *, .c-side, .c-side select, .c-side footer button, .c-game, .o-tile, .o-chart, .t-more, .u-land, .mk-fate, .w-open, .w-free, .c-done, .w-address input, .u-steps, .pf-war li, .pf-chips > *, .pf-sides div, .u-packs, .ms-box) { border-radius: 14px; }
 .u-hud .u-chips span { border-radius: 99px; } .u-hud .w-funds { gap: 8px; } .u-hud .w-funds div { border-radius: 14px; }
 .u-hud :is(.u-panel, .u-card) :is(.u-spec, .u-srcl, .u-opt, .u-metrics div, .st-grid button, .w-acts button, .wd-grid button, .gt-grid button, .o-tile, .o-chart, .u-sides button) { background-color: rgba(255, 255, 255, 0.82); box-shadow: 0 1px 0 #fff inset, 0 4px 14px rgba(40, 84, 190, 0.09); }
 .u-hud :is(.u-panel, .u-card) :is(.u-srcl, .u-opt, .u-chips span, .u-row button) { border: 1px solid var(--edge); }
@@ -21,7 +21,7 @@
 .u-hud :is(.u-panel, .u-card) :is(button, a, input, select, summary):focus-visible { outline: 3px solid rgba(29, 73, 214, 0.55); outline-offset: 2px; }
 .u-hud :is(.w-why, .w-acts, .st-grid) svg { stroke: #1d49d6; } .u-hud :is(.u-tabs button.on, .pf-tabs [aria-selected='true']) { color: var(--hi); box-shadow: inset 0 -3px #1d49d6; border-color: transparent; }
 .u-hud .u-ph { border-bottom: 0; overflow: visible; } .u-hud .u-crumb { padding-left: 4px; } .u-hud .u-ph::before { display: none; } .u-hud .u-crumb { color: color-mix(in srgb, var(--g) 50%, #0b1a44); } 
-.u-hud .u-quiz { background: #fff8d6; border-color: #f1cf4a; } .u-hud .u-metrics { background: none; border: 0; gap: 8px; }
+.u-hud .u-metrics { background: none; border: 0; gap: 8px; }
 .u-hud .ut-cell b, .u-hud .u-galaxy b { letter-spacing: 0.02em; }
 
 /* gráficas y mandos sobre claro: el amarillo no se lee en una línea fina, así que pasa a azul */

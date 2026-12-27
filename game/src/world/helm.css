@@ -10,7 +10,7 @@
 
 @media (prefers-reduced-motion: reduce) { .helm, .hm-sight { transition: none; } }
 /* a dónde apunta la mira: es un botón, para quien no quiera aprender la tecla */
-.hm-sight button { position: absolute; left: calc(var(--r) + 12px); top: -26px; display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 5px 8px 5px 13px; border: 0; border-left: 3px solid var(--c); background: rgba(6, 10, 20, 0.86); color: #fff; font: inherit; text-align: left; white-space: nowrap; cursor: pointer; } .hm-sight.on button { pointer-events: auto; } .hm-sight button:hover { background: #1b2542; }
+.hm-sight button { position: absolute; left: calc(var(--r) + 12px); top: -26px; display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 5px 8px 5px 13px; border: 0; border-bottom: 2px solid var(--c); background: rgba(6, 10, 20, 0.86); color: #fff; font: inherit; text-align: left; white-space: nowrap; cursor: pointer; } .hm-sight.on button { pointer-events: auto; } .hm-sight button:hover { background: #1b2542; }
 .hm-sight em { padding: 9px 11px; background: rgba(150, 175, 230, 0.2); font-style: normal; font-size: 14px; font-weight: 700; } .hm-sight button:hover em { background: var(--stellar); color: #14100a; } .hm-sight kbd { margin-left: 5px; font: inherit; opacity: 0.8; }
 body:has(.u-modal.on, .u-hud.sheet) .helm { opacity: 0; } body:has(.u-modal.on, .u-hud.sheet) .hm-sight button { pointer-events: none; }
 @media (min-width: 761px) { body:has(.u-panel.on) :is(.hm-sight, .hm-class) { display: none !important; } }

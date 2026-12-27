@@ -154,6 +154,9 @@ const SEAT_ICON: Record<Seat, string> = {
 /** opción de un menú de la barra: qué es y para qué sirve */
 const item = (id: string, icon: string, name: string, why: string, key = '') => `<button class="dk-item" id="${id}">${icon}<span><b>${name}</b><small>${why}</small></span>${key ? `<kbd>${key}</kbd>` : ''}</button>`;
 
+/** las descripciones largas llegan cortadas a media frase: quita solo la palabra suelta del final, nunca lo que da la respuesta */
+const whole = (text: string) => text.replace(/\s*[—–,;:]\s*[^\s.]{0,12}\s*(…|\.\.\.)$/, '.');
+
 export class WorldHud {
   private root = document.createElement('div');
   private panel: HTMLDivElement;
@@ -649,9 +652,8 @@ export class WorldHud {
   private infoBody(n: WorldNode): string {
     if (!n.quiz) return '';
     if (this.w.discovered.includes(n.id)) return `<div class="u-done">${tr('✓ Nodo descubierto')}</div>`;
-    return `<div class="u-quiz"><b>${tr('Descúbrelo: {0}', esc(n.quiz.q))}</b>
-      ${n.quiz.options.map((o, i) => `<button class="u-opt" data-quiz="${i}">${esc(o)}</button>`).join('')}
-      <small>${tr('Recompensa: {0} {1}', n.reward!.amount, n.reward!.asset)}</small></div>`;
+    return `<div class="qz"><h3>${esc(n.quiz.q)}</h3><div class="qz-opts">${n.quiz.options.map((o, i) => `<button data-quiz="${i}">${esc(o)}</button>`).join('')}</div>
+      <p class="qz-pay">${tr('Recompensa: {0} {1}', n.reward!.amount, n.reward!.asset)}</p></div>`;
   }
 
   /** lo que hay escrito en el cambio: sobrevive a redibujar la ficha y se comparte con la ventana del DEX */
@@ -952,7 +954,7 @@ export class WorldHud {
     if (!m) { el.innerHTML = ''; this.ev.onMarks([], ''); return; }
     const g = galaxyOf(m.galaxy), p = progress(this.w, m), left = m.stops.filter(s => !this.w.missions?.[m.galaxy]?.seen.includes(s.slug));
     el.style.setProperty('--e', g.color);
-    el.innerHTML = `<button class="ms-what" title="${tr('Ver misiones')}"><small>${tr('Misión')} · ${m.name}</small><b>${p.next ? tr('Visita {0}', esc(this.projectName(p.next.slug))) : tr('Gana una batalla en {0}', g.name)}</b><i>${Array.from({ length: p.total }, (_, i) => `<u class="${i < p.done ? 'ok' : ''}"></u>`).join('')}</i></button><button class="u-cta" data-go>${tr('Ir')}</button>`;
+    el.innerHTML = `${sigil(m.galaxy, g.color)}<button class="ms-what" title="${tr('Ver misiones')}"><small>${tr('Misión')} · ${m.name}</small><b>${p.next ? tr('Visita {0}', esc(this.projectName(p.next.slug))) : tr('Gana una batalla en {0}', g.name)}</b><i>${Array.from({ length: p.total }, (_, i) => `<u class="${i < p.done ? 'ok' : ''}"></u>`).join('')}</i></button><button class="u-cta" data-go>${tr('Ir')}</button>`;
     el.querySelector('.ms-what')!.addEventListener('click', () => this.openMissions());
     el.querySelector('[data-go]')!.addEventListener('click', e => { (e.currentTarget as HTMLElement).blur(); this.followMission(); });
     this.ev.onMarks(left.map(s => this.atlas!.projects.findIndex(q => q.s === s.slug)).filter(i => i >= 0), g.color);
@@ -979,11 +981,12 @@ export class WorldHud {
       if (!m?.stops.some(s => s.slug === p.s)) return '';
       const { next } = progress(this.w, m);
       // si este mismo planeta se puede conquistar, el botón que cierra la misión es el de abajo
-      if (!next && ownerOf(this.w, p.s, catalogEntry(p.s)!.initial) !== this.w.faction) return `<div class="ms-box" style="--e:${galaxyOf(m.galaxy).color}"><small>${m.name}</small><b>${tr('Último paso: gana una batalla aquí o en otro planeta de la galaxia')}</b></div>`;
+      if (!next && ownerOf(this.w, p.s, catalogEntry(p.s)!.initial) !== this.w.faction) return `<div class="ms-box qz" style="--e:${galaxyOf(m.galaxy).color}"><header>${sigil(m.galaxy, galaxyOf(m.galaxy).color)}<span>${m.name}</span></header><b>${tr('Último paso: gana una batalla aquí o en otro planeta de la galaxia')}</b></div>`;
       return `<div class="ms-box ok" style="--e:${galaxyOf(m.galaxy).color}"><button class="u-cta big" data-follow><span>${next ? tr('Siguiente parada: {0}', esc(this.projectName(next.slug))) : tr('Buscar un planeta que conquistar')}</span></button></div>`;
     }
     const { mission: m, stop } = at;
-    return `<div class="ms-box" style="--e:${galaxyOf(m.galaxy).color}"><small>${m.name} · ${tr('Parada {0} de {1}', m.stops.indexOf(stop) + 1, m.stops.length)}</small><p class="u-desc">${esc(p.d)}</p><b>${tr('¿Cuál describe a {0}?', esc(p.n))}</b>${choices(m, stop).map(c => `<button class="u-opt" data-pick="${c.slug}">${c.does}</button>`).join('')}</div>`;
+    const n = m.stops.indexOf(stop) + 1;
+    return `<div class="ms-box qz" style="--e:${galaxyOf(m.galaxy).color}"><header>${sigil(m.galaxy, galaxyOf(m.galaxy).color)}<span>${m.name}</span><small>${tr('Parada {0} de {1}', n, m.stops.length)}</small></header><p class="u-desc">${esc(whole(p.d))}</p><h3>${tr('¿Cuál describe a {0}?', esc(p.n))}</h3><div class="qz-opts">${choices(m, stop).map(c => `<button data-pick="${c.slug}">${c.does}</button>`).join('')}</div></div>`;
   }
   private wireMission(p: RavenProject) {
     this.panel.querySelector('[data-follow]')?.addEventListener('click', () => this.followMission());

@@ -22,7 +22,6 @@
 .sf-card .sf-lit { margin-top: 10px; font-weight: 650; color: var(--ac); } .sf-card .sf-won { font-size: 19px; font-weight: 700; color: var(--stellar); }
 .sf-card .sf-wrong { display: none; margin-top: 10px; font-weight: 600; color: #ffb765; } .sf-card .sf-wrong.on { display: block; animation: sf-no 0.35s; } @keyframes sf-no { 25% { transform: translateX(-7px); } 60% { transform: translateX(6px); } }
 .sf-card ol { margin: 10px 0 12px; padding-left: 22px; font-size: 16px; line-height: 1.55; color: #e6ecfa; } .sf-card a { font-size: 16px; font-weight: 600; color: #fff; text-underline-offset: 4px; }
-.sf-opts { display: grid; gap: 8px; margin-top: 12px; } .sf-opts button { min-height: 46px; padding: 9px 15px; font: inherit; font-size: 16px; text-align: left; color: #fff; background: rgba(150, 175, 230, 0.1); border: 1px solid rgba(150, 175, 230, 0.32); border-radius: 2px; cursor: pointer; } .sf-opts button:hover:not(:disabled) { border-color: var(--stellar); } .sf-opts button.wrong { color: #aab2c6; border-color: var(--bad); text-decoration: line-through; cursor: default; }
 
 .sf-facts { position: absolute; top: 88px; right: 0; width: min(350px, 82vw); padding: 11px 20px 12px 54px; box-sizing: border-box; background: linear-gradient(270deg, rgba(4, 6, 16, 0.86) 55%, transparent); opacity: 0; transform: translateX(20px); transition: opacity 0.3s, transform 0.3s !important; } .sf-facts.on { opacity: 1; transform: none; }
 .sf-facts small { font-size: 13px; font-weight: 600; color: var(--stellar); } .sf-facts p { margin: 2px 0 0; font-size: 16px; line-height: 1.35; font-weight: 550; }
@@ -57,3 +56,11 @@
 }
 @media (max-height: 460px) { .sf-goal p, .sf-ctl { display: none; } .sf-tools { flex-direction: row; } .sf-card { left: 162px; right: 118px; bottom: 12px; width: auto; max-width: 560px; max-height: calc(100% - 76px); overflow-y: auto; transform: translateY(16px); } .sf-card.on { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .sf *, .sf-dive { animation: none !important; transition: none !important; } }
+
+/* tarjetas claras, como en el resto del juego */
+.sf-card { bottom: 0; padding: 26px 28px calc(24px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; clip-path: none; background: linear-gradient(180deg, #fff, #e6eeff); color: #0b1a44; box-shadow: 0 -10px 46px rgba(3, 10, 40, 0.4); transform: translate(-50%, 60px); transition-duration: 0.34s; transition-timing-function: cubic-bezier(0.2, 0.85, 0.25, 1); }
+.sf-card h2 { font-size: 36px; } .sf-card :is(p, ol) { color: #26396e; } .sf-card a { color: #17338f; } .sf-card .sf-lit { color: #17338f; } .sf-card .sf-won { color: #0b7a43; } .sf-card .sf-wrong { color: #a3162f; }
+.sf-card .qz-opts { margin-top: 16px; } .sf-card .sf-main { min-height: 50px; border-radius: 14px; background: linear-gradient(180deg, #ffe45e, #fdc918); } .sf-card .sf-btn { min-height: 50px; border: 1.5px solid rgba(29, 73, 214, 0.28); border-radius: 14px; background: #fff; color: #17338f; }
+/* con el dedo flota por encima de la palanca y del botón de volar; acostado, entre los dos */
+@media (max-width: 760px), (pointer: coarse) { .sf-card { bottom: calc(142px + env(safe-area-inset-bottom)); padding: 18px 18px 18px; border-radius: 22px; } .sf-card h2 { font-size: 29px; } .sf-card .qz-opts { margin-top: 12px; } .sf-card .qz-opts button { min-height: 50px; } }
+@media (max-height: 460px) { .sf-card { bottom: 12px; padding: 14px 18px; border-radius: 20px; transform: translateY(16px); } .sf-card.on { transform: none; } }
