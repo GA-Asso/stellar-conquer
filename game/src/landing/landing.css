@@ -52,6 +52,14 @@ html.lp-on #app { visibility: hidden; }  /* sin display:none: el juego mide la p
 .lp-words { height: 260vh; } .lp-words .lp-stage { display: grid; place-items: center; padding: 10vh var(--edge) 0; }
 .lp-words p { max-width: 17ch; font: 800 min(9vw, 13.5vh)/0.92 var(--display); text-transform: uppercase; } .lp-words span { opacity: 0.14; }
 
+/* ---------- el universo en movimiento ---------- */
+.lp-orbit { height: 380vh; }
+.lp-orb, .lp-orb video { position: absolute; inset: 0; width: 100%; height: 100%; } .lp-orb { will-change: transform, clip-path; } .lp-orb video { object-fit: cover; } .lp-orb video + video { opacity: 0; }
+.lp-orb::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 45%, rgba(3, 7, 16, 0.86)); }
+.lp-ring { position: absolute; left: 50%; top: 50%; translate: -50% -50%; border-radius: 50%; border: 2px solid var(--gold); box-shadow: 0 0 60px rgba(53, 220, 255, 0.45), inset 0 0 40px rgba(53, 220, 255, 0.3); pointer-events: none; }
+.lp-orbit-t { position: absolute; z-index: 2; left: var(--edge); right: var(--edge); bottom: 9vh; display: grid; gap: 18px; justify-items: start; opacity: 0; transform: translateY(calc(var(--rise, 0) * 40px)); text-shadow: 0 2px 26px rgba(3, 6, 16, 0.75); }
+.lp-orbit-t h2 { font-size: clamp(52px, 7.6vw, 140px); } .lp-orbit-t p { max-width: 46ch; font-size: clamp(17px, 1.35vw, 22px); line-height: 1.45; font-weight: 500; } .lp-orbit-t .lp-btn { text-shadow: none; margin-top: 6px; }
+
 /* ---------- el visor se abre ---------- */
 .lp-visor { height: 280vh; }
 .lp-glow { position: absolute; inset: 0; } .lp-glow.on { filter: drop-shadow(0 0 26px rgba(53, 220, 255, 0.75)); }

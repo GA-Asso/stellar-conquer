@@ -1996,5 +1996,10 @@
  "Vendiste {0} acciones de {1} por {2}": "You sold {0} {1} shares for {2}",
  "Abre un mercado de 10 minutos en un planeta ajeno y compra acciones de tu bando.": "Open a 10-minute market on a planet you don't hold and buy shares of your side.",
  "Abre {0}, el planeta que conquistaste, para seguir.": "Open {0}, the planet you conquered, to continue.",
- "Puedes seguir. Conocer los proyectos es opcional.": "You can continue. Getting to know the projects is optional."
+ "Puedes seguir. Conocer los proyectos es opcional.": "You can continue. Getting to know the projects is optional.",
+ "Un universo en movimiento": "A universe in motion",
+ "Los planetas giran alrededor del centro de su galaxia, cada uno en su órbita. Lo que ves se grabó dentro del juego.": "Planets circle the center of their galaxy, each on its own orbit. What you see was recorded inside the game.",
+ "Vuela hacia donde quieras": "Fly anywhere",
+ "Arriba, abajo o entre dos planetas. Y si prefieres mirar, el piloto automático los rodea por ti.": "Above, below or between two planets. And if you would rather watch, the autopilot steers around them for you.",
+ "Pilotar la nave": "Fly the ship"
 }

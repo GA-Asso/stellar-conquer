@@ -12,6 +12,10 @@ import { generatedAt, totals } from '../world/data/raven.json';
 import { NAMES } from './names';
 import helmet from './img/helmet.webp';
 import { Film } from './film';
+import orbitClip from './img/orbit.mp4';
+import orbitStill from './img/orbit.webp';
+import flightClip from './img/flight.mp4';
+import flightStill from './img/flight.webp';
 
 const SHOTS = import.meta.glob<string>('./img/{es,en,world,map}-*.webp', { query: '?url', import: 'default', eager: true });
 /** captura a dos tamaños: el navegador baja la grande solo si la pantalla la aprovecha */
@@ -95,6 +99,10 @@ export function showLanding(play: () => Promise<void>) {
         <div class="lp-rail" aria-hidden="true"><i></i></div>
       </div></section>
       <section class="lp-words"><div class="lp-stage"><p>${words(tr('Cada planeta tiene dueño. Cada victoria es una transacción. Cada recurso se gana jugando.'))}</p></div></section>
+      <section class="lp-orbit"><div class="lp-stage"><div class="lp-orb">${[[orbitClip, orbitStill], [flightClip, flightStill]].map(([clip, still]) => `<video data-src="${clip}" poster="${still}" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true"></video>`).join('')}</div><i class="lp-ring" aria-hidden="true"></i>
+        <div class="lp-orbit-t"><h2>${tr('Un universo en movimiento')}</h2><p>${tr('Los planetas giran alrededor del centro de su galaxia, cada uno en su órbita. Lo que ves se grabó dentro del juego.')}</p></div>
+        <div class="lp-orbit-t"><h2>${tr('Vuela hacia donde quieras')}</h2><p>${tr('Arriba, abajo o entre dos planetas. Y si prefieres mirar, el piloto automático los rodea por ti.')}</p><button class="lp-btn" data-play>${tr('Pilotar la nave')}${ARROW}</button></div>
+      </div></section>
       <section class="lp-atlas">
         <div class="lp-names" aria-hidden="true">${rows.map(r => `<p>${r.map(n => `<span>${n}</span>`).join('')}</p>`).join('')}</div>
         <div class="lp-atlas-t"><h2>${tr('Todo el ecosistema de Stellar, en un solo mapa')}</h2><div>
@@ -146,6 +154,7 @@ export function showLanding(play: () => Promise<void>) {
   const land$ = $('.lp-land'), worlds = [...d.querySelectorAll<HTMLElement>('.lp-world')], places = [...d.querySelectorAll<HTMLElement>('.lp-place')], doors = [...d.querySelectorAll<HTMLElement>('.lp-door')];
   const maps$ = $('.lp-maps'), cards = [...$('.lp-deck').children] as HTMLElement[], fields = [...maps$.querySelectorAll('li')];
   const screen$ = $('.lp-atlas figure');
+  const orbit$ = $('.lp-orbit'), orb = $('.lp-orb'), ring = $('.lp-ring'), clips = [...orb.children] as HTMLVideoElement[], orbitText = [...orbit$.querySelectorAll<HTMLElement>('.lp-orbit-t')];
 
   let film: Film | null = null, tall: boolean | null = null, raf = 0, live = true;
   let intro = calm || scrollY > 40 ? 1 : 0, introAt = 0, scroll = 0, px = 0, py = 0, tx = 0, ty = 0;
@@ -194,6 +203,7 @@ export function showLanding(play: () => Promise<void>) {
       glow.classList.toggle('on', open < 0.35);
       visorText.style.opacity = clamp((t - 0.7) / 0.12).toFixed(3);
     }
+    orbit();
     if (near(land$)) landing();
     if (near(maps$)) deck();
     if (near(screen$) && !calm) {
@@ -207,6 +217,22 @@ export function showLanding(play: () => Promise<void>) {
       (el.firstElementChild as HTMLElement).style.transform = calm || tall || innerWidth < 900 ? '' : `perspective(1500px) rotateY(${(off * -20).toFixed(2)}deg)`;
     }
     if (near(end)) { const r = end.getBoundingClientRect(); end.style.transform = calm ? '' : `translate3d(0,${((r.top + r.height / 2 - innerHeight / 2) * 0.06).toFixed(1)}px,0)`; }
+  }
+
+  /** un planeta crece hasta llenar la pantalla: dentro están las órbitas y luego la nave. Cada video baja al acercarse y solo corre a la vista */
+  function orbit() {
+    const r = orbit$.getBoundingClientRect(), seen = r.top < innerHeight && r.bottom > 0;
+    if (r.top < innerHeight * 2.5 && r.bottom > -innerHeight && !calm) for (const v of clips) if (!v.src) v.src = v.dataset.src!;
+    const t = through(orbit$), open = calm ? 1 : smooth(clamp((t - 0.02) / 0.3)), next = calm ? Math.round(t) : smooth(clamp((t - 0.56) / 0.12));
+    clips.forEach((v, i) => { const on = seen && !calm && (i ? next > 0 : next < 1); if (on && v.paused) void v.play().catch(() => { /* sin permiso para reproducir queda la foto */ }); else if (!on && !v.paused) v.pause(); });
+    if (!seen) return;
+    const full = Math.hypot(innerWidth, innerHeight) / 2, size = mix(Math.min(innerWidth, innerHeight) * 0.3, full + 4, open);
+    orb.style.clipPath = open >= 1 ? 'none' : `circle(${size.toFixed(1)}px at 50% 50%)`;
+    orb.style.transform = `scale(${mix(1.25, 1, open).toFixed(4)})`;
+    ring.style.width = ring.style.height = `${(size * 2 * mix(1.25, 1, open)).toFixed(1)}px`;
+    ring.style.opacity = (1 - open).toFixed(3);
+    clips[1].style.opacity = next.toFixed(3);
+    orbitText.forEach((el, i) => { const on = i ? clamp((t - 0.66) / 0.08) : clamp((open - 0.7) / 0.3) * (1 - clamp((t - 0.5) / 0.08)); el.style.opacity = on.toFixed(3); el.style.visibility = on > 0.01 ? 'visible' : 'hidden'; el.style.setProperty('--rise', (1 - on).toFixed(3)); });
   }
 
   /** la compuerta se abre sobre el primer mundo; cada mundo siguiente entra con un corte en diagonal */
@@ -274,6 +300,7 @@ export function showLanding(play: () => Promise<void>) {
       live = false;
       cancelAnimationFrame(raf);
       film?.destroy();
+      clips.forEach(v => v.pause());
       watch.disconnect();
       removeEventListener('scroll', ask); removeEventListener('pointermove', aim);
       document.documentElement.classList.remove('lp-on');
