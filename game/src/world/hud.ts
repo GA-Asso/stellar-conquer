@@ -23,6 +23,7 @@ import { answer, choices, collect, current, MISSIONS, PRIZE, progress, stopAt, w
 import { profilePanel, type ProfileTab } from './profilePanel';
 import { gem, kindOf, RESOURCES } from './resources';
 import { payout } from './payout';
+import { blendPanel } from './blendPanel';
 import { walletPanel } from './walletPanel';
 import { notice } from '../ui/notice';
 import { biomeOf } from './planets';
@@ -646,7 +647,7 @@ export class WorldHud {
   /** los proyectos grandes tienen un mundo que se recorre a pie */
   private landBox(n: WorldNode): string {
     const w = surfaceOf(n.id);
-    return w ? `<div class="u-land"><button class="u-cta big" data-land><span>${tr('Aterrizar en este mundo')}</span></button><p>${esc(w.goal)}</p></div>` : '';
+    return w ? `<div class="u-land"><button class="u-cta big" data-land><span>${tr('Aterrizar en este mundo')}</span></button><p>${esc(w.goal)}</p>${n.id === 'blend' ? `<button class="u-btn" data-lend>${coin('XLM', 20)}${tr('Depositar en Blend')}</button>` : ''}</div>` : '';
   }
 
   private infoBody(n: WorldNode): string {
@@ -848,6 +849,13 @@ export class WorldHud {
       planet: slug => esc(this.atlas?.projects.find(p => p.s === slug)?.n ?? slug),
       onWallet: () => { this.closeModal(); this.openWallet(); },
       onBet: () => { this.closeModal(); if (!this.stake) this.stake = 5; this.ev.onNextTarget(); },
+    });
+  }
+  /** depositar XLM de prueba en el pool de Blend */
+  private openBlend() {
+    this.closeModal();
+    this.stopPanel = blendPanel(this.openModal('<div class="bl-panel"></div>').querySelector<HTMLElement>('.bl-panel')!, {
+      onWallet: () => { this.closeModal(); this.openWallet(); }, onMoved: () => void this.readFunds(),
     });
   }
   /** mercado de planetas; con `slug`, abre el formulario para ese planeta */
@@ -1167,6 +1175,7 @@ export class WorldHud {
       if (Number(b.dataset.quiz) === n.quiz!.answer) this.act(discover(this.w, n.id, n.reward!));
       else { b.classList.add('wrong'); this.toast(tr('No es esa. Vuelve a leer la descripción.'), 'bad'); }
     }));
+    p.querySelector('[data-lend]')?.addEventListener('click', () => this.openBlend());
     p.querySelector('[data-land]')?.addEventListener('click', () => this.ev.onLand(n.id));
     const box = p.querySelector<HTMLElement>('#dx-box');
     if (box) dexBox(box, this.swap, this.dexOptions);

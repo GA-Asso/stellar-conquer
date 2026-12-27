@@ -10,6 +10,8 @@ export interface Poi {
   wall?: number; walls?: [number, number, number][];
   id(): string; card(): { text: string; extra?: string; action?: string };
   act?(fx: Effects): void;
+  /** en vez de `act`, abre el depósito real; `paid` lo celebra cuando la red lo confirma */
+  lends?: boolean; paid?(kind: 'in' | 'out', fx: Effects): void;
 }
 export interface Extra {
   group: THREE.Group; pois: Poi[];

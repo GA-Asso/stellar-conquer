@@ -8,7 +8,7 @@ import type { Extra, ExtraContext, Poi } from './extras';
 import { dice } from './ground';
 
 const GREEN = '#36c95a', BLUE = '#3aa7e8', PURPLE = '#a765ea', ORANGE = '#f0913a', GOLD = '#f3c83c';
-export const POOL_SITE = { x: 38, z: 58 }, TRIO_SITE = { x: -62, z: -16 }, SCALE_SITE = { x: 66, z: -82 };
+export const POOL_SITE = { x: 38, z: 58 }, TRIO_SITE = { x: -62, z: -16 }, SCALE_SITE = { x: 66, z: -82 }, BANK_SITE = { x: -30, z: 60 };
 const DROPS = 8;
 
 // ---------- frascos ----------
@@ -85,6 +85,13 @@ export function buildBlend({ floor, accent }: ExtraContext): Extra {
   pois.push({ name: tr('El pool común'), at: new THREE.Vector3(POOL_SITE.x, floor(POOL_SITE.x, POOL_SITE.z) + 9, POOL_SITE.z), near: 11, wall: 4.4,
     id: () => String(saved()),
     card: () => ({ text: saved() < DROPS ? tr('Estas gotas son depósitos. Acércate a ellas y te seguirán hasta el frasco.') : tr('Pool lleno. Lo que depositaron muchos ahora se puede prestar, y cada uno gana intereses según su parte.'), extra: `<p class="sf-lit">${tr('Depósitos: {0} de {1}', saved(), DROPS)}</p>` }) });
+
+  // el frasco de verdad: aquí se depositan XLM de prueba en el pool de Blend que vive en Stellar
+  const bank = put(buildJar(GOLD, 0.2, 6), BANK_SITE.x, BANK_SITE.z, 4.2), by = floor(BANK_SITE.x, BANK_SITE.z);
+  for (const i of [0, 1]) { const m = new THREE.Mesh(new THREE.TorusGeometry(4.3 + i * 0.5, 0.07, 8, 72), new THREE.MeshBasicMaterial({ color: new THREE.Color(GOLD).multiplyScalar(1.3) })); m.rotation.x = Math.PI / 2; m.position.set(BANK_SITE.x, by + 0.5 + i * 0.25, BANK_SITE.z); group.add(m); }
+  pois.push({ name: tr('Deposita de verdad'), at: new THREE.Vector3(BANK_SITE.x, by + 8.5, BANK_SITE.z), near: 10, wall: 4.4, lends: true,
+    id: () => 'banco', card: () => ({ text: tr('Este frasco está conectado al pool de Blend en Stellar. Deposita XLM de prueba, mira cómo crecen los intereses y retíralos cuando quieras.'), action: tr('Abrir el depósito') }),
+    paid(kind, fx) { bank.fill = kind === 'in' ? Math.min(0.92, bank.fill + 0.35) : 0.2; splash(fx, bank, GOLD, 34); tint.set(GOLD); fx.wave(p.set(BANK_SITE.x, by + 1, BANK_SITE.z), tint, 18, 1.1); } });
 
   // 2. tres pools que no se tocan y el respaldo del naranja
   const { x: tx, z: tz } = TRIO_SITE;

@@ -289,7 +289,7 @@ async function landOn(id: string) {
   const world = loadWorld(), slug = nodeSlug(id), open = SURFACES.find(w => w.node !== id && !world.discovered.includes(w.node));
   const next = open && NODES.find(n => n.id === open.node);
   surface = new SurfaceGame(app, space, {
-    world: spot, node, project: atlas?.projects.find(p => p.s === slug) ?? null, color: (factionOf(world.faction) ?? FACTIONS[0]).color,
+    world: spot, node, project: atlas?.projects.find(p => p.s === slug) ?? null, color: (factionOf(world.faction) ?? FACTIONS[0]).color, pilot: tr('Piloto de {0}', factionOf(world.faction)?.name ?? 'Stellar'),
     next: next ? { node: next.id, name: next.name } : null,
     onSolved() { const w = loadWorld(), r = discover(w, id, node.reward!); if (r.ok) saveWorld(w); return r.ok ? r.msg : null; },
     onLeave(to) { if (to) { void landOn(to); return; } surface?.dispose(); surface = null; void enterUniverse(null, id); },

@@ -68,15 +68,22 @@ type Sign = (entry: xdr.SorobanAuthorizationEntry) => Promise<xdr.SorobanAuthori
  * Envía una llamada pagada por la cuenta de gas. Con `sign`, primero simula para saber qué hay que autorizar, firma
  * cada autorización y vuelve a simular con las firmas: así la red cobra también lo que cuesta comprobarlas.
  */
-export function submit(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[] = [], sign?: Sign): Promise<Sent> {
+export function submit(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[] = [], sign?: Sign, /** cuánto más de lo simulado se reserva, para contratos cuyo costo cambia de un ledger a otro */ slack = 1): Promise<Sent> {
   // de una en una: comparten la cuenta que paga, y Stellar rechaza dos transacciones suyas a la vez
-  const turn = line.then(() => deliver(func, auth, sign));
+  const turn = line.then(() => deliver(func, auth, sign, slack));
   line = turn.catch(() => { /* lo recibe quien la pidió; las demás siguen */ });
   return turn;
 }
 let line: Promise<unknown> = Promise.resolve();
 
-async function deliver(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], sign?: Sign): Promise<Sent> {
+/** reserva más recursos de los que calculó la simulación; lo que no se usa de la renta se devuelve */
+export function widen(sim: rpc.Api.SimulateTransactionSuccessResponse, k: number) {
+  const { resources: r } = sim.transactionData.build(), up = (n: number, extra = 0) => Math.ceil(n * k) + extra;
+  sim.minResourceFee = String(up(Number(sim.minResourceFee)));
+  sim.transactionData.setResources(up(r.instructions), up(r.diskReadBytes), up(r.writeBytes, 200)).setResourceFee(sim.minResourceFee);
+}
+
+async function deliver(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], sign?: Sign, slack = 1): Promise<Sent> {
   const kp = await gasStation();
   let source = await retry(() => server.getAccount(kp.publicKey()));
   const build = (entries: xdr.SorobanAuthorizationEntry[]) => {
@@ -96,6 +103,7 @@ async function deliver(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEnt
   }
   const send = async () => {
     const tx = build(auth), sim = await simulate(tx);
+    if (slack > 1) widen(sim, slack);
     const ready = rpc.assembleTransaction(tx, sim).build() as Transaction;
     ready.sign(kp);
     return server.sendTransaction(ready);

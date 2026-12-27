@@ -14,6 +14,7 @@ import type { WorldNode } from '../world/ecosystem';
 import { buildStructure } from '../world/stations';
 import { ascent, BOARDED, descent, disembark, embark, GONE, HOVER, LANDED, RAMP, TOUCH, type Act } from './descent';
 import { EXTRAS, type Extra, type Poi } from './extras';
+import { lendSheet } from '../world/lendSheet';
 import { clearance, dice, EDGE, makeGround, PAD, type Ground } from './ground';
 import { buildLandscape, type Landscape } from './land';
 import { buildLander, buildRobot, buildTower, type Lander, type Robot, type Tower } from './models';
@@ -23,6 +24,8 @@ export interface SurfaceOptions {
   world: SurfaceWorld; node: WorldNode; project: RavenProject | null;
   /** color del bando del jugador */
   color: string;
+  /** nombre con el que se crea la wallet */
+  pilot: string;
   /** la pregunta se respondió bien: devuelve lo ganado, o null si ya se había cobrado */
   onSolved(): string | null;
   /** otro mundo que aún no se ha completado */
@@ -227,10 +230,18 @@ export class SurfaceGame {
       if (act === 'stay') { this.show(''); this.closed = true; this.pinned = false; }
       if (act === 'again') this.restart();
       if (act === 'coach') this.teach(-1);
-      if (act === 'poi') { this.pois[Number(b.dataset.i)].p.act?.(this.fx); this.touched = this.clock; }
+      if (act === 'poi') { const { p } = this.pois[Number(b.dataset.i)]; if (p.lends) this.lend(p); else p.act?.(this.fx); this.touched = this.clock; }
       if (act === 'light') this.light(Number(b.dataset.i));
       if (act === 'answer') this.answer(b);
     }, o);
+  }
+
+  /** abre el depósito de Blend sobre el mundo; el robot espera quieto */
+  private sheet: (() => void) | null = null;
+  private lend(p: Poi) {
+    if (this.sheet) return;
+    this.keys.clear(); this.jump = false; this.stick.x = this.stick.y = 0;
+    this.sheet = lendSheet(this.host, { pilot: this.o.pilot, onMoved: kind => { p.paid?.(kind, this.fx); this.touched = this.clock; }, onClose: () => { this.sheet = null; } });
   }
 
   // ---------- llegada y salida ----------
@@ -250,7 +261,7 @@ export class SurfaceGame {
   /** vuelve a la nave y despega; `to`: el mundo al que se va después, o null para el universo */
   leave(to: string | null) {
     if (this.phase === 'leave') return;
-    this.goTo = to; this.phase = 'leave'; this.t = 0;
+    this.sheet?.(); this.goTo = to; this.phase = 'leave'; this.t = 0;
     this.show(''); this.el.classList.remove('landing', 'named'); this.el.classList.add('leaving');
     for (const m of this.mates) { m.robot.group.rotation.set(0, 0, 0); m.speed = 0; }
     for (const w of this.wings) w.visible = false;
@@ -562,7 +573,7 @@ export class SurfaceGame {
   private jetColor = new THREE.Color('#ffd9a0');
 
   dispose() {
-    this.abort.abort(); this.el.remove(); this.scenery.dispose();
+    this.sheet?.(); this.abort.abort(); this.el.remove(); this.scenery.dispose();
     this.root.removeFromParent();
     this.root.traverse(o => { const m = o as THREE.Mesh, mat = m.material as THREE.Material | undefined; m.geometry?.dispose(); mat?.dispose(); if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose(); });
     const { scene, renderer, camera, rig, bloom } = this.space, b = this.before;

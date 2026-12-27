@@ -1,0 +1,13 @@
+/* depósito en Blend */
+.bl-mine { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 16px; margin: 16px 0; padding: 16px 18px; border-radius: 18px; background: #0c3a26; color: #fff; }
+.bl-mine small { grid-column: 1; font-size: 14px; color: #b5e8c9; } .bl-mine b { grid-column: 1; font: 700 40px/1 'Saira Extra Condensed', sans-serif; font-variant-numeric: tabular-nums; color: #fff; } .bl-mine b span { font-size: 24px; color: #b5e8c9; }
+.bl-mine p { grid-column: 1; margin: 4px 0 0; font-size: 15px; color: #d8f5e3; font-variant-numeric: tabular-nums; } .bl-mine p strong { color: #7df0a6; } .bl-mine button { grid-column: 2; grid-row: 1 / span 3; }
+.bl-sum { display: grid; gap: 10px; margin: 16px 0; } .bl-sum > small { color: var(--soft); font-size: 14px; } .bl-sum .u-cta, .bl-mine .u-btn { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.bl-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.u-hud .bl-pick button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; font: inherit; font-size: 17px; font-weight: 700; color: var(--ink); background: #fff; border: 1.5px solid var(--edge); border-radius: 14px; cursor: pointer; }
+.u-hud .bl-pick button[aria-pressed='true'] { border-color: #1d49d6; box-shadow: inset 0 0 0 1px #1d49d6; background: #eef4ff; } .bl-pick button:disabled { opacity: 0.5; cursor: default; }
+.bl-pool { display: flex; gap: 28px; padding-top: 14px; border-top: 1px solid var(--edge); } .bl-pool span { display: grid; gap: 2px; } .bl-pool small { color: var(--soft); font-size: 14px; } .bl-pool b { font-size: 18px; color: var(--ink); }
+@media (max-width: 520px) { .bl-mine { grid-template-columns: 1fr; } .bl-mine button { grid-column: 1; grid-row: auto; margin-top: 12px; } }
+/* la misma hoja, abierta dentro de un mundo a pie */
+.u-hud.bl-over { position: absolute; inset: 0; z-index: 60; pointer-events: auto; }
+.u-hud .u-land [data-lend] { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; }
