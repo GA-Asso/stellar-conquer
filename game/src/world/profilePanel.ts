@@ -6,11 +6,13 @@ import type { Funds } from '../chain/dex';
 import type { PublicProfile } from '../chain/profile';
 import { loadWallet, short } from '../chain/session';
 import { COMMANDERS } from '../ui/guide';
-import { ASSET_INFO, GAME_ASSETS, itemDef, WAR_POINTS, warRecord, type WorldState } from './economy';
+import { coin } from './coinsPanel';
+import { GAME_ASSETS, itemDef, warRecord, type WorldState } from './economy';
 import { FACTIONS, factionOf } from './factions';
 import { BIO_MAX, loadProfile, NAME_MAX, rankOf, saveProfile, standings, warRankOf, type Row } from './profile';
 import { gem, RESOURCES } from './resources';
 import { galaxyOf } from './ecosystem';
+import { sigil } from './goalIcons';
 import { MISSIONS } from './missions';
 import nova from './img/nova.webp';
 import pulsar from './img/pulsar.webp';
@@ -34,7 +36,7 @@ const SHOWN = 50, PLANETS_SHOWN = 12;
 
 /** devuelve la función que lo apaga */
 export function profilePanel(root: HTMLElement, w: WorldState, o: ProfileOptions): () => void {
-  let tab = o.tab, rows: Row[] | null = null, failed = false, reading = false, alive = true, edit = !loadProfile().name, note = '', bad = false, busy = '';
+  let tab = o.tab, rows: Row[] | null = null, failed = false, reading = false, alive = true, edit = false, note = '', bad = false, busy = '';
   /** perfiles públicos; null mientras no se hayan podido leer */
   let shared: Map<string, PublicProfile> | null = null;
   const wallet = loadWallet(), me = wallet?.id ?? '';
@@ -64,12 +66,12 @@ export function profilePanel(root: HTMLElement, w: WorldState, o: ProfileOptions
   /** si el perfil guardado aquí ya es el que ven los demás, y el botón para publicarlo o quitarlo */
   function sharing(): string {
     const p = loadProfile(), out = shared?.get(me);
-    if (busy) return `<p class="pf-share" role="status">${busy}</p>`;
-    if (!me) return `<p class="pf-share">${tr('Solo tú lo ves. Con una wallet puedes publicarlo en la clasificación.')}</p>`;
-    if (!shared || !p.name) return '';
+    if (!p.name) return '';
+    if (!me) return `<small>${tr('Solo tú lo ves. Con una wallet puedes publicarlo en la clasificación.')}</small>`;
+    if (!shared) return '';
     const same = out && out.name === p.name && out.bio === p.bio, clear = out ? `<button class="u-btn" data-clear>${tr('Dejar de mostrarlo')}</button>` : '';
-    return same ? `<p class="pf-share"><span>${tr('Todos lo ven en la clasificación')}</span>${clear}</p>`
-      : `<p class="pf-share"><button class="u-cta" data-publish>${out ? tr('Publicar cambios') : tr('Publicar en Stellar')}</button>${clear}<small>${tr('Todos verán tu nombre y tu bio, y se firma con tu huella. Aunque lo quites después, el historial de Stellar no se borra.')}</small></p>`;
+    return same ? `${clear}<small>${tr('Todos lo ven en la clasificación')}</small>`
+      : `<button class="u-cta" data-publish>${out ? tr('Publicar cambios') : tr('Publicar en Stellar')}</button>${clear}<small>${tr('Todos verán tu nombre y tu bio, y se firma con tu huella. Aunque lo quites después, el historial de Stellar no se borra.')}</small>`;
   }
   async function share(on: boolean) {
     const { name, bio } = loadProfile();
@@ -84,35 +86,37 @@ export function profilePanel(root: HTMLElement, w: WorldState, o: ProfileOptions
   }
 
   function head(): string {
-    const p = loadProfile(), side = factionOf(w.faction) ?? FACTIONS[0], mine = rows?.find(r => r.id === me), rank = rankOf(mine?.wins ?? 0);
+    const p = loadProfile(), side = factionOf(w.faction) ?? FACTIONS[0], rank = rankOf(rows?.find(r => r.id === me)?.wins ?? 0);
     const who = edit ? `<form class="pf-form"><label>${tr('Nombre de piloto')}<input name="name" maxlength="${NAME_MAX}" value="${esc(p.name)}" autocomplete="off" spellcheck="false" placeholder="${tr('Cómo quieres que te llamen')}"></label>
         <label>${tr('Bio corta')}<textarea name="bio" maxlength="${BIO_MAX}" rows="2" placeholder="${tr('Una o dos frases sobre ti')}">${esc(p.bio)}</textarea></label>
-        <div><button class="u-cta">${tr('Guardar')}</button><small>${tr('Se guarda en este navegador. Después decides si lo publicas.')}</small></div></form>`
-      : `<h2>${esc(p.name || tr('Piloto sin nombre'))}</h2>${p.bio ? `<p class="pf-bio">${esc(p.bio)}</p>` : ''}
-        <p class="pf-id"><b>${rank.name}</b> ${tr('de {0}', side.name)}${me ? ` · <a href="${account(me)}" target="_blank" rel="noopener">${short(me)}</a>` : ''}${busy ? '' : `<button class="u-btn" data-edit>${tr('Editar')}</button>`}</p>${sharing()}`;
-    return `<div class="pf-hero" style="--f:${side.color}"><img src="${FIGURE[side.id]}" alt="${COMMANDERS[side.id].name}"><div>${note ? `<p class="${bad ? 'w-error' : 'd-ok'}" role="status">${note}</p>` : ''}${who}</div></div>`;
+        <div class="pf-acts"><button class="u-cta">${tr('Guardar')}</button><button class="u-btn" type="button" data-cancel>${tr('Cancelar')}</button><small>${tr('Se guarda en este navegador. Después decides si lo publicas.')}</small></div></form>`
+      : `<h2>${esc(p.name || tr('Piloto sin nombre'))}</h2>
+        <p class="pf-id">${tr('{0} de {1}', rank.name, side.name)}${me ? ` · <a href="${account(me)}" target="_blank" rel="noopener">${short(me)}</a>` : ''}</p>${p.bio ? `<p class="pf-bio">${esc(p.bio)}</p>` : ''}
+        ${busy ? `<p class="pf-id" role="status">${busy}</p>` : `<div class="pf-acts"><button class="${p.name ? 'u-btn' : 'u-cta'}" data-edit>${p.name ? tr('Editar') : tr('Ponerme nombre')}</button>${sharing()}</div>`}`;
+    return `<div class="pf-card" style="--f:${side.color}"><img src="${FIGURE[side.id]}" alt="${COMMANDERS[side.id].name}"><div>${note ? `<p class="${bad ? 'w-error' : 'd-ok'}" role="status">${note}</p>` : ''}${who}</div></div>`;
   }
 
+  /** cuánto falta para el rango siguiente */
+  const climb = (k: number, text: string) => `<div class="pf-next"><i><i style="transform:scaleX(${k})"></i></i><span>${text}</span></div>`;
   function data(): string {
     const mine = rows?.find(r => r.id === me), wins = mine?.wins ?? 0, rank = rankOf(wins), map = o.map(), funds = o.funds();
     const planets = map ? [...map].filter(([, p]) => p.player === me).map(([slug]) => slug) : [];
     const wait = me && !rows && !failed ? '…' : failed ? '—' : null;
     const chain = me ? `<div class="pf-nums"><div><b>${wait ?? n(wins)}</b><span>${tr('Batallas ganadas')}</span></div><div><b>${wait ?? n(planets.length)}</b><span>${tr('Planetas tuyos ahora')}</span></div><div><b>${wait ?? (mine ? `#${mine.place}` : '—')}</b><span>${tr('Puesto')}</span></div></div>
-        ${rank.next && !wait ? `<div class="pf-next"><i><i style="transform:scaleX(${rank.next.k})"></i></i><span>${rank.next.left === 1 ? tr('Falta 1 victoria para {0}', rank.next.name) : tr('Faltan {0} victorias para {1}', rank.next.left, rank.next.name)}</span></div>` : ''}`
+        ${rank.next && !wait ? climb(rank.next.k, rank.next.left === 1 ? tr('Falta 1 victoria para {0}', rank.next.name) : tr('Faltan {0} victorias para {1}', rank.next.left, rank.next.name)) : ''}`
       : `<p class="pf-empty">${tr('Con una wallet, cada victoria queda registrada en Stellar y cuenta para la clasificación.')} <button class="u-btn" data-wallet>${tr('Crear wallet')}</button></p>`;
     const war = warRecord(w), warRank = warRankOf(war.points);
     const items = Object.entries(w.inventory).filter(([, k]) => k > 0);
-    const real = funds ? [...(['XLM', 'USDC', 'STAR'] as const).map(a => `<span><i style="background:${ASSET_INFO[a].color}"></i><b>${n(funds.coins[a])}</b> ${a}</span>`), ...RESOURCES.map((r, i) => `<span>${gem(i, 18)}<b>${n(funds.resources[i])}</b> ${r.name}</span>`)].join('') : '';
-    return `<div class="pf-data"><section><h4>${tr('En Stellar')} <small>${tr('registrado en el contrato Galaxy, red de pruebas')}</small></h4>${chain}
+    const money = (icon: string, k: number, name: string) => `<span>${icon}<b>${n(k)}</b>${name}</span>`;
+    return `<div class="pf-data"><section><h3>${tr('En Stellar')}</h3><p>${tr('Registrado en el contrato Galaxy, red de pruebas')}</p>${chain}
         ${planets.length ? `<div class="pf-chips">${planets.slice(0, PLANETS_SHOWN).map(s => `<button data-planet="${esc(s)}">${esc(o.planet(s))}</button>`).join('')}${planets.length > PLANETS_SHOWN ? `<span>${tr('y {0} más', planets.length - PLANETS_SHOWN)}</span>` : ''}</div>` : ''}</section>
-      ${real ? `<section><h4>${tr('Recursos de tu wallet')} <small>${tr('dinero y activos de prueba')}</small></h4><div class="pf-res">${real}</div></section>` : ''}
-      <section><h4>${tr('En este navegador')} <small>${tr('simulado, no sale de aquí')}</small></h4>
-        <div class="pf-war"><b>${warRank.name}</b><span>${tr('Tu rango en la Guerra total')}</span>${warRank.next ? `<div class="pf-next"><i><i style="transform:scaleX(${warRank.next.k})"></i></i><span>${warRank.next.left === 1 ? tr('Falta 1 punto para {0}', warRank.next.name) : tr('Faltan {0} puntos para {1}', warRank.next.left, warRank.next.name)}</span></div>` : ''}
-          <ul>${w.sectors.map(s => `<li class="${s.owner === 'player' ? 'on' : ''}" title="${s.owner === 'player' ? tr('Insignia ganada') : tr('Gana este sector en la Guerra total')}"><i>${WAR_POINTS[s.difficulty]}</i>${s.name}</li>`).join('')}</ul></div>
-        <div class="pf-war"><span>${tr('Insignias de exploración')}</span><ul>${MISSIONS.map(m => { const won = !!w.missions?.[m.galaxy]?.paid, g = galaxyOf(m.galaxy); return `<li class="${won ? 'on' : ''}" title="${won ? tr('Insignia de misión ganada') : tr('Completa la misión de esta galaxia')}"><i style="${won ? `background:${g.color}` : ''}">${won ? '★' : ''}</i>${m.name}</li>`; }).join('')}</ul></div>
-        <div class="pf-nums small"><div><b>${n(war.wins)}</b><span>${tr('Victorias en Guerra total')}</span></div><div><b>${n(w.stats.losses)}</b><span>${tr('Derrotas en Guerra total')}</span></div><div><b>${n(w.discovered.length)}</b><span>${tr('Nodos descubiertos')}</span></div><div><b>${n(w.visited?.length ?? 0)}</b><span>${tr('Proyectos visitados')}</span></div></div>
-        <div class="pf-res">${GAME_ASSETS.map(a => `<span><i style="background:${ASSET_INFO[a].color}"></i><b>${n(w.wallet[a])}</b> ${a}</span>`).join('')}</div></section>
-      <section><h4>${tr('Objetos')}</h4><div class="pf-chips">${items.map(([id, k]) => `<span>${itemDef(id).color ? `<i style="background:${itemDef(id).color}"></i>` : ''}${esc(itemDef(id).name)} ×${k}${w.skin === id ? ` · ${tr('equipado')}` : ''}</span>`).join('') || `<span class="none">${tr('Todavía no tienes objetos')}</span>`}<button data-inv>${tr('Abrir inventario')}</button></div></section></div>`;
+      ${funds ? `<section><h3>${tr('Tu wallet')}</h3><p>${tr('Dinero y activos de prueba')}</p><div class="pf-coins">${(['XLM', 'USDC', ...GAME_ASSETS] as const).map(a => money(coin(a, 32), funds.coins[a], a)).join('')}${RESOURCES.map((r, i) => money(gem(i, 28), funds.resources[i], r.name)).join('')}</div></section>` : ''}
+      <section><h3>${tr('Insignias')}</h3><p>${tr('Una por cada misión de galaxia que completes')}</p>
+        <ul class="pf-badges">${MISSIONS.map(m => `<li class="${w.missions?.[m.galaxy]?.paid ? 'on' : ''}">${sigil(m.galaxy, galaxyOf(m.galaxy).color)}${m.name}</li>`).join('')}</ul></section>
+      <section><h3>${tr('Guerra total')}</h3><p>${tr('Se guarda solo en este navegador')}</p><div class="pf-rank"><b>${warRank.name}</b></div>
+        ${warRank.next ? climb(warRank.next.k, warRank.next.left === 1 ? tr('Falta 1 punto para {0}', warRank.next.name) : tr('Faltan {0} puntos para {1}', warRank.next.left, warRank.next.name)) : ''}
+        <p class="pf-facts">${tr('{0} victorias y {1} derrotas. Sectores ganados: {2} de {3}.', n(war.wins), n(w.stats.losses), w.sectors.filter(s => s.owner === 'player').length, w.sectors.length)} ${tr('Has visitado {0} proyectos y descubierto {1} nodos.', n(w.visited?.length ?? 0), n(w.discovered.length))}</p></section>
+      <section><h3>${tr('Objetos')}</h3><div class="pf-chips">${items.map(([id, k]) => `<span>${esc(itemDef(id).name)} ×${k}${w.skin === id ? ` · ${tr('equipado')}` : ''}</span>`).join('') || `<span class="none">${tr('Todavía no tienes objetos')}</span>`}<button data-inv>${tr('Abrir inventario')}</button></div></section></div>`;
   }
 
   function table(): string {
@@ -138,6 +142,7 @@ export function profilePanel(root: HTMLElement, w: WorldState, o: ProfileOptions
     root.innerHTML = `<div class="pf-tabs" role="tablist">${([['perfil', tr('Perfil')], ['tabla', tr('Clasificación')]] as const).map(([id, text]) => `<button role="tab" aria-selected="${tab === id}" data-tab="${id}">${text}</button>`).join('')}</div>${tab === 'perfil' ? head() + data() : table()}`;
     root.querySelectorAll<HTMLElement>('[data-tab]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab as ProfileTab; note = ''; draw(); }));
     root.querySelector('[data-edit]')?.addEventListener('click', () => { edit = true; note = ''; draw(); root.querySelector<HTMLInputElement>('input')!.focus(); });
+    root.querySelector('[data-cancel]')?.addEventListener('click', () => { edit = false; draw(); });
     root.querySelector('[data-publish]')?.addEventListener('click', () => void share(true));
     root.querySelector('[data-clear]')?.addEventListener('click', () => void share(false));
     const form = root.querySelector('form');
