@@ -110,6 +110,11 @@ goes to auction. The flasks are our own design, inspired by the project's brand;
 |---|---|
 | ![Landing on Blend](docs/img/landing-world-en.jpg) | ![Three isolated pools on Blend: only the orange one has a loss](docs/img/world-en.jpg) |
 
+**One flask is connected to the real protocol.** From the golden jar, or from Blend's card, you deposit 10, 100 or 500 test XLM into
+[Blend's own testnet pool](https://stellar.expert/explorer/testnet/contract/CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF), see the interest grow every few seconds and withdraw it all. There is no contract of ours in between: the
+XLM goes from the player's wallet to Blend and back, and each move needs the player's passkey. The pool holds test coins, so its interest says
+nothing about the real network. Code: [`game/src/chain/blend.ts`](game/src/chain/blend.ts).
+
 Open **Explore**, then **Land** and pick one of the ten, or go straight to one: [Blend](https://stellar-conquer.vercel.app/?mundo=blend).
 
 ### The Raven Observatory
@@ -154,6 +159,7 @@ audits, developer activity and hackathons. The data is a snapshot from Stellar S
 | Walkable worlds | **They run in the browser**. The steps were written from each project's public documentation; the landscapes are invented. The STAR they pay goes to your in-game balance |
 | Initial owner of each planet | Simulated distribution |
 | DEX | **Real on testnet**: swaps on Soroswap, signed with the passkey. See [the markets](#a-real-dex) |
+| Deposit in Blend | **Real on testnet**: test XLM goes into Blend's own pool and back, signed with the passkey |
 | Prizes for conquering | **Real on testnet**: 10 STAR, 20 LMN, 20 MTL and 10 NRG per win proven by Galaxy, paid by [`CAZFCGUV…WNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7) |
 | Other earnings (stations, orders, All-out war) | **They stay in the game.** The browser counts them, so they can't be proven: they buy and craft items, but never reach your wallet. All-out war pays no STAR; it gives a rank, badges and crafting resources, all kept in your browser |
 | Item shop, shipyard, orders, crafting, and the long All-out war mode | **They run in the browser**, items and ships included. When your in-game balance falls short, the rest is paid from your wallet with a real transaction. The Conquest, Armory and Vault contracts are deployed, but the game doesn't call them yet |
@@ -498,6 +504,7 @@ The [real DEX](#a-real-dex) uses these Soroswap pools on testnet. The game treas
 | MTL / XLM | [`CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY`](https://stellar.expert/explorer/testnet/contract/CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY) | Yes, 23 December 2026 |
 | NRG / XLM | [`CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | Yes, 23 December 2026 |
 | Soroswap router | [`CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD`](https://stellar.expert/explorer/testnet/contract/CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD) | No, it already existed |
+| Blend pool (TestnetV2) | [`CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF`](https://stellar.expert/explorer/testnet/contract/CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF) | No, it is Blend's |
 
 ### Resources and main functions
 
@@ -545,7 +552,7 @@ Passkeys work on `localhost`, not on `127.0.0.1`. To run the tests and build eve
 
 ```bash
 cd game
-pnpm test     # 191 tests
+pnpm test     # 193 tests
 pnpm build
 
 cd ../contracts

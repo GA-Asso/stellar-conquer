@@ -17,6 +17,7 @@ flowchart LR
   G -->|owner of the planet| M[Mine]
   M -->|4 resources| W
   W <-->|swaps| S[(4 Soroswap markets)]
+  W <-->|deposits| L[(Blend pool)]
   A[Anchor] <-->|keeps the price| S
 ```
 
@@ -73,6 +74,8 @@ We opened four on [Soroswap](https://soroswap.finance) on 23 December 2026. The 
 | NRG / XLM | 6,000 NRG + 1,500 XLM | 0.25 XLM | [`CDJUBKLH…6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | [f32f9600](https://stellar.expert/explorer/testnet/tx/f32f9600e0114064dcfe84edc1b2d73e14921fea5691fad202dcd6a0c02ab0f8) |
 
 The game also uses the USDC / XLM market ([`CCBX3NZT…7RQS`](https://stellar.expert/explorer/testnet/contract/CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS)), which already existed. When one of ours drifts more than 2% from its price, Anchor brings it back while its reserve lasts.
+
+Players can also deposit test XLM in Blend's own testnet pool ([`CCEBVDYM…4HGF`](https://stellar.expert/explorer/testnet/contract/CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF)) and withdraw it, with their passkey and no contract of ours in between. The pool is Blend's; we only call it. [Test deposit of 100 XLM, from a throwaway account](https://stellar.expert/explorer/testnet/tx/66e2ba8ac98464b68d74f40a3d9933a6020eaa7f500cd861a2b25981f3a92626).
 
 ## 4. USDC from other networks
 

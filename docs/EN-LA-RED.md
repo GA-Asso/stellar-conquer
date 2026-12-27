@@ -17,6 +17,7 @@ flowchart LR
   G -->|dueño del planeta| M[Mine]
   M -->|4 recursos| W
   W <-->|cambios| S[(4 mercados en Soroswap)]
+  W <-->|depósitos| L[(Pool de Blend)]
   A[Anchor] <-->|mantiene el precio| S
 ```
 
@@ -73,6 +74,8 @@ Abrimos cuatro en [Soroswap](https://soroswap.finance) el 23 de diciembre de 202
 | NRG / XLM | 6,000 NRG + 1,500 XLM | 0.25 XLM | [`CDJUBKLH…6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | [f32f9600](https://stellar.expert/explorer/testnet/tx/f32f9600e0114064dcfe84edc1b2d73e14921fea5691fad202dcd6a0c02ab0f8) |
 
 El juego usa también el mercado USDC / XLM ([`CCBX3NZT…7RQS`](https://stellar.expert/explorer/testnet/contract/CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS)), que ya existía. Si uno de los nuestros se aleja más de 2 % de su precio, Anchor lo devuelve mientras le dure la reserva.
+
+También se pueden depositar XLM de prueba en el pool de Blend en testnet ([`CCEBVDYM…4HGF`](https://stellar.expert/explorer/testnet/contract/CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF)) y retirarlos, con la passkey y sin contrato nuestro de por medio. El pool es de Blend; nosotros solo lo llamamos. [Depósito de prueba de 100 XLM, desde una cuenta desechable](https://stellar.expert/explorer/testnet/tx/66e2ba8ac98464b68d74f40a3d9933a6020eaa7f500cd861a2b25981f3a92626).
 
 ## 4. USDC desde otras redes
 
