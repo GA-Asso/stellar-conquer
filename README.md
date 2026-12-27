@@ -98,7 +98,7 @@ MoneyGram, USDC, Etherfuse and Benji**. Your dropship crosses the atmosphere, th
 you are free to explore. Four towers tell the steps of how that project really works, and they only light up in the right
 order. The floating golden crystals hold facts about the project from the Raven directory snapshot.
 
-![Six of the ten worlds: Blend, Aquarius, Varial (formerly Freighter), Soroswap, USDC and Reflector](docs/img/worlds.jpg)
+![Six of the ten worlds: Blend, Aquarius, Varial (formerly Freighter), Soroswap, Etherfuse and Reflector](docs/img/worlds.jpg)
 
 Blend is the most complete one: a laboratory of giant flasks with three experiments. You gather deposits into a shared pool,
 break one of three isolated pools and watch its backstop cover the loss, and lower the price of a collateral until the loan
@@ -569,7 +569,7 @@ game/src/ui/guide.ts spoken tutorial: your side's commander teaches each mode th
 game/src/conquest/  quick battle: deterministic simulation, rival and screen
 game/src/surface/   walkable worlds: landscape, robots, landing and what each project teaches
 game/src/sim/       All-out war simulation and saved games
-game/src/render/    procedural 3D models with Three.js; matter.ts gives every material noise, relief, occlusion and rim light, mist.ts adds volumetric fog lit by every shot
+game/src/render/    procedural 3D models with Three.js; matter.ts gives every material noise, relief, occlusion and rim light, mist.ts adds volumetric fog lit by every shot, plus sunset haze and light shafts in the worlds you walk
 game/src/chain/     passkey wallet, session key, contract clients and CCTP
 game/src/i18n/      English and Spanish
 contracts/          Soroban contracts in Rust: galaxy, duel, market, mine, profile, rewards, anchor, conquest, armory, vault

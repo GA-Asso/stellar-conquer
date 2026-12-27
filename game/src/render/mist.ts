@@ -15,6 +15,8 @@ export interface MistLook {
   reach: number; scale: number;
   /** luz principal: si da sombra, la niebla la dibuja como rayos */
   sun: THREE.DirectionalLight;
+  /** sol bajo: tiñe lo lejano al mirar hacia él y saca rayos por detrás de lo que lo tapa. `far`: distancia a la que ya cubre */
+  glow?: { color: THREE.Color; far: number; rays: number };
 }
 
 export const FLARES = 10;
@@ -40,6 +42,7 @@ export function grain(n = 32): Uint8Array<ArrayBuffer> {
 const FRAG = /* glsl */ `
   uniform sampler2D tDepth; uniform sampler3D tGrain; uniform highp sampler2DShadow tShadow;
   uniform mat4 uBack, uShadowM; uniform vec3 uEye, uSun, uAir, uLight, uDrift; uniform vec4 uLayer; // base, caída, fondo, techo
+  uniform vec3 uGlow; uniform vec4 uDisc; uniform vec2 uWarm; // disco: x, y, si se ve, proporción; calor: distancia y rayos
   uniform float uDensity, uReach, uScale, uShade; uniform vec4 uFlare[FLARES]; uniform vec3 uFlareC[FLARES]; uniform int uFlares;
   varying vec2 vUv;
   float puff(vec3 p) {
@@ -68,6 +71,23 @@ const FRAG = /* glsl */ `
         if (uShade > 0.5) { vec4 q = uShadowM * vec4(p, 1.0); q.xyz /= q.w; if (all(greaterThan(q.xyz, vec3(0.0))) && all(lessThan(q.xyz, vec3(1.0)))) lit = texture(tShadow, q.xyz); }
         float keep = exp(-d * ds);
         sum += through * (1.0 - keep) * (uAir + uLight * phase * lit); through *= keep;
+      }
+    }
+    if (uWarm.x > 0.0) {
+      float c = max(dot(ray, uSun), 0.0), sky = step(0.99999, texture2D(tDepth, vUv).r);
+      // bruma dorada: lo lejano se funde con la luz, más cuanto más cerca del sol se mira
+      float veil = (1.0 - sky) * (1.0 - exp(-dist / uWarm.x)) * (0.04 + 0.2 * pow(c, 5.0) + 0.3 * pow(c, 32.0));
+      sum += through * veil * uGlow; through *= 1.0 - veil * 0.8;
+      // rayos: se camina hacia el sol y se cuenta cuánto cielo queda sin tapar
+      if (uDisc.z > 0.0) {
+        vec2 to = uDisc.xy - vUv; float len = length(to * vec2(uDisc.w, 1.0)), open = 0.0;
+        float jump = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        for (int i = 0; i < 12; i++) {
+          vec2 at = vUv + to * (float(i) + jump) / 12.0, off = (at - uDisc.xy) * vec2(uDisc.w, 1.0);
+          if (at.x > 0.0 && at.x < 1.0 && at.y > 0.0 && at.y < 1.0) open += step(0.99999, texture2D(tDepth, at).r) * exp(-dot(off, off) * 14.0);
+        }
+        // lo que está al lado de la cámara queda delante de los rayos, no detrás
+        sum += uGlow * (open / 12.0) * exp(-len * 3.4) * uWarm.y * uDisc.z * smoothstep(4.0, 60.0, dist);
       }
     }
     // cada destello ilumina el aire que tiene alrededor: la suma a lo largo del rayo tiene solución exacta y no hay que recorrerla
@@ -102,6 +122,7 @@ export class Mist {
   private raw = buffer(); private soft: THREE.ShaderMaterial; private softQuad: FullScreenQuad;
   /** quien pide menos movimiento tampoco quiere destellos fuertes */
   private calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private spot = new THREE.Vector3(); private ahead = new THREE.Vector3();
   private look: MistLook | null = null; private flares: Flare[] = []; private next = 0; private t = 0;
   private mat: THREE.ShaderMaterial; private quad: FullScreenQuad;
 
@@ -117,6 +138,7 @@ export class Mist {
         tDepth: { value: depth }, tGrain: { value: vol }, tShadow: { value: null }, uBack: { value: new THREE.Matrix4() }, uShadowM: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uSun: { value: new THREE.Vector3(0, 1, 0) },
         uAir: { value: new THREE.Color() }, uLight: { value: new THREE.Color() }, uDrift: { value: new THREE.Vector3() }, uLayer: { value: new THREE.Vector4(0, 1, 0, 0) }, uDensity: { value: 0 }, uReach: { value: 1 }, uScale: { value: 1 }, uShade: { value: 0 },
         uFlare: { value: Array.from({ length: FLARES }, () => new THREE.Vector4()) }, uFlareC: { value: Array.from({ length: FLARES }, () => new THREE.Color()) }, uFlares: { value: 0 },
+        uGlow: { value: new THREE.Color() }, uDisc: { value: new THREE.Vector4() }, uWarm: { value: new THREE.Vector2() },
       },
     });
     this.quad = new FullScreenQuad(this.mat);
@@ -129,6 +151,7 @@ export class Mist {
     this.look = look; this.flares.length = 0; this.next = 0;
     const u = this.mat.uniforms;
     u.uDensity.value = this.tired ? 0 : look?.density ?? 0;
+    u.uWarm.value.set(this.tired ? 0 : look?.glow?.far ?? 0, look?.glow?.rays ?? 0); if (look?.glow) u.uGlow.value.copy(look.glow.color);
     if (!look) return look;
     u.uAir.value.copy(look.air); u.uLight.value.copy(look.light); u.uLayer.value.set(look.base, look.fall, look.bottom, look.top); u.uReach.value = look.reach; u.uScale.value = look.scale;
     return look;
@@ -153,7 +176,7 @@ export class Mist {
     // un tirón suelto (cargar algo, volver a la pestaña) no cuenta
     if (dt > 0 && dt < 0.25 && this.look && !this.tired) {
       this.pace += (dt - this.pace) * 0.05; this.late = this.pace > 0.028 ? this.late + dt : 0;
-      if (this.late > 4) { this.tired = true; this.mat.uniforms.uDensity.value = 0; }
+      if (this.late > 4) { this.tired = true; this.mat.uniforms.uDensity.value = 0; this.mat.uniforms.uWarm.value.set(0, 0); }
     }
     for (const f of this.flares) f.life -= dt;
     this.flares = this.flares.filter(f => f.life > 0);
@@ -166,6 +189,11 @@ export class Mist {
     u.uBack.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); u.uEye.value.setFromMatrixPosition(camera.matrixWorld);
     u.uDrift.value.set(this.t * 0.011, this.t * 0.004, this.t * 0.007);
     if (sun) { u.uSun.value.copy(sun.position).sub(sun.target.position).normalize(); u.uShadowM.value.copy(sun.shadow.matrix); }
+    if (u.uWarm.value.x > 0) {
+      // dónde cae el sol en la pantalla; al salir por un lado los rayos se apagan poco a poco
+      const p = this.spot.copy(u.uSun.value as THREE.Vector3).multiplyScalar(1000).add(u.uEye.value as THREE.Vector3).project(camera), front = camera.getWorldDirection(this.ahead).dot(u.uSun.value as THREE.Vector3);
+      u.uDisc.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, front > 0.05 ? 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(p.x), Math.abs(p.y)), 0.9, 1.5) : 0, camera.aspect);
+    }
     u.tShadow.value = map; u.uShade.value = map ? 1 : 0;
     this.flares.forEach((f, i) => { const k = f.life / f.span; u.uFlare.value[i].set(f.at.x, f.at.y, f.at.z, f.power * k * k); u.uFlareC.value[i].copy(f.color); });
     u.uFlares.value = this.flares.length;

@@ -42,6 +42,8 @@ export function buildWater(o: { color: string; glow: number; level: number; half
         { vec2 m = vMir.xy / max(vMir.w, 1e-3) + slope * vec2(0.09, 0.16); vec3 seen = min(texture2D(tMirror, clamp(m, 0.002, 0.998)).rgb, vec3(4.0));
           float f = 0.03 + 0.97 * pow(clamp(1.0 - dot(normal, geometryViewDir), 0.0, 1.0), 4.0); f = clamp(f, 0.0, 0.85) * (1.0 - uGlow * 0.8);
           outgoingLight = mix(outgoingLight, seen, f); diffuseColor.a = max(diffuseColor.a, f);
+          // el camino del sol brilla sin quemar la imagen
+          outgoingLight = outgoingLight / (1.0 + max(max(outgoingLight.r, outgoingLight.g) - 0.9, 0.0) * 0.55);
           // espuma: dos ondas que llegan a la orilla y se deshacen
           float edge = smoothstep(0.55, 0.0, deep), lace = gn(vSea * 3.1 + uTime * 0.25), beat = 0.5 + 0.5 * sin(deep * 13.0 + uTime * 1.5 + gn(vSea * 0.6) * 5.0);
           float foam = smoothstep(0.55, 0.85, edge * (0.45 + 0.4 * beat) + lace * 0.42) * edge;

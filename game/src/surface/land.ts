@@ -8,7 +8,10 @@ import { dice, EDGE, HALF, type Ground, PAD } from './ground';
 import { buildWater, CAUSTIC, type Relief } from './water';
 import type { Land, Prop } from './worlds';
 
-export const SUN = new THREE.Vector3(-0.55, 0.52, -0.62).normalize();
+/** sol bajo y casi de frente al salir de la nave: alarga las sombras, recorta los contornos y deja su camino en el agua */
+export const SUN = new THREE.Vector3(-0.36, 0.27, -0.9).normalize();
+/** la luz del sol bajo tira a dorado, sin perder el tono de cada mundo */
+const golden = (land: Land) => new THREE.Color(land.sky.sun).lerp(new THREE.Color('#ffae5c'), 0.45);
 const SEGMENTS = 176;
 
 /** ruido barato en el plano, para el grano del suelo y las olas */
@@ -144,11 +147,13 @@ function meadow(land: Land, relief: Relief, time: { value: number }, at: { value
 function paintSky(renderer: THREE.WebGLRenderer, land: Land): THREE.WebGLCubeRenderTarget {
   const cube = new THREE.WebGLCubeRenderTarget(1024, { type: THREE.HalfFloatType }), c = (hex: string) => ({ value: new THREE.Color(hex) }), r = dice(land.seed);
   const moon = new THREE.Vector3(0.5 + r() * 0.5, 0.42 + r() * 0.2, -0.9).normalize();
-  const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { uTop: c(land.sky.top), uLow: c(land.sky.low), uSunC: c(land.sky.sun), uMoonC: c(land.sky.moon), uSun: { value: SUN }, uMoon: { value: moon }, uClouds: { value: land.sky.clouds }, uSeed: { value: land.seed } },
+  const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { uTop: c(land.sky.top), uLow: c(land.sky.low), uSunC: c(land.sky.sun), uGold: { value: golden(land).lerp(new THREE.Color('#ff8f3d'), 0.5) }, uMoonC: c(land.sky.moon), uSun: { value: SUN }, uMoon: { value: moon }, uClouds: { value: land.sky.clouds }, uSeed: { value: land.seed } },
     vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec3 vD; uniform vec3 uTop, uLow, uSunC, uMoonC, uSun, uMoon; uniform float uClouds, uSeed; ${NOISE}
+    fragmentShader: `varying vec3 vD; uniform vec3 uTop, uLow, uSunC, uGold, uMoonC, uSun, uMoon; uniform float uClouds, uSeed; ${NOISE}
       void main() { vec3 d = normalize(vD); float up = max(d.y, 0.0), s = max(dot(d, uSun), 0.0);
         vec3 col = mix(uLow, uTop, pow(smoothstep(0.0, 0.75, up), 0.62)) * 0.62;
+        // el horizonte se enciende alrededor del sol
+        col = mix(col, uGold * 1.05, (0.05 + 0.75 * pow(s, 5.0)) * exp(-up * 3.4) * smoothstep(0.0, 0.9, dot(d, uSun)));
         // un mundo vecino, enorme, medio hundido en el aire
         vec3 a = normalize(cross(uMoon, vec3(0.0, 1.0, 0.0))), b = cross(a, uMoon); vec2 q = vec2(dot(d, a), dot(d, b)) / 0.27; float m = dot(q, q);
         if (m < 1.0 && dot(d, uMoon) > 0.0) { vec3 n = a * q.x + b * q.y - uMoon * sqrt(1.0 - m); float lit = smoothstep(-0.15, 0.9, dot(n, normalize(uSun + vec3(0.0, 0.3, 0.0))));
@@ -157,10 +162,12 @@ function paintSky(renderer: THREE.WebGLRenderer, land: Land): THREE.WebGLCubeRen
         // aro inclinado del vecino
         vec2 w = vec2(q.x * 0.94 + q.y * 0.34, (q.y * 0.94 - q.x * 0.34) * 4.6); float rr = length(w);
         if (dot(d, uMoon) > 0.0 && !(m < 1.0 && w.y > 0.0)) col += uMoonC * smoothstep(1.35, 1.42, rr) * smoothstep(2.05, 1.95, rr) * (0.18 + 0.22 * vn(vec3(rr * 22.0, 1.0, 1.0)));
-        col += uSunC * (pow(s, 900.0) * 3.0 + pow(s, 60.0) * 0.3 + pow(s, 7.0) * 0.16);
+        col += uSunC * (pow(s, 900.0) * 3.0 + pow(s, 60.0) * 0.3) + uGold * pow(s, 7.0) * 0.16;
         vec2 p = d.xz / (up + 0.16); float cl = fbm(vec3(p * 1.1, uSeed) + fbm(vec3(p * 2.0, uSeed + 4.0), 3) * 0.8, 6);
         cl = smoothstep(0.78, 1.12, cl + 0.2 + uClouds * 0.12) * smoothstep(0.02, 0.22, up);
-        col = mix(col, mix(uLow, vec3(1.0), 0.45) * (0.7 + 0.4 * s), cl * 0.8);
+        // las nubes, por debajo doradas y con el borde encendido cerca del sol
+        col = mix(col, mix(mix(uLow, vec3(1.0), 0.35), uGold * 1.25, 0.12 + 0.7 * pow(s, 3.0)) * (0.62 + 0.5 * s), cl * 0.8);
+        col += uGold * pow(s, 10.0) * cl * (1.0 - cl) * 1.6;
         gl_FragColor = vec4(d.y < 0.0 ? uLow * 0.62 : col, 1.0); }` });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), mat);
   new THREE.CubeCamera(0.1, 100, cube).update(renderer, new THREE.Scene().add(dome));
@@ -254,22 +261,22 @@ export function buildLandscape(renderer: THREE.WebGLRenderer, scene: THREE.Scene
   const dust = motes(land.accent, renderer.domElement.height); group.add(dust);
   const water = land.liquid ? buildWater({ ...land.liquid, level: land.sea!, half: HALF, relief, time, grain: GRAIN, hide: () => grass ? [grass, dust] : [dust] }) : null;
   if (water) group.add(water);
-  const sun = new THREE.DirectionalLight(land.sky.sun, 3.5), air = new THREE.HemisphereLight(haze.clone().lerp(new THREE.Color('#ffffff'), 0.4), new THREE.Color(land.ground[0]), 0.8);
+  const sun = new THREE.DirectionalLight(golden(land), 4.6), air = new THREE.HemisphereLight(haze.clone().lerp(new THREE.Color('#ffffff'), 0.4), new THREE.Color(land.ground[0]), 0.8);
   // la sombra solo cubre lo que rodea al jugador: con un mapa pequeño basta
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 2.6; sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.08;
-  Object.assign(sun.shadow.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 10, far: 220 });
+  Object.assign(sun.shadow.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 10, far: 420 });
   group.add(sun, sun.target, air);
   scene.background = sky.texture;
   scene.fog = new THREE.FogExp2(haze.clone().multiplyScalar(0.55), 0.0036);
   // niebla baja: se junta en las hondonadas y sobre el agua, y el sol la cruza entre árboles y robots
-  const low = land.sea ?? 0, mist: MistLook = { air: haze.clone().multiplyScalar(0.2), light: new THREE.Color(land.sky.sun).lerp(haze, 0.6).multiplyScalar(0.62), density: 0.014, base: low, fall: 6.5, bottom: low - 12, top: low + 34, reach: 260, scale: 42, sun };
+  const low = land.sea ?? 0, mist: MistLook = { air: haze.clone().multiplyScalar(0.2), light: new THREE.Color(land.sky.sun).lerp(haze, 0.6).multiplyScalar(0.62), density: 0.014, base: low, fall: 6.5, bottom: low - 12, top: low + 34, reach: 260, scale: 42, sun, glow: { color: golden(land).lerp(new THREE.Color('#ff9a4a'), 0.35).lerp(haze, 0.2).multiplyScalar(0.8), far: 190, rays: 0.55 } };
   return {
     group, mist,
     tick(t, around) {
       time.value = t; at.value.copy(around); dust.material.uniforms.uT.value = t; dust.material.uniforms.uAt.value.copy(around);
       // de cuatro en cuatro metros: si la siguiera sin parar, los bordes de las sombras temblarían
       sun.target.position.set(Math.round(around.x / 4) * 4, around.y, Math.round(around.z / 4) * 4);
-      sun.position.copy(sun.target.position).addScaledVector(SUN, 110);
+      sun.position.copy(sun.target.position).addScaledVector(SUN, 210);
     },
     dispose() { sky.dispose(); relief.map.dispose(); (water as { dispose?(): void } | null)?.dispose?.(); sun.shadow.map?.dispose(); },
   };

@@ -45,7 +45,7 @@ Diez de los proyectos grandes tienen un mundo que se recorre a pie: **Blend, Sor
 Después exploras a tu aire. Cuatro torres cuentan los pasos de cómo funciona de verdad ese proyecto y solo se encienden en el
 orden correcto. Los cristales dorados que flotan guardan datos del proyecto, tomados del directorio de Raven.
 
-![Seis de los diez mundos: Blend, Aquarius, Varial (antes Freighter), Soroswap, USDC y Reflector](docs/img/worlds.jpg)
+![Seis de los diez mundos: Blend, Aquarius, Varial (antes Freighter), Soroswap, Etherfuse y Reflector](docs/img/worlds.jpg)
 
 Blend es el más completo: un laboratorio de frascos gigantes con tres experimentos. Juntas depósitos en un pool común, provocas
 un problema en uno de tres pools aislados y ves cómo su respaldo cubre la pérdida, y bajas el precio de una garantía hasta que
@@ -1010,6 +1010,7 @@ cargan aparte (93 KB).
 | Agujeros de gusano | [`wormhole.ts`](game/src/render/wormhole.ts) | Portales en espiral con pilares, uno turquesa y otro rosa por par |
 | Acabado de los materiales | [`matter.ts`](game/src/render/matter.ts) | Ruido procedural, relieve, rugosidad, oclusión en huecos, luz de borde y sombras suaves en todo el juego |
 | Niebla volumétrica | [`mist.ts`](game/src/render/mist.ts) | Bancos que se mueven, rayos de sol cortados por las sombras y aire que se enciende con cada disparo; se quita sola en equipos lentos |
+| Atardecer de los mundos | [`land.ts`](game/src/surface/land.ts) | Sol bajo con contraluz, sombras largas, bruma dorada, rayos que rodean lo que tapa el sol y su camino en el agua |
 | Disparos | [`glow.ts`](game/src/render/glow.ts) | Núcleo al rojo blanco con resplandor y funda del color del bando |
 | Agua de los mundos | [`water.ts`](game/src/surface/water.ts) | Reflejo plano, espuma en la orilla y cáusticas en el fondo |
 | Nebulosas | [`nebula.ts`](game/src/render/nebula.ts) | Nubes de sprites aditivos con relámpagos de luz |
