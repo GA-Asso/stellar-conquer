@@ -217,7 +217,7 @@ Cada estación tiene su propia estructura. Son diseños nuestros, no los logos d
 
 | | |
 |---|---|
-| ![Estación del DEX](docs/img/estacion-dex.jpg) **Estación del DEX nativo.** Llegas volando y cambias monedas ahí mismo, en Soroswap (testnet). | ![Panel del DEX](docs/img/panel-dex.jpg) **DEX (tecla X, el botón del mapa o la estación).** Los mercados de Soroswap en testnet, con lo que guarda cada uno y su precio. Ves el camino, la comisión y el mínimo antes de firmar. |
+| ![Estación del DEX](docs/img/estacion-dex.jpg) **Estación del DEX nativo.** Llegas volando y cambias monedas ahí mismo, en Soroswap (testnet). | ![Panel del DEX](docs/img/panel-dex.jpg) **DEX (tecla X, el botón del mapa o la estación).** Los mercados de Soroswap en testnet, con lo que guarda cada uno, su precio y la gráfica de los últimos 7 días. Ves el camino, la comisión y el mínimo antes de firmar. |
 | ![Mercado de la Armería](docs/img/panel-mercado.jpg) **Mercado de la Armería.** La tienda quema la mitad de cada pago; el mercado P2P cobra un 5 % de regalía. | ![Ficha de proyecto](docs/img/ficha-proyecto.jpg) **Ficha de proyecto.** Estado, tipos, SCF, TVL, auditorías y proyectos parecidos. |
 | ![Observatorio Raven](docs/img/observatorio.jpg) **Observatorio Raven (tecla O).** Indicadores y gráficos del ecosistema: SCF, TVL, stablecoins, RWA, auditorías, actividad y hackathons. | **Preguntas de descubrimiento.** Cada nodo tiene una pregunta sobre el proyecto real (por ejemplo, qué comisión cobran los pools del DEX). Acertar da STAR. |
 
@@ -567,6 +567,10 @@ terceros que ya funciona en Stellar testnet, desde la wallet con passkey del jug
 | MTL / XLM | [`CDA44KJM…GKLY`](https://stellar.expert/explorer/testnet/contract/CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY) | La tesorería del juego: 10.000 MTL y 1.500 XLM |
 | NRG / XLM | [`CDJUBKLH…6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | La tesorería del juego: 6.000 NRG y 1.500 XLM |
 
+**La gráfica también es real.** Enseña el precio de cada mercado, o los XLM que guarda, a partir de los eventos `sync` y `swap` que Soroswap
+deja en la red, con enlace a las últimas transacciones. El nodo público guarda unos 7 días: no hay más historia. En STAR, LMN, MTL y NRG una
+línea punteada marca el valor que cuida el contrato Anchor.
+
 **De dónde salen los precios.** Cada pool guarda dos monedas y el precio es una reserva dividida entre la otra. Las
 cantidades de la tabla fijaron el primer precio de nuestros cuatro mercados (por ejemplo, 1 STAR = 1 XLM). Desde entonces
 lo mueven los cambios, con la regla x·y=k y una comisión del 0,30 %, y el [contrato Anchor](docs/CONTRATOS.md#anchor) lo devuelve a su sitio cuando se aleja más de un 2 %. Son monedas de prueba: no dicen nada de un valor real.
@@ -618,6 +622,25 @@ hay. Lo que llega es USDC de Circle, no una copia.
      OP Sepolia, y en Arc.
 4. Espera a que Circle lo confirme. El USDC aparece en su wallet de Stellar, sin firmar nada ahí, listo para apostar en un
    duelo o cambiarlo en el DEX.
+
+**Pruébalo con USDC gratis (unos 3 minutos)**
+
+1. En el juego: **Crear wallet**, luego **Agregar USDC** y **Mandarlo a una dirección**. Arc ya viene elegida. Pulsa **Crear mi dirección**.
+2. Pulsa **Copiar mi dirección y abrir Circle**. En el [faucet oficial de Circle](https://faucet.circle.com) elige **Arc Testnet**, pega la
+   dirección y pulsa **Send 20 USDC** (una vez cada 2 horas por red).
+3. Vuelve al juego. Cuando llega, el USDC se destruye en Arc y se crea en Stellar, con enlace a la transacción.
+
+¿Prefieres conectar una wallet? El mismo faucet sirve para las siete redes. En todas menos Arc necesitas además la moneda de la red para la comisión:
+
+| Red | Moneda para la comisión |
+|---|---|
+| Arc Testnet | Ninguna: se paga en USDC |
+| Polygon Amoy | POL, [faucet de Polygon](https://faucet.polygon.technology) |
+| Base Sepolia | ETH, [faucet de Coinbase](https://portal.cdp.coinbase.com/products/faucet) (pide cuenta) |
+| Ethereum Sepolia | ETH, [faucet de Google Cloud](https://cloud.google.com/application/web3/faucet/ethereum/sepolia) |
+| Arbitrum Sepolia | ETH, [faucet de Alchemy](https://www.alchemy.com/faucets/arbitrum-sepolia) |
+| OP Sepolia | ETH, [faucet de Optimism](https://console.optimism.io/faucet) |
+| Avalanche Fuji | AVAX, [faucet de Avalanche](https://build.avax.network/console/primary-network/faucet) |
 
 **Lo que pasa por debajo**
 
@@ -985,7 +1008,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 172 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 177 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```

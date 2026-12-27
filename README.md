@@ -34,7 +34,7 @@ Soroban contract replays, move by move, before changing its owner on a map share
 | ![All-out war](docs/img/war-en.jpg) **All-out war.** Robots take a planet by orbiting it. Everything in production sits at the top left with its time bar; click to cancel. Double-click a building to select all of its type, marked in gold. A notice counts your idle drones; click it to select them. | **Leave whenever you want.** Battles and wars are saved in your browser: going back asks first, and the menu lets you continue where you left off. |
 | ![Coins](docs/img/coins-en.jpg) **Coins (M).** One row per coin: what your testnet wallet holds and what you earned by playing. | ![Orders](docs/img/orders-en.jpg) **Orders.** Stations pay above the usual price, always in STAR; you see the profit before accepting. |
 | ![Cockpit](docs/img/cabin-en.jpg) **Three views (V).** Behind the ship, inside the cockpit or the whole map. The sight names the planet ahead; press **Go** and you fly there. | **Made to be easy.** The first flight teaches one move at a time. Two fingers on a trackpad look around, a stick and a **Go** button do it on a phone, and every menu option says what it is for. |
-| ![DEX](docs/img/dex-en.jpg) **DEX (X).** One button on the map opens the [real markets](#a-real-dex), with their reserves and prices. | ![Commander](docs/img/commander-en.jpg) **Your commander.** Each faction has its own entrance when you choose it. You can skip it. |
+| ![DEX](docs/img/dex-en.jpg) **DEX (X).** One button on the map opens the [real markets](#a-real-dex), with their reserves, prices and a chart of the last 7 days. | ![Commander](docs/img/commander-en.jpg) **Your commander.** Each faction has its own entrance when you choose it. You can skip it. |
 | ![Leaderboard](docs/img/leaderboard-en.jpg) **Leaderboard.** Wins the Galaxy contract verified and planets each player holds, read live from testnet. Several of the wallets are our own tests. | ![Profile](docs/img/profile-en.jpg) **Profile (P).** Your name, short bio, rank, planets, resources and items. Publish it with your fingerprint and everyone sees your name on the leaderboard. |
 
 **Stations you can fly around.** The native DEX, the Raven Observatory, the trading port, the Armory market, the strongholds
@@ -306,6 +306,10 @@ exchange already running on Stellar testnet, from the player's passkey wallet. P
 | MTL / XLM | [`CDA44KJM…GKLY`](https://stellar.expert/explorer/testnet/contract/CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY) | The game treasury: 10,000 MTL and 1,500 XLM |
 | NRG / XLM | [`CDJUBKLH…6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | The game treasury: 6,000 NRG and 1,500 XLM |
 
+**The chart is real too.** It shows the price of each market, or the XLM it holds, from the `sync` and `swap` events that Soroswap leaves on the
+network, with a link to each of the latest transactions. The public node keeps about 7 days, so that is all the history there is. On STAR,
+LMN, MTL and NRG a dashed line marks the value the Anchor defends.
+
 **Where the prices come from.** Each pool holds two coins and the price is one reserve divided by the other. The amounts in
 the table set the first price of our four markets (1 STAR = 1 XLM, for example). Since then swaps move it, by the
 usual x·y=k rule with a 0.30% fee, and the [Anchor contract](docs/CONTRACTS.md#anchor) brings it back when it drifts more than 2%. These are test coins: the prices say nothing about real value.
@@ -375,6 +379,25 @@ arrives is Circle's own USDC, not a copy.
      Arbitrum and OP Sepolia, and Arc.
 4. Waits for Circle to confirm it. The USDC shows up in the Stellar wallet, with no signature there, ready to bet on a duel
    or to swap on the DEX.
+
+**Try it with free test USDC (about 3 minutes)**
+
+1. In the game: **Create wallet**, then **Add USDC** and **Send it to an address**. Arc is already selected. Press **Create my address**.
+2. Press **Copy my address and open Circle**. On the [official Circle faucet](https://faucet.circle.com) choose **Arc Testnet**, paste the
+   address and press **Send 20 USDC** (once every 2 hours per network).
+3. Go back to the game. When the USDC arrives it is burned on Arc and minted on Stellar, with a link to the transaction.
+
+Connecting a wallet instead? The same faucet covers the seven networks. On all of them but Arc you also need the network's own coin for the fee:
+
+| Network | Coin for the fee |
+|---|---|
+| Arc Testnet | None: it is paid in USDC |
+| Polygon Amoy | POL, [Polygon faucet](https://faucet.polygon.technology) |
+| Base Sepolia | ETH, [Coinbase faucet](https://portal.cdp.coinbase.com/products/faucet) (needs an account) |
+| Ethereum Sepolia | ETH, [Google Cloud faucet](https://cloud.google.com/application/web3/faucet/ethereum/sepolia) |
+| Arbitrum Sepolia | ETH, [Alchemy faucet](https://www.alchemy.com/faucets/arbitrum-sepolia) |
+| OP Sepolia | ETH, [Optimism faucet](https://console.optimism.io/faucet) |
+| Avalanche Fuji | AVAX, [Avalanche faucet](https://build.avax.network/console/primary-network/faucet) |
 
 **What happens underneath**
 
@@ -503,7 +526,7 @@ Passkeys work on `localhost`, not on `127.0.0.1`. To run the tests and build eve
 
 ```bash
 cd game
-pnpm test     # 172 tests
+pnpm test     # 177 tests
 pnpm build
 
 cd ../contracts
