@@ -8,10 +8,10 @@ import './helm.css';
 export type Seat = 'chase' | 'cabin' | 'map';
 const SEATS: Seat[] = ['chase', 'cabin', 'map'], KEY = 'stellar-conquer.seat';
 /** hasta dónde se sube y se baja, cuánto se acelera con el turbo y cuánto se aleja la cámara antes de pasar al mapa */
-export const CEILING = 260, FLOOR = -190, TURBO = 2.4;
+export const CEILING = 480, FLOOR = -480, TURBO = 3;
 /** cuánto se puede apuntar hacia arriba o hacia abajo */
-const STEEP = 1.2;
-const NEAR = 9, FAR = 40, TURN = 1.45, SIGHT = 900;
+const STEEP = 1.45;
+const NEAR = 9, FAR = 40, TURN = 1.45, SIGHT = 1300;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** hacia dónde apunta el morro; `yaw` usa el giro de la cámara (mira hacia -sen, -cos) y `pitch` sube si es positivo */
@@ -76,7 +76,7 @@ export class Helm {
   k = 0;
   private aside = 0; private back = 14; private dragged = 0; private turn = 0;
   private eye = new THREE.Vector3(); private look = new THREE.Vector3(); private a = new THREE.Vector3(); private b = new THREE.Vector3();
-  readonly pose = { eye: this.eye, look: this.look, k: 0 };
+  readonly pose = { eye: this.eye, look: this.look, k: 0, roll: 0 };
   private el = document.createElement('div'); private sight: HTMLElement; private streaks: THREE.LineSegments<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private shown = '';
   private lessons = LESSONS(typeof matchMedia !== 'undefined' && matchMedia('(max-width: 760px), (pointer: coarse)').matches); private step = 0; private got = 0; private card!: HTMLElement; private rest = 0;
@@ -154,7 +154,7 @@ export class Helm {
     if (auto !== null && !this.dragged) {
       const d = wrap(auto + Math.PI - this.yaw), step = d * (1 - Math.exp(-dt * 2.6));
       this.yaw += step; swing -= THREE.MathUtils.clamp(d, -1, 1);
-      this.pitch += (rise - this.pitch) * (1 - Math.exp(-dt * 1.5));
+      this.pitch += (rise - this.pitch) * (1 - Math.exp(-dt * 2.4));
     }
     this.bank += (THREE.MathUtils.clamp(swing, -1, 1) - this.bank) * (1 - Math.exp(-dt * 4));
   }
@@ -181,6 +181,8 @@ export class Helm {
     this.aside += ((card ? 21 : 0) - this.aside) * (1 - Math.exp(-dt * 3));
     this.b.x += Math.cos(this.yaw) * this.aside; this.b.z -= Math.sin(this.yaw) * this.aside;
     this.look.lerp(this.b, stick);
+    // el horizonte se inclina con la nave al girar
+    this.pose.roll = calm() ? 0 : this.bank * (cabin ? 0.3 : 0.16);
     // rayas de polvo que pasan de largo: sin nada cerca no se notaría la velocidad
     const u = this.streaks.material.uniforms;
     u.uAt.value.copy(ship.position); u.uDir.value.copy(dir); u.uK.value = this.pose.k * THREE.MathUtils.smoothstep(pace, 0.25, 1.4); this.streaks.visible = u.uK.value > 0.01;
@@ -209,7 +211,7 @@ function streaks() {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
   const m = new THREE.LineSegments(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uAt: { value: new THREE.Vector3() }, uDir: { value: new THREE.Vector3() }, uK: { value: 0 } },
     vertexShader: `attribute float aEnd; uniform vec3 uAt, uDir; uniform float uK; varying float vA;
-      void main() { vec3 b = vec3(170.0, 70.0, 170.0), p = uAt + mod(position * b - uAt, b) - b * 0.5; vec4 c = viewMatrix * vec4(p, 1.0); vA = (1.0 - aEnd) * uK * smoothstep(6.0, 22.0, -c.z) * smoothstep(85.0, 45.0, -c.z); gl_Position = projectionMatrix * viewMatrix * vec4(p - uDir * aEnd * (2.0 + 9.0 * uK), 1.0); }`,
+      void main() { vec3 b = vec3(170.0, 120.0, 170.0), p = uAt + mod(position * b - uAt, b) - b * 0.5; vec4 c = viewMatrix * vec4(p, 1.0); vA = (1.0 - aEnd) * uK * smoothstep(6.0, 22.0, -c.z) * smoothstep(85.0, 45.0, -c.z); gl_Position = projectionMatrix * viewMatrix * vec4(p - uDir * aEnd * (2.0 + 9.0 * uK), 1.0); }`,
     fragmentShader: 'varying float vA; void main() { gl_FragColor = vec4(vec3(0.45, 0.6, 1.0) * vA * 0.55, 1.0); }' }));
   m.frustumCulled = false; m.visible = false;
   return m;

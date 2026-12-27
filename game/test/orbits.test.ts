@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { HIGHEST, layoutAtlas, LOWEST, type RavenProject } from '../src/world/atlas';
+import { layoutAtlas, type RavenProject } from '../src/world/atlas';
 import raven from '../src/world/data/raven.json';
 import { CURATED_INNER, CURATED_SLUGS, GALAXIES, NODES, nodeWorldPos } from '../src/world/ecosystem';
-import { GAP, Orbits } from '../src/world/orbits';
+import { GAP, Orbits, SWING, widen } from '../src/world/orbits';
 
 const centers = Object.fromEntries(GALAXIES.map(g => [g.id, g.center])) as Record<string, [number, number]>;
-const make = (at = 0) => { const l = layoutAtlas(raven as unknown as { projects: RavenProject[]; partners: never[] }, centers, CURATED_INNER, CURATED_SLUGS); return { ...l, orbits: new Orbits(l.stars, centers, l.spiral, at) }; };
+const make = (at = 0) => { const l = layoutAtlas(raven as unknown as { projects: RavenProject[]; partners: never[] }, centers, CURATED_INNER, CURATED_SLUGS); const spiral = Object.fromEntries(Object.entries(l.spiral).map(([g, s]) => [g, widen(s)])); return { ...l, radius: Object.fromEntries(Object.entries(spiral).map(([g, s]) => [g, s.R + 26])), orbits: new Orbits(l.stars, centers, spiral, at) }; };
 
 describe('órbitas de los planetas', () => {
   it('ningún planeta toca a otro ni a una estación, en ningún momento', () => {
@@ -28,17 +28,22 @@ describe('órbitas de los planetas', () => {
       const own = orbits.orbits.filter(o => o.galaxy === g), list = stars.filter(s => s.galaxy === g), ys = list.map(s => s.y);
       expect(own.length, g).toBeGreaterThan(2);
       expect(Math.max(...own.map(o => o.r)), g).toBeLessThan(radius[g]);
-      expect(Math.min(...ys)).toBeGreaterThanOrEqual(LOWEST); expect(Math.max(...ys)).toBeLessThanOrEqual(HIGHEST);
-      expect(Math.max(...ys) - Math.min(...ys), g).toBeGreaterThan(60);
+      expect(Math.min(...ys)).toBeGreaterThanOrEqual(-SWING); expect(Math.max(...ys)).toBeLessThanOrEqual(SWING);
+      expect(Math.max(...ys) - Math.min(...ys), g).toBeGreaterThan(150);
       // las de dentro dan la vuelta antes, y todas hacia el mismo lado
       for (let i = 1; i < own.length; i++) { expect(Math.abs(own[i].spin)).toBeLessThan(Math.abs(own[i - 1].spin)); expect(Math.sign(own[i].spin)).toBe(Math.sign(own[0].spin)); }
     }
   });
 
+  it('las galaxias no se pisan', () => {
+    const { radius } = make(), ids = Object.keys(radius);
+    for (const a of ids) for (const b of ids) if (a < b) expect(Math.hypot(centers[a][0] - centers[b][0], centers[a][1] - centers[b][1]), a + b).toBeGreaterThan(radius[a] + radius[b]);
+  });
+
   it('se mueven despacio y siempre igual: la nave los alcanza de sobra', () => {
     const a = make(), was = a.stars.map(s => ({ ...s })); a.orbits.advance(1);
     const moved = a.stars.map((s, i) => Math.hypot(s.x - was[i].x, s.y - was[i].y, s.z - was[i].z));
-    expect(Math.min(...moved)).toBeGreaterThan(2); expect(Math.max(...moved)).toBeLessThan(9);
+    expect(Math.min(...moved)).toBeGreaterThan(2); expect(Math.max(...moved)).toBeLessThan(11);
     expect(make(1).stars).toEqual(a.stars);
   });
 });

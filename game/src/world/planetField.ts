@@ -2,6 +2,7 @@
 // nubes, luces de ciudad y atmósfera). Una malla por galaxia, así la tarjeta descarta las que no se ven.
 // La atmósfera lleva el color del bando que controla el planeta; los libres la tienen azul natural.
 import * as THREE from 'three';
+import { SWING } from './orbits';
 import { AIR, SURFACE, VERT } from '../conquest/planet';
 
 interface Look { deep: string; low: string; high: string; peak: string; glow: string; sea: number; clouds: number; bands?: number; lava?: number }
@@ -78,7 +79,7 @@ export class PlanetField {
       });
       // giran sin salir de su galaxia: con abarcar la órbita entera basta para saber si se ven
       const far = Math.max(...ids.map(i => Math.hypot(planets[i].x - planets[i].cx, planets[i].z - planets[i].cz))) + 30, { cx, cz } = planets[ids[0]];
-      for (const mesh of meshes) { mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, 0, cz), Math.hypot(far, 110)); mesh.frustumCulled = ids.every(i => planets[i].cx === cx && planets[i].cz === cz); }
+      for (const mesh of meshes) { mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, 0, cz), Math.hypot(far, SWING) + 20); mesh.frustumCulled = ids.every(i => planets[i].cx === cx && planets[i].cz === cz); }
     }
     body.dispose(); sky.dispose(); fine.dispose();
 

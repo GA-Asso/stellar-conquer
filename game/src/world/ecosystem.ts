@@ -43,6 +43,9 @@ export const GALAXIES: Galaxy[] = [
   // galaxias que solo pueblan los proyectos del atlas de Raven; el radio se ajusta al cargar los datos
   ...ATLAS_GALAXIES.map(g => ({ ...g, radius: 150 })),
 ];
+/** cuánto se separan las galaxias entre sí: sus planetas necesitan sitio para girar holgados */
+const APART = 1.6;
+for (const g of GALAXIES) g.center = [g.center[0] * APART, g.center[1] * APART];
 
 /** radio libre en el centro de cada galaxia curada, reservado a sus nodos */
 export const CURATED_INNER: Record<string, number> = { nucleo: 165, wallets: 165, defi: 175, pagos: 170, soroban: 165 };

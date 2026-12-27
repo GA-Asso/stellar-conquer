@@ -28,20 +28,41 @@ export function shove(x: number, z: number, posts: readonly Body[], hull: number
   return null;
 }
 
-/** cuánto subir (o bajar, si es negativo) para no atravesar el planeta que hay en el camino. `side`: por dónde lo está
- * rodeando ya; no se cambia de lado a medias, o la nave cruzaría por dentro */
-export function dodge(x: number, y: number, z: number, all: readonly Body[], hull = HULL, side = 0): number {
-  let off = 0;
-  for (const b of all) {
-    const r = b.size + hull, dx = Math.abs(b.x - x), dz = Math.abs(b.z - z);
-    if (dx >= r || dz >= r) continue;
-    const d = Math.hypot(dx, dz), up = y - (b.y ?? 0);
-    if (d >= r) continue;
-    const h = Math.sqrt(r * r - d * d), to = (side || (up >= 0 ? 1 : -1)) * h - up;
-    // solo si estorba: por encima (o por debajo) de todo no hay nada que esquivar
-    if (Math.abs(up) < h && Math.abs(to) > Math.abs(off)) off = to;
+type Point = { x: number; y: number; z: number };
+/** rumbo que rodea lo que hay delante por el lado más corto, sea arriba, abajo o de costado. `dir` mide 1 y se cambia;
+ * `reach`: hasta dónde se mira. Lo que envuelve al propio destino no se rodea */
+export function around(p: Point, dir: Point, reach: number, all: readonly Body[], goal: Point, hull = HULL): Point {
+  for (let pass = 0; pass < 3; pass++) {
+    let first: Body | null = null, near = Infinity;
+    for (const b of all) {
+      const r = b.size + hull, x = b.x - p.x, y = (b.y ?? 0) - p.y, z = b.z - p.z, along = x * dir.x + y * dir.y + z * dir.z;
+      if (along <= 0 || along - r > reach || along >= near) continue;
+      if (x * x + y * y + z * z - along * along >= r * r || Math.hypot(b.x - goal.x, (b.y ?? 0) - goal.y, b.z - goal.z) < r) continue;
+      first = b; near = along;
+    }
+    if (!first) break;
+    const r = (first.size + hull) * 1.04, x = first.x - p.x, y = (first.y ?? 0) - p.y, z = first.z - p.z, d = Math.hypot(x, y, z) || 1;
+    // por dónde pasa el rumbo respecto al centro; si va derecho a él, se aparta de costado
+    let nx = dir.x * near - x, ny = dir.y * near - y, nz = dir.z * near - z, n = Math.hypot(nx, ny, nz);
+    if (n < 0.5) { nx = -dir.z; ny = 0.35; nz = dir.x; n = Math.hypot(nx, ny, nz) || 1; }
+    // la tangente a su alrededor; ya dentro de su hueco, sale mientras avanza
+    const sin = Math.min(1, r / d), cos = Math.sqrt(1 - sin * sin), ux = x / d, uy = y / d, uz = z / d, in_ = (nx * ux + ny * uy + nz * uz) / n;
+    let sx = nx / n - ux * in_, sy = ny / n - uy * in_, sz = nz / n - uz * in_; const m = Math.hypot(sx, sy, sz) || 1; sx /= m; sy /= m; sz /= m;
+    dir.x = ux * cos + sx * sin; dir.y = uy * cos + sy * sin; dir.z = uz * cos + sz * sin;
   }
-  return off;
+  return dir;
+}
+
+/** quieta: hacia dónde y cuánto apartarse, sin prisa, de lo que se le acerca demasiado */
+export function yieldTo(p: Point, all: readonly Body[], hull = HULL): Point {
+  const out = { x: 0, y: 0, z: 0 };
+  for (const b of all) {
+    const r = b.size + hull, x = p.x - b.x, y = p.y - (b.y ?? 0), z = p.z - b.z;
+    if (Math.abs(x) >= r || Math.abs(y) >= r || Math.abs(z) >= r) continue;
+    const d = Math.hypot(x, y, z) || 1;
+    if (d < r) { const k = (r - d) / d; out.x += x * k; out.y += y * k; out.z += z * k; }
+  }
+  return out;
 }
 
 /** choque con un planeta: deja el punto en su superficie y devuelve hacia dónde lo empuja. De frente resbala por arriba */
@@ -51,7 +72,7 @@ export function bump(p: { x: number; y: number; z: number }, all: readonly Body[
     if (Math.abs(dx) >= r || Math.abs(dz) >= r || Math.abs(dy) >= r) continue;
     const d = Math.hypot(dx, dy, dz);
     if (d >= r) continue;
-    const ny = dy / (d || 1) + (dy >= 0 ? 0.06 : -0.06), k = Math.hypot(dx / (d || 1), ny, dz / (d || 1)) || 1;
+    const ny = dy / (d || 1) + (dy >= 0 ? 0.02 : -0.02), k = Math.hypot(dx / (d || 1), ny, dz / (d || 1)) || 1;
     const n = { x: dx / (d || 1) / k, y: ny / k, z: dz / (d || 1) / k };
     p.x = b.x + n.x * r; p.y = (b.y ?? 0) + n.y * r; p.z = b.z + n.z * r;
     return n;

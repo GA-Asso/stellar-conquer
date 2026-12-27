@@ -157,7 +157,7 @@ calendario de entrega. Antes de usar dinero real harían falta varias firmas y r
 
 Pilotas la nave o pulsas **Siguiente objetivo** y va sola. Hay tres vistas (tecla **V**): detrás de la nave, dentro de la cabina y el
 mapa entero. La mira dice qué planeta tienes delante; con **Ir** vuelas hasta él. Los
-planetas giran en órbitas alrededor del centro de su galaxia, cada una con su inclinación, y la nave viaja con el que visitas. El primer vuelo enseña un movimiento cada vez.
+planetas giran en órbitas alrededor del centro de su galaxia, cada una con su inclinación, y la nave viaja con el que visitas. El piloto automático rodea lo que haya en medio por el lado más corto, sea arriba, abajo o de costado. El primer vuelo enseña un movimiento cada vez.
 
 ![La cabina](docs/img/cabina.jpg)
 
@@ -1028,7 +1028,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 181 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 182 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```

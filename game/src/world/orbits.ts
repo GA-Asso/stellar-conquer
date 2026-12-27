@@ -1,18 +1,23 @@
 // Los planetas giran alrededor del centro de su galaxia. Se reparten en órbitas con sitio propio, cada una con su
 // inclinación: las de dentro van más rápido y, aun así, ningún planeta toca nunca a otro.
-import { HIGHEST, LOWEST, type Spiral, type Star } from './atlas';
+import type { Spiral, Star } from './atlas';
 
 /** hueco mínimo entre dos planetas, en la misma órbita o en la de al lado */
-export const GAP = 6;
-const MOST = 8, MIDDLE = (LOWEST + HIGHEST) / 2, SWING = (HIGHEST - LOWEST) / 2;
+export const GAP = 16;
+/** alto máximo de una órbita sobre el plano de las estaciones, y por debajo */
+export const SWING = 210;
+/** la corona de planetas ocupa este ancho, en veces el del reparto original */
+export const WIDE = 3;
+export const widen = (s: Spiral): Spiral => ({ ...s, R: s.r0 + (s.R - s.r0) * WIDE });
+const MOST = 8;
 /** velocidad de una órbita de radio 150, y la mayor que se permite (unidades por segundo) */
-const PACE = 5, FASTEST = 6;
+const PACE = 7, FASTEST = 8;
 
 export interface Orbit { galaxy: string; cx: number; cz: number; r: number; /** cuánto sube y dónde cruza el plano */ tilt: number; node: number; /** radianes por segundo, con signo */ spin: number }
 interface Seat { star: Star; orbit: Orbit; a: number }
 
 const roll = (g: string, i: number) => { let h = 2166136261 ^ i; for (let k = 0; k < g.length; k++) h = Math.imul(h ^ g.charCodeAt(k), 16777619); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-export const lift = (o: Orbit, a: number) => MIDDLE + o.tilt * Math.sin(a - o.node);
+export const lift = (o: Orbit, a: number) => o.tilt * Math.sin(a - o.node);
 /** ángulo que ocupan dos planetas seguidos de una órbita sin tocarse */
 const need = (a: Star, b: Star, r: number) => 2 * Math.asin(Math.min(1, (a.size + b.size + GAP) / (2 * r)));
 
@@ -34,6 +39,7 @@ export class Orbits {
   readonly orbits: Orbit[] = [];
   private seats: Seat[] = [];
   /** `at`: segundos de giro ya transcurridos */
+  /** `spiral`: el reparto original, ya ensanchado con `widen` */
   constructor(stars: readonly Star[], centers: Record<string, readonly [number, number]>, spiral: Record<string, Spiral>, public at = 0) {
     const groups = new Map<string, Star[]>();
     for (const s of stars) if (spiral[s.galaxy] && centers[s.galaxy]) (groups.get(s.galaxy) ?? groups.set(s.galaxy, []).get(s.galaxy)!).push(s);
@@ -44,7 +50,7 @@ export class Orbits {
       for (let n = MOST; n > 0 && !rings; n--) rings = split(list, n, r0, R);
       // tan pocos que no llenan una órbita, o sin sitio: se quedan donde estaban
       for (const [i, ring] of (rings ?? []).entries()) {
-        const { r } = ring, orbit: Orbit = { galaxy: g, cx, cz, r, tilt: Math.min(SWING, r * 0.55) * (0.45 + 0.55 * roll(g, 20 + i)), node: roll(g, 40 + i) * Math.PI * 2, spin: way * Math.min(FASTEST, PACE * Math.sqrt(150 / r)) / r };
+        const { r } = ring, orbit: Orbit = { galaxy: g, cx, cz, r, tilt: Math.min(SWING, r * 0.6) * (0.4 + 0.6 * roll(g, 20 + i)), node: roll(g, 40 + i) * Math.PI * 2, spin: way * Math.min(FASTEST, PACE * Math.sqrt(150 / r)) / r };
         this.orbits.push(orbit);
         // siguen en el orden en que estaban; el hueco que sobra se reparte a lo irregular
         const turn = (s: Star) => Math.atan2(s.z - cz, s.x - cx), row = [...ring.stars].sort((a, b) => turn(a) - turn(b)), tight = row.map((s, k) => need(s, row[(k + 1) % row.length], r));
