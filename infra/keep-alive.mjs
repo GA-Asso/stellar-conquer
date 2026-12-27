@@ -44,7 +44,7 @@ async function fleet() {
   const coins = { ...d.assets, ...Object.fromEntries(Object.entries(d.resources).filter(([, id]) => id[0] === 'C')) }, keys = new Map();
   const add = (name, key) => keys.set(key.toXDR('base64'), { name, key });
   for (const [name, id] of Object.entries({ ...d.contracts, ...coins })) add(name, new S.Contract(id).getFootprint());
-  for (const holder of ['rewards', 'anchor', 'duel', 'duelUsdc', 'forecast']) for (const [coin, id] of Object.entries({ ...d.assets, XLM: d.dex.xlm, USDC: d.cctp.usdc })) add(`saldo ${coin} de ${holder}`, S.xdr.LedgerKey.contractData(new S.xdr.LedgerKeyContractData({
+  for (const holder of ['rewards', 'anchor', 'duel', 'duelUsdc', 'forecast', 'market'].filter(h => d.contracts[h])) for (const [coin, id] of Object.entries({ ...d.assets, XLM: d.dex.xlm, USDC: d.cctp.usdc })) add(`saldo ${coin} de ${holder}`, S.xdr.LedgerKey.contractData(new S.xdr.LedgerKeyContractData({
     contract: new S.Address(id).toScAddress(), key: S.nativeToScVal(['Balance', S.Address.fromString(d.contracts[holder])], { type: ['symbol', 'address'] }), durability: S.xdr.ContractDataDurability.persistent })));
   const read = async () => {
     const all = [...keys.values()], { entries, latestLedger } = await rpc.getLedgerEntries(...all.map(k => k.key));
