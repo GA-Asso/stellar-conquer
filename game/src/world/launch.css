@@ -19,5 +19,5 @@
 .ln-title small { font-size: clamp(16px, 1.5vw, 21px); font-weight: 600; color: #e3e9f7; }
 .ln-skip { position: absolute; z-index: 5; right: 24px; bottom: calc((var(--bar) - 44px) / 2); min-height: 44px; padding: 0 16px; font: inherit; font-size: 15px; font-weight: 600; color: #d5def0; background: none; border: 0; cursor: pointer; pointer-events: auto; }
 .ln-skip:hover { color: #fff; text-decoration: underline; text-underline-offset: 5px; } .ln-skip:focus-visible { outline: 2px solid #fccf2f; }
-@media (max-width: 560px) { .ln-skip { right: 8px; } .ln-check { gap: 18px; } .ln-title strong { font-size: 23vw; } .ln-say { gap: 12px; padding-right: 14px; } .ln-say img { width: 62px; height: 62px; } .ln-say p { font-size: 16px; } }
+@media (max-width: 560px) { .ln { --bar: max(46px, 5.5vh); } .ln-skip { right: 8px; } .ln-check { gap: 18px; } .ln-title strong { font-size: 23vw; } .ln-say { gap: 12px; padding-right: 14px; } .ln-say img { width: 62px; height: 62px; } .ln-say p { font-size: 16px; } }
 @media (max-height: 460px) { .ln { --bar: 44px; } .ln-check { top: calc(var(--bar) + 8px); } .ln-say { bottom: calc(var(--bar) + 8px); padding-block: 8px; } .ln-say img { width: 48px; height: 48px; } }

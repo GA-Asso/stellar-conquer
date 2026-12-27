@@ -15,7 +15,7 @@ export interface LaunchScene {
 
 /** lugar de la nave en el hangar */
 const BERTH = -13;
-const ENGINES = 2.9, DOORS = 4.7, OPENED = 6.7, GO = 7.2, RUN = 1.3, OUTSIDE = GO + 0.85, TITLE = 8.9, HOME = 10.2, END = 12.4;
+const ENGINES = 2.9, DOORS = 4.7, OPENED = 6.7, GO = 7.2, RUN = 1.3, FRONT = 6.1, OUTSIDE = GO + 1.12, TITLE = 9.1, HOME = 10.2, END = 12.4;
 /** la nave acelera hasta la boca y frena, con la misma velocidad en el empalme, a esta distancia del centro */
 const REST = 150, SPEED = (HALF - BERTH) * 2 / RUN, BRAKE = (REST - HALF) * 2 / SPEED;
 const smooth = THREE.MathUtils.smoothstep, mix = THREE.MathUtils.lerp;
@@ -108,6 +108,9 @@ export class Launch {
     this.bay.update(t, power, open, free);
     this.alert = smooth(t, 1.2, 2.2) * (1 - smooth(t, GO, GO + 1));
     // a oscuras al principio; fuera vuelve la luz del sol
+    // las toberas prenden con un fogonazo, se quedan al ralentí y rugen al soltar la nave
+    const spark = smooth(t, ENGINES + 0.1, ENGINES + 0.45);
+    this.s.ship.burn(t >= OUTSIDE + 1.5 ? 1 : spark * (0.42 + 0.9 * (1 - smooth(t, ENGINES + 0.45, ENGINES + 1.3)) * (0.8 + 0.2 * Math.sin(t * 61)) + 0.75 * smooth(t, GO - 0.5, GO + 0.2)));
     const light = out ? 1 : 0.1 + power * 0.32 + open * 0.16;
     for (const { l, k } of this.lights) l.intensity = k * light;
     this.s.scene.environmentIntensity = this.env * (out ? 1 : 0.25 + power * 0.55);
@@ -125,27 +128,33 @@ export class Launch {
       fx.spark(this.a, this.v, this.color, 0.7 * k + 0.25, 0.5);
     }
 
-    // planos: la nave a oscuras, los motores, las compuertas desde atrás y la salida vista desde fuera
-    const tremble = smooth(t, GO - 0.3, GO + 0.5) * (out ? 0 : 1) * 0.16 + smooth(t, ENGINES, ENGINES + 0.3) * (1 - smooth(t, ENGINES + 0.5, ENGINES + 1.6)) * 0.07;
-    let k = 1;
+    // planos: el costado mientras se encienden las luces, el fuego de las toberas, las compuertas desde atrás, la proa de
+    // frente, la nave pasando por encima de la cámara y la salida vista desde fuera
+    const tremble = smooth(t, GO - 0.3, GO + 0.6) * (out ? 0 : 1) * 0.2 + smooth(t, ENGINES, ENGINES + 0.25) * (1 - smooth(t, ENGINES + 0.6, ENGINES + 1.5)) * 0.08;
+    let k = 1, fov = 50;
     if (t < ENGINES) {
       const p = t / ENGINES;
-      this.at(mix(8.2, 5.4, p), mix(-4.6, -3.2, p), mix(14, 9, p), this.eye); this.at(0, mix(0.4, 0.9, p), -9, this.look);
-    } else if (t < DOORS - 0.1) {
+      this.at(mix(6.2, 8.4, p), mix(-3.4, -2.2, p), mix(9, -3.5, p), this.eye); this.at(0, mix(0.6, 0.2, p), mix(-3, -13, p), this.look); fov = 46 + tall * 34;
+    } else if (t < DOORS) {
       const p = (t - ENGINES) / (DOORS - ENGINES);
-      this.at(mix(-8.6, -6.6, p), mix(3.6, 4.6, p), mix(-27, -26, p), this.eye); this.at(0, 0, -13, this.look);
+      this.at(mix(-5.2, -4.2, p) * (1 - tall * 0.5), mix(2.2, 3, p), mix(-26.5, -28, p), this.eye); this.at(0, -0.2, -15, this.look); fov = 46 + tall * 44;
+    } else if (t < FRONT) {
+      const p = smooth(t, DOORS, FRONT);
+      // desde el suelo y a un lado: así caben la nave, la boca y los planetas. De pie, casi en el centro
+      this.at(mix(7.4, 6.4, p) * (1 - tall * 0.9), mix(-5.8, -5.2, p), mix(-28.6, -27.4, p), this.eye); this.at(mix(0, 1, p) * (1 - tall), mix(1.5, 2.6, p) + tall * 1.5, HALF, this.look); fov = 54 + tall * 40;
+    } else if (t < GO) {
+      const p = smooth(t, FRONT, GO);
+      this.at(mix(4.8, 4, p) * (1 - tall * 0.4), mix(-2.6, -3.2, p), mix(6.5, 4.8, p), this.eye); this.at(0, 0.2, -9, this.look); fov = 52 + tall * 44;
     } else if (!out) {
-      const p = smooth(t, DOORS - 0.1, GO);
-      // desde el suelo y a un lado: así caben la nave, la boca y los planetas, que quedan más arriba
-      this.at(mix(6.6, 5.4, p) * (1 - tall * 0.95), mix(-5.4, -4.6, p), mix(-28.6, -27, p), this.eye); this.at(mix(0, 1, p), mix(3.5, 5, p), HALF, this.look);
+      const p = t - GO;
+      this.at(2.4 * (1 - tall), -6.3, mix(-3, -1, p), this.eye); this.at(0, mix(9, 1.2, smooth(p, 0.1, 0.95)), HALF, this.look); fov = 62 + tall * 34 + smooth(p, 0.3, 1.1) * 10;
     } else {
       const p = t - OUTSIDE;
-      this.at(24 - p * 3, 3 + p * 5, 84 + p * 24, this.eye); this.look.copy(ship);
-      k = 1 - smooth(t, HOME, END);
+      this.at((19 - p * 2.6) * (1 - tall * 0.35), 2 + p * 5.4, 78 + p * 25, this.eye); this.look.copy(ship);
+      k = 1 - smooth(t, HOME, END); fov = 50 + tall * 26 * k;
     }
     this.eye.x += Math.sin(t * 71) * tremble; this.eye.y += Math.sin(t * 59 + 1) * tremble;
-    // de pie, la pantalla es estrecha: se abre el objetivo para que la nave entre entera
-    this.fov = (out ? 50 : t < ENGINES ? 43 : 56) + tall * (out ? 26 * k : 42) + (out ? 0 : smooth(t, GO, GO + 0.8) * 12);
+    this.fov = fov;
     rig.pose = { eye: this.eye, look: this.look, k };
     rig.lookAt(ship.x, ship.z);
 
@@ -172,7 +181,7 @@ export class Launch {
     this.s.scene.environmentIntensity = this.env;
     this.s.rig.pose = null;
     this.s.ship.group.rotation.set(0, this.yaw, 0, 'XYZ');
-    this.speed = 0; this.alert = 0;
+    this.speed = 0; this.alert = 0; this.s.ship.burn(1);
     this.el.remove();
     this.s.host.classList.remove('cinema');
   }

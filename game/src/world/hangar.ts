@@ -2,7 +2,7 @@
 // sujetan la nave y dos compuertas dentadas. Mira a +z. Las lámparas alumbran las paredes desde el propio material,
 // sin luces de verdad: añadir una obligaría a recompilar todos los materiales del universo.
 import * as THREE from 'three';
-import { Kit, panels, relief, type V3 } from '../conquest/models';
+import { fighter, Kit, panels, relief, type V3 } from '../conquest/models';
 
 export const HALF = 30;
 /** profundidad del hangar, bajo las antenas */
@@ -53,10 +53,10 @@ export function buildHangar(color: THREE.Color) {
     return m;
   };
   const mats: Record<Part, THREE.Material> = {
-    wall: lit(0x7d879f, 0.35),
-    skin: new THREE.MeshStandardMaterial({ ...panels(), color: 0x8f9ab2, metalness: 0.5, roughness: 0.85, normalScale: relief(0.7) }),
+    wall: lit(0x68728a, 0.6),
+    skin: new THREE.MeshStandardMaterial({ ...panels(), color: 0x8f9ab2, metalness: 0.78, roughness: 0.72, normalScale: relief(0.7) }),
     team: new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.55, roughness: 0.5 }),
-    gold: new THREE.MeshStandardMaterial({ color: 0xf0c02c, metalness: 0.7, roughness: 0.35, emissive: 0x6a4700, emissiveIntensity: 0.6 }),
+    gold: new THREE.MeshStandardMaterial({ ...panels(), color: 0xe0a62e, metalness: 0.85, roughness: 0.6, normalScale: relief(0.5), emissive: 0x5a3a00, emissiveIntensity: 0.4 }),
   };
   const add = (parts: Partial<Record<Part, THREE.BufferGeometry>>, to: THREE.Object3D) => { for (const [p, g] of Object.entries(parts) as [Part, THREE.BufferGeometry][]) to.add(new THREE.Mesh(g, mats[p])); };
 
@@ -84,7 +84,25 @@ export function buildHangar(color: THREE.Color) {
     k.add('gold', new THREE.BoxGeometry(0.12, 0.12, HALF * 2 - 4), [s * 10.2, -0.7, 0]);
   }
   k.add('wall', new THREE.BoxGeometry(5, 0.8, HALF * 2 - 2), [0, -7.4, 0]);
+  // cazas en espera sobre las pasarelas: dan la medida del sitio. Y grúas con sus cables bajo el techo
+  const jet = fighter(), SIZE = 0.78;
+  for (const s of [-1, 1]) for (const z of [-20, -8, 4, 16]) {
+    const at: V3 = [s * 11.1, -0.95, z], turn: V3 = [0, -s * Math.PI / 2 + s * 0.35, 0], grow: V3 = [SIZE, SIZE, SIZE];
+    if (jet.hull) k.add('skin', jet.hull, at, turn, grow);
+    if (jet.dark) k.add('skin', jet.dark, at, turn, grow);
+    if (jet.team) k.add('team', jet.team, at, turn, grow);
+    k.add('gold', new THREE.BoxGeometry(2.2, 0.05, 0.12), [s * 11.1, -1.52, z - 1.7]).add('gold', new THREE.BoxGeometry(2.2, 0.05, 0.12), [s * 11.1, -1.52, z + 1.7]);
+  }
+  for (const x of [-4.4, 4.4]) k.add('skin', new THREE.BoxGeometry(0.5, 0.7, HALF * 2 - 3), [x, 9.2, 0]);
+  for (const z of [-22, -2, 14]) {
+    k.add('skin', new THREE.BoxGeometry(11, 0.7, 1.3), [0, 8.6, z]).add('skin', new THREE.BoxGeometry(1.8, 0.9, 1.7), [z > 0 ? 2.6 : -2.2, 8.2, z]).add('gold', new THREE.BoxGeometry(1.86, 0.14, 1.76), [z > 0 ? 2.6 : -2.2, 8.0, z]);
+    for (const s of [-1, 1]) k.add('wall', new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[4.4, 9], [6.2, 6.9], [9, 6.6], [11.6, 5.6]].map(([x, y]) => new THREE.Vector3(s * x, y, z + 1.6))), 14, 0.13, 6), [0, 0, 0]);
+  }
   add(k.build(), group);
+  // balizas ámbar junto a la boca: giran mientras se abren las compuertas
+  const amber = new THREE.MeshBasicMaterial({ color: 0x000000 }), beacons = new Kit<'glow'>();
+  for (const s of [-1, 1]) for (const y of [-2.2, 5.2]) beacons.add('glow', new THREE.SphereGeometry(0.42, 12, 8), [s * 12.2, y, HALF - 3]);
+  group.add(new THREE.Mesh(beacons.build().glow!, amber));
 
   // lámparas: cada tramo tiene su material para encenderse solo
   const bays = Array.from({ length: BAYS }, (_, i) => {
@@ -108,7 +126,7 @@ export function buildHangar(color: THREE.Color) {
   // brazos que sujetan la nave: se abren desde la pared
   const arms = [-1, 1].flatMap(s => [-15.5, -9].map(z => {
     const a = new THREE.Group(), kit = new Kit<Part>(0.2);
-    kit.add('wall', new THREE.BoxGeometry(8.4, 0.7, 1), [-s * 4.2, 0, 0]).add('wall', new THREE.CylinderGeometry(0.9, 0.9, 1.6, 16).rotateX(Math.PI / 2)).add('gold', new THREE.BoxGeometry(0.5, 1.3, 1.5), [-s * 8.5, 0, 0]).add('team', new THREE.BoxGeometry(3.4, 0.16, 1.06), [-s * 4.6, 0.32, 0]);
+    kit.add('skin', new THREE.BoxGeometry(8.4, 0.7, 1), [-s * 4.2, 0, 0]).add('skin', new THREE.CylinderGeometry(0.16, 0.16, 5.4, 10).rotateZ(Math.PI / 2), [-s * 3.4, 0.62, 0.3]).add('skin', new THREE.CylinderGeometry(0.1, 0.1, 6.6, 10).rotateZ(Math.PI / 2), [-s * 3.9, 0.55, -0.3]).add('wall', new THREE.CylinderGeometry(0.9, 0.9, 1.6, 16).rotateX(Math.PI / 2)).add('skin', new THREE.BoxGeometry(0.5, 1.7, 1.5), [-s * 8.5, 0, 0]).add('gold', new THREE.BoxGeometry(0.56, 0.22, 1.56), [-s * 8.5, 0.5, 0]).add('gold', new THREE.BoxGeometry(0.56, 0.22, 1.56), [-s * 8.5, -0.5, 0]).add('team', new THREE.BoxGeometry(3.4, 0.16, 1.06), [-s * 4.6, 0.32, 0]);
     add(kit.build(), a);
     a.position.set(s * 12, 1.6, z); group.add(a);
     return { a, s };
@@ -125,6 +143,7 @@ export function buildHangar(color: THREE.Color) {
         // al encender, el tubo parpadea un instante
         b.mat.color.copy(lamp.value).multiplyScalar(k * (k < 1 && Math.sin(t * 70 + b.z) < -0.2 ? 0.3 : 1.25));
       }
+      const busy = open > 0.001 && open < 0.999 ? 1 : 0; amber.color.setRGB(2.6, 1.15, 0.12).multiplyScalar(0.12 * power + busy * (0.5 + 0.5 * Math.sin(t * 11)));
       for (const d of doors) d.g.position.x = d.s * open * 15;
       for (const { a, s } of arms) a.rotation.z = -s * free * 1.25;
     },
