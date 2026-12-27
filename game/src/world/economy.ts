@@ -70,6 +70,9 @@ export interface WorldState {
   inventory: Record<string, number>;
   skin: string | null;
   loadout: string[];
+  /** naves compradas en el Astillero y la que se pilota; sin nada, la primera */
+  ships?: string[];
+  ship?: string;
   listings: Listing[];
   orders: Order[];
   sectors: Sector[];
