@@ -52,3 +52,49 @@ export function routePanel(root: HTMLElement, o: RouteOptions): () => void {
   }).catch(e => console.warn('Ruta:', e));
   return () => { alive = false; };
 }
+
+// ---------- recorrido rápido: lo mejor del juego en cinco paradas, sin wallet ----------
+const TOUR = 'stellar-conquer.tour';
+/** una conquista nuestra del 23 de diciembre de 2026, comprobada por el contrato Galaxy */
+const PROOF = '6488126a5b5961f56729e3482572206a9c3e9a32606b52d323ebaad8635ef383';
+export type TourStop = 'fly' | 'land' | 'proof' | 'swap' | 'market';
+const STOPS: [TourStop, string, string, string][] = [
+  ['fly', tr('Vuela a un proyecto real'), tr('La nave va sola hasta el planeta de Anclap y abre su ficha.'), tr('Volar')],
+  ['land', tr('Pasea por un mundo'), tr('Baja a Blend y descubre a pie cómo funciona un préstamo. Vuelves cuando quieras.'), tr('Aterrizar')],
+  ['proof', tr('Mira una victoria en Stellar'), tr('Una conquista nuestra que el contrato comprobó antes de cambiar el dueño del planeta.'), tr('Ver en Stellar')],
+  ['swap', tr('Cambia monedas'), tr('Mercados de Soroswap en la red de pruebas, con sus precios de esta semana.'), tr('Abrir el DEX')],
+  ['market', tr('Pronostica quién gana'), tr('Un mercado sobre qué bando tendrá cada planeta. Puedes ir a pelear por lo que compraste.'), tr('Ver mercados')],
+];
+/** paradas vistas, o null si no se está haciendo. También se pide con ?tour en la dirección */
+export function tourSeen(): TourStop[] | null {
+  try {
+    if (new URLSearchParams(location.search).has('tour') && sessionStorage.getItem(TOUR) === null) sessionStorage.setItem(TOUR, '[]');
+    return JSON.parse(sessionStorage.getItem(TOUR) ?? 'null');
+  } catch { return null; }
+}
+const keep = (seen: TourStop[]) => { try { sessionStorage.setItem(TOUR, JSON.stringify(seen)); } catch { /* sin almacenamiento */ } };
+export const startTour = () => { if (!tourSeen()) keep([]); };
+export const nextStop = (seen: TourStop[]) => STOPS.find(([id]) => !seen.includes(id)) ?? null;
+export const TOUR_LENGTH = STOPS.length;
+export function leaveTour(): void {
+  try { sessionStorage.removeItem(TOUR); } catch { /* sin almacenamiento */ }
+  // si quedara en la dirección, volvería a empezar solo
+  const u = new URL(location.href);
+  if (u.searchParams.has('tour')) { u.searchParams.delete('tour'); history.replaceState(history.state, '', u); }
+}
+export function tourPanel(root: HTMLElement, o: { onStop(id: TourStop): void; onRoute(): void; onLeave(): void }): void {
+  const seen = tourSeen() ?? [], next = nextStop(seen)?.[0];
+  root.innerHTML = `<h2>${next ? tr('Recorrido rápido') : tr('Ya viste lo principal')}</h2><p class="u-lead">${next ? tr('Cinco paradas para ver lo mejor del juego. No necesitas wallet.') : tr('Ahora puedes comprobarlo tú: crea una wallet gratis y conquista un planeta.')}</p>
+    <ol class="t-steps">${STOPS.map(([id, title, text, label]) => {
+      const ok = seen.includes(id), kind = id === next ? 'u-cta' : 'u-btn';
+      return `<li class="${ok ? 'ok' : id === next ? 'now' : ''}"><div><b>${title}</b><p>${text}</p>${ok ? `<em>${tr('Visto')}</em>` : ''}</div>${id === 'proof' ? `<a class="${kind}" data-stop="proof" href="https://stellar.expert/explorer/testnet/tx/${PROOF}" target="_blank" rel="noopener">${label}</a>` : `<button class="${kind}" data-stop="${id}">${label}</button>`}</li>`;
+    }).join('')}</ol>
+    <div class="t-more"><b>${tr('¿Quieres comprobarlo todo?')}</b><p>${tr('Con tu propia wallet: haz un pronóstico, conquista el planeta y cobra. Toma unos 15 minutos.')}</p><button class="${next ? 'u-btn' : 'u-cta'}" id="t-route">${tr('Hacer la ruta completa')}</button></div>
+    <div class="u-foot"><button class="u-btn" id="t-end">${tr('Salir del recorrido')}</button></div>`;
+  root.querySelectorAll<HTMLElement>('[data-stop]').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.stop as TourStop;
+    keep([...new Set([...seen, id])]); o.onStop(id);
+  }));
+  root.querySelector('#t-route')!.addEventListener('click', () => { leaveTour(); o.onRoute(); });
+  root.querySelector('#t-end')!.addEventListener('click', () => { leaveTour(); o.onLeave(); });
+}

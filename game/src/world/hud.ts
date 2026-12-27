@@ -13,7 +13,7 @@ import { playIntro } from './intro';
 import { amounts, coin, coinsPanel, dexBox, newSwap, type CoinsTab, type DexOptions } from './coinsPanel';
 import { duelPanel } from './duelPanel';
 import { marketPanel } from './marketPanel';
-import { onRoute, routePanel } from './route';
+import { leaveTour, nextStop, onRoute, routePanel, startTour, TOUR_LENGTH, tourPanel, tourSeen } from './route';
 import { minePanel } from './minePanel';
 import { Stick } from '../ui/stick';
 import type { Seat } from './helm';
@@ -273,7 +273,7 @@ export class WorldHud {
     this.update();
     // al volver de la batalla que cierra una misión, primero la celebración
     if (this.settleMissions()) return;
-    if (atlas && !w.faction) this.chooseSide(); else if (MARKET && onRoute()) this.openRoute(); else if (!guideDone('universe')) this.openStart(); else if (!w.discovered.length && !w.log.length) this.toggleHelp();
+    if (atlas && !w.faction) this.chooseSide(); else if (atlas && tourSeen()) this.openTour(); else if (MARKET && onRoute()) this.openRoute(); else if (!guideDone('universe')) this.openStart(); else if (!w.discovered.length && !w.log.length) this.toggleHelp();
   }
   private keyHandler: (e: KeyboardEvent) => void;
 
@@ -861,6 +861,22 @@ export class WorldHud {
       onPlanet: s => { this.closeModal(); this.flyTo(s); },
     });
   }
+  /** lo mejor del juego en cinco paradas; entre una y otra queda un aviso con la siguiente */
+  private openTour() {
+    this.closeModal();
+    startTour(); this.drawMission();
+    const root = this.openModal('<div class="t-panel"></div>').querySelector<HTMLElement>('.t-panel')!;
+    tourPanel(root, {
+      onStop: id => {
+        this.drawMission();
+        if (id === 'proof') { this.openTour(); return; }
+        this.closeModal();
+        if (id === 'fly') this.flyTo('anclap'); else if (id === 'land') this.ev.onLand('blend'); else if (id === 'swap') this.openDex(); else if (MARKET) this.openMarket(); else this.openDuels();
+      },
+      onRoute: () => { this.drawMission(); if (MARKET) this.openRoute(); else this.closeModal(); },
+      onLeave: () => { this.drawMission(); this.closeModal(); },
+    });
+  }
   /** los cuatro pasos para comprobar el juego sobre Stellar */
   private openRoute() {
     this.closeModal();
@@ -949,7 +965,15 @@ export class WorldHud {
   }
   /** lo que toca ahora, siempre a la vista, y sus planetas señalados en el mapa */
   private drawMission() {
-    const el = this.$('#u-mission'), m = this.atlas ? current(this.w) : null;
+    const el = this.$('#u-mission'), seen = this.atlas ? tourSeen() : null, m = this.atlas ? current(this.w) : null;
+    el.classList.toggle('tour', !!seen);
+    if (seen) {
+      const stop = nextStop(seen);
+      el.classList.add('on'); el.style.setProperty('--e', '#fdda24'); this.ev.onMarks([], '');
+      el.innerHTML = `<button class="ms-what"><small>${tr('Recorrido rápido')} · ${seen.length}/${TOUR_LENGTH}</small><b>${stop ? stop[1] : tr('Ya viste lo principal')}</b><i>${Array.from({ length: TOUR_LENGTH }, (_, i) => `<u class="${i < seen.length ? 'ok' : ''}"></u>`).join('')}</i></button><button class="u-cta" data-go>${tr('Seguir')}</button>`;
+      el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { b.blur(); this.openTour(); }));
+      return;
+    }
     el.classList.toggle('on', !!m);
     if (!m) { el.innerHTML = ''; this.ev.onMarks([], ''); return; }
     const g = galaxyOf(m.galaxy), p = progress(this.w, m), left = m.stops.filter(s => !this.w.missions?.[m.galaxy]?.seen.includes(s.slug));
@@ -1002,7 +1026,7 @@ export class WorldHud {
   private openStart() {
     if (!this.atlas) return;
     const w = loadWallet(), side = factionOf(this.w.faction), tile = (id: string, icon: string, title: string, text: string) => `<button data-start="${id}">${icon}<b>${title}</b><span>${text}</span></button>`;
-    const card = this.openModal(`<div class="st-panel"><h2>${tr('¿Qué quieres hacer?')}</h2><p class="u-lead">${tr('No hace falta saber de juegos ni de cripto. Vuelve aquí cuando quieras: toca el logo de arriba.')}</p><div class="st-grid">
+    const card = this.openModal(`<div class="st-panel"><h2>${tr('¿Qué quieres hacer?')}</h2><p class="u-lead">${tr('No hace falta saber de juegos ni de cripto. Vuelve aquí cuando quieras: toca el logo de arriba.')}</p><button class="st-tour" data-start="tour">${ICON.flag}<b>${tr('Recorrido rápido')}</b><span>${tr('Lo mejor del juego en cinco paradas, sin wallet.')}</span></button><div class="st-grid">
       ${tile('play', ICON.target, tr('Aprender a jugar'), tr('{0} te guía paso a paso hasta tu primer planeta.', side ? COMMANDERS[side.id].name : 'Zenit'))}
       ${tile('walk', ICON.world, tr('Pasear por un mundo'), tr('Aterriza y descubre cómo funciona un proyecto, sin batallas ni prisa.'))}
       ${tile('know', ICON.scout, tr('Conocer proyectos'), tr('Mira qué se construye en Stellar: datos, webs y financiación.'))}
@@ -1011,6 +1035,8 @@ export class WorldHud {
     card.querySelectorAll<HTMLElement>('[data-start]').forEach(b => b.addEventListener('click', () => {
       const go = b.dataset.start;
       this.closeModal();
+      if (go === 'tour') { this.openTour(); return; }
+      leaveTour(); this.drawMission();
       if (go === 'play') { resetGuides(); this.ev.onLesson(); this.startGuide(); } else if (go === 'walk') this.openWorlds(); else if (go === 'mission') this.openMissions(); else if (go === 'know') this.toggleObservatory(); else if (go === 'money') this.openWallet();
     }));
   }
