@@ -545,7 +545,7 @@ Passkeys work on `localhost`, not on `127.0.0.1`. To run the tests and build eve
 
 ```bash
 cd game
-pnpm test     # 187 tests
+pnpm test     # 191 tests
 pnpm build
 
 cd ../contracts
