@@ -50,7 +50,7 @@ const swapHtml = (f: SwapForm) => `<div class="c-side"><header><label for="dx-am
     <footer>${[25, 50, 100].map(p => `<button data-part="${p}">${p === 100 ? tr('Todo') : `${p} %`}</button>`).join('')}</footer></div>
   <button class="c-flip" id="dx-flip" title="${tr('Invertir')}" aria-label="${tr('Invertir')}">⇅</button>
   <div class="c-side"><header><span>${tr('Recibes')}</span><span id="dx-gets"></span></header><div><output id="dx-out"></output>${side('to', f)}</div></div>
-  <div id="dx-quote" aria-live="polite"></div>
+  <p class="dx-path" id="dx-path"></p><div id="dx-quote" aria-live="polite"></div>
   <button class="u-cta big" id="dx-go"></button>`;
 
 /** un mercado: cuánto guarda de cada moneda y el precio que sale de dividirlas */
@@ -83,6 +83,8 @@ function wireSwap(root: HTMLElement, m: Market, f: SwapForm, act: (path: Asset[]
     root.querySelectorAll<HTMLElement>('[data-pool]').forEach(li => li.classList.toggle('on', !!r?.path.includes(li.dataset.pool as Asset)));
     go.disabled = !r || lacks;
     go.textContent = !(x > 0) ? tr('Escribe cuánto das') : lacks ? tr('No tienes suficiente {0}', f.from) : tr('Cambiar {0} por {1}', `${fmt(x)} ${f.from}`, `${fmt(r?.out ?? 0)} ${f.to}`);
+    // todos los mercados son contra XLM: entre otras dos monedas se pasa por él, en la misma transacción
+    el('#dx-path').innerHTML = f.from !== 'XLM' && f.to !== 'XLM' ? `${[f.from, 'XLM' as Asset, f.to].map(a => `<b>${coin(a, 20)}${a}</b>`).join('→')}<span>${tr('Pasa por XLM en un solo paso: firmas una vez.')}</span>` : '';
     if (!r) { el('#dx-quote').innerHTML = ''; return; }
     // el precio de referencia ya descuenta la comisión, así que lo que falta es solo el efecto del tamaño del cambio
     const fee = 1 - (1 - POOL_FEE) ** (r.path.length - 1), impact = Math.max(0, 1 - r.out / (spotPrice(m, f.from, f.to) * x));
@@ -124,15 +126,18 @@ function wireSwap(root: HTMLElement, m: Market, f: SwapForm, act: (path: Asset[]
 
 /** el cambio y los mercados. Los precios se ven sin wallet; para cambiar hace falta una con fondos */
 export function dexBox(root: HTMLElement, f: SwapForm, o: DexOptions) {
-  let last = '', busy = false, pools = false, view: ChartView = { kind: 'price', days: 7 }, drawn = '';
+  let last = '', busy = false, pools = false, view: ChartView = { kind: 'price', days: 7 }, drawn = '', /** el mercado elegido, cuando el cambio pasa por dos */ leg: Asset | null = null;
   // en computadora la gráfica sale abierta al lado del cambio; en el teléfono y en la ficha, a un toque
   let chart = innerWidth > 900 && !root.closest('.u-panel');
   /** la moneda cuyo mercado se enseña: la que no es XLM */
-  const shown = () => (f.to === 'XLM' ? f.from : f.to);
+  const shown = () => (leg && (leg === f.from || leg === f.to) ? leg : f.to === 'XLM' ? f.from : f.to);
   const plot = async (fresh = false) => {
-    const a = shown(), side = root.querySelector<HTMLElement>('.dx-chart');
-    if (!side || (!fresh && drawn === a)) return;
-    drawn = a;
+    const a = shown(), pair = `${f.from}${f.to}${a}`, side = root.querySelector<HTMLElement>('.dx-chart');
+    if (!side || (!fresh && drawn === pair)) return;
+    drawn = pair;
+    const legs = side.querySelector<HTMLElement>('.dx-legs')!;
+    legs.innerHTML = f.from !== 'XLM' && f.to !== 'XLM' ? [f.from, f.to].map(x => `<button data-leg="${x}" aria-pressed="${x === a}">${x} / XLM</button>`).join('') : '';
+    legs.querySelectorAll<HTMLElement>('[data-leg]').forEach(b => b.addEventListener('click', () => { leg = b.dataset.leg as Asset; void plot(); }));
     side.querySelector('.dx-pair')!.innerHTML = coin(a, 30) + coin('XLM', 30);
     side.querySelector('summary b')!.textContent = `${a} / XLM`;
     const box = side.querySelector<HTMLElement>('.ch')!, note = side.querySelector<HTMLElement>('summary small')!;
@@ -155,7 +160,7 @@ export function dexBox(root: HTMLElement, f: SwapForm, o: DexOptions) {
       return;
     }
     root.innerHTML = `<div class="dx"><section class="c-swap">${swapHtml(f)}${last}</section>
-      <div class="dx-side"><details class="dx-chart" ${chart ? 'open' : ''}><summary><span class="dx-pair"></span><span><b></b><small>${tr('Leyendo 7 días de movimientos…')}</small></span><em>${tr('Gráfica')}</em></summary><div class="ch"></div></details>
+      <div class="dx-side"><details class="dx-chart" ${chart ? 'open' : ''}><summary><span class="dx-pair"></span><span><b></b><small>${tr('Leyendo 7 días de movimientos…')}</small></span><em>${tr('Gráfica')}</em></summary><div class="dx-legs"></div><div class="ch"></div></details>
       <details class="dx-pools" ${pools ? 'open' : ''}><summary><span class="dx-pair">${(['STAR', 'USDC', 'LMN'] as const).map(a => coin(a, 30)).join('')}</span><span><b>${tr('Ver los mercados')}</b><small>${tr('Elige un par y mira de dónde sale su precio')}</small></span></summary><ul>${market.pools.map(poolHtml).join('')}</ul>${HOW()}<button class="u-btn dx-supply" data-supply>${tr('Oferta y reparto')}</button></details></div></div>`;
     drawn = '';
     root.querySelector('.dx-pools')!.addEventListener('toggle', e => { pools = (e.currentTarget as HTMLDetailsElement).open; });
@@ -170,7 +175,7 @@ export function dexBox(root: HTMLElement, f: SwapForm, o: DexOptions) {
       root.querySelector('.c-done, .u-warn')?.remove();
       try {
         const r = await chain.swapOnChain(path, amount, min, () => { go.textContent = tr('Stellar lo está confirmando…'); });
-        last = `<p class="c-done" role="status"><i>✓</i><span>${tr('Listo. Recibiste {0}', `<b>${fmt(r.received)} ${path.at(-1)}</b>`)}</span><a href="${EXPERT}/tx/${r.hash}" target="_blank" rel="noopener">${tr('Ver en Stellar')}</a></p>`;
+        last = `<div class="c-done" role="status"><i>✓</i><span>${tr('Listo. Recibiste {0}', `<b>${fmt(r.received)} ${path.at(-1)}</b>`)}<small>${tr('Confirmado en el ledger {0}. El explorador puede tardar un minuto en mostrarlo.', r.ledger.toLocaleString(LOCALE))}</small></span><a href="${EXPERT}/tx/${r.hash}" target="_blank" rel="noopener">${tr('Ver en Stellar')}</a></div>`;
         f.amount = '';
         o.onFunds();
       } catch (e) { last = `<p class="u-warn">${(e as Error).message}</p>`; }
