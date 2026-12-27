@@ -8,7 +8,7 @@ import './helm.css';
 export type Seat = 'chase' | 'cabin' | 'map';
 const SEATS: Seat[] = ['chase', 'cabin', 'map'], KEY = 'stellar-conquer.seat';
 /** hasta dónde se sube y se baja, cuánto se acelera con el turbo y cuánto se aleja la cámara antes de pasar al mapa */
-export const CEILING = 480, FLOOR = -480, TURBO = 3;
+export const CEILING = 2700, FLOOR = -2700, TURBO = 3;
 /** cuánto se puede apuntar hacia arriba o hacia abajo */
 const STEEP = 1.45;
 const NEAR = 9, FAR = 40, TURN = 1.45, SIGHT = 1300;
@@ -174,7 +174,7 @@ export class Helm {
       this.b.copy(ship.position).addScaledVector(dir, -this.back * (typeof innerWidth !== 'undefined' && innerWidth < innerHeight ? 1.45 : 1) * (1 + Math.min(0.12, pace * 0.04))); this.b.y += this.back * (0.27 + Math.min(0.1, pace * 0.04));
       // la cámara tampoco atraviesa planetas
       bump(this.b, stars, 5);
-      const wall = Math.abs(this.b.y) < 40 ? shove(this.b.x, this.b.z, posts, 2) : null;
+      const wall = shove(this.b.x, this.b.z, posts, 2, this.b.y);
       if (wall) { this.b.x = wall.x; this.b.z = wall.z; }
     }
     const stick = was === 0 || cabin ? 1 : 1 - Math.exp(-dt * 13);

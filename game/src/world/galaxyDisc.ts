@@ -12,7 +12,7 @@ function saturate(hex: string) {
   return c.setRGB((c.r / k) ** 1.7, (c.g / k) ** 1.7, (c.b / k) ** 1.7);
 }
 
-export function buildDisc(color: string, center: [number, number], shape: Spiral): Disc {
+export function buildDisc(color: string, center: [number, number], y: number, shape: Spiral): Disc {
   const size = shape.R * 1.5;
   const uniforms = {
     uColor: { value: saturate(color) }, uTime: { value: 0 }, uFocus: { value: 0 }, uSeed: { value: Math.abs(center[0] * 0.013 + center[1] * 0.007) },
@@ -43,8 +43,10 @@ export function buildDisc(color: string, center: [number, number], shape: Spiral
         gl_FragColor = vec4(col * (0.8 + 0.2 * uFocus) * mix(0.05, 0.42, smoothstep(160.0, 900.0, vD)), 1.0);
       }`,
   }));
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.position.set(center[0], -26, center[1]);
+  // cada disco se inclina hacia un lado distinto; el del centro queda plano, bajo el Observatorio
+  const lean = y ? 0.5 : 0, way = center[0] * 0.011 + center[1] * 0.007;
+  mesh.rotation.set(-Math.PI / 2 + Math.sin(way) * lean, Math.cos(way) * lean, 0);
+  mesh.position.set(center[0], y - 26, center[1]);
   mesh.renderOrder = -5;
   return { mesh, setFocus(k) { uniforms.uFocus.value = k; }, update(t) { uniforms.uTime.value = t; } };
 }

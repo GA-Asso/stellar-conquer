@@ -25,27 +25,24 @@ export interface WorldNode {
   sector?: string;
 }
 
-export interface Galaxy { id: string; name: string; color: string; center: [number, number]; radius: number; blurb: string }
+export interface Galaxy { id: string; name: string; color: string; /** centro en el plano y altura: las galaxias rodean al Núcleo por todos lados */ center: [number, number]; y: number; radius: number; blurb: string }
 
 export const GALAXIES: Galaxy[] = [
-  { id: 'nucleo', name: tr('Núcleo de Consenso'), color: '#fdda24', center: [0, 0], radius: 150,
+  { id: 'nucleo', name: tr('Núcleo de Consenso'), color: '#fdda24', center: [0, 0], y: 0, radius: 150,
     blurb: tr('El corazón de la red: validadores, ledgers y las herramientas para verlo todo.') },
-  { id: 'wallets', name: tr('Nebulosa de Wallets'), color: '#2ee6ff', center: [-640, -430], radius: 150,
+  { id: 'wallets', name: tr('Nebulosa de Wallets'), color: '#2ee6ff', center: [-1350, -680], y: 1150, radius: 150,
     blurb: tr('Donde vive tu identidad en Stellar: wallets con y sin extensión, y cuentas con passkeys.') },
-  { id: 'defi', name: tr('Galaxia DeFi'), color: '#8b5cff', center: [640, -430], radius: 170,
+  { id: 'defi', name: tr('Galaxia DeFi'), color: '#8b5cff', center: [880, -1370], y: -980, radius: 170,
     blurb: tr('El DEX nativo, los pools AMM y los protocolos Soroban que mueven liquidez.') },
-  { id: 'pagos', name: tr('Cúmulo de Pagos'), color: '#4ade80', center: [-700, 480], radius: 160,
+  { id: 'pagos', name: tr('Cúmulo de Pagos'), color: '#4ade80', center: [-740, 920], y: -1490, radius: 160,
     blurb: tr('Dólares digitales, anclas y activos del mundo real: la red al servicio de los pagos.') },
-  { id: 'soroban', name: tr('Forja Soroban'), color: '#ff9f43', center: [700, 480], radius: 150,
+  { id: 'soroban', name: tr('Forja Soroban'), color: '#ff9f43', center: [1200, 1090], y: 990, radius: 150,
     blurb: tr('Contratos inteligentes, quien los construye y quien los financia. Aquí está el mercado de ítems.') },
-  { id: 'frontera', name: tr('La Frontera'), color: '#ff3d8b', center: [0, 980], radius: 200,
+  { id: 'frontera', name: tr('La Frontera'), color: '#ff3d8b', center: [0, 1570], y: -300, radius: 200,
     blurb: tr('Sectores en disputa. Cada uno es una partida de estrategia: gánala y el sector es tuyo.') },
   // galaxias que solo pueblan los proyectos del atlas de Raven; el radio se ajusta al cargar los datos
   ...ATLAS_GALAXIES.map(g => ({ ...g, radius: 150 })),
 ];
-/** cuánto se separan las galaxias entre sí: sus planetas necesitan sitio para girar holgados */
-const APART = 1.6;
-for (const g of GALAXIES) g.center = [g.center[0] * APART, g.center[1] * APART];
 
 /** radio libre en el centro de cada galaxia curada, reservado a sus nodos */
 export const CURATED_INNER: Record<string, number> = { nucleo: 165, wallets: 165, defi: 175, pagos: 170, soroban: 165 };
@@ -231,5 +228,7 @@ export const nodeWorldPos = (n: WorldNode): [number, number] => {
   const g = galaxyOf(n.galaxy);
   return [g.center[0] + n.at[0], g.center[1] + n.at[1]];
 };
+/** altura de una estación: la de su galaxia */
+export const nodeY = (n: WorldNode): number => galaxyOf(n.galaxy).y;
 /** nodos que cuentan para el progreso de descubrimiento */
 export const DISCOVERABLE = NODES.filter(n => n.quiz);

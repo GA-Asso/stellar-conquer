@@ -2,7 +2,6 @@
 // nubes, luces de ciudad y atmósfera). Una malla por galaxia, así la tarjeta descarta las que no se ven.
 // La atmósfera lleva el color del bando que controla el planeta; los libres la tienen azul natural.
 import * as THREE from 'three';
-import { SWING } from './orbits';
 import { AIR, SURFACE, VERT } from '../conquest/planet';
 
 interface Look { deep: string; low: string; high: string; peak: string; glow: string; sea: number; clouds: number; bands?: number; lava?: number }
@@ -24,7 +23,7 @@ const LOOKS: Record<string, Look> = {
 /** proyectos cuyo planeta no usa el aspecto de su galaxia */
 export const OWN_LOOK: ReadonlySet<string> = new Set(['baf']);
 
-export interface FieldPlanet { /** no es un planeta sino una nave: aquí solo se dibuja su resplandor */ vessel?: boolean; /** clave de LOOKS: la galaxia o, si tiene aspecto propio, su slug */ look: string; /** centro de su órbita */ cx: number; cz: number; x: number; y: number; z: number; size: number; seed: number; dim: boolean }
+export interface FieldPlanet { /** no es un planeta sino una nave: aquí solo se dibuja su resplandor */ vessel?: boolean; /** clave de LOOKS: la galaxia o, si tiene aspecto propio, su slug */ look: string; /** centro de su órbita */ cx: number; cy: number; cz: number; x: number; y: number; z: number; size: number; seed: number; dim: boolean }
 /** color del bando, o null si el planeta está libre */
 export type OwnerColor = string | null;
 
@@ -78,8 +77,8 @@ export class PlanetField {
         this.slots[i] = { own, at: meshes[0].instanceMatrix, k };
       });
       // giran sin salir de su galaxia: con abarcar la órbita entera basta para saber si se ven
-      const far = Math.max(...ids.map(i => Math.hypot(planets[i].x - planets[i].cx, planets[i].z - planets[i].cz))) + 30, { cx, cz } = planets[ids[0]];
-      for (const mesh of meshes) { mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, 0, cz), Math.hypot(far, SWING) + 20); mesh.frustumCulled = ids.every(i => planets[i].cx === cx && planets[i].cz === cz); }
+      const far = Math.max(...ids.map(i => Math.hypot(planets[i].x - planets[i].cx, planets[i].y - planets[i].cy, planets[i].z - planets[i].cz))) + 50, { cx, cy, cz } = planets[ids[0]];
+      for (const mesh of meshes) { mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), far); mesh.frustumCulled = ids.every(i => planets[i].cx === cx && planets[i].cz === cz); }
     }
     body.dispose(); sky.dispose(); fine.dispose();
     this.buildRings(sun);

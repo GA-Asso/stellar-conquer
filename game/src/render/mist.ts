@@ -166,6 +166,8 @@ export class Mist {
     return look;
   }
   get current() { return this.look; }
+  /** lleva la capa de niebla a otra altura, sin cambiar de ambiente */
+  lift(y: number) { const l = this.look; if (l) this.mat.uniforms.uLayer.value.set(l.base + y, l.fall, l.bottom + y, l.top + y); }
   /** la quita solo si sigue siendo la suya: la pantalla siguiente puede haber puesto ya otra */
   drop(look: MistLook) { if (this.look === look) this.set(null); }
   /** equipo justo: si los cuadros van lentos durante varios segundos, la niebla se quita hasta recargar; los destellos se quedan */

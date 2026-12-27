@@ -143,7 +143,7 @@ const MARKET = !!(deployment.contracts as Record<string, string>).market;
 /** se juega con el dedo; la misma condición que en hud.css */
 const TOUCH = '(max-width: 760px), (pointer: coarse)';
 const CHEVRON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 8l4-4 4 4"/></svg>', MORE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
-const SEAT_LIST: [Seat, string, string][] = [['chase', tr('Nave'), tr('Detrás de la nave')], ['cabin', tr('Cabina'), tr('Dentro de la cabina')], ['map', tr('Mapa'), tr('Todo desde arriba')]];
+const SEAT_LIST: [Seat, string, string][] = [['chase', tr('Nave'), tr('Detrás de la nave')], ['cabin', tr('Cabina'), tr('Dentro de la cabina')], ['map', tr('Mapa'), tr('Todo el espacio en 3D: arrastra para girarlo')]];
 const SEAT_ICON: Record<Seat, string> = {
   chase: '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 3l3 9 6 5-6-1-3 3-3-3-6 1 6-5z"/></svg>',
   cabin: '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M3 17L6 5h12l3 12zM3 17h18M12 5v7M9 12h6"/></svg>',

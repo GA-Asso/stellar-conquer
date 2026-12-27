@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { layoutAtlas, type RavenSnapshot } from '../src/world/atlas';
 import raven from '../src/world/data/raven.json';
 import { START_STAR, createWorld } from '../src/world/economy';
-import { CURATED_INNER, CURATED_SLUGS, GALAXIES } from '../src/world/ecosystem';
+import { CURATED_INNER, CURATED_SLUGS, GALAXIES, galaxyOf } from '../src/world/ecosystem';
 import { chooseFaction, claimPlanet, initialOwner, ownerOf, SIEGE_STAR, siegeLevel, tally } from '../src/world/factions';
 
 const snap = raven as unknown as RavenSnapshot;
@@ -53,6 +53,6 @@ describe('bandos', () => {
     }
     expect(touching).toBe(0);
     const ids = Object.keys(layout.radius);
-    for (const a of ids) for (const b of ids) if (a < b) expect(Math.hypot(centers[a][0] - centers[b][0], centers[a][1] - centers[b][1]), `${a}-${b}`).toBeGreaterThan(layout.radius[a] + layout.radius[b]);
+    for (const a of ids) for (const b of ids) if (a < b) expect(Math.hypot(centers[a][0] - centers[b][0], galaxyOf(a).y - galaxyOf(b).y, centers[a][1] - centers[b][1]), `${a}-${b}`).toBeGreaterThan(layout.radius[a] + layout.radius[b]);
   });
 });

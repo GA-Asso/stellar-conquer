@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bomber, panels, relief } from '../conquest/models';
-import { nodeWorldPos, type Galaxy, type WorldNode } from './ecosystem';
+import { nodeWorldPos, nodeY, type Galaxy, type WorldNode } from './ecosystem';
 import { jumpGate } from './stations';
 
 // ---------- escenario: puertas de salto, rutas, tráfico, planetas y asteroides ----------
@@ -43,22 +43,23 @@ export class Scenery {
 
   constructor(galaxies: Galaxy[], nodes: WorldNode[]) {
     const hub = galaxies.find(g => g.id === 'nucleo')!;
-    const hubC = new THREE.Vector3(hub.center[0], 0, hub.center[1]);
+    const hubC = new THREE.Vector3(hub.center[0], hub.y, hub.center[1]);
 
     // rutas comerciales: del núcleo a cada galaxia, con una puerta de salto a la entrada
     const laneMat = new THREE.LineDashedMaterial({ color: new THREE.Color('#fdda24'), dashSize: 9, gapSize: 12, transparent: true, opacity: 0.32, depthWrite: false });
     for (const g of galaxies) {
       if (g === hub) continue;
-      const c = new THREE.Vector3(g.center[0], 0, g.center[1]);
-      const dir = c.clone().sub(hubC).normalize();
-      const a = hubC.clone().addScaledVector(dir, hub.radius * 0.95);
+      const c = new THREE.Vector3(g.center[0], g.y, g.center[1]);
+      // la ruta sube o baja hasta la galaxia; el portal queda derecho, a la altura de sus estaciones
+      const rise = c.clone().sub(hubC).normalize(), dir = rise.clone().setY(0).normalize();
+      const a = hubC.clone().addScaledVector(rise, hub.radius * 0.95);
       const b = c.clone().addScaledVector(dir, -g.radius * 1.08);
-      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a.clone().setY(0.5), b.clone().setY(0.5)]), laneMat);
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), laneMat);
       line.computeLineDistances();
       this.group.add(line);
       const gate = jumpGate(new THREE.Color(g.color));
       gate.obj.position.copy(b);
-      gate.obj.lookAt(hubC.x, 0, hubC.z);
+      gate.obj.lookAt(hubC.x, b.y, hubC.z);
       this.group.add(gate.obj);
       this.ticks.push(gate.tick);
       this.gates.push({ galaxy: g, at: b.clone(), into: dir.clone() });
@@ -67,18 +68,18 @@ export class Scenery {
       for (let i = 0; i < 3; i++) {
         const fwdLane = i % 2 === 0;
         const off = side.clone().multiplyScalar(fwdLane ? 5 : -5);
-        const p = a.clone().add(off).setY(7), q = b.clone().add(off).setY(7);
+        const p = a.clone().add(off.setY(7)), q = b.clone().add(off);
         this.ships.push({ a: fwdLane ? p : q, b: fwdLane ? q : p, u: hash(g.id, i), speed: 45 + hash(g.id, i + 7) * 30, arc: 0, scale: 1.7 + hash(g.id, i + 3) * 0.8 });
       }
     }
 
     // lanzaderas entre los nodos de cada galaxia (o puntos de su disco si no tiene nodos)
     for (const g of galaxies) {
-      const pts = nodes.filter(n => n.galaxy === g.id).map(n => { const [x, z] = nodeWorldPos(n); return new THREE.Vector3(x, 6, z); });
+      const pts = nodes.filter(n => n.galaxy === g.id).map(n => { const [x, z] = nodeWorldPos(n); return new THREE.Vector3(x, nodeY(n) + 6, z); });
       if (pts.length < 2) {
         for (let i = 0; i < 5; i++) {
           const a = hash(g.id, 40 + i) * Math.PI * 2, r = g.radius * (0.3 + hash(g.id, 50 + i) * 0.5);
-          pts.push(new THREE.Vector3(g.center[0] + Math.cos(a) * r, 6, g.center[1] + Math.sin(a) * r));
+          pts.push(new THREE.Vector3(g.center[0] + Math.cos(a) * r, g.y + 6, g.center[1] + Math.sin(a) * r));
         }
       }
       for (let i = 0; i < 3; i++) {
@@ -115,7 +116,7 @@ export class Scenery {
       for (let i = 0; i < per; i++) {
         const a = (i / per) * Math.PI * 2 + hash(g.id, i) * 0.05;
         const r = g.radius * 1.02 + (hash(g.id, i + 1000) - 0.5) * 22;
-        this.v.set(g.center[0] + Math.cos(a) * r, (hash(g.id, i + 2000) - 0.5) * 6 - 4, g.center[1] + Math.sin(a) * r);
+        this.v.set(g.center[0] + Math.cos(a) * r, g.y + (hash(g.id, i + 2000) - 0.5) * 6 - 4, g.center[1] + Math.sin(a) * r);
         this.q.setFromEuler(new THREE.Euler(hash(g.id, i + 3000) * 6, hash(g.id, i + 4000) * 6, 0));
         const s = 0.5 + Math.pow(hash(g.id, i + 5000), 3) * 3;
         this.sc.set(s, s * (0.6 + hash(g.id, i + 6000) * 0.5), s);

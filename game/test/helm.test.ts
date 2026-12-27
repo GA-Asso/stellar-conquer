@@ -47,6 +47,8 @@ describe('manos y obstáculos', () => {
     expect(shove(3, 0, posts, 5)).toMatchObject({ x: 19, z: 0 });
     expect(shove(0, 0, posts, 5)!.x).toBe(19);
     expect(shove(0, 40, posts, 5)).toBeNull();
+    // volando muy por encima no choca, y cada estación tiene su altura
+    expect(shove(3, 0, posts, 5, 60)).toBeNull(); expect(shove(3, 0, [{ x: 0, y: 900, z: 0, size: 14 }], 5, 904)!.x).toBe(19);
   });
 });
 

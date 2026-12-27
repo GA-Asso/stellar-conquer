@@ -18,8 +18,9 @@ export function berth(to: { x: number; y?: number; z: number }, from: { x: numbe
 }
 
 /** saca un punto de lo que no se puede atravesar volando (estaciones); `nx, nz` es hacia dónde lo empuja */
-export function shove(x: number, z: number, posts: readonly Body[], hull: number): { x: number; z: number; nx: number; nz: number } | null {
+export function shove(x: number, z: number, posts: readonly Body[], hull: number, y?: number): { x: number; z: number; nx: number; nz: number } | null {
   for (const b of posts) {
+    if (y !== undefined && Math.abs(y - (b.y ?? 0)) > 36) continue; // pasa por encima o por debajo
     const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz), r = b.size + hull;
     if (d >= r) continue;
     const nx = d > 1e-3 ? dx / d : 1, nz = d > 1e-3 ? dz / d : 0;

@@ -44,6 +44,7 @@ export class Debris {
           float cloud = smoothstep(0.36, 0.6, mn(home * 0.0052 + 3.7)), rare = step(fract(aTurn.w * 13.7), 0.16 + cloud * 0.84);
           float edge = 1.0 - smoothstep(0.36, 0.49, max(length(away.xz) / box.x, abs(away.y) / box.y)), d = length(away), size = aSize * rare * edge * uOn;
           home += away / max(d, 0.01) * (13.0 + aSize) * exp(-d * d / 420.0);  // se abren al paso de la nave
+          size *= smoothstep(aSize * 1.8, aSize * 6.0, distance(cameraPosition, home));  // y ninguna tapa la pantalla
           vRk = position * aSize * 0.8 + aAt * 40.0; vTone = fract(aTurn.w * 3.1);
           vec3 transformed = home + spin(position * vec3(1.0, 0.72 + 0.28 * vTone, 0.86)) * size;`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vRk; varying float vTone;\n${VALUE3}\n${RELIEF}`)

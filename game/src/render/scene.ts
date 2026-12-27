@@ -38,8 +38,10 @@ export class OrbitRig {
 
   rotate(dYaw: number, dPitch: number) {
     this.goal.yaw += dYaw;
-    this.goal.pitch = THREE.MathUtils.clamp(this.goal.pitch + dPitch, 0.25, 1.48);
+    this.goal.pitch = THREE.MathUtils.clamp(this.goal.pitch + dPitch, this.minPitch, 1.48);
   }
+  /** hasta dónde baja la cámara; con un valor negativo también se mira desde abajo */
+  minPitch = 0.25;
   /** límites del zoom: la partida los amplía porque usa un campo de visión más cerrado */
   minDist = 45;
   maxDist = 720;

@@ -3,7 +3,7 @@
 // placas del mismo tamaño en todas: así se lee que son enormes. Ninguna superficie clara: el sol las quemaría.
 import * as THREE from 'three';
 import { bomber, Kit, panels, relief, plate, type V3 } from '../conquest/models';
-import { nodeWorldPos, type WorldNode } from './ecosystem';
+import { nodeWorldPos, nodeY, type WorldNode } from './ecosystem';
 
 export interface Structure { obj: THREE.Group; core: THREE.Mesh; ring: THREE.Mesh; tick(t: number): void }
 
@@ -359,7 +359,7 @@ export function buildStructure(n: WorldNode, color: string): Structure {
   const c: Ctx = { g, core, ring, tint, beacons: [] };
   const move = n.kind === 'dex' ? exchange(c) : n.kind === 'market' ? bazaar(c) : n.kind === 'trade' ? port(c) : n.kind === 'atlas' ? observatory(c) : n.kind === 'frontier' ? fortress(c) : satellite(n.galaxy, c);
   const [x, z] = nodeWorldPos(n), phase = (Math.abs(x * 7 + z * 13) % 10) / 10;
-  g.position.set(x, 0, z);
+  g.position.set(x, nodeY(n), z);
   // el Observatorio es el centro del mapa y se reconoce desde lejos
   g.scale.setScalar(n.kind === 'atlas' ? 3.1 : service ? 1.4 : 1.25);
   if (!service) g.rotation.y = phase * TAU;

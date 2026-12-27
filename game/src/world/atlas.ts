@@ -41,15 +41,15 @@ export interface RavenSnapshot {
  * separado del resto en la rueda de color, para que dos galaxias vecinas no se confundan.
  */
 export const ATLAS_GALAXIES = [
-  { id: 'rwa', name: tr('Bóveda de Activos'), color: '#ff5d5d', center: [0, -880] as [number, number],
+  { id: 'rwa', name: tr('Bóveda de Activos'), color: '#ff5d5d', center: [290, -1530] as [number, number], y: 1090,
     blurb: tr('Activos del mundo real tokenizados y stablecoins: bonos, fondos y dólares digitales en Stellar.') },
-  { id: 'ia', name: tr('Nebulosa IA'), color: '#e05cff', center: [-1150, -880] as [number, number],
+  { id: 'ia', name: tr('Nebulosa IA'), color: '#e05cff', center: [-1400, -1100] as [number, number], y: -650,
     blurb: tr('Agentes, pagos entre máquinas y herramientas de IA construidas sobre Stellar.') },
-  { id: 'juegos', name: tr('Arcade Estelar'), color: '#b8f04a', center: [1150, -880] as [number, number],
+  { id: 'juegos', name: tr('Arcade Estelar'), color: '#b8f04a', center: [1750, -590] as [number, number], y: 450,
     blurb: tr('Juegos, coleccionables y herramientas para crear juegos sobre Stellar.') },
-  { id: 'comunidad', name: tr('Cúmulo Comunidad'), color: '#e8eef8', center: [-1250, 80] as [number, number],
+  { id: 'comunidad', name: tr('Cúmulo Comunidad'), color: '#e8eef8', center: [-1730, 780] as [number, number], y: 70,
     blurb: tr('Educación, impacto social y comunidades que acercan Stellar a más gente.') },
-  { id: 'socios', name: tr('Puerto de Socios'), color: '#5b8cff', center: [1250, 80] as [number, number],
+  { id: 'socios', name: tr('Puerto de Socios'), color: '#5b8cff', center: [1530, 560] as [number, number], y: -980,
     blurb: tr('Proveedores que un equipo contrata o integra: anclas, rampas, infraestructura, auditores y más.') },
 ];
 

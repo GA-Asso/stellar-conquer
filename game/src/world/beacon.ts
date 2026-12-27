@@ -34,9 +34,9 @@ export function buildBeacon(galaxies: Galaxy[], at: [number, number]): { group: 
   // una señal por galaxia, en una sola malla: cada una es un tubo fino que sube desde su centro y baja a la antena
   const pos: number[] = [], along: number[] = [], tint: number[] = [], index: number[] = [];
   for (const g of galaxies) {
-    const from = new THREE.Vector3(g.center[0] - at[0], 8, g.center[1] - at[1]), far = from.length();
+    const from = new THREE.Vector3(g.center[0] - at[0], g.y + 8, g.center[1] - at[1]), far = from.length();
     if (far < 50) continue;
-    const to = new THREE.Vector3(0, FOCUS, 0), mid = from.clone().lerp(to, 0.5).setY(far * 0.2);
+    const to = new THREE.Vector3(0, FOCUS, 0), mid = from.clone().lerp(to, 0.5).add(new THREE.Vector3(0, far * 0.12, 0));
     const tube = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, mid, to), 48, 0.7, 4), c = new THREE.Color(g.color), base = pos.length / 3;
     const p = tube.attributes.position, u = tube.attributes.uv;
     for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); along.push(u.getX(i) * far); tint.push(c.r, c.g, c.b); }
