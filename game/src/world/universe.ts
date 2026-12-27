@@ -105,7 +105,7 @@ export class Universe {
   private field: PlanetField | null = null;
   /** Lumen Loop: se conquista como un planeta, pero es una nave de investigación */
   private research: { i: number; ship: ResearchShip } | null = null;
-  private projects: Star[] = [];
+  projects: Star[] = [];
   private orbits: Orbits | null = null; private audited: { mesh: THREE.InstancedMesh; list: Star[] } | null = null; private partners: { mesh: THREE.InstancedMesh; list: Star[] }[] = [];
   /** segundos que las órbitas siguen quietas: durante una explosión el planeta no se va de debajo */
   private hush = 0;

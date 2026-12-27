@@ -114,6 +114,8 @@ export interface WorldHudEvents {
   onJump(galaxy: string): void;
   /** el Observatorio como planeta: el proyecto Raven */
   home(): Star | null;
+  /** la estrella de un proyecto por su número en el atlas */
+  star(i: number): Star | null;
   siege(s: Star): { slug: string; owner: FactionId | null; level: SiegeLevel } | null;
   control(galaxy?: string): Control;
   onConquer(s: Star, practice: boolean, stake?: number, coin?: Coin): void;
@@ -431,8 +433,13 @@ export class WorldHud {
   }
   /** el planeta conquistable de la ficha abierta */
   private get planet(): Star | null { return this.node ? (this.node.kind === 'atlas' ? this.ev.home() : null) : this.star; }
+  /** empieza la conquista; si falta el bando o la wallet, primero los pide */
+  private attack(s: Star, stake = 0) {
+    if (!this.w.faction) this.chooseSide(); else if (canPlayOnChain(loadWallet())) this.conquer(s, false, stake, this.coin); else this.openWallet(s);
+  }
+  private starOf(slug: string): Star | null { return this.ev.star(this.atlas?.projects.findIndex(p => p.s === slug) ?? -1); }
   private wireSiege(s: Star) {
-    this.panel.querySelector('#u-siege')?.addEventListener('click', () => { if (!this.w.faction) this.chooseSide(); else if (canPlayOnChain(loadWallet())) this.conquer(s, false, this.stake, this.coin); else this.openWallet(s); });
+    this.panel.querySelector('#u-siege')?.addEventListener('click', () => this.attack(s, this.stake));
     this.panel.querySelector('[data-market]')?.addEventListener('click', () => { const k = this.ev.siege(s); if (k) this.openMarket(k.slug); });
     this.panel.querySelector('[data-coin]')?.addEventListener('click', e => { this.coin = this.coin === 'XLM' ? 'USDC' : 'XLM'; (e.currentTarget as HTMLElement).textContent = this.coin; this.panel.querySelector('.u-odds')!.innerHTML = this.odds(); });
     this.panel.querySelectorAll<HTMLButtonElement>('[data-stake]').forEach(b => b.addEventListener('click', () => {
@@ -806,7 +813,9 @@ export class WorldHud {
     this.closeModal();
     const card = this.openModal('<div class="f-panel"></div>');
     this.stopPanel = marketPanel(card.querySelector<HTMLElement>('.f-panel')!, {
-      slug, planet: s => esc(this.planetName(s)),
+      slug, planet: s => esc(this.planetName(s)), side: this.w.faction ?? null,
+      owner: s => { const star = this.starOf(s); return (star && this.ev.siege(star)?.owner) ?? null; },
+      onConquer: s => { const star = this.starOf(s); this.closeModal(); if (star) this.attack(star); },
       onWallet: () => { this.closeModal(); this.openWallet(); },
       onPlanet: s => { this.closeModal(); this.flyTo(s); },
     });

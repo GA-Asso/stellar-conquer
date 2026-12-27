@@ -74,6 +74,7 @@ export async function readMarkets(): Promise<Market[]> {
   if (!ID) return [];
   const raw = await recent(), who = loadWallet()?.id;
   if (!raw.length) return [];
+  const planets = new Map((await stored<{ faction: number }>(deployment.contracts.galaxy, [...new Set(raw.map(m => m.planet))].map(p => [word('Planet'), nativeToScVal(p, { type: 'string' })]))).map(([k, v]) => [String(k[1]), v.faction]));
   const got = new Map((await stored<{ bids: RawOrder[]; asks: RawOrder[] } | RawPosition>(ID, raw.flatMap(m => [
     ...[0, 1, 2].map(s => [word('Book'), u32(m.id), u32(s)]), ...(who ? [[word('Position'), u32(m.id), addr(who)]] : []),
   ]))).map(([k, v]) => [k.join(), v]));
@@ -81,7 +82,7 @@ export async function readMarkets(): Promise<Market[]> {
     const p = got.get(`Position,${m.id},${who}`) as RawPosition | undefined;
     return {
       id: m.id, planet: m.planet, sponsor: m.sponsor, opened: Number(m.opened), closes: Number(m.closes), ends: Number(m.ends), pool: m.pool.map(num), supply: num(m.supply), sets: num(m.sets), volume: num(m.volume),
-      start: m.start, holder: m.seen.faction, state: (['open', 'won', 'split'] as const)[m.state],
+      start: m.start, holder: m.seen.faction, owner: planets.get(m.planet) ?? m.start, state: (['open', 'won', 'split'] as const)[m.state],
       books: [0, 1, 2].map((s): Book => { const b = got.get(`Book,${m.id},${s}`) as { bids: RawOrder[]; asks: RawOrder[] } | undefined; return { bids: orders(b?.bids ?? []), asks: orders(b?.asks ?? []) }; }),
       mine: p ? { shares: p.shares.map(num), cash: num(p.cash), lp: num(p.lp) } : null,
     };

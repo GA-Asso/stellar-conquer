@@ -515,6 +515,9 @@ falta resolver esto y revisar la regulación de apuestas de cada país. Hoy es s
 **1 XLM**. Por eso un precio de 0,40 XLM significa que el mercado le da un 40 % de probabilidad. Compras barato, vendes cuando
 quieras o esperas al final.
 
+No hay una batalla con horario: cualquiera puede conquistar el planeta hasta que acabe el reloj, y solo cuenta quién lo tiene en
+ese momento. La pantalla dice de quién es ahora, qué pasa si nadie ataca y tiene un botón para ir a pelear por él.
+
 - **Libro de órdenes y AMM a la vez.** Cada orden toma lo más barato, paso a paso, de las órdenes de otros jugadores o del
   mercado automático. Con precio límite, lo que no se cruce espera en el libro.
 - **Siempre hay precio.** Quien abre el mercado pone la liquidez, desde 10 XLM. Cualquiera puede aportar más y gana el 1 % de lo

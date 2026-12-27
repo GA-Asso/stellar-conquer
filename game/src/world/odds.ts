@@ -11,6 +11,8 @@ export interface Market {
   start: number;
   /** el último dueño observado; al decidirse, el que contó */
   holder: number;
+  /** de quién es ahora mismo según Galaxy; 3 si nadie lo ha conquistado y empezó libre */
+  owner: number;
   /** `split`: no se pudo saber quién lo tenía, o no era de nadie; cada acción vale 1/3 */
   state: 'open' | 'won' | 'split';
   books: Book[];

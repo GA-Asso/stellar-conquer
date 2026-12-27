@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { historyOf, levels, odds, opening, settled, worthOf, type Market } from '../src/world/odds';
 
 const market = (more: Partial<Market> = {}): Market => ({
-  id: 1, planet: 'blend', sponsor: 'S', opened: 1000, closes: 4000, ends: 5000, pool: [100, 100 / 3, 100], supply: 100, sets: 100, volume: 0, start: 1, holder: 1, state: 'open',
+  id: 1, planet: 'blend', sponsor: 'S', opened: 1000, closes: 4000, ends: 5000, pool: [100, 100 / 3, 100], supply: 100, sets: 100, volume: 0, start: 1, holder: 1, owner: 1, state: 'open',
   books: [0, 1, 2].map(() => ({ bids: [], asks: [] })), mine: null, ...more,
 });
 

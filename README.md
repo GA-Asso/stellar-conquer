@@ -253,6 +253,9 @@ right share the losing side minus a 2% fee; if nobody takes the other side, ever
 Which side will hold this planet when time runs out? Each side has shares, and a share of the side that wins pays **1 XLM**. So
 a price of 0.40 XLM means the market gives it a 40% chance. Buy low, sell whenever you like, or keep them until the end.
 
+There is no scheduled battle: anyone can conquer the planet until the clock runs out, and only who holds it at that moment
+counts. The screen says who holds it now, what happens if nobody attacks, and has a button to go and fight for it.
+
 - **Order book and AMM together.** An order takes whichever is cheaper, step by step, from the players' orders or from the
   automated market maker. With a limit price, whatever isn't filled waits in the book.
 - **There is always a price.** Whoever opens a market puts up its liquidity, from 10 XLM. Anyone can add more and earns 1% of
