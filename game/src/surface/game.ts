@@ -193,7 +193,8 @@ export class SurfaceGame {
   private bind() {
     const o = { signal: this.abort.signal }, el = this.space.renderer.domElement;
     let drag: { id: number; x: number; y: number } | null = null;
-    el.addEventListener('pointerdown', e => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; }, o);
+    // un dedo mira; otro que toque la escena no le quita la cámara
+    el.addEventListener('pointerdown', e => { if (!drag) drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; }, o);
     addEventListener('pointermove', e => {
       if (drag?.id !== e.pointerId || this.phase !== 'free') return;
       this.yaw -= (e.clientX - drag.x) * 0.005; this.turned += Math.abs(e.clientX - drag.x); this.pitch = THREE.MathUtils.clamp(this.pitch + (e.clientY - drag.y) * 0.004, -0.25, 1.2);
@@ -211,7 +212,7 @@ export class SurfaceGame {
       this.keys.add(k); this.press(k, true);
     }, o);
     addEventListener('keyup', e => { this.keys.delete(e.key.toLowerCase()); this.press(e.key.toLowerCase(), false); if (e.key === ' ') e.preventDefault(); }, o);
-    addEventListener('blur', () => { this.keys.clear(); this.jump = false; this.el.querySelectorAll('.sf-ctl .down').forEach(k => k.classList.remove('down')); }, o);
+    addEventListener('blur', () => { drag = null; this.keys.clear(); this.jump = false; this.el.querySelectorAll('.sf-ctl .down').forEach(k => k.classList.remove('down')); }, o);
     const fly = this.$('.sf-jump');
     fly.addEventListener('pointerdown', e => { fly.setPointerCapture(e.pointerId); this.jump = true; }, o);
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) fly.addEventListener(t, () => { this.jump = false; }, o);
