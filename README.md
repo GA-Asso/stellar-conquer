@@ -108,7 +108,7 @@ goes to auction. The flasks are our own design, inspired by the project's brand;
 |---|---|
 | ![Landing on Blend](docs/img/landing-world-en.jpg) | ![Three isolated pools on Blend: only the orange one has a loss](docs/img/world-en.jpg) |
 
-Choose **Explore worlds** on the map and pick one of the ten, or go straight to one: [Blend](https://stellar-conquer.vercel.app/?mundo=blend).
+Open **Explore**, then **Land** and pick one of the ten, or go straight to one: [Blend](https://stellar-conquer.vercel.app/?mundo=blend).
 
 ### The Raven Observatory
 

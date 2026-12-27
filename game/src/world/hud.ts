@@ -39,7 +39,7 @@ import './sheet.css';
 import { buyShip, flyShip, shipDef } from './shipyard';
 import { GALAXIES, NODES, DISCOVERABLE, galaxyOf, nodeSlug, type Galaxy, type WorldNode } from './ecosystem';
 import { surfaceOf, WORLDS } from '../surface/worlds';
-import { ICON, WORLD_ICON } from './goalIcons';
+import { ICON, sigil, WORLD_ICON } from './goalIcons';
 import { STATUS_INFO, galaxyForProject, galaxyStats, projectUrl, usd, type RavenProject, type RavenSnapshot, type Star } from './atlas';
 import { observatoryHtml, wireObservatory } from './observatory';
 import { searchTargets, type SearchTarget } from './search';
@@ -70,7 +70,7 @@ const host = (url: string) => { try { return new URL(url).hostname.replace(/^www
 
 /** cabecera de ficha: ruta galaxia / tipo, título y una línea de acento del color de la galaxia */
 function cardHead(g: Galaxy, title: string, kind: string, code?: string): string {
-  return `<header class="u-ph" style="--g:${g.color}"><div class="u-crumb"><i></i>${esc(g.name)}<span>/ ${esc(kind)}</span>${code ? `<em>${esc(code)}</em>` : ''}</div><h2>${esc(title)}</h2></header>`;
+  return `<header class="u-ph" style="--g:${g.color}"><div class="u-crumb">${sigil(g.id, g.color)}${esc(g.name)}<span>${esc(kind)}</span>${code ? `<em>${esc(code)}</em>` : ''}</div><h2>${esc(title)}</h2></header>`;
 }
 
 /** hoja de datos: etiqueta a la izquierda, valor monoespaciado a la derecha */
@@ -82,8 +82,8 @@ interface Source { label: string; url?: string | null; note?: string; state?: 'o
 /** lista de fuentes con su estado: la web oficial primero, el directorio al final */
 function sources(list: Source[], foot?: string): string {
   const rows = list.filter(x => x.url).map(x => x.state === 'down'
-    ? `<div class="u-srcl down" title="${tr('La web no respondió al comprobarla')}"><i></i><span>${esc(x.label)}</span><small>${esc(x.note ?? tr('sin respuesta'))}</small></div>`
-    : `<a class="u-srcl ${x.state ?? 'ref'}" href="${esc(x.url!)}" target="_blank" rel="noopener"><i></i><span>${esc(x.label)}</span><small>${esc(x.note ?? host(x.url!))}</small><b>↗</b></a>`);
+    ? `<div class="u-srcl down" title="${tr('La web no respondió al comprobarla')}"><span>${esc(x.label)}</span><small>${esc(x.note ?? tr('sin respuesta'))}</small></div>`
+    : `<a class="u-srcl ${x.state ?? 'ref'}" href="${esc(x.url!)}" target="_blank" rel="noopener"><span>${esc(x.label)}</span><small>${esc(x.note ?? host(x.url!))}</small><b>↗</b></a>`);
   if (!rows.length) return '';
   return `<section class="u-src"><h5>${tr('Fuentes')}</h5>${rows.join('')}${foot ? `<p>${foot}</p>` : ''}</section>`;
 }
@@ -173,7 +173,7 @@ export class WorldHud {
         <button class="ut-cell ut-coins" id="u-coins" title="${tr('Tus monedas: para qué sirven y qué fabricar con ellas')}"></button>
         <div class="ut-stats" id="u-progress"></div>
         <a class="ut-cell" id="u-net" href="https://stellar.expert/explorer/testnet/contract/${deployment.contracts.galaxy}" target="_blank" rel="noopener" title="${tr('Quién controla cada planeta vive en este contrato de Stellar (red de pruebas). El mercado de ítems y la Guerra total siguen siendo una simulación en tu navegador.')}"><b>…</b><small>${tr('Conectando con Stellar…')}</small></a>
-        <button class="u-btn" id="u-obs"><i></i>${tr('Observatorio')} <span>Raven</span> <kbd>O</kbd></button>
+        <button class="u-btn" id="u-obs">${tr('Observatorio')} <span>Raven</span> <kbd>O</kbd></button>
         <button class="u-btn" id="u-rank">${tr('Clasificación')}</button>
         <button class="u-btn" id="u-me">${tr('Perfil')} <kbd>P</kbd></button>
         <button class="u-btn" id="u-inv">${tr('Inventario')} <kbd>I</kbd></button>
@@ -193,9 +193,9 @@ export class WorldHud {
       <div class="dock" role="toolbar" aria-label="${tr('Qué hacer')}"><button class="u-peek" id="u-peek"></button><button id="u-next">${ICON.target}<span><b>${tr('Siguiente objetivo')}</b><small>${tr('Vuela al planeta más fácil')}</small></span></button>
         <div class="dk-more" id="u-more">
           <div class="dk-set"><button class="dk dk-open" aria-expanded="false" aria-haspopup="true">${ICON.world}<span>${tr('Explorar')}</span>${CHEVRON}</button><div class="dk-pop">
-            ${item('u-missions', ICON.flag, tr('Misiones'), tr('Cuatro planetas por visitar en cada galaxia'), 'J')}${item('u-ships', ICON.ship, tr('Astillero'), tr('Compra naves nuevas con lo que ganas'), 'N')}${item('u-worlds', ICON.world, tr('Explorar mundos'), tr('Aterriza y camina por diez proyectos'))}${item('u-scout', ICON.scout, tr('Exploradores'), tr('Buscan planetas fáciles cerca de ti'), 'E')}</div></div>
+            ${item('u-missions', ICON.flag, tr('Misiones'), tr('Cuatro planetas por visitar en cada galaxia'), 'J')}${item('u-ships', ICON.ship, tr('Astillero'), tr('Compra naves nuevas con lo que ganas'), 'N')}${item('u-worlds', ICON.world, tr('Aterrizar'), tr('Baja a un mundo y camina por él'))}</div></div>
           <div class="dk-set"><button class="dk dk-open" aria-expanded="false" aria-haspopup="true">${ICON.war}<span>${tr('Jugar')}</span>${CHEVRON}</button><div class="dk-pop">
-            ${item('u-war', ICON.war, tr('Guerra total'), tr('Partida larga: base, ejército y Núcleo rival'))}${item('u-duels', ICON.duel, tr('Duelos en vivo'), tr('Pronostica quién gana las batallas de otros'))}${MARKET ? item('u-market', ICON.market, tr('Mercado'), tr('Pronostica qué bando tendrá cada planeta')) : ''}</div></div>
+            ${item('u-war', ICON.war, tr('Guerra total'), tr('Partida larga: base, ejército y Núcleo rival'))}${item('u-market', ICON.market, tr('Pronósticos'), tr('Acierta quién gana un planeta o una batalla'))}</div></div>
           <button class="dk" id="u-mine" title="${tr('Recoge lo que producen los planetas que conquistaste')}">${ICON.mine}<span>${tr('Mis planetas')}</span></button>
           <div class="dk-only">${([['u-rank', tr('Clasificación')], ['u-obs', tr('Observatorio')], ['u-inv', tr('Inventario')], ['u-me', tr('Perfil')], ['u-help', tr('Ayuda')]] as const).map(([id, text]) => `<button data-go="${id}">${text}</button>`).join('')}</div>
         </div>
@@ -219,17 +219,15 @@ export class WorldHud {
     this.$('#u-wal').addEventListener('click', () => this.openWallet());
     this.$('#u-coins').addEventListener('click', () => this.toggleCoins());
     this.$('#u-dex').addEventListener('click', () => this.toggleDex());
-    this.$('#u-duels').addEventListener('click', () => this.openDuels());
     this.$('#u-mine').addEventListener('click', () => this.openMine());
     this.$('#u-missions').addEventListener('click', () => this.openMissions());
     this.$('#u-ships').addEventListener('click', () => this.openShips());
     this.$('#u-worlds').addEventListener('click', () => this.openWorlds());
-    this.root.querySelector('#u-market')?.addEventListener('click', () => this.openMarket());
+    this.$('#u-market').addEventListener('click', () => { if (MARKET) this.openMarket(); else this.openDuels(); });
     this.showWallet();
     void this.readFunds();
     this.$('#u-war').addEventListener('click', () => this.ev.onWar());
     this.$('#u-next').addEventListener('click', () => this.ev.onNextTarget());
-    this.$('#u-scout').addEventListener('click', () => this.sendScouts());
     this.$('#u-menu').addEventListener('click', () => this.showMore(!this.root.classList.contains('more')));
     this.$('#u-more').addEventListener('click', e => { if (!(e.target as HTMLElement).closest('.dk-open')) this.showMore(false); });
     this.root.querySelectorAll<HTMLElement>('[data-go]').forEach(b => b.addEventListener('click', () => this.$(`#${b.dataset.go}`).click()));
@@ -733,7 +731,7 @@ export class WorldHud {
 
   private chips(p: RavenProject): string {
     const st = STATUS_INFO[p.st];
-    return `<div class="u-chips"><span class="u-status"><i style="background:${st.color}"></i>${st.label}</span>${p.t.map(t => `<span>${esc(TYPE_ES[t] ?? t)}</span>`).join('')}</div>`;
+    return `<div class="u-chips"><span class="u-status">${st.label}</span>${p.t.map(t => `<span>${esc(TYPE_ES[t] ?? t)}</span>`).join('')}</div>`;
   }
 
   private projectSpec(p: RavenProject): string {
@@ -817,7 +815,7 @@ export class WorldHud {
     const k = this.ev.siege(s);
     if (!k) return '';
     const own = factionOf(k.owner), mine = !!own && own.id === this.w.faction;
-    const who = `<div class="u-owner" style="--f:${own?.color ?? '#8b93ab'}"><i></i><span>${mine ? tr('Es de tu bando') : own ? tr('Lo controla') : tr('Planeta')} <b>${mine ? own!.name : own?.name ?? tr('libre')}</b></span>${mine ? '' : `<em>${tr('Defensa {0}', DEFENSE[k.level])}</em>`}</div>`;
+    const who = `<div class="u-owner" style="--f:${own?.color ?? '#8b93ab'}"><svg viewBox="0 0 14 16" aria-hidden="true"><path d="M1 0h2v16H1zM3 1h11l-3 4 3 4H3z"/></svg><span>${mine ? tr('Es de tu bando') : own ? tr('Lo controla') : tr('Planeta')} <b>${mine ? own!.name : own?.name ?? tr('libre')}</b></span>${mine ? '' : `<em>${tr('Defensa {0}', DEFENSE[k.level])}</em>`}</div>`;
     const last = this.map?.get(k.slug);
     const story = last ? `<p class="u-last">${tr('Lo conquistó')} <a href="https://stellar.expert/explorer/testnet/${last.player.startsWith('C') ? 'contract' : 'account'}/${esc(last.player)}" target="_blank" rel="noopener">${esc(last.player.slice(0, 4))}…${esc(last.player.slice(-4))}</a> ${tr('el {0}', new Date(last.since * 1000).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }))}${last.conquests > 1 ? ` ${tr('· ha cambiado de manos {0} veces', last.conquests)}` : ''}</p>` : '';
     void kindOf(k.slug).then(n => { const el = this.panel.querySelector(`[data-kind="${k.slug}"]`); if (el) el.innerHTML = `${gem(n, 18)} ${tr('Produce {0}', RESOURCES[n].name)}`; });
@@ -835,8 +833,15 @@ export class WorldHud {
     const n = this.stake, best = payout({ stake: n, backed: 0, against: n }, { win: n, lose: 0 }, true);
     return n ? tr('Lo que ganas lo ponen quienes apuestan en tu contra: puedes cobrar hasta {0}. Si nadie lo hace, ganes o pierdas, se te devuelve todo.', `<b>${fmt(best)} ${this.coin}</b>`) : tr('Es opcional: con «Nada» juegas gratis.');
   }
+  /** los dos pronósticos viven juntos: qué bando tendrá un planeta y quién gana una batalla en vivo */
+  private bets(on: 'planets' | 'battles', panel: string): HTMLElement {
+    this.closeModal();
+    const card = this.openModal(`${MARKET ? `<div class="pf-tabs pr-tabs" role="tablist"><button role="tab" data-bets="planets" aria-selected="${on === 'planets'}">${tr('Planetas')}</button><button role="tab" data-bets="battles" aria-selected="${on === 'battles'}">${tr('Batallas en vivo')}</button></div>` : ''}<div class="${panel}"></div>`);
+    card.querySelectorAll<HTMLElement>('[data-bets]').forEach(b => b.addEventListener('click', () => { if (b.dataset.bets === 'planets') this.openMarket(); else this.openDuels(); }));
+    return card;
+  }
   private openDuels() {
-    const card = this.openModal('<div class="d-panel"></div>');
+    const card = this.bets('battles', 'd-panel');
     this.stopPanel = duelPanel(card.querySelector<HTMLElement>('.d-panel')!, {
       planet: slug => esc(this.atlas?.projects.find(p => p.s === slug)?.n ?? slug),
       onWallet: () => { this.closeModal(); this.openWallet(); },
@@ -845,8 +850,7 @@ export class WorldHud {
   }
   /** mercado de planetas; con `slug`, abre el formulario para ese planeta */
   private openMarket(slug?: string) {
-    this.closeModal();
-    const card = this.openModal('<div class="f-panel"></div>');
+    const card = this.bets('planets', 'f-panel');
     this.stopPanel = marketPanel(card.querySelector<HTMLElement>('.f-panel')!, {
       slug, planet: s => esc(this.planetName(s)), side: this.w.faction ?? null,
       owner: s => { const star = this.starOf(s); return (star && this.ev.siege(star)?.owner) ?? null; },
@@ -920,10 +924,12 @@ export class WorldHud {
     const list = [...MISSIONS].sort((a, b) => Number(b === now) - Number(a === now));
     const card = this.openModal(`<div class="ms-panel"><h2>${tr('Misiones de cada galaxia')}</h2><p class="u-lead">${tr('Visita cuatro planetas, descubre qué hace cada proyecto y gana una batalla allí. Completadas: {0} de {1}.', over, MISSIONS.length)}</p><div class="ms-list">${list.map(m => {
       const g = galaxyOf(m.galaxy), p = progress(this.w, m), log = this.w.missions?.[m.galaxy];
-      return `<article class="${p.over ? 'over' : m === now ? 'now' : ''}" style="--e:${g.color}"><small>${g.name}</small><h3>${m.name}</h3><p>${m.story}</p>
-        <ol>${m.stops.map(s => `<li class="${log?.seen.includes(s.slug) ? 'ok' : ''}">${esc(this.projectName(s.slug))}</li>`).join('')}<li class="fight ${log?.won ? 'ok' : ''}">${tr('Gana una batalla en {0}', g.name)}</li></ol>
-        <footer>${p.over ? `<b>${tr('Cumplida')}</b>` : `<button class="${m === now ? 'u-cta' : 'u-btn'}" data-mission="${m.galaxy}">${p.started ? tr('Continuar') : tr('Empezar')}</button><span>${tr('{0} de {1} pasos', p.done, p.total)}</span>`}</footer></article>`;
-    }).join('')}</div></div>`);
+      const route = [...m.stops.map(s => [this.projectName(s.slug), log?.seen.includes(s.slug)] as const), [tr('Batalla'), log?.won] as const];
+      return `<article class="${p.over ? 'over' : m === now ? 'now' : ''}" style="--e:${g.color}">${sigil(m.galaxy, g.color)}
+        <div><h3>${m.name}</h3><p>${m.story}</p><ol>${route.map(([name, ok]) => `<li class="${ok ? 'ok' : ''}">${esc(name)}</li>`).join('')}</ol></div>
+        <footer>${p.over ? `<b>${tr('Cumplida')}</b>` : `<button class="${m === now ? 'u-cta' : 'u-btn'}" data-mission="${m.galaxy}">${p.started ? tr('Continuar') : tr('Empezar')}</button>${p.started ? `<span>${tr('{0} de {1} pasos', p.done, p.total)}</span>` : ''}`}</footer></article>`;
+    }).join('')}</div><p class="ms-scout">${tr('¿Solo buscas un planeta fácil de conquistar?')} <button class="u-btn" data-scout>${tr('Enviar exploradores')}</button></p></div>`);
+    card.querySelector('[data-scout]')!.addEventListener('click', () => { this.closeModal(); this.sendScouts(); });
     card.querySelectorAll<HTMLElement>('[data-mission]').forEach(b => b.addEventListener('click', () => {
       this.closeModal();
       this.w.mission = b.dataset.mission; this.ev.onChange(); this.drawMission(); this.followMission();
@@ -1219,7 +1225,7 @@ export class WorldHud {
         <div><b>${tr('Vuela')}</b><p>${tr('Pulsa un planeta y la nave va sola. También puedes pilotarla: W avanza, A y D giran, con dos dedos en el trackpad o arrastrando el ratón miras y apuntas, Espacio sube, C baja, Shift es el turbo y V cambia entre cabina, detrás de la nave y mapa. Con la tecla E sueltas exploradores que encuentran planetas por conquistar.')}</p></div>
         <div><b>${tr('Conquista')}</b><p>${tr('En la ficha del planeta pulsa «Conquistar este planeta». La batalla dura de 3 a 5 minutos; si ganas, pasa a tu bando.')}</p></div>
         <div><b>${tr('Descubre')}</b><p>${tr('Las estaciones explican cómo funciona Stellar. Responde su pregunta y cobra la recompensa.')}</p></div>
-        <div><b>${tr('Apuesta, si quieres')}</b><p>${tr('En las batallas cortas puedes jugarte XLM o USDC de prueba a que ganas, o pronosticar las de otros en «Duelos en vivo». No hace falta para jugar.')}</p></div>
+        <div><b>${tr('Apuesta, si quieres')}</b><p>${tr('En las batallas cortas puedes jugarte XLM o USDC de prueba a que ganas, o pronosticar las de otros en «Pronósticos». No hace falta para jugar.')}</p></div>
         <div><b>${tr('Explora el ecosistema')}</b><p>${tr('Busca cualquier proyecto con la tecla / y abre el Observatorio Raven con la O: financiación, auditorías, stablecoins y hackathons de Stellar.')}</p></div>
         <div><b>${tr('Comercia')}</b><p>${tr('Con la tecla X abres el DEX y con la M ves tus monedas y fabricas escuadras. En el Puerto Comercial, del Cúmulo de Pagos, las estaciones pagan de más por tus recursos.')}</p></div>
       </div>

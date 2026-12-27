@@ -175,7 +175,7 @@ function buildSiege(atlas: RavenSnapshot | null, t: SiegeTarget, onChain: boolea
       let text = r.ok ? (receipt ? tr('{0} ahora es de {1}.', project.n, me.name) : tr('{0} ahora es de {1}. Ganaste {2} STAR.', project.n, me.name, SIEGE_STAR)) : r.msg;
       if (receipt && receipt.planet.player !== loadWallet()?.id) text = tr('Ganaste, pero un aliado conquistó {0} antes que tú: ya es de {1} y lo conserva él.', project.n, me.name);
       if (receipt) text += ` ${prize ? tr('Llegó a tu wallet: {0}.', Object.entries(prize).map(([a, n]) => `${n} ${a}`).join(', ')) : tr('Tu premio llegará a la wallet cuando vuelvas al Universo.')}`;
-      if (t.duel) text += ` ${paid === null ? tr('Cobra tu apuesta en «Duelos en vivo».') : tr('Cobraste {0} de tu apuesta.', `${paid.toLocaleString(LOCALE, { maximumFractionDigits: 2 })} ${t.duel.coin}`)}`;
+      if (t.duel) text += ` ${paid === null ? tr('Cobra tu apuesta en «Pronósticos».') : tr('Cobraste {0} de tu apuesta.', `${paid.toLocaleString(LOCALE, { maximumFractionDigits: 2 })} ${t.duel.coin}`)}`;
       if (loot) text += ` ${tr('Extrajiste {0} de {1}.', loot.toLocaleString(LOCALE, { maximumFractionDigits: 2 }), RESOURCES[await kindOf(t.slug)].name)}`;
       return receipt ? { text: `${tr('{0} Confirmado en el ledger {1}.', text, receipt.ledger.toLocaleString(LOCALE))}`, url: `https://stellar.expert/explorer/testnet/tx/${receipt.hash}` } : { text };
     },

@@ -31,3 +31,19 @@ export const WORLD_ICON: Record<string, string> = {
   etherfuse: draw('<path d="M5 3h14v12H5zM8.500 7h7M8.500 10.500h4"/><circle cx="16" cy="16" r="3"/><path d="m14.500 18.500-1 3.500 2.500-1.200 2.500 1.200-1-3.500"/>'),
   benji: draw('<path d="m3 9 9-6 9 6zM5 9v9M10 9v9M14 9v9M19 9v9M3 21h18"/>'),
 };
+
+/** emblema de cada galaxia: lo que se hace en ella. Sale en las fichas, las misiones y las insignias */
+const SIGIL: Record<string, string> = {
+  nucleo: draw('<path d="M12 2v6M12 16v6M2 12h6M16 12h6M5 5l3.500 3.500M15.500 15.500 19 19M19 5l-3.500 3.500M8.500 15.500 5 19"/><path d="M12 9.500 14.500 12 12 14.500 9.500 12z"/>'),
+  wallets: draw('<circle cx="8" cy="8" r="4.500"/><path d="m11.300 11.300 9.200 9.200M15.500 15.500l3-3M18.500 18.500l2.500-2.500"/>'),
+  defi: draw('<path d="M3 17 9 9l5 5 7-9M15.500 5H21v5.500M3 21h18"/>'),
+  pagos: draw('<path d="M21 3 2.500 10.500l7 3.500 3.500 7zM21 3 9.500 14"/>'),
+  soroban: draw('<path d="M2 7h17c0 4-3 5.500-6 6v3l3.500 4h-11L9 16v-3C5 12.500 2.500 10 2 7zM19 7h3"/>'),
+  rwa: draw('<path d="m2.500 9 9.500-6 9.500 6zM5.500 9v9M10 9v9M14 9v9M18.500 9v9M2.500 21h19"/>'),
+  ia: draw('<path d="M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>'),
+  juegos: draw('<path d="M6.500 7h11l4 11-3.500 1.500L15 15H9l-3 4.500L2.500 18zM8.500 9.500v3M7 11h3M15.500 11h1.500"/>'),
+  comunidad: draw('<path d="M4 4h16v11h-8l-5 5v-5H4zM8 8.500h8M8 11.500h5"/>'),
+  socios: draw('<path d="M12 7v14M12 21c-5 0-8-3-8.500-7.500M12 21c5 0 8-3 8.500-7.500M8 11h8"/><circle cx="12" cy="4.500" r="2.500"/>'),
+  frontera: draw('<path d="m2 20 7-12 4 6 2.500-3.500L22 20zM9 8V2l5 2-5 2"/>'),
+};
+export const sigil = (galaxy: string, color: string) => `<span class="sig" style="--e:${color}">${SIGIL[galaxy] ?? ICON.target}</span>`;

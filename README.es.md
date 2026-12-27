@@ -53,7 +53,7 @@ el préstamo se subasta. Los frascos son un diseño nuestro inspirado en la marc
 
 ![Aterrizaje en Blend, en inglés](docs/img/landing-world-en.jpg)
 
-Se entra con **Explorar mundos** en el mapa, que deja elegir entre los diez, o directo a uno: [Blend](https://stellar-conquer.vercel.app/?mundo=blend).
+Se entra con **Explorar** y luego **Aterrizar**, que deja elegir entre los diez, o directo a uno: [Blend](https://stellar-conquer.vercel.app/?mundo=blend).
 
 ### Qué es real y qué es simulado
 
