@@ -9,7 +9,7 @@ const kp = Keypair.random(); await net.friendbot(kp.publicKey());
 chain.playAs({ id: kp.publicKey(), sign: async e => authorizeEntry(e, kp, (await net.server.getLatestLedger()).sequence + 60, net.PASSPHRASE) });
 const map = await chain.readMap(); console.log('conquistados en el mapa:', map.size);
 const slug = process.argv[2] ?? chain.PLANETS.find(p => p[1] === 0 && p[2] === 3 && !map.has(p[0]))[0];
-const level = ['facil', 'normal', 'dificil'][chain.PLANETS.find(p => p[0] === slug)[1]];
+const level = (await vite.ssrLoadModule('/src/world/factions.ts')).catalogEntry(slug, true).level;
 for (let attempt = 0; attempt < 3; attempt++) {
   const { seed, hash } = await chain.startBattle(slug, 0), began = Date.now();
   const s = sim.createState(seed, await chain.mapOnChain(seed));

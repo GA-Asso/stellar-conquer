@@ -153,7 +153,7 @@ interface SiegeTarget { slug: string; initial: FactionId | null; /** sin wallet:
 function buildSiege(atlas: RavenSnapshot | null, t: SiegeTarget, onChain: boolean): { siege: Siege; level: SiegeLevel } | null {
   const project = atlas?.projects.find(p => p.s === t.slug), world = loadWorld(), me = factionOf(world.faction);
   if (!project || !me) return null;
-  const owner = factionOf(ownerOf(world, t.slug, t.initial)), level = catalogEntry(t.slug)?.level ?? siegeLevel(starSize(project));
+  const owner = factionOf(ownerOf(world, t.slug, t.initial)), level = catalogEntry(t.slug, onChain)?.level ?? siegeLevel(starSize(project));
   // un planeta libre lo defienden sus guardianes, con el color de otro bando para que se distingan
   const foe = owner && owner !== me ? owner : { name: tr('sus guardianes'), color: FACTIONS.find(f => f !== me)!.color };
   return { level, siege: {
@@ -224,7 +224,8 @@ async function startConquest(level: Difficulty, seed = (Math.random() * 2 ** 31)
   if (onChain && !saved) try { map = await import('./chain/galaxy').then(c => c.mapOnChain(net!)); } catch (e) { console.warn('Sin saber el mapa de la red:', e); onChain = false; }
   if (import.meta.env.DEV && query.has('mapa')) map = Number(query.get('mapa'));
   const battle = target && buildSiege(atlas, target, onChain);
-  const real = battle?.level ?? level;
+  // una batalla guardada conserva la defensa con la que empezó, que es la que recuerda el contrato
+  const real = saved ? level : battle?.level ?? level;
   const quit = async (again: boolean, won: boolean) => {
     saveBattle = () => false;  // que el guardado de última hora no la reviva
     storeBattle(null);

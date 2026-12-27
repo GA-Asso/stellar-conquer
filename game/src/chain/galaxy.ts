@@ -3,8 +3,10 @@
 import { tr } from '../i18n';
 import { Address, Contract, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import catalog from './catalog.json';
+import before from './catalog.before.json';
 import deployment from './deployment.testnet.json';
-import { merkle, type CatalogEntry } from './merkle';
+import { hex, merkle, type CatalogEntry } from './merkle';
+import { useCatalog } from '../world/factions';
 import { mapOf } from '../conquest/sim';
 import { ChainError, read, stored, submit, type Sent } from './net';
 import { loadWallet, saveWallet } from './session';
@@ -12,6 +14,13 @@ import { loadWallet, saveWallet } from './session';
 export const CONTRACT = deployment.contracts.galaxy;
 export const PLANETS = catalog.planets as unknown as CatalogEntry[];
 const contract = new Contract(CONTRACT);
+
+/** catálogo vigente en el contrato: el de ahora o, hasta que se aplique el cambio anunciado, el anterior */
+async function liveCatalog(): Promise<CatalogEntry[]> {
+  const root = hex(await read(contract.call('catalog')) as Uint8Array);
+  useCatalog(root);
+  return root === before.root ? PLANETS.map(([slug, , initial], i) => [slug, Number(before.levels[i]), initial]) : PLANETS;
+}
 
 export interface ChainPlanet { faction: number; player: string; since: number; conquests: number }
 export interface Receipt { hash: string; ledger: number; planet: ChainPlanet }
@@ -40,7 +49,7 @@ const toPlanet = (v: { faction: number; player: string; since: bigint; conquests
 export async function battleArgs(slug: string, faction: number): Promise<xdr.ScVal[]> {
   const i = PLANETS.findIndex(p => p[0] === slug);
   if (i < 0) throw new ChainError(MESSAGES[2], 2);
-  const [, level, initial] = PLANETS[i], { proof } = await merkle(PLANETS, i);
+  const list = await liveCatalog(), [, level, initial] = list[i], { proof } = await merkle(list, i);
   return [u32(faction), str(slug), u32(level), u32(initial), nativeToScVal(proof.map(p => xdr.ScVal.scvBytes(p as never)))];
 }
 
@@ -84,7 +93,8 @@ export async function conquer(orders: Uint8Array): Promise<Receipt> {
 
 /** dueños de los planetas conquistados por cualquier jugador (los demás siguen como en el catálogo) */
 export async function readMap(): Promise<Map<string, ChainPlanet>> {
-  const all = await stored<Parameters<typeof toPlanet>[0]>(CONTRACT, PLANETS.map(([slug]) => [xdr.ScVal.scvSymbol('Planet'), str(slug)]));
+  // sin la raíz se sigue con la última conocida: al abrir una batalla se vuelve a leer
+  const [all] = await Promise.all([stored<Parameters<typeof toPlanet>[0]>(CONTRACT, PLANETS.map(([slug]) => [xdr.ScVal.scvSymbol('Planet'), str(slug)])), liveCatalog().catch(() => null)]);
   return new Map(all.map(([[, slug], v]) => [String(slug), toPlanet(v)]));
 }
 

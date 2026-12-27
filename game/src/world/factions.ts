@@ -3,6 +3,7 @@
 // contrato Galaxy. Las conquistas se leen de la red (`syncOwners`); sin conexión se guardan solo en el navegador.
 import { tr } from '../i18n';
 import catalog from '../chain/catalog.json';
+import before from '../chain/catalog.before.json';
 import { loadWallet } from '../chain/session';
 import { note, round, type Result, type WorldState } from './economy';
 
@@ -16,8 +17,11 @@ export type Faction = (typeof FACTIONS)[number];
 export const factionOf = (id: FactionId | null | undefined): Faction | null => FACTIONS.find(f => f.id === id) ?? null;
 
 export type SiegeLevel = 'facil' | 'normal' | 'dificil';
-/** los proyectos con más financiación y TVL están mejor defendidos. `size` es el radio de `starSize` (1.4–6.6) */
-export const siegeLevel = (size: number): SiegeLevel => (size < 2.4 ? 'facil' : size < 3.6 ? 'normal' : 'dificil');
+/**
+ * Solo los proyectos más grandes son difíciles. `size` es el radio de `starSize` (1.4–6.6), que sale de su financiación y
+ * TVL: hasta unos 145 mil dólares, fácil; desde unos 280 mil, difícil.
+ */
+export const siegeLevel = (size: number): SiegeLevel => (size < 3.4 ? 'facil' : size < 4 ? 'normal' : 'dificil');
 /** STAR por conquistar: lo mismo que paga `win` en el contrato Rewards, que además da LMN, MTL y NRG */
 export const SIEGE_STAR = 10;
 
@@ -38,10 +42,20 @@ export function initialOwner(slug: string, galaxy: string, dx: number, dz: numbe
   return FACTIONS[Math.floor(turn * 3) % 3].id;
 }
 
-/** defensa y dueño inicial de cada planeta, tal y como están en el contrato */
-const CATALOG = new Map((catalog.planets as [string, number, number][]).map(([slug, level, initial]) =>
-  [slug, { level: (['facil', 'normal', 'dificil'] as const)[level], initial: FACTIONS[initial]?.id ?? null }]));
-export const catalogEntry = (slug: string) => CATALOG.get(slug) ?? null;
+/**
+ * Defensa y dueño inicial de cada planeta. El 27 de diciembre se bajó la defensa de la mayoría; el contrato la aplica 24 h
+ * después de anunciarla. Hasta que su raíz cambie, quien juega con wallet usa la de antes: es la que Stellar comprueba.
+ */
+const LEVELS = ['facil', 'normal', 'dificil'] as const;
+const CATALOG = new Map((catalog.planets as [string, number, number][]).map(([slug, level, initial], i) =>
+  [slug, { level: LEVELS[level], before: LEVELS[Number(before.levels[i])], initial: FACTIONS[initial]?.id ?? null }]));
+let old = false;
+/** qué defensa usa el contrato ahora mismo, según la raíz de su catálogo */
+export function useCatalog(root: string) { old = root === before.root; }
+export const catalogEntry = (slug: string, onChain = !!loadWallet()) => {
+  const p = CATALOG.get(slug);
+  return p ? { level: old && onChain ? p.before : p.level, initial: p.initial } : null;
+};
 export const CATALOG_SLUGS = [...CATALOG.keys()];
 export const factionIndex = (id: FactionId) => FACTIONS.findIndex(f => f.id === id);
 
