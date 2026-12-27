@@ -55,7 +55,6 @@ export class ConquestGame {
   private drag: { from: Planet; x: number; y: number; moved: boolean } | null = null;
   private percent: 50 | 100 = 50;
   private acc = 0; private paused = false; private ended = false; private finale: Finale | null = null;
-  private captured = new Set<number>();
   private panelKey = '';
   private abort = new AbortController();
   private canvas: HTMLCanvasElement;
@@ -225,7 +224,6 @@ export class ConquestGame {
       if (e.kind !== 'captured') continue;
       const place = this.places[e.planet];
       if (e.side === ME) {
-        this.captured.add(e.planet);
         const p = place.project;
         if (p) this.toast(`${tr('Conquistaste {0}', p.n)}${p.tvl ? ` ${tr('· {0} de TVL', money(p.tvl))}` : p.scf ? ` ${tr('· {0} del SCF', money(p.scf))}` : ''}`);
       } else if (e.previous === ME) this.toast(`${tr('Perdiste {0}', place.name)}`);
@@ -304,9 +302,8 @@ export class ConquestGame {
 
   private results() {
     const s = this.state, won = s.winner === ME, tie = s.winner === NEUTRAL;
-    // el planeta conquistado va siempre primero
-    const prize = this.siege && won ? this.siege.project : null, others = [...this.captured].map(i => this.places[i].project).filter((p): p is Project => !!p && p.s !== prize?.s);
-    const list = [...(prize ? [prize] : []), ...others].slice(0, 4);
+    // solo se enseña el planeta por el que se peleó
+    const goal = this.siege?.project, link = goal && linkOf(goal);
     const secs = Math.floor(s.tick / TICK_HZ), mine = s.planets.filter(p => p.owner === ME).length;
     const d = document.createElement('div');
     d.className = `cq-end ${won ? 'won' : tie ? 'tie' : ''}`;
@@ -314,7 +311,7 @@ export class ConquestGame {
       <h2>${tie ? tr('Empate') : won ? tr('Victoria') : tr('Derrota')}</h2>
       ${this.siege ? `<p class="cq-news" id="cq-news" role="status">${won ? '' : esc(`${tr('{0} sigue en manos de {1}.', this.siege.project.n, this.siege.foe.name)}`)}</p>` : ''}
       <div class="cq-stats"><div><b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</b><span>${tr('duración')}</span></div><div><b>${mine}</b><span>${tr('planetas')}</span></div><div><b>${s.log.filter(l => l.side === ME).length}</b><span>${tr('órdenes')}</span></div></div>
-      ${list.length ? `<h3>${tr('Proyectos de Stellar que conociste')}</h3><p class="cq-todo" id="cq-todo" role="status"></p><ul>${list.map(p => `<li>${linkOf(p) ? `<a href="${esc(linkOf(p)!)}" target="_blank" rel="noopener" data-meet="${esc(p.s)}"><b>${esc(p.n)}</b><em></em></a>` : `<b>${esc(p.n)}</b>`}<span>${esc(p.d)}</span></li>`).join('')}</ul>` : ''}
+      ${link ? `<a class="cq-goal" href="${esc(link)}" target="_blank" rel="noopener" data-meet="${esc(goal.s)}"><b>${esc(goal.n)}</b><em></em><span>${esc(goal.d)}</span></a><p class="cq-todo" id="cq-todo" role="status"></p>` : ''}
       <div class="cq-cta">${this.siege && won ? '' : `<button id="cq-again">${this.siege ? tr('Intentar de nuevo') : tr('Jugar otra vez')}</button>`}<button id="cq-exit"${this.siege && won ? '' : ' class="alt"'}>${this.siege ? tr('Volver al universo') : tr('Volver al menú')}</button></div></section>`;
     this.el.appendChild(d);
     this.report();
@@ -329,11 +326,11 @@ export class ConquestGame {
   /** al conquistar un planeta hay que abrir su web antes de seguir; las demás son opcionales. Cuenta si ya se abrió otro día */
   private toMeet() {
     const links = [...this.el.querySelectorAll<HTMLElement>('[data-meet]')], known = met();
-    for (const a of links) { const ok = known.has(a.dataset.meet!); a.classList.toggle('ok', ok); a.querySelector('em')!.textContent = ok ? tr('Visto') : tr('Abrir'); }
+    for (const a of links) { const ok = known.has(a.dataset.meet!); a.classList.toggle('ok', ok); a.querySelector('em')!.textContent = ok ? tr('Visto') : tr('Abrir su web'); }
     const prize = this.siege && this.state.winner === ME ? this.siege.project : null;
     this.unmet = !!prize && links.some(a => a.dataset.meet === prize.s) && !known.has(prize.s);
     const note = this.el.querySelector('#cq-todo');
-    if (note && links.length) { note.textContent = this.unmet ? tr('Abre {0}, el planeta que conquistaste, para seguir.', prize!.n) : tr('Puedes seguir. Conocer los proyectos es opcional.'); note.classList.toggle('ok', !this.unmet); }
+    if (note) note.textContent = this.unmet ? tr('Abre {0}, el planeta que conquistaste, para seguir.', prize!.n) : '';
     this.lock();
   }
   private unmet = false;
