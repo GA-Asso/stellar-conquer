@@ -1,7 +1,7 @@
 // Nave nodriza del piloto: una lanza doble que sale de un casco en campana, tres aletas largas en estrella y el anillo
 // dorado de Stellar girando en el cuello. Entre aleta y aleta hay un hangar, de donde salen exploradores y cazas.
 import * as THREE from 'three';
-import { Kit, loft, materials, plate, tube, type Slot, type V3 } from '../conquest/models';
+import { Kit, loft, materials, plate, skinned, tube, type Slot, type V3 } from '../conquest/models';
 
 export interface Mothership {
   group: THREE.Group;
@@ -13,6 +13,8 @@ export interface Mothership {
   hangars: { at: THREE.Vector3; out: THREE.Vector3 }[];
   /** color del bando y, si la hay, de la skin equipada (tiñe los detalles dorados) */
   paint(team: string | null, skin: string | null): void;
+  /** fuerza del fuego de los motores: 0 apagados, 1 en marcha */
+  burn(k: number): void;
   /** `alert` 0..1 enciende los hangares durante un despegue */
   tick(t: number, speed01: number, alert?: number): void;
 }
@@ -29,14 +31,15 @@ function revolve(points: [z: number, r: number][], seg = 60): THREE.BufferGeomet
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
-  return g;
+  const run = [0]; for (let i = 1; i < points.length; i++) run.push(run[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
+  return skinned(g, seg, points.map(p => p[1] * TAU), run);
 }
 const around = (angle: number, r: number, z: number): V3 => [Math.cos(angle) * r, Math.sin(angle) * r, z];
 /** aletas arriba y a los lados; hangares y motores en los huecos */
 const FINS = [0, 1, 2].map(i => Math.PI / 2 + i * TAU / 3), GAPS = FINS.map(a => a + Math.PI / 3);
 
 function hull() {
-  const k = new Kit(0.15);
+  const k = new Kit(0.1);
   // campana: por fuera el casco, por dentro un cuenco oscuro con costillas
   k.add('hull', revolve([[-2.5, 4.5], [-2.3, 4.72], [-1.9, 4.6], [-1.1, 3.75], [-0.2, 2.85], [0.8, 2.05], [1.9, 1.45], [3.2, 1.08], [4.4, 0.86]]));
   k.add('team', revolve([[-2.12, 4.72], [-1.98, 4.72], [-1.72, 4.44]]));
@@ -73,12 +76,22 @@ function hull() {
   for (const a of GAPS) {
     k.add('hull', loft([[-4.6, 0.62, 0.62, 0, 2], [-3.7, 0.86, 0.86, 0, 2], [-1.6, 0.66, 0.66, 0, 2], [-0.9, 0.3, 0.3, 0, 2]], 20), around(a, 2.35, 0));
     k.add('team', tube(0.88, 0.88, 0.28, 24), around(a, 2.35, -3.6));
-    k.add('dark', tube(0.72, 0.6, 0.5, 20), around(a, 2.35, -4.7));
-    k.add('engine', tube(0.56, 0.56, 0.08, 20), around(a, 2.35, -4.94));
+    nozzle(k, around(a, 2.35, -4.5), 0.74);
   }
-  k.add('dark', tube(0.7, 1, 1.6, 20), [0, 0, -1.9]);
-  k.add('engine', tube(0.62, 0.62, 0.08, 20), [0, 0, -2.72]);
+  k.add('dark', tube(0.7, 1, 1.2, 20), [0, 0, -1.7]);
+  nozzle(k, [0, 0, -2.25], 0.8);
+  // en el cuenco: conductos que alimentan los motores y aros de refuerzo, para que no sea una tapa lisa
+  for (const [z, r] of [[-1.62, 3.3], [-1.32, 2.05]]) k.add('dark', new THREE.TorusGeometry(r, 0.07, 6, 60), [0, 0, z]);
+  for (const a of GAPS) for (const d of [-0.16, 0.16]) k.add('hull', new THREE.CylinderGeometry(0.06, 0.06, 1.5, 8), around(a + d, 1.35, -1.5), [0, 0, a - Math.PI / 2]);
+  for (let i = 0; i < 24; i++) if (i % 4) k.add('dark', new THREE.BoxGeometry(0.34, 0.26, 0.2), around((i + 0.5) / 24 * TAU, 3.85, -2.0), [0, 0, (i + 0.5) / 24 * TAU]);
   return k.build();
+}
+/** tobera de verdad: campana que se abre hacia atrás, labio grueso, aros por dentro y el fuego hundido en el fondo */
+function nozzle(k: Kit, [x, y, z]: V3, r: number) {
+  k.add('dark', revolve([[-1.0, r * 0.9], [-1.06, r * 1.0], [-1.0, r * 1.07], [-0.55, r * 0.93], [0, r * 0.62], [0.3, r * 0.6]], 28), [x, y, z]);
+  k.add('dark', revolve([[-0.12, r * 0.5], [-0.5, r * 0.72], [-1.0, r * 0.9]], 28), [x, y, z]);
+  for (const q of [0.3, 0.62]) k.add('gold', new THREE.TorusGeometry(r * (0.66 + q * 0.32), r * 0.035, 6, 28), [x, y, z - q]);
+  k.add('engine', tube(r * 0.52, r * 0.52, 0.05, 20), [x, y, z - 0.16]);
 }
 /** gira una placa para que se apoye en la campana: su cara superior mira hacia fuera, con la inclinación del casco */
 function turned(a: number): V3 {
@@ -90,7 +103,7 @@ function turned(a: number): V3 {
 
 export function buildMothership(): Mothership {
   const group = new THREE.Group(), mats = materials(-1) as Record<Slot, THREE.MeshStandardMaterial>;
-  mats.hull.metalness = 0.28; mats.hull.normalScale.setScalar(0.7);
+  mats.hull.metalness = 0.62; mats.hull.roughness = 0.62;
   for (const [slot, geo] of Object.entries(hull()) as [Slot, THREE.BufferGeometry][]) group.add(new THREE.Mesh(geo, mats[slot]));
   // el anillo de Stellar, con tres contrapesos para que se note el giro
   const halo = new THREE.Group(), kit = new Kit(0.2);
@@ -102,7 +115,7 @@ export function buildMothership(): Mothership {
   const flame = new THREE.MeshBasicMaterial({ color: 0x66ccff, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false });
   const cone = new THREE.ConeGeometry(0.54, 1, 18, 1, true).translate(0, 0.5, 0).rotateX(-Math.PI / 2);
   const flames = GAPS.map(a => { const f = new THREE.Mesh(cone, flame); f.position.set(...around(a, 2.35, -4.9)); group.add(f); return f; });
-  const gold = mats.gold.color.clone(), light = new THREE.Color();
+  const gold = mats.gold.color.clone(), light = new THREE.Color(), fire = new THREE.Color(1, 1, 1); let burning = 1;
   return {
     group, tail: new THREE.Vector3(0, 0, -6), muzzle: new THREE.Vector3(0, 0, 16.6),
     hangars: GAPS.map(a => ({ at: new THREE.Vector3(...around(a, 3.4, -0.3)), out: new THREE.Vector3(Math.cos(a), Math.sin(a), 0.5).normalize() })),
@@ -111,15 +124,16 @@ export function buildMothership(): Mothership {
       mats.hull.color.set(0xd9dee9).lerp(c, 0.05);
       mats.team.color.copy(c); mats.team.emissive.copy(c); mats.glass.emissive.copy(c);
       light.copy(c).lerp(new THREE.Color('#ffffff'), 0.25);
-      mats.engine.color.copy(c).lerp(new THREE.Color('#ffffff'), 0.5).multiplyScalar(2.4);
+      fire.copy(c).lerp(new THREE.Color('#ffffff'), 0.5).multiplyScalar(2.4); mats.engine.color.copy(fire).multiplyScalar(burning);
       flame.color.copy(c).lerp(new THREE.Color('#9fe0ff'), 0.4).multiplyScalar(1.3);
       if (skin) mats.gold.color.set(skin); else mats.gold.color.copy(gold);
     },
+    burn(k) { burning = k; mats.engine.color.copy(fire).multiplyScalar(k); },
     tick(t, k, alert = 0) {
       halo.rotation.z = t * (0.35 + alert * 1.6);
       mats.glow.color.copy(light).multiplyScalar(1.5 + alert * (1.6 + Math.sin(t * 14) * 0.8));
       for (const f of flames) f.scale.set(1, 1, 0.6 + k * 5 + Math.sin(t * 38) * 0.12);
-      flame.opacity = 0.16 + k * 0.3;
+      flame.opacity = (0.16 + k * 0.3) * Math.min(1, burning);
     },
   };
 }

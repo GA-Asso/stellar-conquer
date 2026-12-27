@@ -12,8 +12,9 @@ export const GOLD = new THREE.Color('#fdda24');
 export type Slot = 'hull' | 'dark' | 'team' | 'glow' | 'glass' | 'gold' | 'engine';
 export type Model = Partial<Record<Slot, THREE.BufferGeometry>>;
 
-// ---------- texturas de paneles ----------
+// ---------- piel de metal ----------
 
+/** planchas largas en la dirección de `v`, con juntas finas. El metal lo dan los reflejos: el dibujo apenas cambia de tono */
 function panelTextures() {
   const N = 1024;
   const make = () => { const c = document.createElement('canvas'); c.width = c.height = N; return c; };
@@ -21,42 +22,53 @@ function panelTextures() {
   const [g, b, r] = [color, bump, rough].map(c => c.getContext('2d')!);
   let s = 4217;
   const rnd = () => ((s = Math.imul(s ^ (s >>> 15), 0x2c1b3c6d) + 0x6d2b79f5 >>> 0) / 4294967296);
-  g.fillStyle = '#c9ced8'; g.fillRect(0, 0, N, N);
-  b.fillStyle = '#808080'; b.fillRect(0, 0, N, N);
-  r.fillStyle = '#8c8c8c'; r.fillRect(0, 0, N, N);
-  // placas: se parte el cuadro una y otra vez, como el forro de una nave
-  const split = (x: number, y: number, w: number, h: number, d: number) => {
-    if (d === 0 || (d < 4 && rnd() < 0.16) || Math.min(w, h) < 26) {
-      const v = 176 + rnd() * 62, tint = rnd();
-      g.fillStyle = tint < 0.07 ? `rgb(${v * 0.62},${v * 0.66},${v * 0.74})` : `rgb(${v * 0.96},${v * 0.985},${v})`;
-      g.fillRect(x, y, w, h);
-      const lift = 112 + rnd() * 46;
-      b.fillStyle = `rgb(${lift},${lift},${lift})`; b.fillRect(x, y, w, h);
-      const ro = 95 + rnd() * 95;
-      r.fillStyle = `rgb(${ro},${ro},${ro})`; r.fillRect(x, y, w, h);
-      g.strokeStyle = 'rgba(28,33,46,0.85)'; g.lineWidth = 2.4; g.strokeRect(x, y, w, h);
-      g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1; g.strokeRect(x + 2.5, y + 2.5, w - 5, h - 5);
-      b.strokeStyle = '#1c1c1c'; b.lineWidth = 4; b.strokeRect(x, y, w, h);
-      if (w > 46 && h > 46) {
-        g.fillStyle = 'rgba(30,36,50,0.6)';
-        for (const [px, py] of [[7, 7], [w - 7, 7], [7, h - 7], [w - 7, h - 7]]) { g.beginPath(); g.arc(x + px, y + py, 1.8, 0, 7); g.fill(); }
-        if (rnd() < 0.24) { // rejilla de ventilación
-          for (let i = 0; i < 5; i++) { g.fillStyle = '#2a3040'; g.fillRect(x + w * 0.28, y + h * 0.3 + i * 6, w * 0.44, 3); b.fillStyle = '#202020'; b.fillRect(x + w * 0.28, y + h * 0.3 + i * 6, w * 0.44, 3); }
-        }
-      }
-      return;
-    }
-    const k = 0.3 + rnd() * 0.4;
-    if (w > h * (0.7 + rnd() * 0.6)) { split(x, y, w * k, h, d - 1); split(x + w * k, y, w * (1 - k), h, d - 1); }
-    else { split(x, y, w, h * k, d - 1); split(x, y + h * k, w, h * (1 - k), d - 1); }
+  const grey = (v: number, a = 1) => `rgba(${v},${v},${v},${a})`;
+  g.fillStyle = '#dadde3'; g.fillRect(0, 0, N, N);
+  b.fillStyle = grey(128); b.fillRect(0, 0, N, N);
+  r.fillStyle = grey(140); r.fillRect(0, 0, N, N);
+  const groove = (x: number, y: number, w: number, h: number, k = 1) => {
+    g.strokeStyle = `rgba(34,40,54,${0.55 * k})`; g.lineWidth = 1.5; g.strokeRect(x, y, w, h);
+    b.strokeStyle = grey(70, k); b.lineWidth = 2.2; b.strokeRect(x, y, w, h);
+    r.strokeStyle = grey(215, 0.8 * k); r.lineWidth = 2; r.strokeRect(x, y, w, h);
   };
-  split(0, 0, N, N, 8);
-  // desgaste: chorreados y raspones
-  for (let i = 0; i < 260; i++) {
-    const x = rnd() * N, y = rnd() * N, l = 20 + rnd() * 130;
-    const grd = g.createLinearGradient(0, y, 0, y + l);
-    grd.addColorStop(0, `rgba(40,36,38,${0.06 + rnd() * 0.16})`); grd.addColorStop(1, 'rgba(40,36,38,0)');
-    g.fillStyle = grd; g.fillRect(x, y, 2 + rnd() * 9, l);
+  const plank = (x: number, y: number, w: number, h: number) => {
+    const v = 214 + rnd() * 14, t = rnd();
+    g.fillStyle = t < 0.09 ? `rgb(${v * 0.8},${v * 0.83},${v * 0.89})` : `rgb(${v * 0.985},${v * 0.992},${v})`; g.fillRect(x, y, w, h);
+    r.fillStyle = grey(118 + rnd() * 44); r.fillRect(x, y, w, h);
+    groove(x, y, w, h);
+    const d = rnd(), m = Math.min(w, h);
+    if (d < 0.2 && m > 70) { // registro atornillado, apenas hundido
+      const iw = w * (0.4 + rnd() * 0.2), ih = Math.min(h * 0.4, iw * (0.8 + rnd() * 0.8)), ix = x + (w - iw) / 2, iy = y + h * (0.12 + rnd() * 0.4);
+      b.fillStyle = grey(118); b.fillRect(ix, iy, iw, ih); r.fillStyle = grey(105); r.fillRect(ix, iy, iw, ih); groove(ix, iy, iw, ih, 0.8);
+      g.fillStyle = 'rgba(40,46,60,0.6)'; for (const [px, py] of [[6, 6], [iw - 6, 6], [6, ih - 6], [iw - 6, ih - 6]]) { g.beginPath(); g.arc(ix + px, iy + py, 1.3, 0, 7); g.fill(); }
+    } else if (d < 0.27 && m > 80) { // branquias de ventilación
+      for (let i = 0; i < 7; i++) { const q = y + h * 0.3 + i * 7; g.fillStyle = 'rgba(24,28,38,0.85)'; g.fillRect(x + w * 0.3, q, w * 0.4, 2.6); b.fillStyle = grey(50); b.fillRect(x + w * 0.3, q, w * 0.4, 2.6); }
+    } else if (d < 0.4 && h > 150) { // rótulo diminuto, como los de mantenimiento
+      g.fillStyle = 'rgba(48,56,74,0.62)'; for (let i = 0; i < 3; i++) g.fillRect(x + w * 0.16, y + h * 0.8 + i * 5, w * (0.18 + rnd() * 0.24), 1.8);
+      if (rnd() < 0.4) { g.fillStyle = 'rgba(214,148,40,0.7)'; g.fillRect(x + w * 0.16, y + h * 0.8 - 8, 14, 3.5); }
+    }
+  };
+  // columnas de distinto ancho, cada una cortada a su altura: ninguna junta cruza el casco entero salvo las largas
+  for (let x = 0; x < N;) {
+    let w = 88 + rnd() * 132; if (N - x - w < 88) w = N - x;
+    const y0 = rnd() * 200;
+    for (let y = y0; y < N + y0;) { let h = 170 + rnd() * 330; if (N + y0 - y - h < 170) h = N + y0 - y; plank(x, y, w, h); if (y + h > N) plank0(x, y - N, w, h); y += h; }
+    x += w;
+  }
+  // la plancha que se sale por abajo entra por arriba: el dibujo se repite sin corte
+  function plank0(x: number, y: number, w: number, h: number) { g.fillStyle = '#dadde3'; g.fillRect(x, 0, w, y + h); r.fillStyle = grey(136); r.fillRect(x, 0, w, y + h); b.fillStyle = grey(128); b.fillRect(x, 0, w, y + h); groove(x, y, w, h); }
+  // remaches: una hilera casi invisible junto a algunas juntas
+  for (let i = 0; i < 9; i++) { const x = rnd() * N; for (let y = 0; y < N; y += 11) { g.fillStyle = 'rgba(50,58,74,0.22)'; g.fillRect(x, y, 1.6, 1.6); b.fillStyle = grey(165); b.fillRect(x, y, 2, 2); } }
+  // cepillado a lo largo, roces que brillan distinto y tizne suave
+  for (let i = 0; i < 2600; i++) { r.fillStyle = grey(rnd() < 0.5 ? 60 : 220, 0.05 + rnd() * 0.07); r.fillRect(rnd() * N, rnd() * N, 0.8 + rnd(), 40 + rnd() * 260); }
+  for (let i = 0; i < 46; i++) {
+    const x = rnd() * N, y = rnd() * N, q = 50 + rnd() * 150, k = rnd() < 0.5 ? 210 : 70, spot = r.createRadialGradient(x, y, 0, x, y, q);
+    spot.addColorStop(0, grey(k, 0.2)); spot.addColorStop(1, grey(k, 0)); r.fillStyle = spot; r.fillRect(x - q, y - q, q * 2, q * 2);
+  }
+  for (let i = 0; i < 70; i++) {
+    const x = rnd() * N, y = rnd() * N, l = 60 + rnd() * 240, grd = g.createLinearGradient(0, y, 0, y + l);
+    grd.addColorStop(0, `rgba(44,42,48,${0.03 + rnd() * 0.07})`); grd.addColorStop(1, 'rgba(44,42,48,0)');
+    g.fillStyle = grd; g.fillRect(x, y, 3 + rnd() * 16, l);
   }
   const tex = (c: HTMLCanvasElement, srgb = false) => {
     const t = new THREE.CanvasTexture(c);
@@ -93,9 +105,9 @@ export function materialsFor(c: THREE.Color, neutral = false): Record<Slot, THRE
   shared ??= panelTextures();
   return {
     // el casco lleva un velo del color del bando: de lejos se distingue de quién es cada nave
-    hull: new THREE.MeshStandardMaterial({ ...shared, color: new THREE.Color(0xe6e9f2).lerp(c, neutral ? 0.1 : 0.34), metalness: 0.45, roughness: 0.85, normalScale: relief(1) }),
-    dark: new THREE.MeshStandardMaterial({ ...shared, color: 0x4b536b, metalness: 0.65, roughness: 0.8, normalScale: relief(1.15) }),
-    team: new THREE.MeshStandardMaterial({ ...shared, color: c, metalness: 0.35, roughness: 0.65, normalScale: relief(0.8), emissive: c, emissiveIntensity: 0.22 }),
+    hull: new THREE.MeshStandardMaterial({ ...shared, color: new THREE.Color(0xe6e9f2).lerp(c, neutral ? 0.1 : 0.34), metalness: 0.72, roughness: 0.72, normalScale: relief(0.8) }),
+    dark: new THREE.MeshStandardMaterial({ ...shared, color: 0x59617a, metalness: 0.88, roughness: 0.7, normalScale: relief(0.9) }),
+    team: new THREE.MeshStandardMaterial({ ...shared, color: c, metalness: 0.5, roughness: 0.55, normalScale: relief(0.6), emissive: c, emissiveIntensity: 0.22 }),
     gold: new THREE.MeshStandardMaterial({ color: 0xf0c02c, metalness: 0.9, roughness: 0.28, emissive: 0x6a4700, emissiveIntensity: 0.4 }),
     glass: new THREE.MeshStandardMaterial({ color: 0x0b1a30, metalness: 0.9, roughness: 0.08, emissive: c, emissiveIntensity: 0.18 }),
     glow: new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(2.4) }),
@@ -129,7 +141,63 @@ export function loft(sections: Section[], seg = 20): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
+  const size = sections.map(([, w, h]) => Math.PI * (w + h)), run = [0];
+  for (let i = 1; i < sections.length; i++) run.push(run[i - 1] + Math.hypot(sections[i][0] - sections[i - 1][0], sections[i][1] - sections[i - 1][1]));
+  return skinned(g, seg, size, run);
+}
+
+/** Cómo se reparte la piel en un cuerpo hecho de anillos: vuelta de cada anillo y distancia recorrida hasta él */
+interface Skin { size: number[]; run: number[]; until: number }
+/** la anota en una geometría de anillos seguidos de `seg` puntos (el casco de una nave, una campana) */
+export function skinned(g: THREE.BufferGeometry, seg: number, size: number[], run: number[]) {
+  const n = g.attributes.position.count, uv = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) { uv[i * 2] = (i % seg) / seg; uv[i * 2 + 1] = Math.floor(i / seg); }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.userData.skin = { size, run, until: (size.length - 1) * seg * 6 } satisfies Skin;
   return g;
+}
+/** la piel de una pieza redonda: la suya o la que se deduce de cómo la hizo Three.js. En `uv` queda [vuelta 0..1, anillo] */
+function skinOf(geo: THREE.BufferGeometry, uv: ArrayLike<number> | undefined): (Skin & { uv: Float32Array; swap?: boolean }) | null {
+  if (!uv) return null;
+  if (geo.userData.skin) return { ...geo.userData.skin as Skin, uv: Float32Array.from(uv) };
+  const p = (geo as unknown as { parameters?: Record<string, number> & { points?: THREE.Vector2[] } }).parameters, all = uv.length / 2;
+  const rings = (n: number, k: (v: number) => number) => { const out = Float32Array.from(uv); for (let i = 1; i < out.length; i += 2) out[i] = Math.round(out[i] * n * 1000) / 1000; return { out, list: Array.from({ length: n + 1 }, (_, i) => k(i / n)) }; };
+  if (geo.type === 'CylinderGeometry' && p) {
+    const { out, list } = rings(p.heightSegments, v => (p.radiusBottom + (p.radiusTop - p.radiusBottom) * v) * p.thetaLength);
+    return { uv: out, size: list, run: list.map((_, i) => p.height * i / p.heightSegments), until: geo.groups[0]?.count ?? all };
+  }
+  if (geo.type === 'LatheGeometry' && p?.points) {
+    const pts = p.points, { out } = rings(pts.length - 1, () => 0), run = [0];
+    for (let i = 1; i < pts.length; i++) run.push(run[i - 1] + pts[i].distanceTo(pts[i - 1]));
+    return { uv: out, size: pts.map(q => q.x * p.phiLength), run, until: all };
+  }
+  if (geo.type === 'TorusGeometry' && p) { // las planchas corren a lo largo del aro
+    const out = Float32Array.from(uv); for (let i = 0; i < out.length; i += 2) [out[i], out[i + 1]] = [out[i + 1], out[i]];
+    return { uv: out, size: [Math.PI * 2 * p.tube, Math.PI * 2 * p.tube], run: [0, p.radius * p.arc], until: all };
+  }
+  return null;
+}
+
+/** Una caja con los cantos cortados: el bisel recoge la luz y deja de parecer un bloque. Si está girada, se queda como está */
+function chamfer(geo: THREE.BufferGeometry, most: number): THREE.BufferGeometry {
+  const q = (geo as THREE.BoxGeometry).parameters; geo.computeBoundingBox();
+  const d = geo.boundingBox!.getSize(new THREE.Vector3()), o = geo.boundingBox!.getCenter(new THREE.Vector3());
+  const near = (a: number[], b: number[]) => a.every((v, i) => Math.abs(v - b[i]) < 1e-3 * (1 + v)), sort = (a: number[]) => [...a].sort((x, y) => x - y);
+  if (q.widthSegments * q.heightSegments * q.depthSegments > 1 || !near(sort([d.x, d.y, d.z]), sort([q.width, q.height, q.depth]))) return geo;
+  const h = [d.x / 2, d.y / 2, d.z / 2], c = Math.min(Math.min(...h) * 0.3, most), pos: number[] = [], S = [-1, 1];
+  /** punto de la esquina (sx, sy, sz) sobre la cara del eje `n` */
+  const at = (n: number, s: number[]) => s.map((v, i) => v * (i === n ? h[i] : h[i] - c));
+  const face = (pts: number[][]) => { // el orden se corrige solo: la cara siempre mira hacia fuera
+    const [a, b, e] = pts.map(v => new THREE.Vector3(...v as V3)), out = b.clone().sub(a).cross(e.clone().sub(a)).dot(a.clone().add(b).add(e)) > 0, list = out ? pts : [...pts].reverse();
+    for (let i = 1; i < list.length - 1; i++) pos.push(...list[0], ...list[i], ...list[i + 1]);
+  };
+  for (let n = 0; n < 3; n++) {
+    const u = (n + 1) % 3, w = (n + 2) % 3, P = (a: number, b: number, e: number) => { const s = [0, 0, 0]; s[n] = a; s[u] = b; s[w] = e; return s; };
+    for (const s of S) face([at(n, P(s, -1, -1)), at(n, P(s, 1, -1)), at(n, P(s, 1, 1)), at(n, P(s, -1, 1))]);
+    for (const a of S) for (const b of S) { const p = P(-1, a, b), e = P(1, a, b); face([at(u, p), at(u, e), at(w, e), at(w, p)]); }
+  }
+  for (const x of S) for (const y of S) for (const z of S) face([0, 1, 2].map(n => at(n, [x, y, z])));
+  return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).translate(o.x, o.y, o.z);
 }
 
 /** placa: contorno visto desde arriba (x, z) con grosor y bisel */
@@ -162,19 +230,30 @@ export class Kit<S extends string = Slot> {
     return this;
   }
   private push(slot: S, geo: THREE.BufferGeometry, m: THREE.Matrix4) {
+    if (geo.type === 'BoxGeometry') geo = chamfer(geo, 0.05 / this.uv);
     let g = geo.index ? geo.toNonIndexed() : geo.clone();
+    const skin = skinOf(geo, g.attributes.uv?.array);
     for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k);
     g.applyMatrix4(m);
     const p = g.attributes.position;
     if (m.determinant() < 0) for (let i = 0; i < p.count; i += 3) { // el espejo invierte las caras
       const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
       p.setXYZ(i, p.getX(i + 1), p.getY(i + 1), p.getZ(i + 1)); p.setXYZ(i + 1, x, y, z);
+      if (skin) for (const k of [0, 1]) { const v = skin.uv[i * 2 + k]; skin.uv[i * 2 + k] = skin.uv[i * 2 + 2 + k]; skin.uv[i * 2 + 2 + k] = v; }
     }
     g = toCreasedNormals(g, 0.55);
-    // coordenadas de textura por la cara dominante: los paneles tienen el mismo tamaño en toda la nave
+    // en lo redondo las planchas rodean la pieza y siguen su largo; en lo demás se proyectan por la cara dominante. En los dos
+    // casos miden lo mismo en toda la nave
     const pos = g.attributes.position, uv = new Float32Array(pos.count * 2);
     const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
     for (let i = 0; i < pos.count; i += 3) {
+      if (skin && i < skin.until) {
+        const turn = [0, 1, 2].map(k => skin.uv[(i + k) * 2]), row = [0, 1, 2].map(k => skin.uv[(i + k) * 2 + 1]), low = Math.floor(Math.min(...row) + 1e-3), last = skin.size.length - 1;
+        if (Math.max(...turn) - Math.min(...turn) > 0.5) turn.forEach((v, k) => { if (v < 0.5) turn[k] = v + 1; });  // la vuelta se cierra
+        const wide = (skin.size[Math.min(low, last)] + skin.size[Math.min(low + 1, last)]) / 2;
+        for (let k = 0; k < 3; k++) { const f = Math.floor(row[k] + 1e-3), q = Math.max(0, row[k] - f), far = skin.run[Math.min(f, last)]; uv[(i + k) * 2] = turn[k] * wide * this.uv + 0.13; uv[(i + k) * 2 + 1] = (far + ((skin.run[f + 1] ?? far) - far) * q) * this.uv + 0.37; }
+        continue;
+      }
       a.fromBufferAttribute(pos, i); b.fromBufferAttribute(pos, i + 1); c.fromBufferAttribute(pos, i + 2);
       const n = b.clone().sub(a).cross(c.clone().sub(a));
       const [x, y, z] = [Math.abs(n.x), Math.abs(n.y), Math.abs(n.z)];

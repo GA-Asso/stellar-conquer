@@ -1,11 +1,11 @@
 // Escena espacial: cámara orbital, nebulosa procedural y bloom (sin campos de estrellas).
 import * as THREE from 'three';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { MAP_HALF } from '../sim/defs';
 import { installMatter } from './matter';
 import { Mist } from './mist';
+import { studio } from './studio';
 
 export const STELLAR_GOLD = new THREE.Color('#fdda24');
 export const STELLAR_VIOLET = new THREE.Color('#8b5cff');
@@ -232,12 +232,9 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#03040a');
-  // reflejos de entorno: un estudio procedural (sin archivos) da a los metales brillo y lectura de volumen;
-  // la intensidad baja mantiene el espacio oscuro
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  // lo que reflejan los metales; la intensidad baja mantiene el espacio oscuro
+  scene.environment = studio(renderer);
   scene.environmentIntensity = 0.12;
-  pmrem.dispose();
   scene.fog = new THREE.FogExp2(0x05060f, 0.0011);
   const camera = new THREE.PerspectiveCamera(50, 1, 1, 6000);
   const rig = new OrbitRig(camera);

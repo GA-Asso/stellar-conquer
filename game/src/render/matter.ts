@@ -42,14 +42,18 @@ export function installMatter() {
       float mPx = length(fwidth(vMatter)), mNear = smoothstep(0.22, 0.05, mPx), mFine = smoothstep(0.05, 0.012, mPx), mWide = 0.5, mGrain = 0.5;
       if (mNear > 0.0) mWide = mix(0.5, mn(vMatter * 2.3), mNear);
       if (mFine > 0.0) mGrain = mix(0.5, mn(vMatter * 13.0) * 0.6 + mn(vMatter * 31.0) * 0.4, mFine);
+      // el metal liso no tiene grano: solo cambia su brillo. La piedra y la pintura sí se manchan
+      float mBare = 1.0 - 0.8 * metalness;
       roughnessFactor = clamp(roughnessFactor * (0.74 + 0.36 * mWide + 0.18 * mGrain), 0.04, 1.0);
-      diffuseColor.rgb *= 0.88 + 0.16 * mWide + 0.08 * mGrain;
+      diffuseColor.rgb *= mix(1.0, 0.88 + 0.16 * mWide + 0.08 * mGrain, mBare);
     #endif`);
   f = swap(f, 'normal_fragment_maps', `
     #ifndef PLAIN
-      if (mFine > 0.0) normal = relieve(normal, -vViewPosition, mGrain * 0.012 * roughnessFactor, 1.0);
+      if (mFine > 0.0) normal = relieve(normal, -vViewPosition, mGrain * 0.012 * roughnessFactor * mBare, 1.0);
     #endif`);
   f = swap(f, 'aomap_fragment', `
+    // el sol sobre metal liso no debe pasar de blanco: el destello se comprime en vez de quemar media plancha
+    reflectedLight.directSpecular /= 1.0 + 0.55 * max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b));
     #ifndef PLAIN
       { float mAo = 0.72 + 0.4 * mWide * mix(1.0, 0.6 + 0.8 * mGrain, 0.5); reflectedLight.indirectDiffuse *= min(mAo, 1.0); reflectedLight.indirectSpecular *= min(mAo, 1.0); }
     #endif`);

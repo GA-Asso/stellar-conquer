@@ -34,7 +34,7 @@ function makeMats() {
   });
   const metal = (color: number, metalness: number, roughness: number) => new THREE.MeshStandardMaterial({ ...panels(), color, metalness, roughness, normalScale: relief(0.6) });
   return {
-    hull: metal(0x8f9ab2, 0.5, 0.85), dark: metal(0x3b455f, 0.6, 0.8),
+    hull: metal(0x9aa5bd, 0.78, 0.72), dark: metal(0x4a546e, 0.88, 0.68),
     gold: new THREE.MeshStandardMaterial({ color: 0xb98a26, metalness: 0.85, roughness: 0.38, emissive: 0x4a3200, emissiveIntensity: 0.35 }),
     win: new THREE.MeshStandardMaterial({ color: 0x222a3c, metalness: 0.5, roughness: 0.5, emissive: 0xffffff, emissiveMap: windows, emissiveIntensity: 0.95 }),
     lamp: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.45, 1.3) }), red: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.3, 0.26) }),

@@ -167,36 +167,43 @@ export class Scenery {
   }
 }
 
-/** estela de la nave del jugador: puntos que se desvanecen */
+/** estela: una cinta continua que mira siempre a la cámara, con el centro vivo y los bordes que se apagan */
 export class Trail {
-  readonly points: THREE.Points;
-  private pos: Float32Array;
-  private n = 40;
-  private acc = 0;
+  readonly points: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  private n = 44; private at = new Float32Array(this.n * 3); private acc = 0;
+  private a: THREE.BufferAttribute; private b: THREE.BufferAttribute;
   constructor() {
-    this.pos = new Float32Array(this.n * 3);
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
-    const fade = new Float32Array(this.n);
-    for (let i = 0; i < this.n; i++) fade[i] = 1 - i / this.n;
-    geo.setAttribute('aFade', new THREE.BufferAttribute(fade, 1));
-    this.points = new THREE.Points(geo, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: `attribute float aFade; varying float vF;
-        void main(){ vF = aFade; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = (1.5 + 5.5 * aFade) * 260.0 / -mv.z; gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `varying float vF;
-        void main(){ float r = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, r) * vF * vF; gl_FragColor = vec4(vec3(0.3, 0.9, 1.4) * a, a); }`,
+    const n = this.n, geo = new THREE.BufferGeometry(), side = new Float32Array(n * 4), idx: number[] = [];
+    for (let i = 0; i < n; i++) { side.set([-1, i / (n - 1), 1, i / (n - 1)], i * 4); if (i < n - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
+    this.a = new THREE.BufferAttribute(new Float32Array(n * 6), 3); this.b = new THREE.BufferAttribute(new Float32Array(n * 6), 3);
+    geo.setAttribute('position', this.a); geo.setAttribute('aNext', this.b); geo.setAttribute('aSide', new THREE.BufferAttribute(side, 2)); geo.setIndex(idx);
+    this.points = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: `attribute vec3 aNext; attribute vec2 aSide; varying vec2 vS; varying float vNear;
+        void main() { vec4 p = modelViewMatrix * vec4(position, 1.0), q = modelViewMatrix * vec4(aNext, 1.0);
+          vec3 d = p.xyz - q.xyz, s = cross(d, normalize(p.xyz)); float l = length(s); s = l > 1e-5 ? s / l : vec3(0.0);
+          vS = aSide; vNear = smoothstep(4.0, 26.0, -p.z);  // junto a la cámara desaparece: nunca tapa la nave
+          p.xyz += s * aSide.x * (0.75 + 0.5 * aSide.y); gl_Position = projectionMatrix * p; }`,
+      fragmentShader: `varying vec2 vS; varying float vNear;
+        void main() { float x = 1.0 - abs(vS.x), f = pow(clamp(1.0 - vS.y, 0.0, 1.0), 1.8), core = pow(clamp(x, 0.0, 1.0), 6.0);
+          gl_FragColor = vec4((vec3(0.12, 0.5, 1.1) * x * x + vec3(0.9, 1.3, 1.6) * core) * f * vNear * 0.8, 1.0); }`,
     }));
     this.points.frustumCulled = false;
   }
-  reset(p: THREE.Vector3) { for (let i = 0; i < this.n; i++) this.pos.set([p.x, p.y, p.z], i * 3); }
+  reset(p: THREE.Vector3) { for (let i = 0; i < this.n; i++) this.at.set([p.x, p.y, p.z], i * 3); this.write(); }
   update(dt: number, p: THREE.Vector3, speed: number) {
-    this.acc += dt;
-    if (this.acc < 1 / 45) return;
-    this.acc = 0;
-    this.pos.copyWithin(3, 0, (this.n - 1) * 3);
-    this.pos.set([p.x, p.y, p.z], 0);
-    (this.points.material as THREE.ShaderMaterial).visible = speed > 6;
-    this.points.geometry.attributes.position.needsUpdate = true;
+    if ((this.acc += dt) >= 1 / 45) { this.acc = 0; this.at.copyWithin(3, 0, (this.n - 1) * 3); }
+    this.at.set([p.x, p.y, p.z], 0);
+    this.points.visible = speed > 6;
+    if (this.points.visible) this.write();
+  }
+  private write() {
+    const { at, n } = this, a = this.a.array as Float32Array, b = this.b.array as Float32Array;
+    for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) {
+      // el último punto sigue la dirección del anterior
+      const here = at[i * 3 + c], next = i < n - 1 ? at[i * 3 + 3 + c] : here * 2 - at[i * 3 - 3 + c];
+      a[i * 6 + c] = a[i * 6 + 3 + c] = here; b[i * 6 + c] = b[i * 6 + 3 + c] = next;
+    }
+    this.a.needsUpdate = this.b.needsUpdate = true;
   }
 }
