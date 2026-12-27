@@ -12,7 +12,7 @@ import { bridgePanel } from './bridgePanel';
 import { playIntro } from './intro';
 import { amounts, coin, coinsPanel, dexBox, newSwap, type CoinsTab, type DexOptions } from './coinsPanel';
 import { duelPanel } from './duelPanel';
-import { forecastPanel } from './forecastPanel';
+import { marketPanel } from './marketPanel';
 import { onRoute, routePanel } from './route';
 import { minePanel } from './minePanel';
 import { Stick } from '../ui/stick';
@@ -136,7 +136,7 @@ const ITEM_KIND: Record<ItemCategory, string> = { skin: tr('casco'), squadron: t
 const COIN = Object.fromEntries(ASSETS.map(a => [a, ASSET_INFO[a].color]));
 
 /** el mercado de planetas solo aparece si su contrato está desplegado */
-const MARKET = !!deployment.contracts.forecast;
+const MARKET = !!(deployment.contracts as Record<string, string>).market;
 
 /** se juega con el dedo; la misma condición que en hud.css */
 const TOUCH = '(max-width: 760px), (pointer: coarse)';
@@ -799,7 +799,7 @@ export class WorldHud {
   private openMarket(slug?: string) {
     this.closeModal();
     const card = this.openModal('<div class="f-panel"></div>');
-    this.stopPanel = forecastPanel(card.querySelector<HTMLElement>('.f-panel')!, {
+    this.stopPanel = marketPanel(card.querySelector<HTMLElement>('.f-panel')!, {
       slug, planet: s => esc(this.planetName(s)),
       onWallet: () => { this.closeModal(); this.openWallet(); },
       onPlanet: s => { this.closeModal(); this.flyTo(s); },

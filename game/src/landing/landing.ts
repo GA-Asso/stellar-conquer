@@ -69,7 +69,7 @@ export function showLanding(play: () => Promise<void>) {
   const proofs: [string, string, string][] = [
     ['Galaxy', tr('Sortea el mapa, repite tu batalla entera y solo entonces cambia el dueño del planeta.'), c.galaxy],
     ['Duel', tr('Guarda los pronósticos y paga según lo que dice Galaxy. Nadie decide el resultado.'), c.duel],
-    ['Forecast', tr('Guarda premios y apuestas sobre qué bando tendrá un planeta. Lee el dueño en Galaxy.'), c.forecast],
+    ...('market' in c ? [['Market', tr('Mercado de predicciones con libro de órdenes y AMM sobre qué bando tendrá un planeta. Lee el dueño en Galaxy.'), String(c.market)] as [string, string, string]] : []),
     ['Mine', tr('Emite litio, helio-3, titanio e hielo solo a quien controla el planeta.'), c.mine],
     ['Rewards', tr('Paga el premio de cada victoria comprobada desde un fondo público. No puede crear monedas.'), c.rewards],
     ['Anchor', tr('Cambia las monedas del juego por XLM de prueba a un precio fijo, desde una reserva a la vista.'), c.anchor],

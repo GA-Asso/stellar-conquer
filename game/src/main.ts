@@ -67,7 +67,7 @@ beforeRefresh(() => {
 });
 /** trae en segundo plano lo que se usa bajo demanda: nada tarda al pulsarlo ni falla si se publica otra versión */
 function warmUp() {
-  const parts = [() => import('./conquest/game'), () => import('./surface/game'), () => import('./chain/galaxy'), () => import('./chain/wallet'), () => import('./chain/mine'), () => import('./chain/rewards'), () => import('./chain/duel'), () => import('./chain/forecast'), () => import('./chain/dex'), () => import('./chain/anchor'), () => import('./chain/supply'), () => import('./chain/profile'), () => import('./chain/bridge')];
+  const parts = [() => import('./conquest/game'), () => import('./surface/game'), () => import('./chain/galaxy'), () => import('./chain/wallet'), () => import('./chain/mine'), () => import('./chain/rewards'), () => import('./chain/duel'), () => import('./chain/market'), () => import('./chain/dex'), () => import('./chain/anchor'), () => import('./chain/supply'), () => import('./chain/profile'), () => import('./chain/bridge')];
   void (async () => { for (const load of parts) { await new Promise(ok => setTimeout(ok, 250)); await load().catch(() => { /* se vuelve a pedir al usarlo */ }); } })();
 }
 const clock = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
@@ -168,6 +168,8 @@ function buildSiege(atlas: RavenSnapshot | null, t: SiegeTarget, onChain: boolea
       const loot = receipt ? await import('./chain/mine').then(c => receipt.planet.player === loadWallet()?.id ? c.extract(t.slug) : null).catch(() => null) : null;
       // el premio va directo a la wallet; si la red falla se cobra solo al volver al Universo
       const prize = receipt ? await import('./chain/rewards').then(c => c.claimWin(seed)).then(p => p.paid, e => { console.warn('Premio pendiente:', e); return null; }) : null;
+      // deja constancia en los mercados abiertos sobre este planeta; no hace esperar al jugador
+      if (receipt) void import('./chain/market').then(c => c.observe(t.slug)).catch(e => console.warn('Mercado:', e));
       const w = loadWorld(), r = claimPlanet(w, t.slug, project.n, t.initial, !!receipt);
       if (r.ok || receipt) { wonIn(w, galaxyForProject(project)); saveWorld(w); }
       let text = r.ok ? (receipt ? tr('{0} ahora es de {1}.', project.n, me.name) : tr('{0} ahora es de {1}. Ganaste {2} STAR.', project.n, me.name, SIEGE_STAR)) : r.msg;

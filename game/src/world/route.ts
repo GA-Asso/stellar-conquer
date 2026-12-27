@@ -29,7 +29,7 @@ export function routePanel(root: HTMLElement, o: RouteOptions): () => void {
     const w = loadWallet(), ready = !!w?.funded, held = o.held(), late = !!bet && Date.now() / 1000 > bet.ends;
     const steps: [boolean, string, string, string, string][] = [
       [ready, tr('Crea tu wallet'), tr('Una huella, sin extensión ni frase secreta. Llega con monedas de prueba.'), 'wallet', tr('Crear wallet')],
-      [!!bet, tr('Haz un pronóstico'), tr('Abre un mercado de 10 minutos en un planeta ajeno y apuesta por tu bando.'), 'market', tr('Ir al mercado')],
+      [!!bet, tr('Haz un pronóstico'), tr('Abre un mercado de 10 minutos en un planeta ajeno y compra acciones de tu bando.'), 'market', tr('Ir al mercado')],
       [paid || (!!bet && held.includes(bet.planet)), tr('Conquista ese planeta'), tr('Una batalla de 3 a 5 minutos. El contrato la repite entera antes de cambiar el dueño.'), 'planet', tr('Ir al planeta')],
       [paid, tr('Cobra'), late ? tr('Ya llegó la hora: cierra el mercado y cobra.') : tr('Al llegar la hora, el contrato mira quién tiene el planeta y paga.'), 'market', tr('Ir al mercado')],
     ];
@@ -43,7 +43,7 @@ export function routePanel(root: HTMLElement, o: RouteOptions): () => void {
     root.querySelectorAll<HTMLElement>('[data-step]').forEach(b => b.addEventListener('click', () => b.dataset.step === 'wallet' ? o.onWallet() : b.dataset.step === 'market' ? o.onMarket(!!bet) : o.onPlanet(bet?.planet)));
   }
   draw();
-  void import('../chain/forecast').then(c => c.readForecasts()).then(l => { 
+  void import('../chain/market').then(c => c.readMarkets()).then(l => { 
     const f = l.find(x => x.mine) ?? l.find(x => x.id === bet?.id);
     if (!f) return;
     bet = { id: f.id, planet: f.planet, ends: f.ends }; paid = !f.mine && f.state !== 'open';
