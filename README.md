@@ -110,18 +110,19 @@ goes to auction. The flasks are our own design, inspired by the project's brand;
 |---|---|
 | ![Landing on Blend](docs/img/landing-world-en.jpg) | ![Three isolated pools on Blend: only the orange one has a loss](docs/img/world-en.jpg) |
 
-**Three of them are connected to real protocols**, Blend and Soroswap. Deposits and loans happen in [Blend's own 2.1 testnet pool](https://stellar.expert/explorer/testnet/contract/CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q):
+**Three of them are connected to real protocols**, Blend and Soroswap. Deposits and loans happen in [the Blend testnet pool that takes Circle's USDC](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW):
 
-- **Deposit.** From the big jar you deposit test XLM, USDC, wETH or wBTC. Five small jars fill with your interest, second by second, and pour into the big one.
+- **Deposit.** From the big jar you deposit test USDC, XLM, CETES or TESOURO (test versions of Mexican and Brazilian government bonds, by Etherfuse). Five small jars fill with your interest, second by second, and pour into the big one.
   The amount is read from the pool; between reads it is estimated with the pool's own interest curve.
-- **Swap.** At the swap arch you trade XLM, Blend's USDC, wETH, wBTC and STAR for each other, through Soroswap markets. Two jars show it: one empties while
+- **Swap.** At the swap arch you trade XLM, USDC, CETES and TESOURO for each other, through Soroswap markets. Two jars show it: one empties while
   the other fills. The same signature covers trades that pass through a third coin.
 - **Borrow.** From the scale you lock XLM and borrow 10 test USDC in a single transaction. The scale then shows your real collateral and debt. Lowering the
   price of XLM and opening an auction are simulations and say so. When you repay, you get the collateral back; the interest is owed in USDC the player doesn't
   have, so a tiny debt stays, with a sliver of XLM behind it.
 
-There is no contract of ours in between: funds go from the player's wallet to Blend and back, and each move needs the player's passkey. Blend 2.1 runs the same
-audited pool code as 2.0 with a new backstop. These are test coins, so the interest says nothing about the real network. Code: [`game/src/chain/blend.ts`](game/src/chain/blend.ts).
+There is no contract of ours in between: funds go from the player's wallet to Blend and back, and each move needs the player's passkey. It is the same USDC everywhere in the game:
+what arrives through the bridge can go straight into Blend. This pool belongs to someone else and hangs from Blend's 2.0 backstop; the only pool on the 2.1 one uses
+a different USDC. Its rates are low (about 0.003% a year for USDC on December 27), so the small jars scale to your deposit. These are test coins, so the interest says nothing about the real network. Code: [`game/src/chain/blend.ts`](game/src/chain/blend.ts).
 
 Each tower and experiment ends with a question, and the camera shows what changed.
 
@@ -169,7 +170,7 @@ audits, developer activity and hackathons. The data is a snapshot from Stellar S
 | Walkable worlds | **They run in the browser**. The steps were written from each project's public documentation; the landscapes are invented. The STAR they pay goes to your in-game balance |
 | Initial owner of each planet | Simulated distribution |
 | DEX | **Real on testnet**: swaps on Soroswap, signed with the passkey. See [the markets](#a-real-dex) |
-| Swap, deposit and loan in Blend's world | **Real on testnet**: in Blend's own 2.1 pool, signed with the passkey. Price drops and auctions in its world are simulated |
+| Swap, deposit and loan in Blend's world | **Real on testnet**: in the Blend pool that takes Circle's USDC, signed with the passkey. Price drops and auctions in its world are simulated |
 | Prizes for conquering | **Real on testnet**: 10 STAR, 20 LMN, 20 MTL and 10 NRG per win proven by Galaxy, paid by [`CAZFCGUV…WNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7) |
 | Other earnings (stations, orders, All-out war) | **They stay in the game.** The browser counts them, so they can't be proven: they buy and craft items, but never reach your wallet. All-out war pays no STAR; it gives a rank, badges and crafting resources, all kept in your browser |
 | Item shop, shipyard, orders, crafting, and the long All-out war mode | **They run in the browser**, items and ships included. When your in-game balance falls short, the rest is paid from your wallet with a real transaction. The Conquest, Armory and Vault contracts are deployed, but the game doesn't call them yet |
@@ -516,7 +517,7 @@ The [real DEX](#a-real-dex) uses these Soroswap pools on testnet. The game treas
 | MTL / XLM | [`CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY`](https://stellar.expert/explorer/testnet/contract/CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY) | Yes, 23 December 2026 |
 | NRG / XLM | [`CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | Yes, 23 December 2026 |
 | Soroswap router | [`CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD`](https://stellar.expert/explorer/testnet/contract/CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD) | No, it already existed |
-| Blend pool (2.1) | [`CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q`](https://stellar.expert/explorer/testnet/contract/CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q) | No, it is Blend's |
+| Blend pool with Circle's USDC | [`CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW`](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW) | No, it is not ours |
 
 ### Resources and main functions
 
