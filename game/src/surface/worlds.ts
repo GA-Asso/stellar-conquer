@@ -50,8 +50,9 @@ export const WORLDS: SurfaceWorld[] = [
       { name: tr('Se elige la ruta'), text: tr('Con los precios delante se arma el mejor camino. Puede pasar por otra moneda en medio o repartir el cambio entre varios mercados.') },
       { name: tr('Firmas y llega'), text: tr('Al firmar, toda la ruta va en una sola transacción: o se cumple completa o no se mueve nada.') },
     ],
-    land: { seed: 27, amp: 9, freq: 0.012, ridge: 24, step: 0, ground: ['#0f3a3c', '#1f7a66', '#8fe0a4', '#17474a'], sky: { top: '#06263a', low: '#58c9b0', sun: '#fff1c4', moon: '#4fd0ff', clouds: 0.7 }, accent: '#5dffb8',
-      props: [{ kind: 'tuft', n: 800, size: 1.1, color: '#3aa873' }, { kind: 'pine', n: 190, size: 5, color: '#2fae80' }, { kind: 'rock', n: 120, size: 1.7, color: '#2c5a58' }, { kind: 'bulb', n: 70, size: 2.4, color: '#c8ff7a', glow: 0.3 }] } },
+    land: { seed: 27, amp: 13, freq: 0.011, ridge: 4, step: 0, sea: 0.3, sites: [{ x: 0, z: 49, r: 15 }, { x: -34, z: 62, r: 14, bare: 26 }, { x: 36, z: 64, r: 14, bare: 26 }, { x: 44, z: -26, r: 13, bare: 26 }, { x: -52, z: -14, r: 12, bare: 26 }],
+      ground: ['#20144a', '#46309a', '#a88cf2', '#2c2058'], sky: { top: '#12082f', low: '#8a5fd8', sun: '#ffe0bf', moon: '#c08cff', clouds: 0.6 }, accent: '#b68cff', liquid: { color: '#5a2fd0', glow: 0.22 },
+      props: [{ kind: 'tuft', n: 800, size: 1.1, color: '#7c5ad6' }, { kind: 'crystal', n: 120, size: 3.4, color: '#b48cff', glow: 0.5 }, { kind: 'bulb', n: 110, size: 4.2, color: '#c65be0', glow: 0.12 }, { kind: 'pine', n: 80, size: 5, color: '#5b46b8' }, { kind: 'rock', n: 110, size: 1.6, color: '#4a3d78' }] } },
   { node: 'aquarius', place: tr('Las Mareas de AQUA'), goal: tr('Descubre cómo decide la comunidad a dónde van los premios.'),
     steps: [
       { name: tr('Tienes AQUA'), text: tr('AQUA es la moneda de Aquarius. Quien la tiene puede opinar sobre qué mercados necesitan más liquidez.') },

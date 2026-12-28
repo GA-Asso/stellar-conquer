@@ -1,9 +1,10 @@
 import { expect, test } from 'vitest';
 import { poolOf, TOKEN } from '../src/chain/dex';
 import { astray } from '../src/chain/anchor';
-import { TRADE_TOKEN } from '../src/chain/trade';
+import { TRADE_TOKEN, type RoadCoin } from '../src/chain/trade';
+import { tip } from '../src/surface/soroswap';
 import { BLEND_COINS, digits, type BlendCoin } from '../src/world/blendCoins';
-import { ASSETS, bestRoute, hopOut, type Market } from '../src/world/economy';
+import { ASSETS, bestRoute, hopOut, routes, type Market, type Pool } from '../src/world/economy';
 
 const e7 = (n: number) => BigInt(n) * 10_000_000n;
 
@@ -41,4 +42,17 @@ test('los activos de Blend se cambian entre sí por el mejor camino', () => {
   expect(bestRoute(m, 'XLM', 'CETES', 10)!.path).toEqual(['XLM', 'USDC', 'CETES']);
   expect(bestRoute(m, 'XLM', 'TESOURO', 10)).toBeNull();
   expect([digits(5e-6), digits(3e-11), digits(0)]).toEqual([6, 11, 4]);
+});
+
+test('la mesa de rutas compara todos los caminos y pone primero el que más entrega', () => {
+  // el directo es caro porque tiene poca reserva: gana el rodeo por STAR
+  const pools: Pool<RoadCoin>[] = [{ a: 'USDC', b: 'XLM', ra: 40, rb: 100 }, { a: 'STAR', b: 'XLM', ra: 1e6, rb: 1e6 }, { a: 'STAR', b: 'USDC', ra: 1e6, rb: 4e5 }], all = routes({ pools }, 'XLM', 'USDC', 100);
+  expect(all.map(r => r.path.join())).toEqual(['XLM,STAR,USDC', 'XLM,USDC']); expect(all[0].out).toBeGreaterThan(all[1].out);
+  expect(routes({ pools }, 'XLM', 'CETES', 100)).toEqual([]);
+});
+
+test('en el pool que se inclina, cuanto más grande el cambio, peor el precio', () => {
+  const p: Pool<RoadCoin> = { a: 'USDC', b: 'XLM', ra: 400, rb: 1000 }, [small, half, all] = [0.01, 0.5, 1].map(x => tip(p, 'XLM', x));
+  expect(small.worse).toBeLessThan(0.02); expect(half.worse).toBeGreaterThan(small.worse); expect(all.worse).toBeGreaterThan(half.worse);
+  expect(all.get).toBeLessThan(200); expect(all.left).toBeCloseTo(0.5, 2);
 });

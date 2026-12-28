@@ -3,6 +3,7 @@ import type * as THREE from 'three';
 import type { Effects } from '../conquest/fx';
 import type { BlendState, Moved } from '../chain/blend';
 import { buildBlend } from './blend';
+import { buildSoroswap } from './soroswap';
 import type { Ask } from './worlds';
 
 /** un sitio donde se aprende tocando algo. `id` cambia cuando cambia lo que dice */
@@ -41,4 +42,4 @@ export interface Extra {
   tick(t: number, dt: number, me: THREE.Vector3, fx: Effects): void;
 }
 export interface ExtraContext { floor(x: number, z: number): number; /** lo que se ve desde arriba: el suelo o el agua */ surface(x: number, z: number): number; accent: THREE.Color }
-export const EXTRAS: Record<string, (c: ExtraContext) => Extra> = { blend: buildBlend };
+export const EXTRAS: Record<string, (c: ExtraContext) => Extra> = { blend: buildBlend, soroswap: buildSoroswap };

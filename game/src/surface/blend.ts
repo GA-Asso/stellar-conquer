@@ -7,7 +7,8 @@ import type { Effects } from '../conquest/fx';
 import { ahead, fillJars, grownTo, health, JARS, jarSize, level, supplyRate } from '../world/yield';
 import type { Extra, ExtraContext, Poi } from './extras';
 import type { BlendState } from '../chain/blend';
-import { BLEND_COINS, LIQUID, token, type BlendCoin } from '../world/blendCoins';
+import { BLEND_COINS, LIQUID, type BlendCoin } from '../world/blendCoins';
+import { buildCoins } from './coins';
 import { buildStream, buildTag } from './stream';
 import { dice } from './ground';
 
@@ -91,14 +92,7 @@ export function buildBlend({ floor, accent }: ExtraContext): Extra {
   }
   // lo que viaja por el aire: gotas de intereses y monedas
   const drip = buildStream(new THREE.SphereGeometry(0.26, 12, 10), 90, false); group.add(drip.mesh);
-  // las monedas llevan su dibujo y luz propia: de noche, el azul del USDC no se veía
-  const images = new THREE.TextureLoader(), coinGeo = new THREE.CylinderGeometry(0.74, 0.74, 0.16, 28);
-  const metalOf = Object.fromEntries(BLEND_COINS.map(c => {
-    const map = images.load(`data:image/svg+xml,${encodeURIComponent(token(c, 160).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'))}`); map.colorSpace = THREE.SRGBColorSpace; map.center.set(0.5, 0.5); map.rotation = Math.PI / 2;
-    const face = new THREE.MeshStandardMaterial({ map, roughness: 0.35, metalness: 0.2, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.55 });
-    return [c, [new THREE.MeshStandardMaterial({ color: LIQUID[c], roughness: 0.3, metalness: 0.5, emissive: LIQUID[c], emissiveIntensity: 0.4 }), face, face]];
-  })) as Record<BlendCoin, THREE.MeshStandardMaterial[]>;
-  const cash = Object.fromEntries(BLEND_COINS.map(c => { const s = buildStream(coinGeo, 24, true, metalOf[c]); group.add(s.mesh); return [c, s]; })) as Record<BlendCoin, ReturnType<typeof buildStream>>;
+  const { metal: metalOf, cash, tick: tickCash } = buildCoins(group);
   const WHITE = '#ffffff', amount = (x: number, c: BlendCoin) => `${x.toLocaleString(LOCALE, { maximumFractionDigits: x >= 1 ? 2 : 5 })} ${c}`;
   const mouth = (j: Jar) => { const at = j.group.getWorldPosition(new THREE.Vector3()); at.y += j.group.getWorldScale(v).y * 0.95; return at; };
   /** donde está el piloto: de ahí salen y ahí vuelven las monedas */
@@ -310,7 +304,7 @@ export function buildBlend({ floor, accent }: ExtraContext): Extra {
     tick(t, dt, me, fx) {
       for (const j of jars) j.tick(t, dt);
       if (soak > 0) soak -= dt;
-      tickTime(dt, Math.hypot(me.x - mx, me.z - mz) < 55); pilot.copy(me); drip.tick(dt); for (const c of BLEND_COINS) cash[c].tick(dt); bankTag.tick(dt); for (const { tag } of pans) tag.tick(dt);
+      tickTime(dt, Math.hypot(me.x - mx, me.z - mz) < 55); pilot.copy(me); drip.tick(dt); tickCash(dt); bankTag.tick(dt); for (const { tag } of pans) tag.tick(dt);
       wheel.rotation.y = t * 0.45; wheel.position.y = wy + 14.4 + Math.sin(t * 1.1) * 0.3; for (const arm of wheel.children) arm.rotation.y = -wheel.rotation.y + Math.sin(t * 0.8 + arm.position.x) * 0.35;
       // sin cambios, una gota de vez en cuando recuerda para qué sirve el arco
       if (traded > 0) { traded -= dt; if (traded <= 0) idle = 6; } else if ((idle -= dt) < 0 && Math.hypot(me.x - wx, me.z - wz) < 45) { idle = 1.6; drip.send(mouth(gives), mouth(gets), LIQUID.XLM, { n: 3, lift: 5.4, span: 1.5, gap: 0.16, to: LIQUID.USDC }); }

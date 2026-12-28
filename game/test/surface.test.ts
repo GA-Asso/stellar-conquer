@@ -2,8 +2,8 @@ import { expect, test } from 'vitest';
 import * as THREE from 'three';
 import { BACKDROPS } from '../src/conquest/backdrop';
 import { MAPS } from '../src/conquest/maps';
-import { ascent, BOARDED, deck, descent, disembark, DOOR, embark, GONE, LANDED, POST, TOUCH } from '../src/surface/descent';
-import { CENTER, clearance, EDGE, makeGround, PAD } from '../src/surface/ground';
+import { ascent, BOARDED, boardingAt, deck, descent, disembark, DOOR, embark, FOOT_Z, GONE, LANDED, POST, rampAt, TOUCH } from '../src/surface/descent';
+import { CENTER, clearance, EDGE, makeGround, PAD, stairs } from '../src/surface/ground';
 import { surfaceOf, WORLDS } from '../src/surface/worlds';
 import { NODES } from '../src/world/ecosystem';
 
@@ -58,6 +58,20 @@ test('los robots bajan y suben sin saltos ni atravesar el piso', () => {
   // al dar el mando están en el suelo, de pie y en su puesto; al despegar, dentro
   for (const i of [0, 1, 2]) { const a = disembark(LANDED, i); expect([a.x, a.z, a.air, a.squat, a.speed]).toEqual([POST[i].x, POST[i].z, 0, 0, 0]); expect(embark(BOARDED, i).z).toBeGreaterThan(DOOR.z); }
   expect(deck(DOOR.z)).toBe(DOOR.y); expect(deck(-20)).toBe(0);
+});
+
+test('los escalones y la rampa se suben andando', () => {
+  // de fuera hacia el centro, en cualquier dirección: siempre sube, sin saltos mayores que un paso
+  for (let a = 0; a < 6.28; a += 0.2) { let last = 0; for (let r = 16; r > 8; r -= 0.1) { const h = stairs(Math.sin(a) * r, Math.cos(a) * r); expect(h).toBeGreaterThanOrEqual(last - 1e-9); expect(h - last).toBeLessThan(0.2); last = h; } expect(last).toBeCloseTo(1.6); }
+  expect(stairs(0, 15)).toBe(0);
+  expect(rampAt(0, FOOT_Z - 1)).toBe(0); expect(rampAt(3, -8)).toBe(0); expect(rampAt(0, DOOR.z)).toBeCloseTo(DOOR.y);
+  // quien ya está en la rampa sigue desde donde está
+  for (const z of [-12, -9, -8]) expect(embark(boardingAt(z), 0).z).toBeCloseTo(z);
+});
+
+test('en Soroswap nada tapa el centro al bajar de la nave', () => {
+  const g = makeGround(surfaceOf('soroswap')!.land, 4), eye = g.height(0, PAD.z - 22) + 5, top = g.height(0, 0) + 6;
+  for (let k = 0.05; k < 1; k += 0.05) expect(g.height(0, (PAD.z - 22) * (1 - k))).toBeLessThan(eye + (top - eye) * k);
 });
 
 test('hay un fondo por cada mapa de batalla', () => { expect(BACKDROPS).toHaveLength(MAPS); });
