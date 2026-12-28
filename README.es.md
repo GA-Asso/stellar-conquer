@@ -172,7 +172,9 @@ Lo que lo hace distinto:
 
 **Lo que ya existe.** Buscamos con Raven proyectos de hackathons anteriores de Stellar el 28 de diciembre de 2026. Los más cercanos: juegos de estrategia que prueban las jugadas con conocimiento cero, como [HeistDuel](https://dorahacks.io/buidl/39901);
 mercados de predicciones sobre hechos del mundo real, como [KALE-ndar](https://dorahacks.io/buidl/32678); un mapa visual del ecosistema, [Stellar Map](https://dorahacks.io/buidl/38216); y un juego espacial que enseña a escribir contratos, [Stellar Odyssey](https://dorahacks.io/buidl/25331).
-No encontramos uno que junte estas tres ideas. Una búsqueda puede dejarse algo fuera, así que tómalo como eso.
+En este mismo hackathon, [Run It Back](https://dorahacks.io/buidl/56492) y [Orbit Merge](https://dorahacks.io/buidl/54643) también repiten la partida del jugador en un contrato, con niveles de plataformas y un rompecabezas tipo 2048, y
+[Stellar Conquest](https://dorahacks.io/buidl/56170), que no tiene relación con nosotros, y [Crownward](https://dorahacks.io/buidl/57015) son juegos de territorio con el combate en la red.
+Así que repetir una partida en un contrato no es solo nuestro. Lo que no encontramos en otro es la combinación: una batalla en tiempo real contra un rival que el contrato repite, un mercado que se decide con ella y un mapa de proyectos reales cuyos protocolos puedes usar. Una búsqueda puede dejarse algo fuera.
 
 ## Modelo de negocio
 

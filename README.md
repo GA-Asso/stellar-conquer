@@ -218,7 +218,9 @@ recorded in the contract; 110 of them have since left the directory and show the
 
 **What already exists.** We searched past Stellar hackathon projects with Raven on 28 December 2026. The closest were on-chain strategy games that prove moves with zero knowledge, like [HeistDuel](https://dorahacks.io/buidl/39901);
 prediction markets on real-world events, like [KALE-ndar](https://dorahacks.io/buidl/32678); a visual map of the ecosystem, [Stellar Map](https://dorahacks.io/buidl/38216); and a space game that teaches how to write contracts, [Stellar Odyssey](https://dorahacks.io/buidl/25331).
-We didn't find one that combines these three ideas. A search can miss things, so take it as that.
+In this same hackathon, [Run It Back](https://dorahacks.io/buidl/56492) and [Orbit Merge](https://dorahacks.io/buidl/54643) also replay a player's run in a contract, for platformer levels and a 2048 puzzle, and
+[Stellar Conquest](https://dorahacks.io/buidl/56170), which has no relation to us, and [Crownward](https://dorahacks.io/buidl/57015) are territory games with their combat on-chain.
+So replaying a game in a contract isn't unique to us. What we didn't find elsewhere is the combination: a replayed real-time battle against a rival, a market settled by it, and a map of real projects whose protocols you can use. A search can miss things.
 
 ## What is real and what is simulated
 
