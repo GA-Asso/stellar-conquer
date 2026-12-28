@@ -11,7 +11,6 @@ import { esc } from '../ui/esc';
 import { Stick } from '../ui/stick';
 import type { RavenProject } from '../world/atlas';
 import type { WorldNode } from '../world/ecosystem';
-import { buildStructure } from '../world/stations';
 import { ascent, BOARDED, boardingAt, descent, disembark, DOOR, embark, FOOT_Z, GONE, HOVER, LANDED, RAMP, RAMP_WIDE, rampAt, TOUCH, type Act } from './descent';
 import { EXTRAS, type Extra, type Poi, type Shot } from './extras';
 import { lendSheet } from '../world/lendSheet';
@@ -71,7 +70,7 @@ export class SurfaceGame {
   private towers: { t: Tower; at: THREE.Vector3; lit: boolean; read: boolean; mark: Mark }[] = [];
   private lines: { mesh: THREE.Mesh<THREE.TubeGeometry, THREE.ShaderMaterial>; k: number }[] = [];
   private orbs: { mesh: THREE.Mesh; at: THREE.Vector3; got: boolean }[] = [];
-  private monument: ReturnType<typeof buildStructure> | null = null; private extra: Extra | null = null; private pois: { p: Poi; mark: Mark }[] = [];
+  private extra: Extra | null = null; private pois: { p: Poi; mark: Mark }[] = [];
   private walls: [number, number, number, number][] = [];
   /** lección de controles: paso actual (-1 = terminada), y cuánto se ha andado, girado y volado en él */
   private lesson = -1; private done = 0; private seenAt = new THREE.Vector3(); private turned = 0;
@@ -112,12 +111,6 @@ export class SurfaceGame {
     const y = this.ground.height(0, 0), own = EXTRAS[o.world.node];
     this.root.add(this.plinth(y));
     if (own) { this.extra = own({ floor: (x, z) => this.terrain(x, z), surface: (x, z) => Math.max(this.ground.height(x, z), land.sea ?? -Infinity), accent: this.accent }); this.extra.power(0); this.root.add(this.extra.group); }
-    else {
-    this.monument = buildStructure(o.node, land.accent);
-    this.monument.obj.position.set(0, y + 7.6, 0); this.monument.obj.scale.setScalar(1.7);
-    this.monument.obj.traverse(x => { const m = x as THREE.Mesh; if (m.isMesh && !(m.material as THREE.Material).transparent) m.castShadow = true; });
-    this.root.add(this.monument.obj);
-    }
     this.coreAt = new THREE.Vector3(0, y + 20, 0);
 
     this.lander = buildLander(mats, mine); this.root.add(this.lander.group);
@@ -269,9 +262,10 @@ export class SurfaceGame {
           loan: [tr('Tienes un préstamo real'), tr('Tu garantía pesa más que la deuda. Mientras siga así, nadie puede subastarla.')], back: [tr('Préstamo devuelto'), tr('Tu garantía volvió a tu wallet.')],
           swap: [tr('De {0} a {1}', r.coin, r.got?.coin ?? ''), this.o.world.node === 'blend' ? tr('Recibiste {0}. Ya puedes depositarlos en Blend.', got) : tr('Recibiste {0}. Ya están en tu wallet.', got)],
           get: [tr('Ya tienes AQUA'), tr('Recibiste {0}. Ahora puedes aportarlos al manantial junto a tus XLM.', got)], join: [tr('Tu aporte ya está en Aquarius'), tr('Cada segundo caen premios en AQUA para quienes aportan. Mira cómo gotea tu parte.')],
-          leave: [tr('Tu aporte volvió'), tr('Tus XLM y tu AQUA ya están en tu wallet.')], claim: [tr('Premio cobrado'), tr('Recibiste {0}. Ya están en tu wallet.', `${some(r.amount)} ${r.coin}`)] }[kind];
+          leave: [tr('Tu aporte volvió'), tr('Tus XLM y tu AQUA ya están en tu wallet.')], claim: [tr('Premio cobrado'), tr('Recibiste {0}. Ya están en tu wallet.', `${some(r.amount)} ${r.coin}`)],
+          save: [tr('Tu depósito está en la bóveda'), tr('A cambio tienes participaciones: son la prueba de qué parte es tuya.')], take: [tr('Retiraste de la bóveda'), tr('Devolviste tus participaciones y {0} están en tu wallet.', `${some(r.amount)} ${r.coin}`)] }[kind];
         // la cámara va al sitio donde pasa, aunque la hoja se abriera en otro
-        const lends = p.lends === 'aqua' ? 'aqua' : kind === 'swap' ? 'swap' : kind === 'loan' || kind === 'back' ? 'loan' : 'lend', where = this.pois.find(x => x.p.lends === lends)?.p ?? p;
+        const lends = p.lends === 'aqua' || p.lends === 'vault' ? p.lends : kind === 'swap' ? 'swap' : kind === 'loan' || kind === 'back' ? 'loan' : 'lend', where = this.pois.find(x => x.p.lends === lends)?.p ?? p;
         this.own = was; this.held = true; this.sheet?.(); where.stage?.(kind);
         this.film(where.shot!(), { title, text, live: kind === 'in', tx: r.hash, hold: Infinity, act: () => { this.held = false; where.cheer?.(this.fx, { kind, r }); chime(); if (this.extra?.live) void this.askBlend(); } });
       } });
@@ -730,8 +724,7 @@ export class SurfaceGame {
       if (t > GONE - 0.5) this.gone();
     }
     // el centro late más con cada torre
-    const time = this.clock, power = this.lit / this.towers.length;
-    this.monument?.tick(time * (0.25 + power));
+    const time = this.clock;
     if (this.extra?.live && this.phase === 'free') {
       if (this.clock - this.askedAt > (!this.own || loadWallet()?.funded ? 9 : 60) && !this.sheet && !this.held && this.pois.some(({ p }) => p.lends && Math.hypot(p.at.x - this.mates[0].at.x, p.at.z - this.mates[0].at.z) < 60)) void this.askBlend();
       this.extra.live(this.own, Date.now());

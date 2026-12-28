@@ -1,11 +1,11 @@
-// Los últimos movimientos reales del jugador en Blend, Soroswap y Aquarius, con su comprobante. Solo en este navegador: la red guarda los de verdad.
+// Los últimos movimientos reales del jugador en Blend, Soroswap, Aquarius y DeFindex, con su comprobante. Solo en este navegador: la red guarda los de verdad.
 import { LOCALE, tr } from '../i18n';
 import { esc } from '../ui/esc';
 import type { BlendCoin } from './blendCoins';
 
 export type MoveCoin = BlendCoin | 'AQUA';
-/** en Blend: depósito, retiro, préstamo y devolución; en Soroswap: cambio; en Aquarius: conseguir AQUA, aportar, retirar y cobrar premios */
-export type MoveKind = 'in' | 'out' | 'loan' | 'back' | 'swap' | 'get' | 'join' | 'leave' | 'claim';
+/** en Blend: depósito, retiro, préstamo y devolución; en Soroswap: cambio; en Aquarius: conseguir AQUA, aportar, retirar y cobrar premios; en DeFindex: guardar en la bóveda y sacarlo */
+export type MoveKind = 'in' | 'out' | 'loan' | 'back' | 'swap' | 'get' | 'join' | 'leave' | 'claim' | 'save' | 'take';
 export interface Done { kind: string; coin: MoveCoin; amount: number; got?: { coin: MoveCoin; amount: number }; hash: string; at: number }
 const KEY = 'stellar-conquer.moves', KEEP = 6;
 export const txUrl = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
@@ -19,7 +19,7 @@ export function keepMove(m: Done) { try { localStorage.setItem(KEY, JSON.stringi
 export const some = (x: number) => x.toLocaleString(LOCALE, { maximumFractionDigits: x >= 100 ? 2 : x >= 1 ? 4 : 7 });
 /** la lista de los últimos, para el pie de una hoja */
 export function moveLog(kinds: string[]): string {
-  const all = lastMoves().filter(m => kinds.includes(m.kind)), name: Record<string, string> = { in: tr('Depósito'), out: tr('Retiro'), old: tr('Retiro'), loan: tr('Préstamo'), back: tr('Devolución'), swap: tr('Cambio'), get: tr('Cambio'), join: tr('Aporte'), leave: tr('Retiro'), claim: tr('Premio') };
+  const all = lastMoves().filter(m => kinds.includes(m.kind)), name: Record<string, string> = { in: tr('Depósito'), out: tr('Retiro'), old: tr('Retiro'), loan: tr('Préstamo'), back: tr('Devolución'), swap: tr('Cambio'), get: tr('Cambio'), join: tr('Aporte'), leave: tr('Retiro'), claim: tr('Premio'), save: tr('Depósito'), take: tr('Retiro') };
   return all.length ? `<section class="bl-log"><h3>${tr('Tus últimos movimientos')}</h3><ul>${all.map(m => `<li><b>${name[m.kind]}</b><span>${some(m.amount)} ${esc(m.coin)}${m.got ? ` ${m.kind === 'swap' || m.kind === 'get' ? '→' : '+'} ${some(m.got.amount)} ${esc(m.got.coin)}` : ''}</span><a href="${txUrl(m.hash)}" target="_blank" rel="noopener" aria-label="${tr('Ver la transacción en Stellar')}">${shortTx(m.hash)}</a></li>`).join('')}</ul></section>` : '';
 }
 /** el enlace mientras se confirma: la red tarda unos segundos en mostrarla */

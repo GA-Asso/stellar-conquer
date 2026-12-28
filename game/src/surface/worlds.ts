@@ -70,8 +70,9 @@ export const WORLDS: SurfaceWorld[] = [
       { name: tr('La bóveda invierte'), text: tr('La bóveda reparte lo depositado entre estrategias, por ejemplo prestar en un mercado de Stellar para ganar intereses.') },
       { name: tr('Retiras con lo ganado'), text: tr('Cuando quieres salir, devuelves tus participaciones y recibes tu parte de lo que la bóveda tenga en ese momento.') },
     ],
-    land: { seed: 52, amp: 26, freq: 0.009, ridge: 0, step: 0, ground: ['#5a7a2c', '#9fbf45', '#e9e08a', '#6a5a3a'], sky: { top: '#2a5fa8', low: '#ffd9a0', sun: '#ffe9b8', moon: '#ff9f7a', clouds: 0.7 }, accent: '#ffb84a',
-      props: [{ kind: 'tuft', n: 900, size: 1.1, color: '#a8b84a' }, { kind: 'bulb', n: 130, size: 4.2, color: '#ff9a4a' }, { kind: 'pine', n: 110, size: 4.4, color: '#5f9a3e' }, { kind: 'rock', n: 90, size: 1.6, color: '#8a7f66' }] } },
+    land: { seed: 52, amp: 22, freq: 0.009, ridge: 0, step: 0, sites: [{ x: 0, z: 49, r: 15 }, { x: -40, z: 60, r: 13, bare: 24 }, { x: 40, z: 60, r: 13, bare: 24 }],
+      ground: ['#1f6a56', '#6fbf6e', '#f2e48c', '#3d5a4c'], sky: { top: '#0c5a66', low: '#a8ecd8', sun: '#fff0c0', moon: '#ff9f7a', clouds: 0.7 }, accent: '#c8f56a',
+      props: [{ kind: 'tuft', n: 900, size: 1.1, color: '#a8b84a' }, { kind: 'bulb', n: 130, size: 4.2, color: '#ff8a5a' }, { kind: 'pine', n: 110, size: 4.4, color: '#2f8f6a' }, { kind: 'rock', n: 90, size: 1.6, color: '#8a7f66' }] } },
   { node: 'reflector', place: tr('El Valle de los Espejos'), goal: tr('Averigua cómo entra un precio de fuera en la red sin que mande uno solo.'),
     steps: [
       { name: tr('Los nodos observan'), text: tr('Organizaciones conocidas de Stellar mantienen nodos. Cada uno recoge precios por su cuenta, dentro y fuera de la red.') },
@@ -79,7 +80,8 @@ export const WORLDS: SurfaceWorld[] = [
       { name: tr('La mayoría firma'), text: tr('El precio calculado solo vale si lo firma más de la mitad de los nodos. Uno solo no puede inventarlo.') },
       { name: tr('Los contratos lo leen'), text: tr('Ya firmado, el precio queda guardado en el contrato del oráculo. Un mercado de préstamos, por ejemplo, lo consulta para valorar garantías.') },
     ],
-    land: { seed: 68, amp: 12, freq: 0.014, ridge: 14, step: 0, sea: -2, ground: ['#b9c6e6', '#dfe8fa', '#ffffff', '#6f7fa8'], sky: { top: '#101c4a', low: '#b8c8ff', sun: '#ffffff', moon: '#ffb0e0', clouds: 0.35 }, accent: '#7fd6ff', liquid: { color: '#6f8fd8', glow: 0 },
+    land: { seed: 68, amp: 6, freq: 0.012, ridge: 7, step: 0, sea: -2, sites: [{ x: 0, z: 49, r: 15 }, { x: -38, z: 60, r: 15, bare: 26 }, { x: 38, z: 60, r: 14, bare: 26 }],
+      ground: ['#a9b4e8', '#dfe4ff', '#ffffff', '#6a76b8'], sky: { top: '#141a5c', low: '#ffc4e6', sun: '#ffffff', moon: '#8fd8ff', clouds: 0.35 }, accent: '#7fd6ff', liquid: { color: '#6f8fd8', glow: 0 },
       props: [{ kind: 'crystal', n: 150, size: 3.4, color: '#bfe6ff', glow: 0.3 }, { kind: 'basalt', n: 70, size: 3, color: '#7e8bb5' }] } },
   { node: 'freighter', place: tr('El Glaciar de las Llaves'), goal: tr('Recorre lo que pasa al usar una wallet donde las llaves son tuyas.'),
     steps: [
