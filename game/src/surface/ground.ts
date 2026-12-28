@@ -14,6 +14,8 @@ export interface Spot { x: number; z: number }
 export const EDGE = 135;
 /** la malla del suelo es un cuadrado de este medio lado */
 export const HALF = 200;
+/** alrededor de una actividad no crece nada hasta aquí: se llega por cualquier lado y la cámara va detrás del robot */
+const SIGHT = 32;
 export const CENTER: Spot = { x: 0, z: 0 };
 /** donde se posa la nave */
 export const PAD: Spot = { x: 0, z: 98 };
@@ -74,7 +76,7 @@ export function makeGround(t: Terrain, towers: number): Ground {
       for (const f of flats) { const d = Math.hypot(x - f.x, z - f.z); if (d < f.r + 16) h += (f.y - h) * (1 - smooth(d, f.r, f.r + 16)); }
       return lane(x, z, h);
     },
-    busy: (x, z) => flats.some(f => Math.hypot(x - f.x, z - f.z) < (f.bare ?? f.r + 3)),
+    busy: (x, z) => flats.some(f => Math.hypot(x - f.x, z - f.z) < (f.bare ? Math.max(f.bare, SIGHT) : f.r + 3)),
   };
 }
 
