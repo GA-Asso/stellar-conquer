@@ -40,7 +40,7 @@ export const WORLDS: SurfaceWorld[] = [
         ask: { q: tr('Devuelves todo el préstamo. ¿Qué pasa con tu garantía?'), options: [tr('La recuperas'), tr('Se queda en el pool'), tr('Se subasta')], answer: 0, why: tr('La garantía siempre fue tuya. Solo se subasta si pierde demasiado valor mientras debes.') } },
     ],
     quiz: { q: tr('Si un pool pierde dinero, ¿qué les pasa a los demás?'), options: [tr('Pagan la pérdida entre todos'), tr('Siguen igual: cada pool está aislado'), tr('Se cierran hasta que se arregle')], answer: 1 },
-    land: { seed: 11, amp: 20, freq: 0.011, ridge: 6, step: 5, sea: 0.4, sites: [{ x: 38, z: 58, r: 7 }, { x: -30, z: 60, r: 9 }, { x: -62, z: -16, r: 15 }, { x: 66, z: -82, r: 8 }],
+    land: { seed: 11, amp: 20, freq: 0.011, ridge: 6, step: 5, sea: 0.4, sites: [{ x: 38, z: 58, r: 7 }, { x: -30, z: 60, r: 9 }, { x: -62, z: -16, r: 15 }, { x: 66, z: -82, r: 8 }, { x: 12, z: 32, r: 9 }],
       ground: ['#1d4a3a', '#2f8a55', '#7fdc93', '#2c4150'], sky: { top: '#0d0f33', low: '#6d62c9', sun: '#fff3cf', moon: '#a26bf0', clouds: 0.55 }, accent: '#3fe07a', liquid: { color: '#12a94a', glow: 0.22 },
       props: [{ kind: 'tuft', n: 900, size: 1.1, color: '#4fbf66' }, { kind: 'flask', n: 34, size: 2.6, color: '#a765ea', glow: 0.35 }, { kind: 'flask', n: 30, size: 2.2, color: '#3aa7e8', glow: 0.35 }, { kind: 'flask', n: 24, size: 2, color: '#f0913a', glow: 0.35 }, { kind: 'rock', n: 110, size: 1.6, color: '#3d5560' }, { kind: 'bulb', n: 60, size: 4.2, color: '#2fae74' }, { kind: 'bulb', n: 26, size: 3.4, color: '#8f5fe0', glow: 0.2 }] } },
   { node: 'soroswap', place: tr('El Cruce de Caminos'), goal: tr('Acompaña un cambio de moneda, desde que se pide hasta que llega.'),

@@ -15,6 +15,7 @@ import { buildStructure } from '../world/stations';
 import { ascent, BOARDED, descent, disembark, embark, GONE, HOVER, LANDED, RAMP, TOUCH, type Act } from './descent';
 import { EXTRAS, type Extra, type Poi, type Shot } from './extras';
 import { lendSheet } from '../world/lendSheet';
+import { digits } from '../world/blendCoins';
 import { fillJars, grownTo, jarSize } from '../world/yield';
 import type { BlendState } from '../chain/blend';
 import { loadWallet } from '../chain/session';
@@ -238,7 +239,7 @@ export class SurfaceGame {
       if (act === 'coach') this.teach(-1);
       if (act === 'poi') this.try(this.pois[Number(b.dataset.i)].p);
       if (act === 'lend') this.lend(Number(b.dataset.i));
-      if (act === 'watch') { const { p } = this.pois[Number(b.dataset.i)]; this.film(p.shot!(), { title: tr('Tus intereses en vivo'), text: tr('El frasco dorado es tu depósito. Cada segundo gana un poco más.'), live: true, hold: Infinity }); }
+      if (act === 'watch') { const { p } = this.pois[Number(b.dataset.i)]; this.film(p.shot!(), { title: tr('Tus intereses en vivo'), text: tr('El frasco grande es tu depósito. Cada segundo gana un poco más.'), live: true, hold: Infinity }); }
       if (act === 'cut') this.cut();
       if (act === 'pick') this.pick(b);
       if (act === 'light') this.light(Number(b.dataset.i));
@@ -253,11 +254,15 @@ export class SurfaceGame {
     if (this.sheet || !p.lends) return;
     this.still(); const was = this.own;
     this.sheet = lendSheet(this.host, { pilot: this.o.pilot, tab: p.lends, onState: s => { if (!this.held) this.own = s; }, onClose: () => { this.sheet = null; this.card = ''; },
-      onMoved: kind => {
-        const [title, text] = { in: [tr('Tu depósito está en Blend'), tr('Mira los frasquitos: se llenan con tus intereses.')], out: [tr('Tus XLM volvieron'), tr('El depósito y sus intereses ya están en tu wallet.')],
-          loan: [tr('Tienes un préstamo real'), tr('Tu garantía pesa más que la deuda. Mientras siga así, nadie puede subastarla.')], back: [tr('Préstamo devuelto'), tr('Tu garantía volvió a tu wallet.')] }[kind];
+      onMoved: (kind, r) => {
+        const got = `${(r.got?.amount ?? 0).toLocaleString(LOCALE, { maximumFractionDigits: 7 })} ${r.got?.coin}`;
+        const [title, text] = { in: [tr('Tu depósito está en Blend'), tr('Mira los frasquitos: se llenan con tus intereses.')], out: [tr('Tus {0} volvieron', r.coin), tr('El depósito y sus intereses ya están en tu wallet.')],
+          loan: [tr('Tienes un préstamo real'), tr('Tu garantía pesa más que la deuda. Mientras siga así, nadie puede subastarla.')], back: [tr('Préstamo devuelto'), tr('Tu garantía volvió a tu wallet.')],
+          swap: [tr('De {0} a {1}', r.coin, r.got?.coin ?? ''), (r.got?.coin === 'STAR' ? tr('Recibiste {0}. Ya están en tu wallet.', got) : tr('Recibiste {0}. Ya puedes depositarlos en Blend.', got))] }[kind];
+        // la cámara va al sitio donde pasa, aunque la hoja se abriera en otro
+        const lends = kind === 'swap' ? 'swap' : kind === 'loan' || kind === 'back' ? 'loan' : 'lend', where = this.pois.find(x => x.p.lends === lends)?.p ?? p;
         this.own = was; this.held = true; this.sheet?.();
-        this.film(p.shot!(), { title, text, live: kind === 'in', hold: kind === 'in' ? Infinity : 7, act: () => { this.held = false; p.cheer?.(this.fx); chime(); void this.askBlend(); } });
+        this.film(where.shot!(), { title, text, live: kind === 'in', hold: kind === 'in' ? Infinity : 8, act: () => { this.held = false; where.cheer?.(this.fx, { kind, r }); chime(); void this.askBlend(); } });
       } });
   }
   /** lo que hay de verdad en Blend; `held`: se espera a que la cámara llegue para enseñar el cambio */
@@ -310,9 +315,9 @@ export class SurfaceGame {
     const box = this.el.querySelector<HTMLElement>('.sf-show.on .sf-grow'), n = Math.floor(this.clock * 8);
     if (!box || n === this.grown) return;
     this.grown = n;
-    const s = this.own; if (!s?.lent) { box.children[1].textContent = tr('Leyendo tu depósito en Stellar…'); return; }
+    const s = this.own?.main; if (!s?.lent) { box.children[1].textContent = tr('Leyendo tu depósito en Stellar…'); return; }
     const g = grownTo(s, Date.now()), size = jarSize(s.rate), f = (x: number, d: number) => x.toLocaleString(LOCALE, { minimumFractionDigits: d, maximumFractionDigits: d });
-    box.children[0].textContent = `+${f(g.earned, 6)} XLM`; box.children[1].textContent = tr('Frasquitos llenos: {0}. En cada uno caben {1} XLM', fillJars(g.earned, size).full, size.toLocaleString(LOCALE, { maximumFractionDigits: 7 }));
+    box.children[0].textContent = `+${f(g.earned, digits(s.rate))} ${s.coin}`; box.children[1].textContent = tr('Frasquitos llenos: {0}. En cada uno caben {1}', fillJars(g.earned, size).full, `${size.toLocaleString(LOCALE, { maximumFractionDigits: 14 })} ${s.coin}`);
   }
 
   // ---------- llegada y salida ----------
@@ -575,7 +580,7 @@ export class SurfaceGame {
       const { p } = this.pois[place], c = p.card(), done = this.learned.has(place);
       if (p.busy?.() && this.clock - this.filmed > 5) { this.filmed = this.clock; this.film(p.shot!(), { hold: 3.6 }); return near; }
       if (p.ask && !done && p.ready?.()) { this.show(`pask${place}`, `<h2>${esc(p.ask.q)}</h2><p>${esc(c.text)}</p>${this.options(`p${place}`, p.ask)}`); return near; }
-      const live = !!this.own?.lent && p.lends === 'lend', offer = p.offer?.();
+      const live = !!this.own?.main.lent && p.lends === 'lend', offer = p.offer?.();
       this.show(`p${place}:${p.id()}:${done}:${live}`, `<h2>${esc(p.name)}</h2><p>${esc(c.text)}</p>${c.extra ?? ''}${done ? `<p class="sf-lit">${tr('Experimento completado')}</p>` : ''}<div class="sf-row">${c.action ? `<button class="sf-main" data-key data-do="poi" data-i="${place}">${esc(c.action)} <kbd>E</kbd></button>` : ''}${live ? `<button class="sf-main" data-key data-do="watch" data-i="${place}">${tr('Ver cómo se llena')} <kbd>E</kbd></button>` : ''}${offer ? `<button class="${c.action || live ? 'sf-btn' : 'sf-main'}" ${c.action || live ? '' : 'data-key'} data-do="lend" data-i="${place}">${esc(offer)}${c.action || live ? '' : ' <kbd>E</kbd>'}</button>` : ''}</div>`);
       return near;
     }
@@ -673,7 +678,8 @@ export class SurfaceGame {
   dispose() {
     this.sheet?.(); this.abort.abort(); this.el.remove(); this.scenery.dispose();
     this.root.removeFromParent();
-    this.root.traverse(o => { const m = o as THREE.Mesh, mat = m.material as THREE.Material | undefined; m.geometry?.dispose(); mat?.dispose(); if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose(); });
+    // las piezas con varios materiales (las monedas del arco) traen su propio dibujo; los demás dibujos se comparten
+    this.root.traverse(o => { const m = o as THREE.Mesh, mats = ([] as THREE.Material[]).concat(m.material ?? []); m.geometry?.dispose(); for (const x of mats) { if (mats.length > 1) (x as THREE.MeshStandardMaterial).map?.dispose(); x.dispose(); } if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose(); });
     const { scene, renderer, camera, rig, bloom } = this.space, b = this.before;
     for (const x of this.hidden) x.visible = true;
     scene.background = b.background; scene.fog = b.fog; scene.environmentIntensity = b.env; bloom.strength = b.bloom; renderer.shadowMap.enabled = b.shadows;

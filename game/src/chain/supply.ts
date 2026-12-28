@@ -27,15 +27,15 @@ export function split(asset: Asset, total: number, known: Omit<Record<Holder, nu
 
 export async function readSupply(): Promise<Supply[]> {
   const tokens = GAME_ASSETS.map(a => TOKEN[a]), of = (id: string, list = tokens) => retry(() => balances(id, list));
-  const [assets, treasury, inConquest, inRewards, inAnchor, ...pools] = await Promise.all([
+  const [assets, treasury, inConquest, inRewards, inAnchor, [starsInUsdc], ...pools] = await Promise.all([
     get<{ _embedded: { records: AssetRow[] } }>(`/assets?asset_issuer=${deployment.issuer}&limit=50`), get<AccountRow>(`/accounts/${deployment.treasury}`),
-    of(conquest), of(rewards), of(anchor), ...GAME_ASSETS.map(a => of(pairs[a]!, [TOKEN[a], TOKEN.XLM])),
+    of(conquest), of(rewards), of(anchor), of(deployment.dex.usdcPairs.STAR, [TOKEN.STAR]), ...GAME_ASSETS.map(a => of(pairs[a]!, [TOKEN[a], TOKEN.XLM])),
   ] as const);
   return GAME_ASSETS.map((a, i) => {
     const row = assets._embedded.records.find(r => r.asset_code === a);
     if (!row) throw new Error(`Horizon no conoce ${a}`);
     const total = sum([...Object.values(row.balances), row.claimable_balances_amount, row.liquidity_pools_amount, row.contracts_amount].map(Number));
     const ours = Number(treasury.balances.find(b => b.asset_code === a && b.asset_issuer === deployment.issuer)?.balance ?? 0);
-    return split(a, total, { treasury: ours, conquest: inConquest[i], rewards: inRewards[i], anchor: inAnchor[i], pool: pools[i][0] }, pools[i][1]);
+    return split(a, total, { treasury: ours, conquest: inConquest[i], rewards: inRewards[i], anchor: inAnchor[i], pool: pools[i][0] + (a === 'STAR' ? starsInUsdc : 0) }, pools[i][1]);
   });
 }

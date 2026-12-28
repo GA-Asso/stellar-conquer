@@ -1,6 +1,9 @@
 import { expect, test } from 'vitest';
 import { poolOf, TOKEN } from '../src/chain/dex';
-import { ASSETS, bestRoute, hopOut } from '../src/world/economy';
+import { astray } from '../src/chain/anchor';
+import { TRADE_TOKEN } from '../src/chain/trade';
+import { digits, TRADE_COINS, type TradeCoin } from '../src/world/blendCoins';
+import { ASSETS, bestRoute, hopOut, type Market } from '../src/world/economy';
 
 const e7 = (n: number) => BigInt(n) * 10_000_000n;
 
@@ -19,4 +22,22 @@ test('cada moneda tiene su contrato y la ruta entre dos de ellas pasa por XLM', 
   const r = bestRoute({ wallet, pools }, 'LMN', 'MTL', 100)!;
   expect(r.path).toEqual(['LMN', 'XLM', 'MTL']);
   expect(r.out).toBeCloseTo(hopOut(pools[1], 'XLM', hopOut(pools[0], 'LMN', 100)));
+});
+
+test('STAR contra USDC: se usa el mercado directo si da más, y el que corrige precios no lo confunde con el de XLM', () => {
+  // 4.078 STAR y 1.560 USDC, como se abrió el 27 dic 2026: el USDC de Circle va antes por dirección
+  const direct = poolOf('STAR', [e7(4_078), e7(1_560)], 'USDC'), pools = [poolOf('STAR', [e7(2_000), e7(2_000)]), direct];
+  expect(direct).toEqual({ a: 'STAR', b: 'USDC', ra: 4_078, rb: 1_560 });
+  expect(bestRoute({ wallet: { XLM: 0, USDC: 0, STAR: 10, LMN: 0, MTL: 0, NRG: 0 }, pools }, 'STAR', 'USDC', 10)!.path).toEqual(['STAR', 'USDC']);
+  expect(astray(pools)).toEqual([]);
+  expect(astray([poolOf('STAR', [e7(2_000), e7(2_200)])])).toEqual(['STAR']);
+});
+
+test('los activos de Blend se cambian entre sí por el mejor camino', () => {
+  expect(new Set(TRADE_COINS.map(c => TRADE_TOKEN[c])).size).toBe(TRADE_COINS.length);
+  expect(TRADE_TOKEN.USDC).not.toBe(TOKEN.USDC);
+  const m: Market<TradeCoin> = { wallet: { XLM: 0, USDC: 0, wETH: 0, wBTC: 0, STAR: 0 }, pools: [{ a: 'USDC', b: 'XLM', ra: 10_509, rb: 98_794 }, { a: 'STAR', b: 'XLM', ra: 2_002, rb: 2_007 }] };
+  expect(bestRoute(m, 'STAR', 'USDC', 10)!.path).toEqual(['STAR', 'XLM', 'USDC']);
+  expect(bestRoute(m, 'STAR', 'wBTC', 10)).toBeNull();
+  expect([digits(5e-6), digits(3e-11), digits(0)]).toEqual([6, 11, 4]);
 });

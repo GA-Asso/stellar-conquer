@@ -10,8 +10,8 @@ export const PEG: Partial<Record<Asset, number>> = { STAR: 1, LMN: 0.1, MTL: 0.1
 const BAND = 0.02, WAIT = 60_000;
 const id = deployment.contracts.anchor, last = new Map<Asset, number>();
 
-/** monedas cuyo mercado se alejó de su precio más de lo que el contrato deja pasar */
-export const astray = (pools: Pool[]): Asset[] => pools.map(p => p.a === 'XLM' ? { a: p.b, price: p.ra / p.rb } : { a: p.a, price: p.rb / p.ra })
+/** monedas cuyo mercado contra XLM se alejó de su precio más de lo que el contrato deja pasar */
+export const astray = (pools: Pool[]): Asset[] => pools.filter(p => p.a === 'XLM' || p.b === 'XLM').map(p => p.a === 'XLM' ? { a: p.b, price: p.ra / p.rb } : { a: p.a, price: p.rb / p.ra })
   .filter(({ a, price }) => PEG[a] && Math.abs(price / PEG[a] - 1) > BAND).map(p => p.a);
 
 /** pide que vuelvan a su precio; responde si alguno se movió. Un fallo no molesta al jugador: el precio se queda como estaba */

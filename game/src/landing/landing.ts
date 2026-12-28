@@ -80,7 +80,7 @@ export function showLanding(play: () => Promise<void>) {
     ['Profile', tr('Guarda el nombre y la bio que cada jugador decide publicar. Solo su dueño puede cambiarlos.'), c.profile],
   ];
   // los mercados que abrió la tesorería del juego. El código es de Soroswap; el de USDC / XLM ya existía y no se cuenta
-  const pools = (['STAR', 'LMN', 'MTL', 'NRG'] as const).map(a => [a, TESTNET.dex.pairs[a]] as const);
+  const pools = [...(['STAR', 'LMN', 'MTL', 'NRG'] as const).map(a => [a, 'XLM', TESTNET.dex.pairs[a]] as const), ['STAR', 'USDC', TESTNET.dex.usdcPairs.STAR] as const];
   const coins = Object.entries({ ...TESTNET.assets, ...Object.fromEntries((['LITHIUM', 'HELIUM3', 'TITANIUM', 'ICE'] as const).map(k => [k, TESTNET.resources[k]])) });
   const small = (id: string) => `<code>${id.slice(0, 6)}…${id.slice(-6)}</code>`;
   const d = document.createElement('div');
@@ -133,8 +133,8 @@ export function showLanding(play: () => Promise<void>) {
         <ul>${proofs.map(([n, t, id]) => `<li><a href="${explorer(id)}" target="_blank" rel="noopener"><strong>${n}</strong><span>${t}</span><code>${id.slice(0, 6)}…${id.slice(-6)}</code>${ARROW}</a></li>`).join('')}</ul>
         <div class="lp-pools"><h3>${tr('Ocho monedas propias')}</h3><p>${tr('Activos de Stellar que cualquier wallet puede mostrar. Las cuentas que las emitieron están bloqueadas: de STAR no puede haber más de 100 millones, y las otras siete solo las crea un contrato.')}</p>
           <ul>${coins.map(([a, id]) => `<li><a href="${explorer(id)}" target="_blank" rel="noopener"><strong>${a}</strong>${small(id)}</a></li>`).join('')}</ul></div>
-        <div class="lp-pools"><h3>${tr('Mercados abiertos')}</h3><p>${tr('Abrimos cuatro mercados en Soroswap para que las monedas del juego se cambien por XLM. El contrato es de Soroswap; la liquidez inicial la pusimos nosotros.')}</p>
-          <ul>${pools.map(([a, id]) => `<li><a href="${explorer(id)}" target="_blank" rel="noopener"><strong>${a}</strong><span>/ XLM</span>${small(id)}</a></li>`).join('')}</ul></div>
+        <div class="lp-pools"><h3>${tr('Mercados abiertos')}</h3><p>${tr('Abrimos cinco mercados en Soroswap: las cuatro monedas del juego contra XLM y STAR contra USDC. El contrato es de Soroswap; la liquidez inicial la pusimos nosotros.')}</p>
+          <ul>${pools.map(([a, b, id]) => `<li><a href="${explorer(id)}" target="_blank" rel="noopener"><strong>${a}</strong><span>/ ${b}</span>${small(id)}</a></li>`).join('')}</ul></div>
         <a class="lp-btn lp-all" href="${REPO}/blob/main/docs/${LOCALE.startsWith('es') ? 'EN-LA-RED' : 'ONCHAIN'}.md" target="_blank" rel="noopener">${tr('Ver todo lo que está en la red')}${ARROW}</a>
         <p class="lp-note">${tr('Es una red de prueba: nada tiene valor real. Los encargos, la tienda y la Guerra total todavía son una simulación en tu navegador.')}</p></section>
       <section class="lp-end"><img src="${helmet}" alt="" loading="lazy" width="1100" height="1100"><div><h2>${tr('Tu bando te espera')}</h2><button class="lp-btn big" data-play>${tr('Jugar ahora')}${ARROW}</button></div></section>

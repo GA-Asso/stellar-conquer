@@ -34,10 +34,10 @@ export const WAR_POINTS = { facil: 1, normal: 2, dificil: 3 } as const;
 /** igual que Armory: regalía del mercado */
 export const ROYALTY = 0.05;
 
-export interface Pool { a: Asset; b: Asset; ra: number; rb: number }
+export interface Pool<T extends string = Asset> { a: T; b: T; ra: number; rb: number }
 export type Wallet = Record<Asset, number>;
 /** lo que hace falta para cotizar: sirve igual con la partida simulada y con lo leído de Stellar */
-export interface Market { wallet: Wallet; pools: Pool[] }
+export interface Market<T extends string = Asset> { wallet: Record<T, number>; pools: Pool<T>[] }
 
 export type ItemCategory = 'skin' | 'squadron' | 'blueprint';
 export interface ItemDef { id: string; name: string; category: ItemCategory; price: number; desc: string; color?: string }
@@ -156,19 +156,19 @@ export function poolOf(w: Market, x: Asset, y: Asset): Pool | undefined {
 }
 
 /** salida de un salto x·y=k con la comisión cobrada sobre la entrada */
-export function hopOut(p: Pool, from: Asset, amountIn: number): number {
+export function hopOut<T extends string>(p: Pool<T>, from: T, amountIn: number): number {
   const [rin, rout] = p.a === from ? [p.ra, p.rb] : [p.rb, p.ra];
   const x = amountIn * (1 - POOL_FEE);
   return (rout * x) / (rin + x);
 }
 
-export interface Route { path: Asset[]; out: number }
+export interface Route<T extends string = Asset> { path: T[]; out: number }
 
 /** mejor ruta de `from` a `to` (hasta MAX_HOPS saltos), como el path finding de Horizon */
-export function bestRoute(w: Market, from: Asset, to: Asset, amountIn: number): Route | null {
+export function bestRoute<T extends string = Asset>(w: Market<T>, from: T, to: T, amountIn: number): Route<T> | null {
   if (from === to || amountIn <= 0) return null;
-  let best: Route | null = null;
-  const walk = (at: Asset, amount: number, path: Asset[]) => {
+  let best: Route<T> | null = null;
+  const walk = (at: T, amount: number, path: T[]) => {
     if (at === to) {
       if (!best || amount > best.out) best = { path: [...path], out: amount };
       return;
@@ -207,7 +207,7 @@ export function quoteReceive(w: Market, from: Asset, to: Asset, amountOut: numbe
 }
 
 /** precio spot de `x` expresado en `y` por la mejor ruta, sin impacto */
-export function spotPrice(w: Market, x: Asset, y: Asset): number {
+export function spotPrice<T extends string = Asset>(w: Market<T>, x: T, y: T): number {
   if (x === y) return 1;
   const r = bestRoute(w, x, y, 1e-6);
   return r ? r.out / 1e-6 : 0;

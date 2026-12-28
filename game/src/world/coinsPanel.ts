@@ -55,16 +55,16 @@ const swapHtml = (f: SwapForm) => `<div class="c-side"><header><label for="dx-am
 
 /** un mercado: cuánto guarda de cada moneda y el precio que sale de dividirlas */
 function poolHtml(p: Pool): string {
-  const a = p.a === 'XLM' ? p.b : p.a, [mine, xlm] = p.a === a ? [p.ra, p.rb] : [p.rb, p.ra], id = (deployment.dex.pairs as Partial<Record<Asset, string>>)[a];
-  return `<li data-pool="${a}"><button data-pick="${a}" title="${tr('Cambiar en este mercado')}"><span class="dx-pair">${coin(a, 30)}${coin('XLM', 30)}</span>
-    <span><b>${a} / XLM</b><small>${tr('Guarda {0} y {1}', `${fmt(mine)} ${a}`, `${fmt(xlm)} XLM`)}</small></span>
-    <span class="dx-price"><b>${fmt(xlm / mine)}</b><small>${tr('XLM por {0}', a)}</small></span></button>
+  const { a, b, ra, rb } = p, id = ((b === 'XLM' ? deployment.dex.pairs : deployment.dex.usdcPairs) as Partial<Record<Asset, string>>)[a];
+  return `<li data-pool="${a}/${b}"><button data-pick="${a}" data-with="${b}" title="${tr('Cambiar en este mercado')}"><span class="dx-pair">${coin(a, 30)}${coin(b, 30)}</span>
+    <span><b>${a} / ${b}</b><small>${tr('Guarda {0} y {1}', `${fmt(ra)} ${a}`, `${fmt(rb)} ${b}`)}</small></span>
+    <span class="dx-price"><b>${fmt(rb / ra)}</b><small>${tr('{0} por {1}', b, a)}</small></span></button>
     <a href="${EXPERT}/contract/${id}" target="_blank" rel="noopener" title="${tr('Ver el contrato de este mercado')}" aria-label="${tr('Ver el contrato de este mercado')}">↗</a></li>`;
 }
 
 const HOW = () => `<details class="c-how"><summary>${tr('¿Quién decide los precios?')}</summary>
   <p>${tr('Nadie los escribe a mano. Cada mercado guarda dos monedas y el precio es una división: con 100 XLM y 100 STAR, 1 STAR vale 1 XLM. Si alguien compra STAR, quedan menos y suben.')}</p>
-  <p>${tr('Los mercados viven en Soroswap, un exchange que ya existía en Stellar. Nosotros abrimos los de STAR, LMN, MTL y NRG, y lo que pusimos al inicio fijó su primer precio. El de USDC no es nuestro.')}</p>
+  <p>${tr('Los mercados viven en Soroswap, un exchange que ya existía en Stellar. Nosotros abrimos los de STAR, LMN, MTL y NRG, y lo que pusimos al inicio fijó su primer precio. El de USDC contra XLM no es nuestro.')}</p>
   <p>${tr('Para que no se dispare ni se hunda, un contrato nuestro con reserva propia lo devuelve a su valor cuando se aleja más de 2 %: 1 XLM por STAR, 0,10 por LMN, 0,15 por MTL y 0,25 por NRG. El valor es en XLM, no en dólares, y aguanta mientras dure la reserva.')} <a href="${EXPERT}/contract/${deployment.contracts.anchor}" target="_blank" rel="noopener">${tr('Ver el contrato')}</a></p>
   <p>${tr('Cada mercado cobra 0,30 %. Si el precio empeora más de 1 % mientras firmas, el cambio se cancela y no pierdes nada. Todo es dinero de prueba: no vale nada fuera del juego.')}</p></details>`;
 
@@ -80,11 +80,11 @@ function wireSwap(root: HTMLElement, m: Market, f: SwapForm, act: (path: Asset[]
     el('#dx-have').textContent = tr('Tienes {0} {1}', fmt(have), f.from);
     el('#dx-gets').textContent = tr('Tienes {0} {1}', fmt(m.wallet[f.to]), f.to);
     el('#dx-out').textContent = r ? fmt(r.out) : '0';
-    root.querySelectorAll<HTMLElement>('[data-pool]').forEach(li => li.classList.toggle('on', !!r?.path.includes(li.dataset.pool as Asset)));
+    root.querySelectorAll<HTMLElement>('[data-pool]').forEach(li => li.classList.toggle('on', !!r?.path.some((a, i) => i > 0 && [`${a}/${r.path[i - 1]}`, `${r.path[i - 1]}/${a}`].includes(li.dataset.pool!))));
     go.disabled = !r || lacks;
     go.textContent = !(x > 0) ? tr('Escribe cuánto das') : lacks ? tr('No tienes suficiente {0}', f.from) : tr('Cambiar {0} por {1}', `${fmt(x)} ${f.from}`, `${fmt(r?.out ?? 0)} ${f.to}`);
-    // todos los mercados son contra XLM: entre otras dos monedas se pasa por él, en la misma transacción
-    el('#dx-path').innerHTML = f.from !== 'XLM' && f.to !== 'XLM' ? `${[f.from, 'XLM' as Asset, f.to].map(a => `<b>${coin(a, 20)}${a}</b>`).join('→')}<span>${tr('Pasa por XLM en un solo paso: firmas una vez.')}</span>` : '';
+    // sin mercado directo, o si sale mejor, se pasa por otra moneda en la misma transacción
+    el('#dx-path').innerHTML = r && r.path.length > 2 ? `${r.path.map(a => `<b>${coin(a, 20)}${a}</b>`).join('→')}<span>${tr('Pasa por {0} en un solo paso: firmas una vez.', r.path.slice(1, -1).join(', '))}</span>` : '';
     if (!r) { el('#dx-quote').innerHTML = ''; return; }
     // el precio de referencia ya descuenta la comisión, así que lo que falta es solo el efecto del tamaño del cambio
     const fee = 1 - (1 - POOL_FEE) ** (r.path.length - 1), impact = Math.max(0, 1 - r.out / (spotPrice(m, f.from, f.to) * x));
@@ -108,8 +108,8 @@ function wireSwap(root: HTMLElement, m: Market, f: SwapForm, act: (path: Asset[]
   root.querySelectorAll<HTMLElement>('[data-part]').forEach(b => b.addEventListener('click', () => setAmount(m.wallet[f.from] * Number(b.dataset.part) / 100)));
   // los mercados quedan debajo del cambio: al elegir uno se vuelve arriba y el cambio se enciende un momento
   root.querySelectorAll<HTMLElement>('[data-pick]').forEach(b => b.addEventListener('click', () => {
-    f.from = 'XLM'; f.to = b.dataset.pick as Asset;
-    if (!(Number(f.amount) > 0)) amt.value = f.amount = String(Math.min(10, Math.floor(m.wallet.XLM)) || 10);
+    f.from = b.dataset.with as Asset; f.to = b.dataset.pick as Asset;
+    if (!(Number(f.amount) > 0)) amt.value = f.amount = String(Math.min(10, Math.floor(m.wallet[f.from])) || 10);
     refresh();
     const box = el('.c-swap'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     box.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
