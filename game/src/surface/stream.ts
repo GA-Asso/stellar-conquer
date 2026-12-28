@@ -46,7 +46,7 @@ export function buildStream(geo: THREE.BufferGeometry, max: number, spin: boolea
 export function buildTag(size: number) {
   const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 208;
   const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, alphaTest: 0.06, fog: false })); sprite.material.color.setScalar(1.7); sprite.visible = false; sprite.renderOrder = 4;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, alphaTest: 0.06, fog: false })); sprite.material.color.setScalar(1.15); sprite.visible = false; sprite.renderOrder = 4;
   let left = 0, k = 0, said = '';
   return {
     sprite,
