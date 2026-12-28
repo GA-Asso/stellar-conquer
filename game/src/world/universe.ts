@@ -20,7 +20,7 @@ import { calm, Launch } from './launch';
 import { Cockpit } from './cockpit';
 import { buildMothership, type Mothership } from './mothership';
 import { Scouts } from './scouts';
-import { around, berth, bump, shove, yieldTo, type Body } from './berth';
+import { around, berth, bump, entry, Orbit, shove, yieldTo, type Body } from './berth';
 import { ahead, byTouchpad, CEILING, FLOOR, Helm, nose, TURBO, type Seat } from './helm';
 import { castAll, softSun } from '../render/matter';
 import type { MistLook } from '../render/mist';
@@ -42,8 +42,6 @@ const TOUCH = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)
 const SOLID: Partial<Record<WorldNode['kind'], number>> = { atlas: 52, dex: 31, trade: 39, market: 19, frontier: 27 }, SMALL = 14;
 const reach = (n: WorldNode) => (colossal(n) ? COLOSSUS * 2 + 10 : n.kind === 'atlas' ? 66 : (SOLID[n.kind] ?? SMALL) + 26);
 const WORLD_HALF = 2700;
-/** vuelta al planeta elegido: velocidad de la nave y cuánto se inclina su órbita */
-const ROUND = 7.5, ROUND_TILT = 0.12;
 /** desde aquí se ve el mapa entero */
 const WHOLE = 8600, MAP_VIEW = 5600;
 /** el salto por un portal: lo que tarda en entrar y en salir, en segundos (el destello de `u-jump` dura lo mismo) */
@@ -84,7 +82,7 @@ export class Universe {
   /** lo que hay que tener enfrente al llegar; se suelta en cuanto el jugador mira o vuela a mano */
   private facing: THREE.Vector3 | null = null;
   /** destino buscado: marcador en el objetivo y línea de ruta desde la nave */
-  private route: { target: SearchTarget; marker: THREE.Group; line: THREE.Line; color: THREE.Color; near: boolean } | null = null;
+  private route: { target: SearchTarget; marker: THREE.Group; line: THREE.Line; color: THREE.Color; near: boolean; /** al llegar se queda dándole vueltas */ loop: boolean } | null = null;
   private nodes: NodeView[] = [];
   private galaxyLabels: { g: Galaxy; el: HTMLDivElement }[] = [];
   private labels: HTMLDivElement;
@@ -372,7 +370,8 @@ export class Universe {
         // ya cerca, busca de nuevo dónde parar: los vecinos se han movido durante el viaje
         if (this.autopilot && !this.route.near && this.autopilot.distanceTo(this.ship.position) < 90) {
           this.route.near = true;
-          const at = berth(to, this.ship.position, this.route.target.standoff, this.bodies); this.autopilot.set(at.x, to.y + 4, at.z);
+          if (calm()) { const at = berth(to, this.ship.position, this.route.target.standoff, this.bodies); this.autopilot.set(at.x, to.y + 4, at.z); }
+          else this.autopilot.copy(entry(to, this.ship.position, this.shipVel, this.route.target.standoff, this.bodies) as THREE.Vector3);
         }
       }
     }
@@ -570,7 +569,11 @@ export class Universe {
     const stop = Math.min(t.standoff, d);
     const at = stop < d ? berth(t, from, t.standoff, this.bodies) : from;
     this.autopilot = new THREE.Vector3(at.x, y + 4, at.z);
-    this.facing = new THREE.Vector3(t.x, this.chosen ? y : y + 14, t.z); // las estaciones se ven mejor apuntando a su mitad
+    // a un planeta se llega de costado, para quedarse dándole vueltas; a una estación, de frente
+    const loop = !calm() && (!!this.chosen || NODES.some(n => n.id === t.ref && t.kind === 'node' && colossal(n)));
+    if (loop) this.autopilot.copy(entry({ x: t.x, y, z: t.z }, from, this.shipVel, t.standoff, this.bodies) as THREE.Vector3);
+    this.orbit = null;
+    this.facing = loop ? null : new THREE.Vector3(t.x, this.chosen ? y : y + 14, t.z); // las estaciones se ven mejor apuntando a su mitad
     const color = new THREE.Color(t.color ?? '#fdda24');
     const marker = new THREE.Group();
     const mat = (o: number) => new THREE.MeshBasicMaterial({ color: color.clone().multiplyScalar(1.2), transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
@@ -591,7 +594,7 @@ export class Universe {
     line.computeLineDistances();
     line.frustumCulled = false;
     this.root.add(line);
-    this.route = { target: t, marker, line, color, near: false };
+    this.route = { target: t, marker, line, color, near: false, loop };
   }
 
   private clearRoute() {
@@ -930,6 +933,8 @@ export class Universe {
       if (fly) helm.steer(dt, THREE.MathUtils.clamp(r + (pushed ? st.x * 0.9 : 0), -1, 1), this.facing ? Math.atan2(goal.x, goal.z) : null, Math.atan2(goal.y, Math.hypot(goal.x, goal.z) || 1));
     } else if (fly) helm.steer(dt, THREE.MathUtils.clamp(r + (pushed ? st.x * 0.9 : 0), -1, 1), this.autopilot && this.shipVel.lengthSq() > 9 ? Math.atan2(this.shipVel.x, this.shipVel.z) : null,
       this.autopilot ? Math.asin(THREE.MathUtils.clamp(this.shipVel.y / (this.shipVel.length() || 1), -0.9, 0.9)) * THREE.MathUtils.clamp(this.autopilot.distanceTo(this.ship.position) / 90 - 0.3, 0, 1) : 0);
+    // mientras la cámara pasa de ir con la nave a mirar el planeta, sigue detrás de ella
+    else if ((this.orbit || this.closing) && helm.pose.k > 0) helm.steer(dt, 0, this.ship.rotation.y, 0);
     else helm.head(rig.yaw - Math.PI);
     const rise = !held ? (this.keys.has(' ') ? 1 : 0) - (this.keys.has('c') ? 1 : 0) : 0;
     if (fly && (f || r || pushed || rise)) {
@@ -951,12 +956,18 @@ export class Universe {
       const d = this.autopilot.clone().sub(this.ship.position).setY(this.autopilot.y - this.alt);
       const len = d.length();
       // llega cuando está ahí y casi parada: si no, se pasaría de largo
-      if (len < 2 && this.shipVel.length() < 14) { this.autopilot = null; if (this.route) this.clearRoute(); }
+      const loop = this.route?.loop ? this.route.target : null;
+      if (loop && len < Math.max(3, this.shipVel.length() * dt * 1.5)) {
+        // entra en órbita con la velocidad que trae
+        const p = this.ship.position;
+        this.orbit = new Orbit({ x: p.x - loop.x, y: this.alt - (loop.y ?? 0), z: p.z - loop.z }, this.shipVel);
+        this.shipVel.set(0, 0, 0); this.autopilot = null; this.clearRoute();
+      } else if (len < 2 && this.shipVel.length() < 14) { this.autopilot = null; if (this.route) this.clearRoute(); }
       // crucero: en viajes largos acelera hasta 8× y frena al acercarse. El rumbo rodea lo que haya en medio
-      else { const go = Math.min(cruise * THREE.MathUtils.clamp(len / 240, 1, 8), len * 2.2); want.copy(around(this.ship.position, d.normalize(), Math.min(len, 90 + go * 1.4), this.solid, this.autopilot) as THREE.Vector3).multiplyScalar(go); }
+      else { const go = Math.min(cruise * THREE.MathUtils.clamp(len / 240, 1, 8), Math.max(len * 2.2, loop ? loop.standoff * 0.5 : 0)); want.copy(around(this.ship.position, d.normalize(), Math.min(len, 90 + go * 1.4), this.solid, this.autopilot) as THREE.Vector3).multiplyScalar(go); }
     }
     const hand = fly && !this.autopilot;
-    if (!this.cinema && !this.autopilot && want.lengthSq() < 1 && !this.round) want.add(yieldTo(this.ship.position, this.bodies) as THREE.Vector3);
+    if (!this.cinema && !this.autopilot && want.lengthSq() < 1 && !this.orbit) want.add(yieldTo(this.ship.position, this.bodies) as THREE.Vector3);
     this.shipVel.lerp(want, 1 - Math.exp(-dt * 4));
     this.ship.position.addScaledVector(this.shipVel, dt);
     // contra una estación resbala por el borde: ni la atraviesa ni se queda clavada
@@ -978,21 +989,26 @@ export class Universe {
       const at = this.ship.rotation, d = helm.yaw - Math.PI - at.y;
       // primero el rumbo, luego la subida y al final el alabeo (el despegue usa otro orden)
       at.set(at.x + (-THREE.MathUtils.clamp(helm.pitch + rise * 0.35, -1.45, 1.45) - at.x) * Math.min(1, dt * 6), at.y + Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 7), helm.bank * 0.55, 'YXZ');
-    } else if (!this.cinema && (this.ship.rotation.x || this.ship.rotation.z)) { const s = Math.exp(-dt * 5); this.ship.rotation.x *= s; this.ship.rotation.z *= s; }
+    } else if (!this.cinema && !round && !this.closing && (this.ship.rotation.x || this.ship.rotation.z)) { const s = Math.exp(-dt * 5); this.ship.rotation.x *= s; this.ship.rotation.z *= s; }
     if (!fly && this.shipVel.lengthSq() > 4) {
       const yaw = Math.atan2(this.shipVel.x, this.shipVel.z);
       this.ship.rotation.y += (Math.atan2(Math.sin(yaw - this.ship.rotation.y), Math.cos(yaw - this.ship.rotation.y))) * Math.min(1, dt * 6);
     }
     // en órbita, el morro sigue la vuelta y la nave se ladea hacia el planeta
-    if (round !== null) { const at = this.ship.rotation, d = round - at.y; at.set(0, at.y + Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 3), -0.32 * this.round, 'YXZ'); }
+    if (round) {
+      const at = this.ship.rotation, d = Math.atan2(round.x, round.z) - at.y, k = 1 - Math.exp(-dt * 5), lean = -this.orbit!.side * Math.min(0.5, 0.2 + this.orbit!.v / 90);
+      at.set(at.x + (-Math.asin(round.y) - at.x) * k, at.y + Math.atan2(Math.sin(d), Math.cos(d)) * k, at.z + (lean - at.z) * (1 - Math.exp(-dt * 2)), 'YXZ');
+    }
+    else if (!fly && this.closing && this.shipVel.lengthSq() > 4) { const at = this.ship.rotation; at.x += (-Math.asin(this.shipVel.y / this.shipVel.length()) - at.x) * (1 - Math.exp(-dt * 5)); }
     const film = this.cinema;
     if (fly) rig.frame(helm.yaw, rig.aim.pitch, rig.aim.distance);
     if (film) film.update(dt); else this.frameVisit();
     this.visitGate();
     this.shade(this.ship.position.x, this.ship.position.z, this.ship.position.y);
+    helm.leave = this.orbit || this.closing ? 1.4 : 0.6;
     helm.update(dt, this.ship, this.piloting, this.shipVel.length() / SHIP_SPEED, this.bodies, this.posts, !!this.current && this.covered && this.space.renderer.domElement.clientWidth > 760);
     if (fly && !this.autopilot) helm.learn(dt, gas > 0.3, Math.abs(r) + (pushed ? Math.abs(st.x) : 0) > 0.4, this.keys.has('shift') || this.boost > 1.2, Math.abs(this.shipVel.y) > 45);
-    this.ship.scale.setScalar(helm.size * (1 - 0.3 * this.round));
+    this.ship.scale.setScalar(helm.size * (1 - 0.3 * (this.settled += ((this.orbit ? 1 : 0) - this.settled) * (1 - Math.exp(-dt * 1.5)))));
     // las cinemáticas ponen su propio plano; el del timón solo ocupa el sitio si está libre
     if (!film && (rig.pose === null || rig.pose === helm.pose)) rig.pose = helm.pose.k > 0 ? helm.pose : null;
     if (this.scouts) { this.scouts.update(dt); if (this.scouts.done) { this.scouts.dispose(); this.scouts = null; } }
@@ -1025,8 +1041,8 @@ export class Universe {
     }
     this.celebrate(dt);
     this.fx.update(dt);
-    const pace = this.takeoff ? this.takeoff.speed * SHIP_SPEED : this.hop ? SHIP_SPEED : this.shipVel.length();
-    this.pilot.tick(this.t, Math.max(this.round * 0.3, Math.min(2, pace / SHIP_SPEED)), Math.max(film?.alert ?? 0, this.scouts?.alert ?? 0));
+    const pace = this.takeoff ? this.takeoff.speed * SHIP_SPEED : this.hop ? SHIP_SPEED : this.orbit ? this.orbit.v : this.shipVel.length();
+    this.pilot.tick(this.t, Math.max(this.orbit ? 0.3 : 0, Math.min(2, pace / SHIP_SPEED)), Math.max(film?.alert ?? 0, this.scouts?.alert ?? 0));
     this.trail.update(dt, this.ship.localToWorld(this.tailWorld.copy(this.pilot.tail)), pace);
     // sensación de velocidad: el campo de visión se abre y los bordes se oscurecen al acelerar
     const k = THREE.MathUtils.smoothstep(pace / SHIP_SPEED, 0.45, 1);
@@ -1076,19 +1092,30 @@ export class Universe {
     this.showCabin(dt);
   }
 
-  /** 0..1: cuánto de lleno está la nave dando la vuelta al planeta elegido */
-  private round = 0;
-  /** junto al planeta elegido, la nave le da vueltas y la cámara gira con ella; devuelve su rumbo, o null si no está en órbita */
-  private roundTrip(dt: number): number | null {
-    const s = this.currentStar, on = !!s && s === this.chosen && !!this.freeView && !this.autopilot && !this.cinema && !this.frozen && !this.falling && !this.party && !calm();
-    this.round = Math.max(0, Math.min(1, this.round + (on ? dt / 2 : -dt / 0.5)));
-    if (!on) return null;
-    const p = this.ship.position, r = s.size * 1.5 + 15, x = p.x - s.x, z = p.z - s.z, was = Math.atan2(x, z), step = ROUND / r * this.round * dt, a = was + step;
-    const ease = 1 - Math.exp(-dt * 1.2), flat = Math.hypot(x, z), out = flat + (r - flat) * ease;
-    p.x = s.x + Math.sin(a) * out; p.z = s.z + Math.cos(a) * out;
-    this.alt += (s.y + Math.sin(a) * r * ROUND_TILT - this.alt) * ease;
-    this.space.rig.rotate(step, 0);
-    return a + Math.PI / 2;
+  /** la vuelta que da la nave al planeta elegido */
+  private orbit: Orbit | null = null;
+  /** está por entrar en órbita: la cámara ya empieza a girar hacia el planeta */
+  private get closing() { return !!this.route?.loop && !!this.autopilot && this.autopilot.distanceTo(this.ship.position) < 90; }
+  /** 0..1: cuánto lleva asentada en ella; la nave se ve más pequeña junto al planeta */
+  private settled = 0;
+  /** alrededor de qué se da la vuelta: el planeta elegido o el mundo gigante al que se llegó */
+  private hub(): { x: number; y: number; z: number; r: number; giant: boolean } | null {
+    const s = this.chosen, n = this.current;
+    if (s) return s === this.currentStar ? { x: s.x, y: s.y, z: s.z, r: s.size * 1.5 + 15, giant: false } : null;
+    if (!this.toObservatory || !n || !colossal(n)) return null;
+    const [x, z] = nodeWorldPos(n); return { x, y: nodeY(n), z, r: reach(n) - 6, giant: true };
+  }
+  /** junto a su destino, la nave le da vueltas sin haberse detenido; devuelve hacia dónde apunta, o null si no está en órbita */
+  private roundTrip(dt: number): THREE.Vector3 | null {
+    if (this.autopilot || !(this.chosen || this.toObservatory) || calm()) { this.orbit = null; return null; }
+    const c = this.hub();
+    if (!c || !(this.orbit || this.freeView) || this.cinema || this.frozen || this.falling || this.party || this.hop) return null;
+    const p = this.ship.position, rel = { x: p.x - c.x, y: this.alt - c.y, z: p.z - c.z }, was = Math.atan2(rel.x, rel.z);
+    const nose = (this.orbit ??= new Orbit(rel, { x: 0, y: 0, z: 0 })).step(rel, c.r, Math.min(dt, 0.1));
+    p.x = c.x + rel.x; p.z = c.z + rel.z; this.alt = c.y + rel.y;
+    // la cámara acompaña la vuelta; ante un mundo gigante se queda quieta, porque alrededor hay otros
+    if (this.freeView && !c.giant) { const step = Math.atan2(rel.x, rel.z) - was; this.space.rig.rotate(Math.atan2(Math.sin(step), Math.cos(step)), 0); }
+    return new THREE.Vector3(nose.x, nose.y, nose.z);
   }
 
   /** dentro de la cabina se ve la cabina, no el casco de la nave por dentro */
@@ -1128,13 +1155,14 @@ export class Universe {
     if (this.falling) { this.space.rig.lookAt(...this.falling); return; }
     const rig = this.space.rig, seen = this.toObservatory && this.current && (this.current.kind === 'atlas' || colossal(this.current)) ? this.current : null, dish = seen?.kind === 'atlas';
     // de un mundo gigante caben el planeta y la estructura que lleva encima
-    const [sx, sz] = seen ? nodeWorldPos(seen) : [0, 0], st = seen ? { x: sx, y: dish ? 0 : nodeY(seen) + 7, z: sz, size: dish ? 56 : 45 } : this.currentStar === this.chosen ? this.chosen : null, still = this.shipVel.length() < 40 && !this.autopilot, el = this.space.renderer.domElement;
+    const [sx, sz] = seen ? nodeWorldPos(seen) : [0, 0], st = seen ? { x: sx, y: dish ? 0 : nodeY(seen) + 7, z: sz, size: dish ? 56 : 45 } : this.closing || this.currentStar === this.chosen ? this.chosen : null, still = this.closing || (this.shipVel.length() < 40 && !this.autopilot), el = this.space.renderer.domElement;
     if (st && still) {
       const tall = el.clientWidth < el.clientHeight, distance = st.size * (tall ? 6.4 : 5.8) + (tall ? 44 : 38);
       if (!this.freeView) {
         this.freeView = { pitch: rig.aim.pitch, distance: Math.min(900, rig.aim.distance) };
         // desde detrás de la nave y un poco de lado: caben ella y el planeta
-        const side = Math.atan2(this.ship.position.x - st.x, this.ship.position.z - st.z) + (tall ? 0.28 : 0.6), at = new THREE.Vector3(st.x, st.y, st.z);
+        const by = this.autopilot ?? this.ship.position, bx = by.x - st.x, bz = by.z - st.z, turns = this.orbit?.side ?? (this.shipVel.x * bz - this.shipVel.z * bx < 0 ? -1 : 1);
+        const side = Math.atan2(bx, bz) - (tall ? 0.4 : 0.75) * turns, at = new THREE.Vector3(st.x, st.y, st.z);
         const behind = dish ? side : clearYaw(side, 0.4, distance, at, this.giants.map(g => g.obj.position).filter(o => o.distanceTo(at) > COLOSSUS)), turn = behind - rig.aim.yaw;
         rig.frame(rig.aim.yaw + (dish ? 0 : Math.atan2(Math.sin(turn), Math.cos(turn))), 0.4, distance);
       }

@@ -17,6 +17,50 @@ export function berth(to: { x: number; y?: number; z: number }, from: { x: numbe
   return best;
 }
 
+/** por dónde entrar en órbita: el punto en que el rumbo roza el círculo de radio `r`, del lado hacia el que ya se mueve la nave */
+export function entry(to: Point, from: Point, vel: Point, r: number, all: readonly Body[]): Point {
+  const x = from.x - to.x, y = from.y - to.y, z = from.z - to.z, d = Math.hypot(x, y, z) || 1, flat = Math.hypot(x, z);
+  if (d <= r) return { ...from };
+  const wx = flat > 0.01 ? z / flat : 1, wz = flat > 0.01 ? -x / flat : 0, cos = r / d, sin = Math.sqrt(1 - cos * cos), side = vel.x * wx + vel.z * wz < 0 ? -1 : 1;
+  const near = all.filter(b => Math.hypot(b.x - to.x, (b.y ?? 0) - to.y, b.z - to.z) > 1), at = (s: number) => ({ x: to.x + r * (x / d * cos + wx * sin * s), y: to.y + r * y / d * cos, z: to.z + r * (z / d * cos + wz * sin * s) });
+  const a = at(side), b = at(-side), free = (p: Point) => room(p.x, p.y, p.z, near);
+  return free(a) < 0 && free(b) > free(a) ? b : a;
+}
+
+/** lo que gira la nave por segundo una vez asentada, y cuánto se inclina su vuelta */
+const SPIN = 0.25, LEAN = 0.12;
+/** vuelta alrededor de un cuerpo. Empieza con la posición, la velocidad y el plano con que se llega, y se va asentando en una órbita tranquila */
+export class Orbit {
+  /** velocidad a lo largo de la vuelta */
+  v: number;
+  private n: Point;
+  private lean: Point;
+  /** `rel`: la nave vista desde el centro */
+  constructor(rel: Point, vel: Point) {
+    const n = { x: rel.y * vel.z - rel.z * vel.y, y: rel.z * vel.x - rel.x * vel.z, z: rel.x * vel.y - rel.y * vel.x }, m = Math.hypot(n.x, n.y, n.z), d = Math.hypot(rel.x, rel.y, rel.z) || 1, flat = Math.hypot(rel.x, rel.z) || 1;
+    this.v = m / d;
+    this.n = this.v > 0.5 ? { x: n.x / m, y: n.y / m, z: n.z / m } : { x: 0, y: 1, z: 0 };
+    const s = this.n.y < 0 ? -1 : 1, k = Math.hypot(1, LEAN);
+    this.lean = { x: rel.z / flat * LEAN / k, y: s / k, z: -rel.x / flat * LEAN / k };
+  }
+  /** 1 si da la vuelta en el sentido en que crece `rotation.y`, -1 al revés */
+  get side() { return this.lean.y < 0 ? -1 : 1; }
+  /** avanza y cambia `rel`; devuelve hacia dónde apunta el morro (mide 1) */
+  step(rel: Point, r: number, dt: number): Point {
+    const n = this.n, k = 1 - Math.exp(-dt * 0.5);
+    n.x += (this.lean.x - n.x) * k; n.y += (this.lean.y - n.y) * k; n.z += (this.lean.z - n.z) * k;
+    const m = Math.hypot(n.x, n.y, n.z) || 1; n.x /= m; n.y /= m; n.z /= m;
+    this.v += (SPIN * r - this.v) * (1 - Math.exp(-dt * 0.8));
+    // al plano de la vuelta y a su radio, poco a poco
+    const off = (rel.x * n.x + rel.y * n.y + rel.z * n.z) * (1 - Math.exp(-dt * 1.5)); rel.x -= n.x * off; rel.y -= n.y * off; rel.z -= n.z * off;
+    const d = Math.hypot(rel.x, rel.y, rel.z) || 1, out = (d + (r - d) * (1 - Math.exp(-dt * 1.2))) / d, a = this.v / r * dt, c = Math.cos(a), s = Math.sin(a), h = (rel.x * n.x + rel.y * n.y + rel.z * n.z) * (1 - c);
+    const x = rel.x * c + (n.y * rel.z - n.z * rel.y) * s + n.x * h, y = rel.y * c + (n.z * rel.x - n.x * rel.z) * s + n.y * h, z = rel.z * c + (n.x * rel.y - n.y * rel.x) * s + n.z * h;
+    rel.x = x * out; rel.y = y * out; rel.z = z * out;
+    const t = { x: n.y * rel.z - n.z * rel.y, y: n.z * rel.x - n.x * rel.z, z: n.x * rel.y - n.y * rel.x }, q = Math.hypot(t.x, t.y, t.z) || 1;
+    return { x: t.x / q, y: t.y / q, z: t.z / q };
+  }
+}
+
 /** saca un punto de lo que no se puede atravesar volando (estaciones); `nx, nz` es hacia dónde lo empuja */
 export function shove(x: number, z: number, posts: readonly Body[], hull: number, y?: number): { x: number; z: number; nx: number; nz: number } | null {
   for (const b of posts) {

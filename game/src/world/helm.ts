@@ -76,7 +76,9 @@ export class Helm {
   k = 0;
   private aside = 0; private back = 14; private dragged = 0; private turn = 0;
   private eye = new THREE.Vector3(); private look = new THREE.Vector3(); private a = new THREE.Vector3(); private b = new THREE.Vector3(); private a2 = new THREE.Vector3(); private wasAt = new THREE.Vector3();
-  readonly pose = { eye: this.eye, look: this.look, k: 0, roll: 0 };
+  readonly pose = { eye: this.eye, look: this.look, k: 0, roll: 0, turn: true };
+  /** segundos que tarda la cámara en dejar la nave */
+  leave = 0.6;
   private el = document.createElement('div'); private sight: HTMLElement; private streaks: THREE.LineSegments<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private shown = '';
   private lessons = LESSONS(typeof matchMedia !== 'undefined' && matchMedia('(max-width: 760px), (pointer: coarse)').matches); private step = 0; private got = 0; private card!: HTMLElement; private rest = 0;
@@ -167,7 +169,7 @@ export class Helm {
   update(dt: number, ship: THREE.Object3D, on: boolean, pace: number, stars: readonly Body[], posts: readonly Body[] = [], card = false) {
     if (this.rest > 0 && (this.rest -= dt) <= 0) { this.step++; this.teach(); }
     const fly = on && this.seat !== 'map', was = this.k;
-    this.k = calm() ? (fly ? 1 : 0) : THREE.MathUtils.clamp(this.k + (fly ? dt / 0.9 : -dt / 0.6), 0, 1);
+    this.k = calm() ? (fly ? 1 : 0) : THREE.MathUtils.clamp(this.k + (fly ? dt / 0.9 : -dt / this.leave), 0, 1);
     this.pose.k = this.k * this.k * (3 - 2 * this.k);
     const dir = nose(this.yaw, this.pitch, this.a), cabin = this.seat === 'cabin';
     if (cabin) this.b.copy(ship.position).addScaledVector(dir, 0.6).add(UP3);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { around, berth, bump, HULL, yieldTo, type Body } from '../src/world/berth';
+import { around, berth, bump, entry, HULL, Orbit, yieldTo, type Body } from '../src/world/berth';
 
 const planets: Body[] = [{ x: 0, z: 0, size: 10 }, { x: 0, z: 36, size: 9 }, { x: 40, z: 10, size: 12 }];
 const clear = (p: { x: number; z: number }) => planets.every(b => Math.hypot(b.x - p.x, b.z - p.z) >= b.size + HULL - 1e-9);
@@ -44,5 +44,29 @@ describe('la nave no atraviesa planetas', () => {
     expect(Math.hypot(p.x, p.y - 60, p.z)).toBeCloseTo(15);
     expect(n.z).toBeLessThan(-0.9); expect(n.y).toBeGreaterThan(0);
     expect(bump({ x: 0, y: 0, z: 0 }, [b], 5)).toBeNull();
+  });
+});
+
+describe('la nave entra en órbita sin detenerse', () => {
+  const r = 30, len = (p: { x: number; y: number; z: number }) => Math.hypot(p.x, p.y, p.z);
+  it('el rumbo roza el círculo, del lado hacia el que ya va, y evita al vecino', () => {
+    const c = { x: 0, y: 0, z: 0 }, from = { x: 0, y: 40, z: 300 }, body = [{ x: 0, y: 0, z: 0, size: 10 }];
+    for (const v of [1, -1]) {
+      const p = entry(c, from, { x: v * 20, y: 0, z: -40 }, r, body), way = { x: p.x - from.x, y: p.y - from.y, z: p.z - from.z };
+      expect(len(p)).toBeCloseTo(r); expect(Math.sign(p.x)).toBe(v);
+      expect((way.x * p.x + way.y * p.y + way.z * p.z) / len(way) / r).toBeCloseTo(0); // tangente
+    }
+    expect(entry(c, from, { x: 20, y: 0, z: -40 }, r, [...body, { x: 34, y: 0, z: 4, size: 9 }]).x).toBeLessThan(0);
+  });
+  it('sigue con la velocidad que traía, nunca gira de golpe y acaba en una vuelta tranquila', () => {
+    for (const [x, y, z, vx, vy, vz] of [[30, 0, 0, 0, 0, -34], [30, 0, 0, 0, 0, 34], [18, 24, 0, 8, -6, 25], [26, -15, 4, -4, 3, 30]]) {
+      const rel = { x, y, z }, v0 = Math.hypot(vx, vy, vz), o = new Orbit(rel, { x: vx, y: vy, z: vz }), dt = 1 / 60; let p = { ...rel }, nose = { x: vx / v0, y: vy / v0, z: vz / v0 }, bend = 0, jump = 0, v = v0;
+      for (let i = 0; i < 60 * 14; i++) {
+        const n = o.step(rel, r, dt), go = len({ x: rel.x - p.x, y: rel.y - p.y, z: rel.z - p.z }) / dt;
+        bend = Math.max(bend, Math.acos(Math.min(1, n.x * nose.x + n.y * nose.y + n.z * nose.z))); jump = Math.max(jump, Math.abs(go - v)); v = go; nose = n; p = { ...rel };
+      }
+      expect(jump).toBeLessThan(4); expect(bend).toBeLessThan(0.12);
+      expect(len(rel)).toBeCloseTo(r, 0); expect(v).toBeCloseTo(7.5, 0); expect(Math.abs(rel.y)).toBeLessThan(5);
+    }
   });
 });

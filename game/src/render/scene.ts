@@ -81,8 +81,10 @@ export class OrbitRig {
     if (instant) { this.yaw = yaw; this.pitch = pitch; this.distance = distance; this.target.copy(this.goal.target); }
   }
   /** plano de cine: la cámara deja la órbita y se pone aquí; `k` 1 → 0 la devuelve poco a poco */
-  pose: { eye: THREE.Vector3; look: THREE.Vector3; k: number; /** inclinación del horizonte */ roll?: number } | null = null;
+  pose: { eye: THREE.Vector3; look: THREE.Vector3; k: number; /** inclinación del horizonte */ roll?: number; /** el paso de un encuadre al otro es un solo giro, sin latigazos */ turn?: boolean } | null = null;
   private seen = new THREE.Vector3();
+  private from = new THREE.Quaternion();
+  private to = new THREE.Quaternion();
   /** velocidad con la que la cámara llega a su encuadre; más bajo = movimiento más largo y suave */
   glide = 10;
   /** encuadre al que va la cámara (no el actual) */
@@ -108,8 +110,16 @@ export class OrbitRig {
       this.target.z + Math.cos(this.yaw) * cp * this.distance,
     );
     this.seen.copy(this.target);
-    if (this.pose) { this.camera.position.lerp(this.pose.eye, this.pose.k); this.seen.lerp(this.pose.look, this.pose.k); }
-    this.camera.lookAt(this.seen);
+    const pose = this.pose;
+    if (pose?.turn && pose.k < 1) {
+      const p = this.camera.position, x = p.x, y = p.y, z = p.z;
+      this.camera.lookAt(this.seen); this.from.copy(this.camera.quaternion);
+      p.copy(pose.eye); this.camera.lookAt(pose.look); this.to.copy(this.camera.quaternion);
+      p.set(x, y, z).lerp(pose.eye, pose.k); this.camera.quaternion.slerpQuaternions(this.from, this.to, pose.k);
+    } else {
+      if (pose) { this.camera.position.lerp(pose.eye, pose.k); this.seen.lerp(pose.look, pose.k); }
+      this.camera.lookAt(this.seen);
+    }
     if (this.pose?.roll) this.camera.rotateZ(this.pose.roll * this.pose.k);
     if (this.trauma > 0.001) {
       this.shakeT += dt;
