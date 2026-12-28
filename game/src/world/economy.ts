@@ -732,7 +732,8 @@ export function savedWorld(): WorldState | null {
 
 export function resetWorld() {
   try {
-    localStorage.removeItem(KEY);
+    // con el progreso se va lo hecho a pie en los mundos y el recorrido rápido
+    for (const k of [KEY, 'stellar-conquer.walks', 'stellar-conquer.tour']) localStorage.removeItem(k);
   } catch {
     /* sin almacenamiento */
   }

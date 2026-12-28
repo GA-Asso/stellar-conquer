@@ -41,6 +41,7 @@ import { buildLandscape, type Landscape } from './land';
 import { buildLander, buildRobot, buildTower, type Lander, type Robot, type Tower } from './models';
 import { buildSign, logoOf, signSpot } from './sign';
 import type { Stand } from './stand';
+import { keepWalk, walkOf } from './progress';
 import type { Ask, SurfaceWorld } from './worlds';
 
 export interface SurfaceOptions {
@@ -55,6 +56,8 @@ export interface SurfaceOptions {
   onSolved(): string | null;
   /** otro mundo que aún no se ha completado */
   next: { node: string; name: string } | null;
+  /** ya se había completado antes */
+  known: boolean;
   /** el jugador se va: al universo o directo a otro mundo */
   onLeave(to: string | null): void;
 }
@@ -104,6 +107,9 @@ interface Mark {
   seen: string;
 }
 type Phase = 'land' | 'free' | 'leave';
+
+/** pantalla de teléfono, donde la tarjeta taparía el mundo */
+const SMALL = () => matchMedia('(max-width: 760px), (max-height: 460px)').matches;
 
 export class SurfaceGame {
   private root = new THREE.Group();
@@ -297,6 +303,7 @@ export class SurfaceGame {
         .filter(w => Math.hypot(w[0] - s.x, w[1] - s.z) < 14)
         .map(w => ({ w, x: w[0] - s.x, z: w[1] - s.z })),
     }));
+    this.resume();
     this.pips();
     this.scatterFacts();
     this.bind();
@@ -371,6 +378,7 @@ export class SurfaceGame {
         <div class="sf-tools">${soundButton('sf-btn')}<button class="sf-btn" data-do="leave">${tr('Volver a la nave')}</button></div></header>
       <div class="sf-facts" role="status"></div>
       <section class="sf-card" aria-live="polite"></section>
+      <div class="sf-peek"></div>
       <div class="sf-ctl" aria-hidden="true"><div class="sf-pad">${key('w', 'W')}${key('a', 'A')}${key('s', 'S')}${key('d', 'D')}</div><span>${tr('Caminar')}</span>
         <div>${key(' ', tr('Espacio'), 'wide')}<i class="sf-fuel"><b></b></i></div><span>${tr('Mantén para volar')}</span><div>${MOUSE}</div><span>${tr('Arrastra para mirar')}</span><div>${key('e', 'E')}</div><span>${tr('Usar')}</span></div>
       <section class="sf-show" aria-live="polite"></section>
@@ -399,11 +407,41 @@ export class SurfaceGame {
   private show(id: string, html = '') {
     if (this.card === id) return;
     this.card = id;
-    const c = this.$('.sf-card');
-    c.classList.toggle('on', !!id);
     if (id) {
-      c.innerHTML = html;
-      this.covered = c.offsetHeight / Math.max(1, this.el.offsetHeight);
+      this.$('.sf-card').innerHTML =
+        `<button class="sf-x" data-do="fold" aria-label="${tr('Cerrar la tarjeta')}">×</button>${html}`;
+      this.peek();
+    }
+    this.unfold();
+  }
+  /** la tarjeta se puede dejar en un botón pequeño; en el teléfono empieza así, para no tapar el mundo */
+  private opened = !SMALL();
+  /** a qué pertenece la tarjeta de ahora: al llegar a otro sitio vuelve a empezar plegada o abierta */
+  private spot = '';
+  private visit(spot: string) {
+    if (this.spot === spot) return;
+    this.spot = spot;
+    this.opened = !SMALL();
+  }
+  private unfold() {
+    const c = this.$('.sf-card'),
+      p = this.$('.sf-peek'),
+      open = this.opened || this.card === 'won';
+    c.classList.toggle('on', !!this.card && open);
+    p.classList.toggle('on', !!this.card && !open);
+    if (this.card) this.covered = (open ? c : p).offsetHeight / Math.max(1, this.el.offsetHeight);
+  }
+  /** el botón pequeño: el nombre abre la tarjeta y, si hay algo que hacer, se hace desde ahí mismo */
+  private peek() {
+    const c = this.$('.sf-card'),
+      act = c.querySelector<HTMLElement>('[data-key]'),
+      ask = !!c.querySelector('.qz-opts');
+    this.$('.sf-peek').innerHTML =
+      `<button class="sf-more" data-do="unfold" aria-expanded="false"><b>${c.querySelector('h2')?.innerHTML ?? ''}</b><small>${ask ? tr('Toca para responder') : tr('Toca para leer')}</small></button>`;
+    if (act) {
+      const b = act.cloneNode(true) as HTMLElement;
+      b.removeAttribute('data-key');
+      this.$('.sf-peek').append(b);
     }
   }
 
@@ -472,7 +510,7 @@ export class SurfaceGame {
         }
         // con un botón enfocado, el espacio lo pulsa; volar manda
         if (k === ' ' || k.startsWith('arrow')) e.preventDefault();
-        if (k === 'e' && !e.repeat) this.$('.sf-card.on [data-key]')?.click();
+        if (k === 'e' && !e.repeat) this.card && this.$('.sf-card [data-key]')?.click();
         this.keys.add(k);
         this.press(k, true);
       },
@@ -541,6 +579,14 @@ export class SurfaceGame {
           this.show('');
           this.closed = true;
           this.pinned = false;
+        }
+        if (act === 'fold' && this.card === 'won') {
+          this.show('');
+          this.closed = true;
+          this.pinned = false;
+        } else if (act === 'fold' || act === 'unfold') {
+          this.opened = act === 'unfold';
+          this.unfold();
         }
         if (act === 'again') this.restart();
         if (act === 'coach') this.teach(-1);
@@ -1331,6 +1377,8 @@ export class SurfaceGame {
     if (!t || t.lit) return;
     if (i !== this.lit) {
       const p = this.$('.sf-card .sf-wrong');
+      this.opened = true;
+      this.unfold();
       p.textContent = tr('Todavía no: antes tiene que pasar otra cosa. Busca la torre que lo cuenta.');
       p.classList.remove('on');
       void p.offsetWidth;
@@ -1339,6 +1387,7 @@ export class SurfaceGame {
     }
     if (this.o.world.steps[i].ask && !this.asking) {
       this.asking = true;
+      this.opened = true;
       this.card = '';
       return;
     }
@@ -1347,6 +1396,7 @@ export class SurfaceGame {
     this.asking = false;
     t.lit = true;
     this.lit++;
+    this.keep();
     t.t.light(true);
     this.a.copy(t.at).y += 6.2;
     this.fx.explode(this.a, this.accent, 8);
@@ -1400,6 +1450,7 @@ export class SurfaceGame {
       return;
     }
     this.learned.add(i);
+    this.keep();
     const all = this.pois.filter(x => x.p.ask).length,
       { p } = this.pois[i];
     this.film(p.shot!(), {
@@ -1460,6 +1511,7 @@ export class SurfaceGame {
     }
     this.solved = true;
     this.won = this.o.onSolved();
+    this.keep();
     this.extra?.solved();
     this.finaleAt = this.clock + 2.6;
     this.closed = this.pinned = false;
@@ -1474,6 +1526,7 @@ export class SurfaceGame {
   private restart() {
     this.lit = 0;
     this.solved = false;
+    this.keep();
     this.won = null;
     for (const t of this.towers) {
       t.lit = false;
@@ -1488,6 +1541,34 @@ export class SurfaceGame {
     this.extra?.power(0);
     this.pips();
     this.show('');
+  }
+  /** guarda en este navegador lo hecho en este mundo, para seguir ahí al volver */
+  private keep() {
+    keepWalk(this.o.world.node, {
+      lit: this.lit,
+      learned: [...this.learned],
+      again: !this.solved && (this.o.known || this.won !== null),
+    });
+  }
+  /** deja el mundo como quedó la última vez, sin repetir las cinemáticas */
+  private resume() {
+    const was = walkOf(this.o.world.node),
+      n = this.towers.length,
+      done = this.o.known && !was?.again;
+    this.lit = done ? n : Math.min(was?.lit ?? 0, n);
+    for (const i of was?.learned ?? []) if (this.pois[i]?.p.ask) this.learned.add(i);
+    if (!this.lit) return;
+    for (const t of this.towers.slice(0, this.lit)) {
+      t.lit = t.read = true;
+      t.t.light(true);
+      this.connect(this.a.copy(t.at).setY(t.at.y + 6.2));
+    }
+    for (const l of this.lines) l.k = 1;
+    this.extra?.power(this.lit / n);
+    if (done) {
+      this.solved = true;
+      this.extra?.solved();
+    }
   }
   private won: string | null = null;
   private summary() {
@@ -1523,6 +1604,7 @@ export class SurfaceGame {
       }
     if (near < 0) this.asking = false;
     if (near >= 0) {
+      this.visit(`t${near}`);
       const t = this.towers[near],
         s = this.o.world.steps[near];
       if (this.asking && s.ask && !t.lit) {
@@ -1541,6 +1623,7 @@ export class SurfaceGame {
         this.leave(null);
         return near;
       }
+      this.visit('ship');
       this.show(
         'ship',
         `<h2>${tr('Tu nave')}</h2><p>${tr('Sube por la rampa y despega hacia el universo. Lo que lograste aquí queda guardado.')}</p><div class="sf-row"><button class="sf-main" data-key data-do="leave">${tr('Subir y despegar')} <kbd>E</kbd></button></div>`,
@@ -1550,6 +1633,7 @@ export class SurfaceGame {
     const place = this.pois.findIndex(({ p }) => Math.hypot(p.at.x - me.x, p.at.z - me.z) < p.near);
     this.at = place;
     if (place >= 0) {
+      this.visit(`p${place}`);
       const { p } = this.pois[place],
         c = p.card(),
         done = this.learned.has(place);
@@ -1589,7 +1673,9 @@ export class SurfaceGame {
       this.finaleAt = 0;
       return near;
     }
+    if (middle >= CORE_NEAR) this.visit('');
     if (middle < CORE_NEAR && q) {
+      this.visit('core');
       if (this.lit < this.towers.length)
         this.show(
           'wait',

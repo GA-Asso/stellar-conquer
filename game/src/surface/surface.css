@@ -1,7 +1,7 @@
 /* Mundos: el paisaje manda. Título con la letra de la portada, una sola ficha abajo y los carteles de las torres. */
 .sf { --display: 'Saira Extra Condensed', 'Arial Narrow', sans-serif; --slab: rgba(8, 12, 24, 0.9); position: absolute; inset: 0; z-index: 20; overflow: hidden; pointer-events: none; color: #fff; font-variant-numeric: tabular-nums; }
 .sf :is(button, a) { pointer-events: auto; } .sf :is(button, a):focus-visible { outline: 2px solid var(--stellar); outline-offset: 2px; }
-.sf :is(.sf-top, .sf-marks, .sf-card, .sf-ctl, .sf-coach, .sf-facts, .sf-jump, .stick) { transition: opacity 0.4s; } .sf:is(.landing, .leaving) :is(.sf-top, .sf-marks, .sf-card, .sf-ctl, .sf-coach, .sf-facts, .sf-jump, .stick) { opacity: 0; pointer-events: none; } .sf:is(.landing, .leaving) :is(.sf-top, .sf-card) * { pointer-events: none; }
+.sf :is(.sf-top, .sf-marks, .sf-card, .sf-peek, .sf-ctl, .sf-coach, .sf-facts, .sf-jump, .stick) { transition: opacity 0.4s; } .sf:is(.landing, .leaving) :is(.sf-top, .sf-marks, .sf-card, .sf-peek, .sf-ctl, .sf-coach, .sf-facts, .sf-jump, .stick) { opacity: 0; pointer-events: none; } .sf:is(.landing, .leaving) :is(.sf-top, .sf-card, .sf-peek) * { pointer-events: none; }
 
 .sf-top { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; padding: 18px 20px 46px; background: linear-gradient(180deg, rgba(5, 8, 17, 0.72), transparent); }
 .sf-goal b { font: 800 34px/0.95 var(--display); text-transform: uppercase; } .sf-goal p { margin: 5px 0 9px; max-width: 46ch; font-size: 16px; line-height: 1.35; color: #e6ecfa; text-wrap: pretty; }
@@ -32,7 +32,7 @@
 .sf-fuel { width: 82px; height: 5px; margin-top: 4px; background: #26314f; } .sf-fuel b { display: block; height: 100%; background: #ffb347; transform-origin: 0 0; transform: scaleX(var(--fuel, 1)); }
 /* lección de controles: grande y en el centro mientras se aprende */
 .sf-coach { position: absolute; left: 50%; bottom: 26px; display: flex; align-items: center; gap: 24px; width: max-content; max-width: calc(100% - 28px); padding: 18px 24px; box-sizing: border-box; background: linear-gradient(180deg, rgba(17, 24, 43, 0.96), rgba(7, 10, 20, 0.96)); opacity: 0; visibility: hidden; transform: translate(-50%, 16px); transition: opacity 0.22s, transform 0.22s, visibility 0.22s; }
-.sf-coach.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); } .sf:has(.sf-card.on) .sf-coach { opacity: 0; visibility: hidden; }
+.sf-coach.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); } .sf:has(:is(.sf-card, .sf-peek).on) .sf-coach { opacity: 0; visibility: hidden; }
 .sf-coach h2 { margin: 1px 0 4px; font: 800 32px/1 var(--display); text-transform: uppercase; } .sf-coach p { margin: 0; max-width: 34ch; font-size: 16px; line-height: 1.4; color: #e6ecfa; } .sf-coach small { font-size: 13.5px; font-weight: 600; color: var(--stellar); }
 .sf-coach kbd[data-k] { min-width: 42px; height: 42px; font-size: 19px; } .sf-coach kbd.wide { width: 150px; } .sf-coach .sf-mouse { width: 108px; } .sf-art:empty { display: none; }
 .sf-bar { display: block; height: 5px; margin-top: 11px; background: #26314f; } .sf-bar b { display: block; height: 100%; background: var(--stellar); transform: scaleX(0); transform-origin: 0 0; }
@@ -66,7 +66,7 @@
 @media (max-height: 460px) { .sf-card { bottom: 12px; padding: 14px 18px; border-radius: 20px; transform: translateY(16px); } .sf-card.on { transform: none; } }
 
 /* planos: la cámara enseña lo que acaba de pasar y el rótulo lo explica */
-.sf.film :is(.sf-marks, .sf-card, .sf-ctl, .sf-coach, .sf-facts, .sf-jump, .stick) { opacity: 0; pointer-events: none; } .sf.film .sf-card * { pointer-events: none; }
+.sf.film :is(.sf-marks, .sf-card, .sf-peek, .sf-ctl, .sf-coach, .sf-facts, .sf-jump, .stick) { opacity: 0; pointer-events: none; } .sf.film :is(.sf-card, .sf-peek) * { pointer-events: none; }
 .sf-show { position: absolute; left: 0; right: 0; bottom: 0; display: grid; justify-items: center; gap: 6px; padding: 90px 20px calc(34px + env(safe-area-inset-bottom)); text-align: center; background: linear-gradient(0deg, rgba(3, 6, 18, 0.88) 30%, transparent); opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0.4s; } .sf.film .sf-show.on { opacity: 1; visibility: visible; }
 .sf-show small { font-size: 16px; font-weight: 650; color: var(--ac); } .sf-show h2 { margin: 0; font: 800 clamp(38px, 5vw, 68px)/0.95 var(--display); text-transform: uppercase; text-wrap: balance; } .sf-show.on h2 { animation: sf-land 0.55s cubic-bezier(.2, 1.4, .4, 1) both; } @keyframes sf-land { from { transform: scale(1.35); opacity: 0; } }
 .sf-show p { margin: 0; max-width: 52ch; font-size: 18px; line-height: 1.45; color: #e6ecfa; text-wrap: pretty; } .sf-show .sf-main { min-height: 50px; margin-top: 12px; border-radius: 14px; background: linear-gradient(180deg, #ffe45e, #fdc918); }
@@ -87,3 +87,17 @@
 
 /* el logo oficial junto al nombre: tal cual, sobre su fondo */
 .sf-name { display: flex; align-items: center; gap: 11px; } .sf-name img { width: auto; height: 46px; border-radius: 7px; } @media (max-width: 760px) { .sf-name img { height: 38px; } }
+
+/* la tarjeta se recoge en un botón pequeño: el nombre la abre y la acción se hace sin abrirla */
+.sf-card .sf-x { position: sticky; top: 0; float: right; display: grid; place-items: center; width: 44px; height: 44px; margin: -10px -12px 0 10px; padding: 0 0 3px; font-family: inherit; font-size: 28px; line-height: 1; color: #17338f; background: #e3ebff; border: 0; border-radius: 50%; cursor: pointer; } .sf-card .sf-x:hover { background: #cfdcff; }
+.sf-peek { position: absolute; left: 50%; bottom: 26px; display: flex; align-items: center; gap: 8px; width: max-content; max-width: min(460px, calc(100% - 28px)); padding: 6px; box-sizing: border-box; border-radius: 18px; background: linear-gradient(180deg, #fff, #e6eeff); color: #0b1a44; box-shadow: 0 6px 26px rgba(3, 10, 40, 0.4); opacity: 0; visibility: hidden; transform: translate(-50%, 14px); transition: opacity 0.22s, transform 0.22s, visibility 0.22s; } .sf-peek.on { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0); } .sf-peek:not(.on) * { pointer-events: none; }
+.sf-more { min-width: 0; min-height: 44px; padding: 3px 12px; font: inherit; text-align: left; color: inherit; background: none; border: 0; border-radius: 13px; cursor: pointer; } .sf-more b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 800 21px/1 var(--display); text-transform: uppercase; } .sf-more small { font-size: 13.5px; font-weight: 600; color: #1d49d6; } .sf-more small::after { content: ' ↑'; }
+.sf-peek .sf-main { flex: none; max-width: 46%; min-height: 46px; padding: 4px 14px; font-size: 15px; line-height: 1.15; border-radius: 13px; background: linear-gradient(180deg, #ffe45e, #fdc918); }
+@media (max-width: 760px), (pointer: coarse) { .sf-peek { bottom: calc(142px + env(safe-area-inset-bottom)); } }
+@media (max-width: 760px) {
+  .sf-card { max-height: min(46dvh, 400px); overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px 15px; pointer-events: auto; touch-action: pan-y; } .sf-card:not(.on) { pointer-events: none; }
+  .sf:has(:is(.sf-card, .sf-peek).on) .sf-goal p { display: none; } .sf:has(:is(.sf-card, .sf-peek).on) .sf-pips { margin-top: 8px; }
+  .sf-card h2 { margin-bottom: 5px; font-size: 24px; } .sf-card :is(p, ol) { font-size: 15px; line-height: 1.38; } .sf-card .sf-row { gap: 7px; margin-top: 10px; } .sf-card :is(.sf-main, .sf-btn) { min-height: 44px; padding: 0 14px; font-size: 15px; } .sf-card .sf-x { margin: -5px -6px 0 8px; }
+  .sf-card .qz-opts { gap: 6px; margin-top: 9px; } .sf-card .qz-opts button { min-height: 44px; padding-block: 6px; font-size: 15px; }
+}
+@media (max-height: 460px) { .sf-peek { bottom: 14px; } }

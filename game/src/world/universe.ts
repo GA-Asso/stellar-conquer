@@ -36,6 +36,7 @@ import {
 } from './factions';
 import { buildDisc, type Disc } from './galaxyDisc';
 import { spot, Orbits, widen } from './orbits';
+import { appeal, familiar, REVISIT } from './appeal';
 import { buildColossus, clearYaw, CROWN, type Colossus } from './colossus';
 import { surfaceOf } from '../surface/worlds';
 import { Assault } from './assault';
@@ -656,9 +657,31 @@ export class Universe {
     return tally(this.projects.filter(s => !galaxy || s.galaxy === galaxy).map(s => this.siege(s)!.owner));
   }
 
-  /** objetivo sugerido: el planeta ajeno más cercano, prefiriendo los fáciles */
+  /**
+   * Objetivo sugerido. Dentro de una galaxia (misiones), el planeta ajeno más cercano y fácil; en todo el mapa, uno que
+   * valga la pena: proyecto conocido, con web viva, y mejor si aún no se ha visitado.
+   */
   nextTarget(galaxy?: string): Star | null {
-    return this.prey(1, galaxy)[0] ?? null;
+    if (galaxy) return this.prey(1, galaxy)[0] ?? null;
+    const from = this.ship.position,
+      seen = new Set(this.world.visited ?? []),
+      trips = new Map<string, number>();
+    for (const s of this.projects)
+      if (seen.has(this.atlas!.projects[s.index].s)) trips.set(s.galaxy, (trips.get(s.galaxy) ?? 0) + 1);
+    let best: Star | null = null,
+      top = -Infinity;
+    for (const s of this.projects) {
+      const k = this.siege(s)!;
+      if (s === this.home || s === this.currentStar || k.owner === this.world.faction) continue;
+      const p = this.atlas!.projects[s.index],
+        far = Math.hypot(s.x - from.x, s.y - from.y, s.z - from.z),
+        v = appeal(p, k.level, far) - familiar(s.galaxy, trips.get(s.galaxy) ?? 0) - (seen.has(p.s) ? REVISIT : 0);
+      if (v > top) {
+        top = v;
+        best = s;
+      }
+    }
+    return best;
   }
   private prey(count: number, galaxy?: string): Star[] {
     const extra = { facil: 0, normal: 90, dificil: 220 },

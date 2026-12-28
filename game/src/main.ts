@@ -42,6 +42,7 @@ import {
 } from './world/economy';
 import { WorldHud } from './world/hud';
 import { WORLD_PATH, wonIn } from './world/missions';
+import { seeStop } from './world/route';
 import { galaxyForProject, starSize, type RavenSnapshot } from './world/atlas';
 import { showMenu } from './world/menu';
 import { Universe } from './world/universe';
@@ -631,6 +632,7 @@ async function landOn(id: string) {
     open = WORLD_PATH.map(p => SURFACES.find(w => w.node === p)!).find(
       w => w.node !== id && !world.discovered.includes(w.node),
     );
+  seeStop('land');
   const next = open && NODES.find(n => n.id === open.node);
   surface = new SurfaceGame(app, space, {
     world: spot,
@@ -639,6 +641,7 @@ async function landOn(id: string) {
     color: (factionOf(world.faction) ?? FACTIONS[0]).color,
     pilot: tr('Piloto de {0}', factionOf(world.faction)?.name ?? 'Stellar'),
     next: next ? { node: next.id, name: next.name } : null,
+    known: world.discovered.includes(id),
     onSolved() {
       const w = loadWorld(),
         r = discover(w, id, node.reward!);

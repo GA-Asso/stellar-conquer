@@ -13,7 +13,19 @@ import { playIntro } from './intro';
 import { amounts, coin, coinsPanel, dexBox, newSwap, type CoinsTab, type DexOptions } from './coinsPanel';
 import { duelPanel } from './duelPanel';
 import { marketPanel } from './marketPanel';
-import { leaveTour, nextStop, onRoute, routePanel, startTour, TOUR_LENGTH, tourPanel, tourSeen } from './route';
+import {
+  leaveTour,
+  nextStop,
+  onRoute,
+  routePanel,
+  seeStop,
+  startTour,
+  TOUR_LENGTH,
+  tourDone,
+  tourPanel,
+  tourSeen,
+  type TourStop,
+} from './route';
 import { minePanel } from './minePanel';
 import { Stick } from '../ui/stick';
 import type { Seat } from './helm';
@@ -290,6 +302,16 @@ const item = (id: string, icon: string, name: string, why: string, key = '') =>
 /** las descripciones largas llegan cortadas a media frase: quita solo la palabra suelta del final, nunca lo que da la respuesta */
 const whole = (text: string) => text.replace(/\s*[—–,;:]\s*[^\s.]{0,12}\s*(…|\.\.\.)$/, '.');
 
+/** el recorrido en la portada de opciones: cuánto falta, o que ya se hizo */
+function tourText(): string {
+  const n = tourDone().length;
+  return n === 0
+    ? tr('Lo mejor del juego en cinco paradas, sin wallet.')
+    : n < TOUR_LENGTH
+      ? tr('Llevas {0} de {1} paradas. Sigue donde ibas.', n, TOUR_LENGTH)
+      : tr('Completado. Puedes repetirlo cuando quieras.');
+}
+
 export class WorldHud {
   private root = document.createElement('div');
   private panel: HTMLDivElement;
@@ -331,7 +353,7 @@ export class WorldHud {
       <section class="u-scouts" id="u-scouts" aria-live="polite"></section>
       <div class="u-panel" id="u-panel"></div>
       <div class="u-mini" id="u-mini"></div>
-      <div class="dock" role="toolbar" aria-label="${tr('Qué hacer')}"><button class="u-peek" id="u-peek"></button><button id="u-next">${ICON.target}<span><b>${tr('Siguiente objetivo')}</b><small id="u-goal">${tr('Vuela al planeta más fácil')}</small></span></button>
+      <div class="dock" role="toolbar" aria-label="${tr('Qué hacer')}"><button class="u-peek" id="u-peek"></button><button id="u-next">${ICON.target}<span><b>${tr('Siguiente objetivo')}</b><small id="u-goal">${tr('Vuela a un planeta para conquistar')}</small></span></button>
         <div class="dk-more" id="u-more">
           <div class="dk-set"><button class="dk dk-open" aria-expanded="false" aria-haspopup="true">${ICON.world}<span>${tr('Explorar')}</span>${CHEVRON}</button><div class="dk-pop">
             ${item('u-missions', ICON.flag, tr('Misiones'), tr('Explora los mundos, conquista galaxias y gana la guerra'), 'J')}${item('u-ships', ICON.ship, tr('Astillero'), tr('Compra naves nuevas con lo que ganas'), 'N')}${item('u-worlds', ICON.world, tr('Aterrizar'), tr('Baja a un mundo y camina por él'))}</div></div>
@@ -932,6 +954,7 @@ export class WorldHud {
   }
 
   setStar(s: Star | null) {
+    if (s?.kind === 'project') this.stopSeen('fly');
     if (s === this.star) return;
     this.star = s;
     if (s && s.kind === 'project' && this.atlas) {
@@ -944,6 +967,7 @@ export class WorldHud {
   setNode(n: WorldNode | null) {
     if (n?.id === this.node?.id) return;
     this.node = n;
+    this.drawGoal();
     const slug = n && nodeSlug(n.id);
     const p = slug && this.atlas?.projects.find(x => x.s === slug);
     if (p && visitProject(this.w, p.s)) this.ev.onChange();
@@ -1355,6 +1379,7 @@ export class WorldHud {
     return card;
   }
   private openDuels() {
+    this.stopSeen('market');
     const card = this.bets('battles', 'd-panel');
     this.stopPanel = duelPanel(card.querySelector<HTMLElement>('.d-panel')!, {
       planet: slug => esc(this.atlas?.projects.find(p => p.s === slug)?.n ?? slug),
@@ -1385,6 +1410,7 @@ export class WorldHud {
   }
   /** mercado de planetas; con `slug`, abre el formulario para ese planeta */
   private openMarket(slug?: string) {
+    this.stopSeen('market');
     const card = this.bets('planets', 'f-panel');
     this.stopPanel = marketPanel(card.querySelector<HTMLElement>('.f-panel')!, {
       slug,
@@ -1413,7 +1439,6 @@ export class WorldHud {
   private openTour() {
     this.closeModal();
     startTour();
-    this.drawMission();
     const root = this.openModal('<div class="t-panel"></div>').querySelector<HTMLElement>('.t-panel')!;
     tourPanel(root, {
       onStop: id => {
@@ -1429,6 +1454,7 @@ export class WorldHud {
         else if (MARKET) this.openMarket();
         else this.openDuels();
       },
+      onAgain: () => this.openTour(),
       onRoute: () => {
         this.drawMission();
         if (MARKET) this.openRoute();
@@ -1439,6 +1465,11 @@ export class WorldHud {
         this.closeModal();
       },
     });
+    this.drawMission();
+  }
+  /** marca una parada del recorrido rápido, se esté haciendo o no */
+  private stopSeen(id: TourStop) {
+    if (seeStop(id) && tourSeen()) this.drawMission();
   }
   /** los cuatro pasos para comprobar el juego sobre Stellar */
   private openRoute() {
@@ -1471,11 +1502,13 @@ export class WorldHud {
   }
   /** el mundo gigante que toca explorar; con el tutorial en marcha no, porque ahí el comandante enseña a conquistar */
   private nextWorld(): string | null {
-    return this.atlas && guideDone('universe')
-      ? (WORLD_PATH.find(id => !this.w.discovered.includes(id)) ?? null)
-      : null;
+    if (!this.atlas || !guideDone('universe')) return null;
+    // si ya se está junto a uno sin completar, el botón lleva al que sigue en vez de no moverse
+    const from = WORLD_PATH.indexOf(this.node?.id ?? '') + 1,
+      left = [...WORLD_PATH.slice(from), ...WORLD_PATH.slice(0, from)].filter(id => !this.w.discovered.includes(id));
+    return left.find(id => id !== this.node?.id) ?? null;
   }
-  /** «Siguiente objetivo»: primero los mundos gigantes, en el orden de las misiones; ya explorados, el planeta ajeno más fácil */
+  /** «Siguiente objetivo»: primero los mundos gigantes, en el orden de las misiones; ya explorados, un planeta ajeno que valga la pena */
   private goNext() {
     const id = this.nextWorld(),
       t = id && this.ev.searchTargets().find(x => x.kind === 'node' && x.ref === id);
@@ -1656,14 +1689,18 @@ export class WorldHud {
     this.toast(tr('Ya no quedan planetas ajenos en esta galaxia. ¡Paso cumplido!'), 'good');
     this.settleMissions();
   }
-  /** lo que toca ahora, siempre a la vista, y sus planetas señalados en el mapa */
-  private drawMission() {
+  /** a dónde lleva «Siguiente objetivo» */
+  private drawGoal() {
     const world = this.nextWorld(),
       goal = this.$('#u-goal');
     if (goal)
       goal.textContent = world
         ? tr('Explora {0}', NODES.find(n => n.id === world)?.name ?? '')
-        : tr('Vuela al planeta más fácil');
+        : tr('Vuela a un planeta para conquistar');
+  }
+  /** lo que toca ahora, siempre a la vista, y sus planetas señalados en el mapa */
+  private drawMission() {
+    this.drawGoal();
     const el = this.$('#u-mission'),
       seen = this.atlas ? tourSeen() : null,
       m = this.atlas ? current(this.w) : null;
@@ -1788,7 +1825,7 @@ export class WorldHud {
       tile = (id: string, icon: string, title: string, text: string) =>
         `<button data-start="${id}">${icon}<b>${title}</b><span>${text}</span></button>`;
     const card = this
-      .openModal(`<div class="st-panel"><h2>${tr('¿Qué quieres hacer?')}</h2><p class="u-lead">${tr('No hace falta saber de juegos ni de cripto. Vuelve aquí cuando quieras: toca el logo de arriba.')}</p><button class="st-tour" data-start="tour">${ICON.flag}<b>${tr('Recorrido rápido')}</b><span>${tr('Lo mejor del juego en cinco paradas, sin wallet.')}</span></button><div class="st-grid">
+      .openModal(`<div class="st-panel"><h2>${tr('¿Qué quieres hacer?')}</h2><p class="u-lead">${tr('No hace falta saber de juegos ni de cripto. Vuelve aquí cuando quieras: toca el logo de arriba.')}</p><button class="st-tour" data-start="tour">${ICON.flag}<b>${tr('Recorrido rápido')}</b><span>${tourText()}</span></button><div class="st-grid">
       ${tile('play', ICON.target, tr('Aprender a jugar'), tr('{0} te guía paso a paso hasta tu primer planeta.', side ? COMMANDERS[side.id].name : 'Zenit'))}
       ${tile('walk', ICON.world, tr('Pasear por un mundo'), tr('Aterriza y descubre cómo funciona un proyecto, sin batallas ni prisa.'))}
       ${tile('know', ICON.scout, tr('Conocer proyectos'), tr('Mira qué se construye en Stellar: datos, webs y financiación.'))}
@@ -1871,6 +1908,7 @@ export class WorldHud {
     this.openDex();
   }
   private openDex() {
+    this.stopSeen('swap');
     const card = this.openModal(
       `<div class="dx-panel"><h2>${tr('Cambiar monedas')}</h2><p class="u-lead">${tr('Eliges, confirmas con tu huella y en segundos está en tu wallet. El cambio lo hace Soroswap, un mercado abierto de Stellar.')}</p><div data-box></div></div>`,
     );
