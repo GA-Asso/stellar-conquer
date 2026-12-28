@@ -42,11 +42,11 @@ export function buildStream(geo: THREE.BufferGeometry, max: number, spin: boolea
   };
 }
 
-/** un letrero que flota sobre algo: una cantidad y, debajo, qué es. Aparece con un pequeño salto y se va solo */
+/** un letrero que flota sobre algo (escribe su profundidad para que la bruma no lo borre): una cantidad y, debajo, qué es. Aparece con un pequeño salto y se va solo */
 export function buildTag(size: number) {
   const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 208;
   const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false })); sprite.material.color.setScalar(1.7); sprite.visible = false; sprite.renderOrder = 4;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, alphaTest: 0.06, fog: false })); sprite.material.color.setScalar(1.7); sprite.visible = false; sprite.renderOrder = 4;
   let left = 0, k = 0, said = '';
   return {
     sprite,

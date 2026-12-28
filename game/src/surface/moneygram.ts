@@ -1,4 +1,5 @@
-// Lo propio del mundo de MoneyGram: la ventanilla de ida y vuelta, el barco que cruza lo que tarda un pago real y el clasificador de memos.
+// Lo propio del mundo de MoneyGram: la ventanilla de ida y vuelta, el barco que cruza lo que tarda un pago real, los buzones de los memos,
+// las tres casetas que se comparan y el reparto a pie.
 // Que se cobra con número de referencia e identificación sale de la ayuda de MoneyGram. El centro, la agencia, está en `monuments.ts`.
 import * as THREE from 'three';
 import { LOCALE, tr } from '../i18n';
@@ -8,12 +9,13 @@ import { txUrl } from '../world/moves';
 import { buildCoins } from './coins';
 import type { Extra, ExtraContext, Poi } from './extras';
 import { dice } from './ground';
-import { buildKit, ease, glows } from './kit';
+import { buildKit, ease, glows, plate } from './kit';
 import { buildCounter } from './monuments';
+import { buildRace } from './race';
 import { buildStream } from './stream';
 
 const RED = '#e8232c', SUN = '#ffd35a', SEA = '#3fd0d8', GOOD = '#8dffc0', WHITE = '#ffffff';
-export const CASH_SITE = { x: -38, z: 62 }, SHIP_SITE = { x: 38, z: 62 }, MEMO_SITE = { x: -6, z: -58 };
+export const CASH_SITE = { x: -38, z: 62 }, SHIP_SITE = { x: 38, z: 62 }, MEMO_SITE = { x: -6, z: -58 }, PRICE_SITE = { x: -78, z: 72 }, ROUND_SITE = { x: 78, z: 72 };
 const num = (x: number, d = 2) => x.toLocaleString(LOCALE, { maximumFractionDigits: d }), secs = (x: number) => tr('{0} s', x.toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
 /** cuánto ha cruzado el barco sin saber todavía cuándo llegará: siempre avanza y nunca termina antes que la red */
 export const sail = (seconds: number) => 0.9 * (1 - Math.exp(-Math.max(0, seconds) / 3.2));
@@ -21,6 +23,11 @@ export const sail = (seconds: number) => 0.9 * (1 - Math.exp(-Math.max(0, second
 export const LOCKERS = [208, 280, 802], PARCELS: (number | null)[] = [280, 802, null, 208, 280];
 /** a dónde va un paquete: el casillero de su memo, o la mesa de los que no traen (3) */
 export const lockerFor = (memo: number | null) => memo === null ? 3 : LOCKERS.indexOf(memo);
+
+/** tres casetas inventadas para mandar dólares: lo que cobran y cuántos pesos dan por cada uno */
+export const BOOTHS = [{ fee: 0, rate: 16.2 }, { fee: 4, rate: 17.5 }, { fee: 9, rate: 17.9 }], AMOUNTS = [100, 500, 20];
+export const received = (i: number, usd: number) => Math.max(0, usd - BOOTHS[i].fee) * BOOTHS[i].rate;
+export const bestBooth = (usd: number) => BOOTHS.reduce((b, _, i) => received(i, usd) > received(b, usd) ? i : b, 0);
 
 export function buildMoneygram(ctx: ExtraContext): Extra {
   const { floor, surface } = ctx, core = buildCounter(ctx), group = core.group, pois: Poi[] = [], clock = { value: 0 };
@@ -95,33 +102,80 @@ export function buildMoneygram(ctx: ExtraContext): Extra {
     if (trip.sending) timeTag.show(secs(trip.t), tr('esperando a Stellar'), '#ffffff', 0.4); else if (arrived && trip.paid) timeTag.show(secs(trip.paid.seconds), tr('confirmado'), '#c0ffd8', 0.6); else if (trip.busy) timeTag.show('…', trip.state ? tr('firmando') : tr('abriendo cuentas'), '#ffffff', 0.4);
   }
 
-  // ---------- 3. el clasificador de memos ----------
-  const post = site(MEMO_SITE, Math.PI / 2), sort = { i: 0, said: null as null | boolean, t: 99, over: false, to: 0 }, places = [-7.2, -2.4, 2.4, 7.2], hues = [RED, '#1fa6b8', SUN, '#c9b8a6'], names = ['Ana', 'Leo', 'Mar'];
-  add(post.g, new THREE.BoxGeometry(20.5, 0.8, 5), stone, 0, 0.3); const boxes = places.map((x, i) => { const g = new THREE.Group(); g.position.set(x, 0.7, -0.4); post.g.add(g); add(g, new THREE.BoxGeometry(4, 4.4, 3), paint(hues[i])); g.children[0].position.y = 2.2; add(g, new THREE.BoxGeometry(3.2, 2.1, 0.2), dark, 0, 2.5, 1.45).castShadow = false; add(g, new THREE.BoxGeometry(4.4, 0.4, 3.4), cream, 0, 4.5); return { g, k: 0, tag: tag(post.g, 4.4, x, 7) }; });
-  const parcel = new THREE.Group(); post.g.add(parcel); add(parcel, new THREE.BoxGeometry(1.7, 1.3, 1.3), paint('#e0a868')); for (const s of [0, 1]) add(parcel, new THREE.BoxGeometry(s ? 0.24 : 1.74, 1.34, s ? 1.34 : 0.24), red); const memoTag = tag(post.g, 5.2, 0, 4.6, 6.4), memoOf = () => PARCELS[sort.i];
-  pois.push({ name: tr('El clasificador de memos'), at: post.world(0, 14.5), near: 14.5, walls: places.map(x => { const p = post.world(x, 0, -0.4); return [p.x, p.z, 3.2] as [number, number, number]; }), hold: 2.4,
+  // ---------- 3. los buzones: una sola cuenta para todos y un número que dice de quién es cada pago ----------
+  const post = site(MEMO_SITE, Math.PI / 2), sort = { i: 0, said: null as null | boolean, t: 99, over: false, to: 0 }, places = [-9, -4, 4, 9], hues = [RED, '#1fa6b8', '#f2b01e', '#9a8f88'], names = ['Ana', 'Leo', 'Mar'];
+  add(post.g, new THREE.BoxGeometry(24, 0.8, 5), stone, 0, 0.3);
+  const boxes = places.map((x, i) => { const g = new THREE.Group(), body = paint(hues[i]); g.position.set(x, 0.7, -0.4); post.g.add(g); add(g, new THREE.BoxGeometry(4.2, 3.6, 3), body, 0, 1.8); add(g, new THREE.CylinderGeometry(1.5, 1.5, 4.2, 28, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), body, 0, 3.6).castShadow = true; add(g, new THREE.BoxGeometry(3, 0.42, 0.2), dark, 0, 3.7, 1.5).castShadow = false; add(g, new THREE.PlaneGeometry(3.5, 2.3), plate(i < 3 ? String(LOCKERS[i]) : '?', '#fff8ee', '#3a1418', 1.5), 0, 1.75, 1.52).castShadow = false; if (i < 3) add(g, new THREE.PlaneGeometry(2.6, 1.05), plate(names[i], hues[i], '#ffffff', 2.4), 0, 4.55, 1.6).castShadow = false;
+    // el dueño espera encima de su buzón y sus monedas se van apilando delante
+    const owner = i < 3 ? person(g, 0, 0, hues[i]) : null; if (owner) owner.position.y = 4.8; const pile = Array.from({ length: 6 }, (_, n) => { const m = add(g, new THREE.CylinderGeometry(0.62, 0.62, 0.2, 24), coinMat.USDC, (n % 2 - 0.5) * 1.5, 0.12 + Math.floor(n / 2) * 0.22, 2.4); m.visible = false; return m; }); return { g, k: 0, full: 0, owner, pile, tag: tag(post.g, 4.4, x, i < 3 ? 9.6 : 7.4) }; });
+  // el paquete lleva su memo pintado: se ve desde donde se mire
+  const labels = [...new Set(PARCELS)].map(m => [m, plate(m === null ? '—' : String(m), '#f0bd78', '#4a1a20')] as const), parcel = add(post.g, new THREE.BoxGeometry(2.3, 2.3, 2.3), labels[0][1]), memoTag = tag(post.g, 4.6, 0, 7, 2.6), memoOf = () => PARCELS[sort.i], said = () => memoOf() === null ? tr('Sin memo') : tr('Memo {0}', memoOf()!);
+  add(post.g, new THREE.CylinderGeometry(1.7, 2.1, 1.4, 20), red, 0, 0.9, 2.6); add(post.g, new THREE.TorusGeometry(1.7, 0.14, 8, 32), glows(SUN, 1.2), 0, 1.6, 2.6).rotation.x = Math.PI / 2;
+  pois.push({ name: tr('Los buzones de los memos'), at: post.world(0, 14.5), near: 14.5, walls: [...places.map(x => { const p = post.world(x, 0, -0.4); return [p.x, p.z, 3.2] as [number, number, number]; }), (() => { const p = post.world(0, 0, 2.6); return [p.x, p.z, 2.2] as [number, number, number]; })()], hold: 2.4,
     id: () => `memo${sort.i}${sort.said}${sort.over}`,
-    card: () => sort.over ? { text: tr('Los cinco paquetes están donde deben. Así una sola cuenta de Stellar puede recibir por miles de personas.'), action: tr('Volver a jugar') }
-      : sort.said === null ? { text: tr('Tres personas comparten una cuenta. El memo, un número que va con el pago, dice de quién es. ¿Dónde pones este paquete?'), extra: `<p class="sf-gain"><b>${memoOf() === null ? tr('Sin memo') : tr('Memo {0}', memoOf()!)}</b><span>${tr('Paquete {0} de {1}', sort.i + 1, PARCELS.length)}</span></p>`, choices: [...names.map((n, i) => `${n} · ${LOCKERS[i]}`), tr('Apartarlo')] }
-        : { text: sort.said ? memoOf() === null ? tr('Bien. El dinero llegó a la cuenta, pero sin memo nadie sabe de quién es: toca averiguarlo a mano.') : tr('Bien. El memo coincide y el pago ya tiene dueño.') : tr('Ese casillero no es. Mira el número otra vez: un memo equivocado le da el dinero a otra persona.'), action: sort.said ? sort.i < PARCELS.length - 1 ? tr('Siguiente paquete') : tr('Terminar el reparto') : tr('Intentarlo otra vez') },
-    choose(n, fx) { sort.to = n; sort.t = 0; sort.said = n === lockerFor(memoOf()); const at = post.world(places[n], 4, 1); burst(fx, at, sort.said ? GOOD : '#ff5f5f', 26); ring(fx, post.world(places[n], 0.7), sort.said ? GOOD : '#ff5f5f', 7); if (sort.said) boxes[n].k = 1; },
-    act() { sort.t = 0; if (sort.over) { sort.over = false; sort.i = 0; sort.said = null; return; } if (!sort.said) { sort.said = null; return; } if (sort.i === PARCELS.length - 1) { sort.over = true; return; } sort.i++; sort.said = null; },
-    shot: () => ({ at: post.world(0, 2, 1), size: 9.4, face: post.side }), ready: () => sort.over && sort.t > 1.5,
+    card: () => sort.over ? { text: tr('Reparto terminado: Ana, Leo y Mar tienen su dinero, y el pago sin memo quedó aparte hasta averiguar de quién es.'), action: tr('Volver a jugar') }
+      : sort.said === null ? { text: tr('Ana, Leo y Mar cobran en la misma cuenta de Stellar. Para saber de quién es cada pago, trae un número: el memo. Busca el buzón con ese número.'), extra: `<p class="sf-gain"><b>${said()}</b><span>${tr('Pago {0} de {1}', sort.i + 1, PARCELS.length)}</span></p>`, choices: [...names.map((n, i) => `${LOCKERS[i]} · ${n}`), tr('No trae número: apartarlo')] }
+        : { text: sort.said ? memoOf() === null ? tr('Bien. El dinero llegó a la cuenta, pero sin memo nadie sabe de quién es: toca averiguarlo a mano.') : tr('El memo {0} es de {1}: su dinero ya está en su buzón.', memoOf()!, names[sort.to]) : memoOf() === null ? tr('Este pago no trae número. Si lo metes en un buzón, quizá se lo das a quien no es.') : tr('El pago dice {0}. Ese buzón es otro, y el dinero sería para otra persona.', memoOf()!), action: sort.said ? sort.i < PARCELS.length - 1 ? tr('Siguiente pago') : tr('Terminar el reparto') : tr('Intentarlo otra vez') },
+    choose(n, fx) { sort.to = n; sort.t = 0; sort.said = n === lockerFor(memoOf()); const at = post.world(places[n], 4, 1); if (sort.said) { const b = boxes[n]; b.k = 1; b.full = Math.min(6, b.full + 2); if (n < 3) cash.USDC.send(post.world(0, 3, 2.6), post.world(places[n], 1.4, 2), WHITE, { n: 8, lift: 4, span: 0.9, gap: 0.07 }); } burst(fx, at, sort.said ? GOOD : '#ff5f5f', 26); ring(fx, post.world(places[n], 0.7), sort.said ? GOOD : '#ff5f5f', 7); },
+    quick: true, act() { sort.t = 0; if (sort.over) { sort.over = false; sort.i = 0; sort.said = null; for (const b of boxes) b.full = 0; return; } if (!sort.said) { sort.said = null; return; } if (sort.i === PARCELS.length - 1) { sort.over = true; return; } sort.i++; sort.said = null; },
+    shot: () => ({ at: post.world(0, 2, 1), size: 9.4, face: post.side }), ready: () => sort.over && sort.t > 0.3,
     cheer(fx) { places.forEach((x, i) => burst(fx, post.world(x, 6), hues[i], 14)); ring(fx, post.world(0, 0.7), SUN, 18); },
     ask: { q: tr('Envías a una cuenta compartida y olvidas el memo. ¿Qué pasa?'), options: [tr('El pago llega, pero no saben que es tuyo'), tr('Stellar lo devuelve solo'), tr('El pago desaparece')], answer: 0, why: tr('La red entrega el pago igual. Quien administra la cuenta tiene que averiguar de quién es, así que revisa siempre el memo.') } });
   function tickPost(t: number, dt: number, near: boolean) {
-    sort.t += dt; const k = THREE.MathUtils.smoothstep(sort.t, 0, 0.9), put = sort.said !== null, fall = THREE.MathUtils.smoothstep(sort.t, 0, 0.8);
-    parcel.visible = !sort.over && !(sort.said && k >= 1); if (put && sort.said) parcel.position.set(places[sort.to] * k, 2.6 + Math.sin(k * Math.PI) * 3, 6.4 + (1.2 - 6.4) * k); else if (put) { const b = Math.sin(Math.min(1, sort.t / 1.2) * Math.PI); parcel.position.set(places[sort.to] * b * 0.8, 2.4 + b * 2, 6.4 - b * 3.6); } else parcel.position.set(0, 2.4 + (1 - fall) * 9 + Math.sin(t * 2) * 0.14, 6.4); parcel.rotation.y = t * 0.7; parcel.scale.setScalar(put && sort.said ? 1 - k * 0.5 : 1);
-    boxes.forEach((b, i) => { b.k = Math.max(0, b.k - dt); b.g.scale.set(1 + b.k * 0.05, 1 + Math.sin(b.k * Math.PI * 2) * 0.08, 1); if (near) b.tag.show(i < 3 ? String(LOCKERS[i]) : tr('Sin memo'), i < 3 ? names[i] : tr('por averiguar'), ['#ffc0b8', '#b8f0f4', '#ffeeb0', '#ffffff'][i], 0.6); });
-    if (near && !sort.over && !put && sort.t > 0.5) memoTag.show(memoOf() === null ? '—' : String(memoOf()), tr('memo'), '#ffffff', 0.4);
+    sort.t += dt; const k = THREE.MathUtils.smoothstep(sort.t, 0, 0.9), put = sort.said !== null, fall = THREE.MathUtils.smoothstep(sort.t, 0, 0.8), hop = put ? sort.said ? k : Math.sin(Math.min(1, sort.t / 1.2) * Math.PI) * 0.7 : 0;
+    parcel.visible = !sort.over && !(sort.said && k >= 1); parcel.material = labels.find(([m]) => m === memoOf())![1];
+    parcel.position.set(places[sort.to] * hop, 3.2 + Math.sin(hop * Math.PI) * 3 + (put ? 0 : (1 - fall) * 9 + Math.sin(t * 2) * 0.14), 2.6 - 1.2 * hop); parcel.rotation.y = put ? 0 : Math.sin(t * 0.8) * 0.45; parcel.scale.setScalar(sort.said ? 1 - k * 0.5 : 1);
+    boxes.forEach((b, i) => { b.k = Math.max(0, b.k - dt * 0.7); const mine = !sort.over && !put && i === lockerFor(memoOf()); b.g.scale.set(1 + b.k * 0.05, 1 + Math.sin(b.k * Math.PI * 2) * 0.08, 1); if (b.owner) { b.owner.position.y = 4.8 + Math.abs(Math.sin(t * 7)) * 0.9 * b.k; b.owner.rotation.z = mine ? Math.sin(t * 5) * 0.05 : 0; } b.pile.forEach((m, n) => { m.visible = n < b.full && i < 3 && (n < b.full - 2 || b.k < 0.35); }); if (near && (i > 2 || b.full)) b.tag.show(i < 3 ? `+${b.full / 2}` : tr('Sin memo'), i < 3 ? tr('pagos') : tr('por averiguar'), ['#ffc0b8', '#b8f0f4', '#ffeeb0', '#ffffff'][i], 0.6); });
+    if (near && !sort.over && !put && sort.t > 0.5) memoTag.show(memoOf() === null ? '—' : String(memoOf()), memoOf() === null ? tr('sin memo') : tr('memo'), '#ffffff', 0.4);
+  }
+
+  // ---------- 4. las tres casetas: cuánto llega de verdad ----------
+  const fair = site(PRICE_SITE, Math.PI / 2), deal = { i: 0, pick: -1, said: null as null | boolean, over: false, t: 99 }, stands = [-7.6, 0, 7.6].map((x, i) => { booth(fair.g, x); add(fair.g, new THREE.PlaneGeometry(2.6, 2.6), plate('ABC'[i], '#fff8ee', RED), x, 4.3, -1.05).castShadow = false; add(fair.g, new THREE.PlaneGeometry(4.5, 1.5), plate(`$${BOOTHS[i].fee} · ×${num(BOOTHS[i].rate)}`, '#fff8ee', '#3a1418', 3), x, 1.6, 1.43).castShadow = false; const bills = Array.from({ length: 18 }, (_, n) => { const m = add(fair.g, new THREE.BoxGeometry(2.2, 0.2, 1.1), paint(n % 2 ? '#7fcf8f' : '#5fb878', { emissive: '#2f7f48', emissiveIntensity: 0.3 }), x + (n * 7 % 3 - 1) * 0.06, 0.75 + n * 0.21, 3.2); m.rotation.y = (n * 5 % 3 - 1) * 0.06; m.visible = false; return m; }); add(fair.g, new THREE.CylinderGeometry(1.5, 1.7, 0.6, 20), metal, x, 0.3, 3.2); return { x, bills, tag: tag(fair.g, 5.6, x, 8.4) }; }), usd = () => AMOUNTS[deal.i], cost = (i: number) => BOOTHS[i].fee ? tr('cobra ${0}', BOOTHS[i].fee) : tr('no cobra comisión');
+  pois.push({ name: tr('Las tres casetas'), at: fair.world(0, 14.5), near: 14.5, walls: [-7.6, 0, 7.6].map(x => { const p = fair.world(x, 0, 0.6); return [p.x, p.z, 3.6] as [number, number, number]; }),
+    id: () => `caseta${deal.i}${deal.said}${deal.over}`,
+    card: () => deal.over ? { text: tr('Tres envíos, tres casetas distintas. No hay una siempre mejor: hay que mirar cuánto recibe tu familia.'), action: tr('Volver a jugar') }
+      : deal.said === null ? { text: tr('Quieres mandar ${0} a México. ¿En qué caseta recibe más pesos tu familia?', usd()), extra: `<p class="sf-sim">${tr('Envío {0} de {1}. Precios inventados para practicar.', deal.i + 1, AMOUNTS.length)}</p>`, choices: BOOTHS.map((b, i) => tr('{0}: {1} y da {2} por dólar', 'ABC'[i], cost(i), num(b.rate))) }
+        : { text: deal.said ? [tr('La comisión de $4 se compensa con mejor cambio. «Sin comisión» salía más caro.'), tr('Con un envío grande, el buen cambio pesa más que una comisión fija de $9.'), tr('Con solo $20, cualquier comisión fija se come el envío: aquí gana la que no cobra.')][deal.i] : tr('Mira los montones: hay otro más alto. Quita la comisión a los ${0} y multiplica por el cambio.', usd()), action: deal.said ? deal.i < AMOUNTS.length - 1 ? tr('Otro envío') : tr('Terminar de comparar') : tr('Intentarlo otra vez') },
+    choose(n, fx) { deal.pick = n; deal.said = n === bestBooth(usd()); deal.t = 0; const x = stands[n].x; notes.send(fair.world(x, 3, 0), fair.world(x, 2, 3.2), WHITE, { n: 12, lift: 2, span: 0.6, gap: 0.05 }); burst(fx, fair.world(x, 6, 2), deal.said ? GOOD : '#ff5f5f', 26); ring(fx, fair.world(x, 0.7, 2), deal.said ? GOOD : '#ff5f5f', 8); },
+    quick: true, act() { deal.t = 0; if (deal.over) { deal.over = false; deal.i = 0; } else if (deal.said) { if (deal.i === AMOUNTS.length - 1) { deal.over = true; return; } deal.i++; } deal.said = null; deal.pick = -1; },
+    shot: () => ({ at: fair.world(0, 2, 1), size: 9.6, face: fair.side }), ready: () => deal.over && deal.t > 0.3,
+    cheer(fx) { stands.forEach((s, i) => burst(fx, fair.world(s.x, 7, 1), i % 2 ? SUN : RED, 18)); ring(fx, fair.world(0, 0.7), SUN, 18); },
+    ask: { q: tr('Un anuncio dice «envía sin comisión». ¿Qué miras antes de aceptar?'), options: [tr('Nada: si no hay comisión, es lo mejor'), tr('El color del anuncio'), tr('Cuánto dinero recibe la otra persona')], answer: 2, why: tr('El costo puede estar escondido en el tipo de cambio. Lo que cuenta es cuánto llega.') } });
+  function tickFair(dt: number, near: boolean) {
+    deal.t += dt; const top = received(bestBooth(usd()), usd());
+    // al elegir, los montones de las tres casetas crecen a la vez y se puede comparar
+    stands.forEach((s, i) => { const show = deal.said !== null, n = show ? Math.round(18 * (received(i, usd()) / top) ** 2.2 * Math.min(1, deal.t / 1.4)) : 0; s.bills.forEach((m, k) => { m.visible = k < n; }); if (!near) return; const win = i === bestBooth(usd()); if (show) s.tag.show(`${num(Math.round(received(i, usd()) * Math.min(1, deal.t / 1.4)), 0)}`, tr('pesos recibidos'), win ? '#c8ffd2' : '#ffd0c8', 0.6); });
+  }
+
+  // ---------- 5. el reparto: llevar cada envío a la casa de su número ----------
+  const lap = site(ROUND_SITE, Math.PI / 2), race = buildRace(kit, group, 6, 75), homes = [['317', RED, -2.55], ['371', '#1fa6b8', -1.57], ['731', '#f2b01e', -0.6], ['713', '#7a4fd0', 0.55], ['173', '#2fa85a', 2.6]].map(([code, hue, a]) => { const x = ROUND_SITE.x + Math.cos(a as number) * 19, z = ROUND_SITE.z + Math.sin(a as number) * 19, g = new THREE.Group(), y = floor(x, z); g.position.set(x, y, z); g.rotation.y = Math.atan2(ROUND_SITE.x - x, ROUND_SITE.z - z); group.add(g); add(g, new THREE.BoxGeometry(5, 0.6, 5), stone, 0, 0.1); add(g, new THREE.BoxGeometry(4.2, 3.8, 3.6), cream, 0, 2.2); const roof = add(g, new THREE.ConeGeometry(3.7, 2.3, 4), paint(hue as string), 0, 5.2); roof.rotation.y = Math.PI / 4; add(g, new THREE.BoxGeometry(1.1, 2, 0.2), paint(hue as string), -1.1, 1.4, 1.85); add(g, new THREE.PlaneGeometry(2.3, 1.5), plate(code as string, hue as string, '#ffffff', 1.5), 0.9, 3, 1.83).castShadow = false; const who = person(g, 2.7, 3, hue as string); return { code: code as string, x, z, y, who, k: 0, tag: tag(group, 4.6, x, y + 8.4, z) }; });
+  const kiosk = add(lap.g, new THREE.CylinderGeometry(2.1, 2.5, 1.5, 20), red, 0, 0.7), arm = new THREE.Group(), sack = add(arm, new THREE.BoxGeometry(1.7, 1.3, 1.3), paint('#e0a868')); add(arm, new THREE.BoxGeometry(1.76, 0.26, 1.36), red); group.add(arm); add(lap.g, new THREE.TorusGeometry(2.1, 0.16, 8, 36), glows(SUN, 1.3), 0, 1.5).rotation.x = Math.PI / 2; kiosk.castShadow = true;
+  const guide = add(group, new THREE.ConeGeometry(0.9, 1.6, 4).rotateX(Math.PI), glows(SUN, 1.6)); guide.castShadow = false; let load = -1, next = 0, spare = 0; const orderTag = tag(group, 4.4, 0, 0);
+  pois.push({ name: tr('El reparto a contrarreloj'), at: lap.world(0, 4.5), near: 8.5, walls: [[ROUND_SITE.x, ROUND_SITE.z, 2.4], ...homes.map(h => [h.x, h.z, 3.1] as [number, number, number])],
+    id: () => `reparto${race.state}${race.on ? load : ''}`,
+    card: () => race.on ? { text: load < 0 ? tr('Acércate al mostrador rojo para recoger el siguiente envío.') : tr('Llévalo a la casa {0}. ¡Ojo, los números se parecen!', homes[load].code) }
+      : { text: race.won ? tr('Seis envíos entregados y ninguno a la casa equivocada.') : race.lost ? tr('Se acabó el tiempo. Fíjate en el número completo y vuela para ir más rápido.') : tr('Cada envío tiene un número de referencia. Recógelo aquí, corre a la casa con ese mismo número y vuelve por otro: son seis.'), action: race.state === 'idle' ? tr('Empezar el reparto') : tr('Volver a jugar') },
+    quick: true, act(fx) { if (race.on) return; race.start(); next = Math.floor(Math.random() * homes.length); load = -1; spare = 0.4; ring(fx, lap.world(0, 0.8), SUN, 22); },
+    shot: () => ({ at: lap.world(0, 2), size: 9, face: lap.side }), ready: () => race.won && race.t > 1,
+    cheer(fx) { for (const h of homes) burst(fx, new THREE.Vector3(h.x, h.y + 6, h.z), SUN, 14); ring(fx, lap.world(0, 0.8), SUN, 22); },
+    ask: { q: tr('Tu envío es el 317 y das el número 371. ¿Qué pasa?'), options: [tr('Llega igual: son las mismas cifras'), tr('Señala otro envío: hay que revisarlo cifra por cifra'), tr('Se cobra dos veces')], answer: 1, why: tr('Un número de referencia señala un solo envío. Con una cifra cambiada ya no es el tuyo.') } });
+  function tickLap(t: number, dt: number, me: THREE.Vector3, fx: Parameters<Extra['tick']>[3], near: boolean) {
+    race.tick(dt, me, tr('entregas')); spare -= dt; arm.visible = race.on && load >= 0; arm.position.set(me.x, me.y + 3.9 + Math.sin(t * 5) * 0.08, me.z); arm.rotation.y = t; sack.visible = arm.visible;
+    for (const h of homes) { h.k = Math.max(0, h.k - dt); h.who.position.y = 0.1 + Math.abs(Math.sin(t * 7)) * 0.8 * Math.min(1, h.k); if (near || race.on) h.tag.show(h.code, '', '#ffffff', 0.6); }
+    guide.visible = race.on && load < 0; if (guide.visible) { guide.position.copy(lap.world(0, 6.4 + Math.sin(t * 5) * 0.5)); guide.rotation.y = t * 2; }
+    if (!race.on) { load = -1; return; }
+    if (load >= 0) { orderTag.sprite.position.set(ROUND_SITE.x, lap.y + 5.4, ROUND_SITE.z); orderTag.show(homes[load].code, tr('lleva este'), '#ffe6a0', 0.4); }
+    if (load < 0 && spare < 0 && Math.hypot(me.x - ROUND_SITE.x, me.z - ROUND_SITE.z) < 5.4) { load = next; next = (next + 1 + Math.floor(Math.random() * (homes.length - 1))) % homes.length; burst(fx, lap.world(0, 3), SUN, 14); return; }
+    if (load < 0 || spare > 0) return; const hit = homes.findIndex(h => Math.hypot(me.x - h.x, me.z - h.z) < 5.6); if (hit < 0) return; const h = homes[hit], at = new THREE.Vector3(h.x, h.y + 4, h.z);
+    if (hit === load) { h.k = 1.4; load = -1; burst(fx, at, GOOD, 34); ring(fx, at.setY(h.y + 0.6), GOOD, 9); race.hit(); } else { race.slip(4); spare = 1.6; burst(fx, at, '#ff5f5f', 24); }
   }
 
   const close = (me: THREE.Vector3, s: { x: number; z: number }) => Math.hypot(me.x - s.x, me.z - s.z) < 45;
-  return { ...core, pois,
+  return { ...core, pois, racing: () => race.on,
     tick(t, dt, me, fx) {
       core.tick(t, dt, me, fx); clock.value = t; kit.tick(dt); tickCash(dt); notes.tick(dt);
       spots.forEach(({ p, a, o }, i) => { o3.position.copy(p); o3.rotation.set(Math.sin(t * 2.6 + o) * 0.35 + 0.15, a, 0, 'YXZ'); o3.updateMatrix(); flags.setMatrixAt(i, o3.matrix); }); flags.instanceMatrix.needsUpdate = true;
       for (const b of buoys) { b.g.position.y = b.y + Math.sin(t * 1.4 + b.o) * 0.15; b.g.rotation.set(Math.sin(t * 1.1 + b.o) * 0.12, 0, Math.cos(t * 0.9 + b.o) * 0.12); }
-      tickTill(t, dt, close(me, CASH_SITE)); tickDock(t, dt, close(me, SHIP_SITE)); tickPost(t, dt, close(me, MEMO_SITE));
+      tickTill(t, dt, close(me, CASH_SITE)); tickDock(t, dt, close(me, SHIP_SITE)); tickPost(t, dt, close(me, MEMO_SITE)); tickFair(dt, close(me, PRICE_SITE)); tickLap(t, dt, me, fx, close(me, ROUND_SITE));
     } };
 }

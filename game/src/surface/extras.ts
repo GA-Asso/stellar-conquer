@@ -6,8 +6,8 @@ import type { MoveKind } from '../world/moves';
 import { buildAquarius } from './aquarius';
 import { buildBlend } from './blend';
 import { buildDefindex } from './defindex';
+import { buildEtherfuse } from './etherfuse';
 import { buildMoneygram } from './moneygram';
-import { buildHall, buildMint, buildPress } from './monuments';
 import { buildReflector } from './reflector';
 import { buildSoroswap } from './soroswap';
 import { buildVarial } from './varial';
@@ -20,7 +20,7 @@ export interface Poi {
   wall?: number; walls?: [number, number, number][];
   id(): string; card(): { text: string; extra?: string; action?: string; /** respuestas para elegir sobre la marcha; las recibe `choose` */ choices?: string[]; /** comprobante de algo real: sigue a la vista mientras se responde la pregunta */ proof?: string };
   choose?(i: number, fx: Effects): void;
-  act?(fx: Effects): void;
+  act?(fx: Effects): void; /** `act` no detiene el juego para enseñar un plano */ quick?: boolean;
   /** segundos que dura el plano de `act`, si no son los de siempre */ hold?: number;
   /** un control deslizante de la tarjeta (`data-dial`) cambió: devuelve los textos nuevos, por su `data-out` */
   dial?(name: string, value: number): Record<string, string>;
@@ -45,10 +45,12 @@ export interface Extra {
   /** torres encendidas, de 0 a 1 */
   power(k: number): void;
   solved(): void;
+  /** hay una prueba contra el reloj en marcha: se retiran los carteles de lo demás */
+  racing?(): boolean;
   /** lo que el jugador tiene de verdad en Blend, cuadro a cuadro; null si no tiene nada o no se sabe */
   live?(s: BlendState | null, now: number): void;
   tick(t: number, dt: number, me: THREE.Vector3, fx: Effects): void;
 }
 export interface ExtraContext { floor(x: number, z: number): number; /** lo que se ve desde arriba: el suelo o el agua */ surface(x: number, z: number): number; accent: THREE.Color }
 export const EXTRAS: Record<string, (c: ExtraContext) => Extra> = { blend: buildBlend, soroswap: buildSoroswap, aquarius: buildAquarius,
-  defindex: buildDefindex, reflector: buildReflector, freighter: buildVarial, moneygram: buildMoneygram, usdc: buildMint, etherfuse: buildPress, benji: buildHall };
+  defindex: buildDefindex, reflector: buildReflector, freighter: buildVarial, moneygram: buildMoneygram, etherfuse: buildEtherfuse };

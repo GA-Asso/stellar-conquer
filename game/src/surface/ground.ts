@@ -64,12 +64,15 @@ export function makeGround(t: Terrain, towers: number): Ground {
   };
   // claros llanos: el centro, la pista y las torres
   const flats = [{ ...CENTER, r: 17 }, { ...PAD, r: 15 }, ...spots.map(s => ({ ...s, r: 6 })), ...t.sites ?? []].map((f: Spot & { r: number; bare?: number }) => ({ ...f, y: Math.max(raw(f.x, f.z), sea + 1.4) }));
+  // el paso de la pista al centro va llano y baja o sube solo al final: ninguna loma tapa a los robots al bajar ni el centro al llegar, y el centro queda casi a la altura de la pista
+  const pad = flats[1].y, core = flats[0].y = Math.max(sea + 1.4, Math.min(pad + 2.5, Math.max(pad - 2.5, flats[0].y)));
+  const lane = (x: number, z: number, h: number) => { const top = core + (pad - core) * smooth(z, 18, 38), k = (1 - smooth(Math.abs(x), 14, 30)) * smooth(z, 12, 24) * (1 - smooth(z, PAD.z + 6, PAD.z + 20)); return h + (top - h) * k; };
   return {
     towers: spots,
     height(x, z) {
       let h = raw(x, z);
       for (const f of flats) { const d = Math.hypot(x - f.x, z - f.z); if (d < f.r + 16) h += (f.y - h) * (1 - smooth(d, f.r, f.r + 16)); }
-      return h;
+      return lane(x, z, h);
     },
     busy: (x, z) => flats.some(f => Math.hypot(x - f.x, z - f.z) < (f.bare ?? f.r + 3)),
   };

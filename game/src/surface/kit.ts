@@ -1,4 +1,4 @@
-// Las piezas que comparten los mundos con taller propio (Soroswap y Aquarius): sitios, tanques de vidrio, letreros y chispas.
+// Las piezas que comparten los mundos con taller propio: sitios, tanques de vidrio, letreros y chispas.
 import * as THREE from 'three';
 import type { Effects } from '../conquest/fx';
 import type { Spot } from './ground';
@@ -7,6 +7,14 @@ import { buildTag } from './stream';
 export const flat = { vertexShader: 'varying vec2 vU; varying vec3 vP; void main() { vU = uv; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }' };
 export const ease = (k: number) => k * k * (3 - 2 * k);
 export const glows = (color: string, k = 1.5) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) });
+
+/** una placa pintada con letras grandes, para números y nombres que tienen que leerse de lejos */
+export function plate(text: string, back: string, ink: string, wide = 1) {
+  const c = document.createElement('canvas'); c.width = 256 * wide; c.height = 256; const x = c.getContext('2d')!, font = "800 170px 'Saira Extra Condensed', sans-serif", map = new THREE.CanvasTexture(c);
+  const draw = () => { x.fillStyle = back; x.fillRect(0, 0, c.width, 256); x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = font; x.fillText(text, c.width / 2, 138, c.width - 24); map.needsUpdate = true; };
+  draw(); void document.fonts?.load(font).then(draw).catch(() => { /* se queda con la letra del sistema */ });
+  map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return new THREE.MeshStandardMaterial({ map, roughness: 0.6, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.35 });
+}
 
 type Height = (x: number, z: number) => number;
 export function buildKit(group: THREE.Group, floor: Height, clock: { value: number }, stone: THREE.Material, metal: THREE.Material) {

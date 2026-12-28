@@ -4,6 +4,8 @@ import { BACKDROPS } from '../src/conquest/backdrop';
 import { MAPS } from '../src/conquest/maps';
 import { ascent, BOARDED, boardingAt, deck, descent, disembark, DOOR, embark, FOOT_Z, GONE, LANDED, POST, rampAt, TOUCH } from '../src/surface/descent';
 import { CENTER, clearance, EDGE, makeGround, PAD, stairs } from '../src/surface/ground';
+import { priceAt, VAULT } from '../src/surface/etherfuse';
+import { AMOUNTS, bestBooth, received } from '../src/surface/moneygram';
 import { surfaceOf, WORLDS } from '../src/surface/worlds';
 import { NODES } from '../src/world/ecosystem';
 
@@ -80,4 +82,14 @@ test('la cámara sabe cuándo tiene una torre detrás', () => {
   expect(clearance(0, 10, 0, 1, 3)).toBeCloseTo(7);
   expect(clearance(0, -10, 0, 1, 3)).toBe(Infinity);
   expect(clearance(5, 10, 0, 1, 3)).toBe(Infinity);
+});
+
+test('las casetas de envío: cada cantidad la gana una distinta', () => {
+  expect(AMOUNTS.map(bestBooth)).toEqual([1, 2, 0]);
+  expect(received(1, 100)).toBeCloseTo(1680); expect(received(2, 5)).toBe(0);
+});
+
+test('el bono madura en su precio y la balanza cuadra con las noticias', () => {
+  expect(priceAt(0)).toBe(10); expect(priceAt(12)).toBeCloseTo(10.9); expect(priceAt(24)).toBeGreaterThan(priceAt(12));
+  expect(VAULT).toEqual([4, 4 + 5 - 2, 7 - 3, 4]);
 });

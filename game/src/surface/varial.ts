@@ -1,5 +1,5 @@
 // Lo propio del mundo de Varial (antes Freighter): la forja donde nace un par de llaves de verdad, el sello que rompe quien cambia
-// una transacción y el guardián de las doce palabras. El centro, la llave gigante, está en `monuments.ts`.
+// una transacción, el guardián de las doce palabras, los cristales que se tocan en orden y el vuelo hasta los validadores. El centro, la llave gigante, está en `monuments.ts`.
 import * as THREE from 'three';
 import { LOCALE, tr } from '../i18n';
 import type { Pen } from '../chain/keys';
@@ -7,10 +7,11 @@ import type { Extra, ExtraContext, Poi } from './extras';
 import { dice } from './ground';
 import { buildKit, glows } from './kit';
 import { buildKeys } from './monuments';
+import { buildRace } from './race';
 import { buildStream } from './stream';
 
 const BLUE = '#2f7bff', ICE = '#a8dcff', GOLD = '#ffd76a', GOOD = '#7dffc8', BAD = '#ff5f6e';
-export const FORGE_SITE = { x: -40, z: 62 }, SEAL_SITE = { x: 40, z: 62 }, GUARD_SITE = { x: 7, z: -52 };
+export const FORGE_SITE = { x: -40, z: 62 }, SEAL_SITE = { x: 40, z: 62 }, GUARD_SITE = { x: 7, z: -52 }, CHIME_SITE = { x: -78, z: 72 }, FLIGHT_SITE = { x: 78, z: 72 };
 const num = (x: number) => x.toLocaleString(LOCALE, { maximumFractionDigits: 7 }), short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const code = (b: Uint8Array) => Array.from(b.slice(0, 6), x => x.toString(16).padStart(2, '0')).join('');
 
@@ -124,7 +125,7 @@ export function buildVarial(ctx: ExtraContext): Extra {
           : { text: `${watch.said ? tr('Bien hecho.') : tr('Cuidado.')} ${v.why}`, action: watch.said ? watch.i < all.length - 1 ? tr('Que pase el siguiente') : tr('Cerrar la puerta') : tr('Intentarlo otra vez') }; },
     choose(n, fx) { const v = all[watch.i], good = (n === 0) === v.ok; watch.said = good; watch.t = 0; const w = wall[watch.i]; if (good) { burst(fx, den.world(0, 5), GOOD, 30); ring(fx, den.world(0, 0.6), GOOD, 12); } else { w.shake = 1; burst(fx, den.world(0, 4), BAD, 40); ring(fx, den.world(0, 0.6), BAD, 12); } },
     act() { watch.t = 0; if (watch.over) { watch.over = false; watch.i = 0; watch.said = null; return; } if (!watch.said) { watch.said = null; return; } if (watch.i === all.length - 1) { watch.over = true; return; } watch.i++; watch.said = null; },
-    shot: () => ({ at: den.world(0, 2.4), size: 9, face: den.side }), ready: () => watch.over && watch.t > 1.5,
+    shot: () => ({ at: den.world(0, 2.4), size: 9, face: den.side }), ready: () => watch.over && watch.t > 0.3,
     cheer(fx) { for (const { m } of wall) burst(fx, m.getWorldPosition(new THREE.Vector3()).setY(den.y + 7), ICE, 10); ring(fx, den.world(0, 0.6), BLUE, 18); },
     ask: { q: tr('¿Quién puede pedirte tus doce palabras?'), options: [tr('El soporte de la wallet, si hay un error'), tr('Nadie: solo las escribes tú para recuperar tu wallet'), tr('Una app, para conectarse')], answer: 1, why: tr('Quien tiene tus doce palabras tiene tu dinero. Guárdalas en papel y no las escribas en webs ni en chats.') } });
   function tickGuard(t: number, dt: number, near: boolean) {
@@ -136,11 +137,51 @@ export function buildVarial(ctx: ExtraContext): Extra {
     if (near) guardTag.show(`${watch.over ? all.length : watch.i + (watch.said ? 1 : 0)} / ${all.length}`, tr('visitas bien resueltas'), '#cfe4ff', 0.6);
   }
 
+  // ---------- 4. los cristales: las palabras solo sirven en su orden ----------
+  const chime = site(CHIME_SITE, Math.PI / 2), tale = [tr('luna'), tr('río'), tr('llave'), tr('nieve')], tones = ['#ffd76a', '#4fb4ff', '#c08aff', '#7dffd0'], song = { mode: 'idle' as 'idle' | 'show' | 'ask' | 'bad' | 'good' | 'over', n: 0, notes: [] as number[], put: 0, t: 99 }, BEAT = 0.75;
+  add(chime.g, new THREE.BoxGeometry(22, 0.9, 5), stone, 0, 0.3); const pillars = tale.map((word, i) => { const x = (i - 1.5) * 5.4, g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: tones[i], roughness: 0.1, transparent: true, opacity: 0.82, emissive: tones[i], emissiveIntensity: 0.25, flatShading: true }); g.position.set(x, 0.7, 0); chime.g.add(g); const body = add(g, new THREE.CylinderGeometry(0.5, 1.35, 6, 6).translate(0, 3, 0), m); body.renderOrder = 2; const tip = add(g, new THREE.ConeGeometry(0.5, 1.5, 6), m, 0, 6.75); tip.renderOrder = 2; for (const [dx, h, z] of [[-1.3, 2.6, 0.5], [1.25, 3.2, 0.3]]) { const c = add(g, new THREE.ConeGeometry(0.6, h, 5).translate(0, h / 2, 0), m, dx, 0, z); c.rotation.z = -dx * 0.16; c.renderOrder = 2; } add(g, new THREE.TorusGeometry(1.9, 0.12, 8, 32), metal, 0, 0.15).rotation.x = Math.PI / 2; return { g, m, x, word, k: 0, tag: tag(chime.g, 4.6, x, 9.9) }; });
+  const strike = (i: number, fx: Parameters<Extra['tick']>[3]) => { pillars[i].k = 1; ring(fx, chime.world(pillars[i].x, 0.8), tones[i], 6); burst(fx, chime.world(pillars[i].x, 7.4), tones[i], 10); }, compose = (n: number) => { const out: number[] = []; while (out.length < n) { const x = Math.floor(Math.random() * 4); if (x !== out[out.length - 1]) out.push(x); } return out; };
+  pois.push({ name: tr('Los cristales de la frase'), at: chime.world(0, 14.5), near: 14.5, walls: pillars.map(p => { const at = chime.world(p.x, 0); return [at.x, at.z, 2.3] as [number, number, number]; }),
+    id: () => `cristal${song.mode}${song.n}${song.put}`,
+    card: () => ({ idle: { text: tr('Tu frase de recuperación abre tu wallet solo si las palabras van en su orden. Mira en qué orden se encienden los cristales y repítelo.'), action: tr('Ver la primera frase') },
+      show: { text: tr('Mira y recuerda…') }, ask: { text: tr('Tu turno. Van {0} de {1} palabras.', song.put, song.notes.length), choices: tale },
+      bad: { text: tr('Son las mismas palabras, pero en otro orden no abren tu wallet. Era: {0}.', song.notes.map(i => tale[i]).join(' · ')), action: tr('Intentarlo con otra frase') },
+      good: { text: tr('¡Exacto! La wallet se abrió. Ahora una frase más larga.'), action: tr('Ver la siguiente frase') },
+      over: { text: tr('Tres frases sin un fallo. Una de verdad tiene doce palabras o más: por eso se escribe en papel, no de memoria.'), action: tr('Volver a jugar') } })[song.mode],
+    choose(i, fx) { if (song.mode !== 'ask') return; strike(i, fx); if (i !== song.notes[song.put]) { song.mode = 'bad'; song.t = 0; burst(fx, chime.world(pillars[i].x, 5), BAD, 40); return; } if (++song.put < song.notes.length) return; song.t = 0; song.n++; song.mode = song.n > 2 ? 'over' : 'good'; pillars.forEach(p => burst(fx, chime.world(p.x, 7), GOOD, 10)); ring(fx, chime.world(0, 0.8), GOOD, 18); },
+    quick: true, act() { if (song.mode === 'over') song.n = 0; song.notes = compose(3 + song.n); song.put = 0; song.t = -0.6; song.mode = 'show'; },
+    shot: () => ({ at: chime.world(0, 2.4), size: 9.4, face: chime.side }), ready: () => song.mode === 'over' && song.t > 0.3,
+    cheer(fx) { pillars.forEach((p, i) => burst(fx, chime.world(p.x, 7.5), tones[i], 18)); ring(fx, chime.world(0, 0.8), ICE, 20); },
+    ask: { q: tr('Anotaste tus doce palabras, pero no en qué orden van. ¿Qué pasa?'), options: [tr('Nada: la wallet las ordena sola'), tr('Quizá no puedas recuperar tu wallet'), tr('Stellar te las recuerda')], answer: 1, why: tr('El orden forma parte de la frase y nadie más la tiene. Numera las palabras al escribirlas.') } });
+  let struck = -1;
+  function tickChime(t: number, dt: number, near: boolean, fx: Parameters<Extra['tick']>[3]) {
+    song.t += dt; if (song.mode === 'show') { const i = Math.floor(song.t / BEAT); if (song.t >= 0 && i !== struck && i < song.notes.length) { struck = i; strike(song.notes[i], fx); } if (song.t > song.notes.length * BEAT + 0.2) { song.mode = 'ask'; song.t = 0; } } else struck = -1;
+    pillars.forEach((p, i) => { p.k = Math.max(0, p.k - dt * 1.7); const all = song.mode === 'over' ? 0.5 + 0.4 * Math.sin(t * 3 + i) : 0; p.m.emissiveIntensity = 0.18 + p.k * 2.2 + all; p.g.scale.setScalar(1 + p.k * 0.1); if (near) p.tag.show(p.word, '', p.k > 0.2 ? '#ffffff' : tones[i], 0.6); });
+  }
+
+  // ---------- 5. el vuelo: la transacción firmada va de validador en validador ----------
+  const port = site(FLIGHT_SITE, Math.PI / 2), race = buildRace(kit, group, 9, 60), waiting = new THREE.MeshStandardMaterial({ color: '#7fb0ff', transparent: true, opacity: 0.4, roughness: 0.2 }), nextMat = glows(GOLD, 1.5), doneMat = glows(GOOD, 1.1);
+  add(port.g, new THREE.CylinderGeometry(3.2, 3.8, 0.9, 8), stone, 0, 0.3); const letter = add(port.g, new THREE.BoxGeometry(2.4, 1.6, 0.16), new THREE.MeshStandardMaterial({ color: '#eef6ff', roughness: 0.4, emissive: '#4fa8ff', emissiveIntensity: 0.25 }), 0, 3.4); add(letter, new THREE.CylinderGeometry(0.32, 0.32, 0.24, 8).rotateX(Math.PI / 2), blue, 0.7, -0.35);
+  const hoops = Array.from({ length: race.goal }, (_, i) => { const a = Math.PI / 2 + 0.55 + i / (race.goal - 1) * (Math.PI * 2 - 1.1), d = 17 + Math.sin(i * 2.1) * 3, x = FLIGHT_SITE.x + Math.cos(a) * d, z = FLIGHT_SITE.z + Math.sin(a) * d, y = floor(x, z) + (i % 2 ? 6.6 : 3), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = -a; group.add(g); const m = add(g, new THREE.TorusGeometry(2.7, 0.24, 10, 40), waiting); m.castShadow = false; const pole = add(g, new THREE.CylinderGeometry(0.12, 0.2, y - floor(x, z) - 2.4, 8), dark, 0, -(y - floor(x, z)) / 2 - 1.2); pole.castShadow = false; const core = add(g, new THREE.OctahedronGeometry(0.55), waiting, 0, 3.5); core.castShadow = false; return { g, m, core, at: new THREE.Vector3(x, y, z) }; });
+  pois.push({ name: tr('El vuelo de la transacción'), at: port.world(0, 5), near: 8.5, walls: [[FLIGHT_SITE.x, FLIGHT_SITE.z, 2.6]],
+    id: () => `vuelo${race.state}`,
+    card: () => race.on ? { text: tr('Cruza el aro dorado. Al pasar, ese validador aprueba y se enciende el siguiente. Los altos se alcanzan volando.') }
+      : { text: race.won ? tr('Los nueve validadores aprobaron: la transacción ya está en el ledger.') : race.lost ? tr('Se acabó el tiempo. Suelta los propulsores entre aro y aro para que se recarguen.') : tr('Tu transacción ya está firmada. Llévala por los nueve aros, que son los validadores, antes de que se acabe el tiempo.'), extra: race.on ? '' : `<p class="sf-sim">${tr('Es una imagen para jugar: en Stellar los validadores se ponen de acuerdo entre sí en unos cinco segundos.')}</p>`, action: race.state === 'idle' ? tr('Despegar') : tr('Volver a volar') },
+    quick: true, act(fx) { if (race.on) return; race.start(); ring(fx, port.world(0, 0.8), GOLD, 22); },
+    shot: () => ({ at: port.world(0, 2), size: 9, face: port.side }), ready: () => race.won && race.t > 1,
+    cheer(fx) { for (const h of hoops) burst(fx, h.at, GOOD, 8); ring(fx, port.world(0, 0.8), GOOD, 24); },
+    ask: { q: tr('Ya firmaste. ¿Quién decide si tu transacción entra en el ledger?'), options: [tr('La wallet'), tr('La app que te la propuso'), tr('Los validadores, poniéndose de acuerdo')], answer: 2, why: tr('La wallet firma y la app propone, pero son los validadores quienes revisan la firma y la confirman.') } });
+  function tickFlight(t: number, dt: number, me: THREE.Vector3, fx: Parameters<Extra['tick']>[3]) {
+    race.tick(dt, me, tr('validadores')); if (race.on) letter.position.copy(port.g.worldToLocal(new THREE.Vector3(me.x, me.y + 4.2, me.z))); else letter.position.set(0, 3.4 + Math.sin(t * 1.6) * 0.2, 0); letter.rotation.y = t * 0.9;
+    hoops.forEach((h, i) => { const now = race.on && i === race.got, ok = race.won || (race.on && i < race.got); h.m.material = h.core.material = now ? nextMat : ok ? doneMat : waiting; h.core.rotation.y = t * 2; h.g.scale.setScalar(now ? 1.06 + Math.sin(t * 6) * 0.05 : 1); });
+    const h = race.on ? hoops[race.got] : null; if (h && h.at.distanceTo(new THREE.Vector3(me.x, me.y + 1.8, me.z)) < 3.3) { burst(fx, h.at, GOLD, 24); ring(fx, h.at, GOLD, 8); race.hit(); }
+  }
+
   const close = (me: THREE.Vector3, s: { x: number; z: number }) => Math.hypot(me.x - s.x, me.z - s.z) < 45; let power = 0, k = 0, party = 0;
-  return { ...core, pois, power(x) { power = x; core.power(x); }, solved() { party = 8; core.solved(); },
+  return { ...core, pois, racing: () => race.on, power(x) { power = x; core.power(x); }, solved() { party = 8; core.solved(); },
     tick(t, dt, me, fx) {
       core.tick(t, dt, me, fx); clock.value = t; me0.copy(me); kit.tick(dt); sparks.tick(dt); k += (power - k) * Math.min(1, dt); party = Math.max(0, party - dt); veil.uniforms.uK.value = 0.95 + k * 0.5 + Math.min(1, party) * 0.5;
       for (const l of lamps) { l.k += ((Math.hypot(me.x - l.x, me.z - l.z) < 15 ? 1 : 0.12) - l.k) * Math.min(1, dt * 3); l.m.color.setRGB(0.25 + l.k * 0.5, 0.45 + l.k * 1.1, 0.8 + l.k * 1.3); l.f.rotation.y = t; }
-      tickForge(t, dt, close(me, FORGE_SITE)); tickSeal(t, dt, close(me, SEAL_SITE)); tickGuard(t, dt, close(me, GUARD_SITE));
+      tickForge(t, dt, close(me, FORGE_SITE)); tickSeal(t, dt, close(me, SEAL_SITE)); tickGuard(t, dt, close(me, GUARD_SITE)); tickChime(t, dt, close(me, CHIME_SITE), fx); tickFlight(t, dt, me, fx);
     } };
 }

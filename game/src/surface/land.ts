@@ -67,7 +67,7 @@ function soil(land: Land, ground: Ground, time: { value: number }): { mesh: THRE
   geo.setAttribute('aSky', new THREE.BufferAttribute(skyView(pos), 1));
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
   const sea = land.sea ?? -1e3, water = land.liquid && land.liquid.glow < 0.4 ? 1 : 0;
-  mat.defines!.PLAIN = ''; mat.defines!.NO_RIM = '';
+  const soft = (land.soft ?? 1).toFixed(2); mat.defines!.PLAIN = ''; mat.defines!.NO_RIM = '';
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uTime: time, uSunC: { value: new THREE.Color(land.sky.sun) }, uRock: { value: side } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGround; varying vec3 vUpN; attribute float aSky; varying float vSky;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = position; vUpN = normal; vSky = aSky;');
@@ -82,9 +82,9 @@ function soil(land: Land, ground: Ground, time: { value: number }): { mesh: THRE
         // la roca asoma en las cuestas, con el borde roto por el ruido
         stone = smoothstep(0.16, 0.3, steep + (g2 - 0.5) * 0.14 + (g3 - 0.5) * 0.05);
         diffuseColor.rgb = mix(diffuseColor.rgb, uRock * (0.75 + 0.5 * gn(vec2(vGround.y * 1.9 + g2 * 1.4, g1 * 3.0))), stone * 0.75);
-        diffuseColor.rgb *= 0.62 + 0.42 * g1 + 0.24 * g2 + 0.18 * g3 * close;
+        diffuseColor.rgb *= 0.62 + 0.42 * g1 + 0.24 * g2 + 0.18 * g3 * close * ${soft};
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.22, 1.06, 0.78), smoothstep(0.5, 0.8, gn(gp * 0.05 + 40.0)) * (1.0 - stone) * 0.7);
-        float peb = smoothstep(0.7, 0.86, gn(gp * 5.3 + 31.0)) * close * (1.0 - stone); diffuseColor.rgb = mix(diffuseColor.rgb, uRock * 1.15, peb * 0.4);
+        float peb = smoothstep(0.7, 0.86, gn(gp * 5.3 + 31.0)) * close * (1.0 - stone); diffuseColor.rgb = mix(diffuseColor.rgb, uRock * 1.15, peb * 0.4 * ${soft});
         // cerca del agua la tierra está mojada: más oscura y brillante
         wet = smoothstep(${(sea + 1).toFixed(2)}, ${(sea + 0.1).toFixed(2)}, vGround.y + (g2 - 0.5) * 0.5); diffuseColor.rgb *= 1.0 - wet * 0.42;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
@@ -92,7 +92,7 @@ function soil(land: Land, ground: Ground, time: { value: number }): { mesh: THRE
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if (close > 0.0) { vec2 e = vec2(0.045, 0.0); float h0 = bump(gp, vGround.y);
           vec2 slope = vec2(bump(gp + e, vGround.y) - h0, bump(gp + e.yx, vGround.y) - h0) / e.x;
-          normal = normalize(normal - (viewMatrix * vec4(slope.x, 0.0, slope.y, 0.0)).xyz * mix(0.2, 0.42, stone) * close * (1.0 - wet * 0.6)); }`)
+          normal = normalize(normal - (viewMatrix * vec4(slope.x, 0.0, slope.y, 0.0)).xyz * mix(0.2 * ${soft}, 0.42 * ${soft}, stone) * close * (1.0 - wet * 0.6)); }`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
         { float ao = clamp(vSky * vSky * (0.82 + 0.3 * mix(1.0, gn(gp * 1.7) + 0.4, close)), 0.0, 1.0); reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= mix(1.0, ao, 0.45); }`)
       .replace('#include <opaque_fragment>', `${water ? `

@@ -9,6 +9,7 @@ export interface Land extends Terrain {
   /** suelo: bajo, medio, alto y ladera */
   ground: [string, string, string, string];
   sky: { top: string; low: string; sun: string; moon: string; clouds: number; /** luz fría: el sol bajo no tira a dorado */ cold?: boolean };
+  /** suelo liso, como nieve: cuánto queda del grano y las piedras */ soft?: number;
   /** color de las torres y del polvo del aire */
   accent: string;
   liquid?: { color: string; glow: number };
@@ -90,7 +91,7 @@ export const WORLDS: SurfaceWorld[] = [
       { name: tr('Revisas y firmas'), text: tr('Lees lo que la app propuso y decides. Si aceptas, tu llave firma dentro de la wallet: la app nunca la ve.') },
       { name: tr('La red lo confirma'), text: tr('La transacción firmada va a los validadores. En unos cinco segundos queda en el ledger.') },
     ],
-    land: { seed: 74, amp: 16, freq: 0.010, ridge: 14, step: 0, sites: [{ x: 0, z: 49, r: 15, bare: 32 }, { x: -40, z: 62, r: 14, bare: 26 }, { x: 40, z: 62, r: 14, bare: 26 }, { x: 7, z: -52, r: 12, bare: 24 }],
+    land: { seed: 74, soft: 0.22, amp: 16, freq: 0.010, ridge: 14, step: 0, sites: [{ x: 0, z: 49, r: 15, bare: 32 }, { x: -40, z: 62, r: 14, bare: 26 }, { x: 40, z: 62, r: 14, bare: 26 }, { x: 7, z: -52, r: 12, bare: 24 }, { x: -78, z: 72, r: 14, bare: 24 }, { x: 78, z: 72, r: 20, bare: 28 }],
       ground: ['#4a7cf0', '#c8dcff', '#ffffff', '#2f55b8'], sky: { top: '#020a3c', low: '#4f86ff', sun: '#e4eeff', moon: '#9db8ff', clouds: 0.15, cold: true }, accent: '#3f8bff',
       props: [{ kind: 'pine', n: 170, size: 5.6, color: '#7fb0ff' }, { kind: 'crystal', n: 110, size: 3, color: '#4f8fff', glow: 0.6 }, { kind: 'rock', n: 90, size: 1.8, color: '#5a78b8' }] } },
   { node: 'moneygram', place: tr('El Puerto del Efectivo'), goal: tr('Convierte billetes en dólares digitales, y al revés.'),
@@ -100,18 +101,9 @@ export const WORLDS: SurfaceWorld[] = [
       { name: tr('Recibes USDC'), text: tr('Una vez entregado el efectivo, llega a tu wallet la misma cantidad en USDC, menos las comisiones. Ya puedes enviarlo por Stellar.') },
       { name: tr('Otra persona lo cobra'), text: tr('Quien recibe ese USDC puede hacer el camino contrario: pedir un retiro y recoger efectivo en una agencia de su país.') },
     ],
-    land: { seed: 86, amp: 15, freq: 0.013, ridge: 0, step: 3.5, sea: 0, sites: [{ x: 0, z: 49, r: 13, bare: 26 }, { x: -38, z: 62, r: 14, bare: 26 }, { x: 38, z: 62, r: 14, bare: 26 }, { x: -6, z: -58, r: 13, bare: 25 }],
+    land: { seed: 86, amp: 15, freq: 0.013, ridge: 0, step: 3.5, sea: 0, sites: [{ x: 0, z: 49, r: 13, bare: 26 }, { x: -38, z: 62, r: 14, bare: 26 }, { x: 38, z: 62, r: 14, bare: 26 }, { x: -6, z: -58, r: 13, bare: 25 }, { x: -78, z: 72, r: 14, bare: 24 }, { x: 78, z: 72, r: 20, bare: 28 }],
       ground: ['#ffd98a', '#ff9a78', '#f0403c', '#d8483f'], sky: { top: '#0f7fe6', low: '#6fdcf2', sun: '#fff4dc', moon: '#ffe08a', clouds: 0.5 }, accent: '#ff3b3f', liquid: { color: '#12b4bc', glow: 0.12 },
       props: [{ kind: 'tuft', n: 700, size: 1, color: '#ff8f6a' }, { kind: 'bulb', n: 110, size: 4.6, color: '#f03a3a' }, { kind: 'pine', n: 70, size: 4.6, color: '#1f9f8f' }, { kind: 'coral', n: 80, size: 2.2, color: '#ffc24a' }, { kind: 'rock', n: 100, size: 1.6, color: '#c98f76' }] } },
-  { node: 'usdc', place: tr('El Archipiélago del Dólar'), goal: tr('Sigue la vida de un dólar digital, desde que nace hasta que desaparece.'),
-    steps: [
-      { name: tr('Entra un dólar'), text: tr('Una empresa cliente de Circle entrega dólares. Circle los guarda como reserva.') },
-      { name: tr('Nace un USDC'), text: tr('Con el dólar ya en la reserva, Circle emite un USDC en Stellar. Por eso cada USDC está respaldado.') },
-      { name: tr('Viaja por la red'), text: tr('El USDC emitido pasa de cuenta en cuenta en segundos y por una fracción de céntimo. En una cuenta clásica, antes hay que aceptar el activo con una línea de confianza.') },
-      { name: tr('Se cambia de vuelta'), text: tr('Al final, un cliente de Circle devuelve el USDC. Circle lo destruye y entrega el dólar de la reserva.') },
-    ],
-    land: { seed: 95, amp: 17, freq: 0.015, ridge: 0, step: 0, sea: 1, ground: ['#cfe0e8', '#3f9f8a', '#1f6f78', '#5a7f8a'], sky: { top: '#0a3a7a', low: '#8fe8e0', sun: '#fff8e0', moon: '#8fb8ff', clouds: 0.8 }, accent: '#4aa8ff', liquid: { color: '#1f6fd0', glow: 0 },
-      props: [{ kind: 'tuft', n: 700, size: 1, color: '#3f9f86' }, { kind: 'bulb', n: 120, size: 4, color: '#3fc8b0' }, { kind: 'basalt', n: 60, size: 2.6, color: '#5f7f90' }, { kind: 'coral', n: 80, size: 2.2, color: '#8fd0ff', glow: 0.2 }] } },
   { node: 'etherfuse', place: tr('El Cañón de los Bonos'), goal: tr('Mira cómo un bono del gobierno acaba en una wallet.'),
     steps: [
       { name: tr('Un gobierno emite deuda'), text: tr('México vende CETES: le prestas dinero al gobierno y te lo devuelve con intereses. Hasta aquí no hay ninguna blockchain.') },
@@ -119,16 +111,8 @@ export const WORLDS: SurfaceWorld[] = [
       { name: tr('Nace el Stablebond'), text: tr('Sobre los bonos guardados se emite un token en Stellar. Tener el token es tener exposición a ese bono.') },
       { name: tr('Llega a cualquiera'), text: tr('El token ya emitido se puede comprar en cantidades pequeñas, guardar en una wallet y ganar el rendimiento del bono.') },
     ],
-    land: { seed: 103, amp: 30, freq: 0.009, ridge: 10, step: 6, ground: ['#a8482c', '#d87a48', '#f6c98a', '#7a2c20'], sky: { top: '#3a1f5a', low: '#ffb07a', sun: '#fff0c0', moon: '#ff7a5a', clouds: 0.4 }, accent: '#ffd24a',
-      props: [{ kind: 'basalt', n: 90, size: 3.4, color: '#a5472c' }, { kind: 'rock', n: 170, size: 1.8, color: '#b85c3a' }, { kind: 'coral', n: 70, size: 2.6, color: '#7fc060' }] } },
-  { node: 'benji', place: tr('La Mesa de Franklin'), goal: tr('Descubre cómo vive en Stellar un fondo de inversión de toda la vida.'),
-    steps: [
-      { name: tr('Existe un fondo'), text: tr('Franklin Templeton gestiona un fondo del mercado monetario que invierte sobre todo en deuda del gobierno de Estados Unidos.') },
-      { name: tr('Un inversor entra'), text: tr('En ese fondo se invierte desde la app Benji, después de verificar la identidad. Es un producto regulado.') },
-      { name: tr('Su parte se registra'), text: tr('La participación del inversor se anota en Stellar como un token BENJI. Fue el primer fondo registrado en Estados Unidos en usar una red pública para esto.') },
-      { name: tr('Gana rendimiento'), text: tr('Con su participación registrada, el inversor recibe lo que rinde el fondo, y se le paga en más tokens.') },
-    ],
-    land: { seed: 117, amp: 24, freq: 0.010, ridge: 0, step: 9, ground: ['#7a4a3a', '#c08a62', '#ecd8b0', '#5a3230'], sky: { top: '#22305a', low: '#ffc4a0', sun: '#ffe8c8', moon: '#d8c0ff', clouds: 0.6 }, accent: '#8fb0ff',
-      props: [{ kind: 'rock', n: 170, size: 2, color: '#a06a4c' }, { kind: 'pine', n: 90, size: 4, color: '#7a8a4a' }, { kind: 'crystal', n: 50, size: 2.2, color: '#9fb8ff', glow: 0.5 }] } },
+    land: { seed: 103, amp: 24, freq: 0.009, ridge: 8, step: 6, soft: 0.7, sites: [{ x: 0, z: 49, r: 15, bare: 26 }, { x: -40, z: 62, r: 14, bare: 26 }, { x: 40, z: 62, r: 14, bare: 26 }, { x: 6, z: -62, r: 11, bare: 24 }, { x: -78, z: 72, r: 14, bare: 24 }, { x: 78, z: 72, r: 20, bare: 28 }],
+      ground: ['#4c5f0a', '#a3c912', '#e6ff4c', '#1b2208'], sky: { top: '#070d02', low: '#c2ea26', sun: '#f6ffd0', moon: '#e6ff66', clouds: 0.35, cold: true }, accent: '#dcff3a',
+      props: [{ kind: 'basalt', n: 100, size: 3.4, color: '#1a210c' }, { kind: 'rock', n: 130, size: 1.8, color: '#3d4f16' }, { kind: 'coral', n: 90, size: 3, color: '#b6f01e' }, { kind: 'crystal', n: 80, size: 2.8, color: '#d8ff3a', glow: 0.7 }] } },
 ];
 export const surfaceOf = (node: string) => WORLDS.find(w => w.node === node) ?? null;

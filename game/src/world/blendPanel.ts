@@ -15,7 +15,7 @@ import './blend.css';
 const AMOUNTS = [10, 100, 500], EVERY = 6000, ASK = 10, /** si el precio empeora más que esto al firmar, el cambio se cancela */ SLIP = 0.01, GREEN = '#46d873';
 export type BlendTab = 'lend' | 'swap' | 'loan';
 type Move = 'in' | 'out' | 'loan' | 'back' | 'swap' | 'old';
-export interface BlendOptions { tab?: BlendTab; /** en el mundo de Soroswap solo se cambia */ only?: 'swap'; onWallet(): void; /** cada lectura de la red */ onState?(s: BlendState): void; /** la red confirmó un movimiento */ onMoved?(kind: MoveKind, r: Moved): void }
+export interface BlendOptions { tab?: BlendTab; /** en los mundos de Soroswap y Etherfuse solo se cambia */ only?: 'swap'; /** lo que se quiere recibir al abrir */ want?: BlendCoin; onWallet(): void; /** cada lectura de la red */ onState?(s: BlendState): void; /** la red confirmó un movimiento */ onMoved?(kind: MoveKind, r: Moved): void }
 
 let count = 0;
 const flask = 'M22 5H38V20C38 25 53 29 53 40V63Q53 70 46 70H14Q7 70 7 63V40C7 29 22 25 22 20Z';
@@ -28,7 +28,7 @@ function jar(color: string, name = ''): string {
 export function blendPanel(root: HTMLElement, o: BlendOptions): () => void {
   let tab: BlendTab = o.tab ?? 'lend', now: BlendState | null = null, busy: Move | null = null, signed = false, /** comprobante de lo que se está confirmando */ going = '', amount = 100, error = '', done: { kind: Move; r: Moved } | null = null, open = true, offline = false, drawn = '', full = -1, drop = 100, pick: BlendCoin | null = null, market: TradeMarket | null = null, /** quedó algo en el mercado que usábamos antes */ behind = false;
   /** lo que se va a cambiar; `quote` es lo último que vio el jugador y lo que se le garantiza */
-  const form: { from: BlendCoin; to: BlendCoin; amount: string } = { from: 'XLM', to: 'USDC', amount: '50' };
+  const form: { from: BlendCoin; to: BlendCoin; amount: string } = { from: 'XLM', to: o.want ?? 'USDC', amount: '50' };
   let quote: { path: BlendCoin[]; out: number } | null = null;
   const vault = () => now ? now.vaults[pick ?? 'XLM'] : null;
   const chain = import('../chain/blend');

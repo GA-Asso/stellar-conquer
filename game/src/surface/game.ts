@@ -129,7 +129,7 @@ export class SurfaceGame {
     });
     this.core = mark(this.coreAt, 'core'); this.dock = mark(new THREE.Vector3(PAD.x, this.ground.height(PAD.x, PAD.z) + 9, PAD.z), 'ship');
     for (const p of this.extra?.pois ?? []) this.pois.push({ p, mark: mark(p.at, 'poi') });
-    const top = 1e3, logo = logoOf(o.world.node), post = signSpot((x, z) => this.terrain(x, z));
+    const top = 1e3, logo = logoOf(o.world.node), post = signSpot((x, z) => this.terrain(x, z)); this.signSide = logo && post.x > 0 ? 1 : -1;
     if (logo) { const sign = buildSign(logo, this.accent); sign.position.set(post.x, post.y, post.z); sign.rotation.y = post.turn; this.root.add(sign); }
     this.walls = [[0, 0, this.extra?.wall ?? CORE_WALL, this.coreAt.y], [PAD.x, PAD.z, 6.5, top], ...(logo ? post.walls : []), ...this.towers.map(t => [t.at.x, t.at.z, 3.3, t.at.y + 7] as [number, number, number, number]),
       ...this.pois.flatMap(({ p }) => (p.walls ?? [[p.at.x, p.at.z, p.wall ?? 0]]).map(([x, z, r]) => [x, z, r, p.at.y] as [number, number, number, number]))];
@@ -343,7 +343,7 @@ export class SurfaceGame {
     const s = this.shot!, was = s.t; s.t += dt; const turn = s.turn + (s.sway ? Math.sin(s.t * 0.35) * 0.16 : s.t * 0.09);
     const k = calm() ? 1 : smooth(s.t, 0, 1.1);
     this.a.set(s.look.x + Math.cos(turn) * s.far, s.look.y + s.up, s.look.z + Math.sin(turn) * s.far);
-    this.a.y = Math.max(this.a.y, this.ground.height(this.a.x, this.a.z) + 1.5, (this.o.world.land.sea ?? -Infinity) + 1);
+    this.a.y = Math.max(this.a.y, this.ground.height(this.a.x, this.a.z) + 1.5, (this.o.world.land.sea ?? -Infinity) + 1); this.clear(this.a, s.look);
     this.eye.lerpVectors(s.eye0, this.a, k); this.look.lerpVectors(s.look0, s.look, k);
     this.watch(dt, s.look);
     if (s.t >= 1 && s.act) { const f = s.act; s.act = undefined; f(); }
@@ -419,9 +419,11 @@ export class SurfaceGame {
     // planos: detrás de la nave con el mundo delante, desde el suelo, junto a la pista y frente a la rampa
     const s = ship.position;
     if (t < 3) { this.eye.set(-11 + t * 2.4, 6.5, -25 + t * 1.5).applyQuaternion(this.q.setFromAxisAngle(UP, ship.rotation.y)).add(s); this.look.set(0, -5, 26).applyQuaternion(this.q).add(s); }
-    else if (t < HOVER) { this.stand(-24, 58, 3.2); this.look.copy(s).y += 2; }
+    else if (t < HOVER) { this.stand(this.signSide * -21, 71, 3.2); this.look.copy(s).y += 2; }
     else if (t < OUTSHOT) { this.stand(17 - (t - HOVER) * 1.5, PAD.z - 15, 2.2); this.look.set(PAD.x, floor + 3.5 + (s.y - floor) * 0.6, PAD.z); }
     else { const k = smooth(t, OUTSHOT, LANDED); this.stand(9.5 - k * 8, PAD.z - 24 - k * 4, 1.5 + k * 0.9); this.look.set(0, floor + 3.6 - k * 0.8, PAD.z - 10 - k * 3); }
+    // tampoco se pierden las patas de la nave detrás de un borde
+    if (t >= 3) { this.clear(this.eye, this.look); if (t >= HOVER) this.clear(this.eye, this.c.set(PAD.x, floor + 0.8, PAD.z - 6)); }
   }
   /** pone un robot donde dice la película; las chispas y el golpe al caer salen de sus cambios */
   private act(m: Mate, a: Act, floor: number, dt: number) {
@@ -435,7 +437,15 @@ export class SurfaceGame {
     if (a.squat > 0.9 && was > m.at.y + 0.01 && !m.down) { m.down = true; this.fx.wave(this.a.copy(m.at).setY(m.at.y + 0.25), this.jetColor, 10, 0.6); this.space.rig.shake(0.22); for (let i = 0; i < 16; i++) this.fx.spark(this.a.copy(m.at).setY(m.at.y + 0.2), this.b.randomDirection().setY(0.25).multiplyScalar(9), this.smoke, 1.1, 0.6); }
   }
   private q = new THREE.Quaternion();
+  /** el lado del letrero: la película de llegada se rueda desde el otro */
+  private signSide = -1;
   private stand(x: number, z: number, up: number) { this.eye.set(x, this.floor(x, z) + up, z); }
+  /** sube la cámara lo justo para que ninguna loma tape lo que mira */
+  private clear(eye: THREE.Vector3, look: THREE.Vector3) {
+    let up = eye.y;
+    for (let i = 0; i <= 14; i++) { const k = i / 14 * 0.82, need = this.ground.height(eye.x + (look.x - eye.x) * k, eye.z + (look.z - eye.z) * k) + 1.1 * (1 - k) + 0.3; up = Math.max(up, (need - look.y * k) / (1 - k)); }
+    eye.y = Math.min(up, eye.y + 16);
+  }
   private dust(floor: number, k: number) {
     for (let i = 0; i < 6 * k; i++) { const a = Math.random() * Math.PI * 2, r = 3 + Math.random() * 6; this.fx.spark(this.b.set(PAD.x + Math.cos(a) * r, floor + 0.4, PAD.z + Math.sin(a) * r), this.c.set(Math.cos(a) * 17 * k, 1 + Math.random() * 3, Math.sin(a) * 17 * k), this.smoke, 1.6 + Math.random() * 1.8, 0.8); }
   }
@@ -543,7 +553,7 @@ export class SurfaceGame {
     const block = (x: number, z: number, r: number) => { far = Math.min(far, Math.max(2.5, (clearance(x - me.x, z - me.z, dx, dz, r) - 0.6) / Math.max(cp, 0.2))); };
     for (const [x, z, r] of this.walls) block(x, z, r * 0.9);
     this.a.set(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp).multiplyScalar(far).add(this.b);
-    this.a.y = Math.max(this.a.y, this.floor(this.a.x, this.a.z) + 1, (this.o.world.land.sea ?? -Infinity) + 0.6);
+    this.a.y = Math.max(this.a.y, this.floor(this.a.x, this.a.z) + 1, (this.o.world.land.sea ?? -Infinity) + 0.6); this.clear(this.a, this.b);
     if (this.from) { // del último plano de la película al hombro del robot
       this.from.t += dt / 1.3;
       const k = smooth(this.from.t, 0, 1); this.eye.lerpVectors(this.from.eye, this.a, k); this.look.lerpVectors(this.from.look, this.b, k);
@@ -575,7 +585,7 @@ export class SurfaceGame {
   /** el sitio que se tiene al lado, o -1 */ private at = -1;
   private learned = new Set<number>(); private filmed = -99;
   /** toca algo de un experimento: la cámara se acerca a ver el cambio */
-  private try(p: Poi) { if (p.shot) this.film(p.shot(), { hold: p.hold ?? 3.4, act: () => p.act?.(this.fx) }); else p.act?.(this.fx); this.touched = this.clock; }
+  private try(p: Poi) { if (p.shot && !p.quick) this.film(p.shot(), { hold: p.hold ?? 3.4, act: () => p.act?.(this.fx) }); else p.act?.(this.fx); this.touched = this.clock; }
   /** respuesta a la pregunta de una torre (`t2`) o de un experimento (`p0`) */
   private pick(b: HTMLButtonElement) {
     const kind = b.dataset.for![0], i = Number(b.dataset.for!.slice(1)), ask = kind === 't' ? this.o.world.steps[i].ask! : this.pois[i].p.ask!;
@@ -692,8 +702,10 @@ export class SurfaceGame {
       if (text !== m.seen) { m.seen = text; const [s, n, d] = text.split('|'); m.el.dataset.side = s; m.el.innerHTML = `<b>${esc(n)}</b><small>${tr('{0} m', d)}</small>`; }
       m.el.style.transform = `translate(-50%, -100%) translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
     };
-    this.towers.forEach((t, i) => { put(t.mark, t.read ? this.o.world.steps[i].name : tr('Torre sin leer'), free && i !== near && !t.lit); });
-    this.pois.forEach(({ p, mark }) => { const d = Math.hypot(p.at.x - me.x, p.at.z - me.z); put(mark, p.name, free && d > p.near && d < 75); });
+    // junto a una actividad, o en plena carrera, los carteles de lo demás solo estorban
+    const quiet = !!this.extra?.racing?.() || this.pois.some(({ p }) => Math.hypot(p.at.x - me.x, p.at.z - me.z) < p.near);
+    this.towers.forEach((t, i) => { put(t.mark, t.read ? this.o.world.steps[i].name : tr('Torre sin leer'), free && i !== near && !t.lit && !quiet); });
+    this.pois.forEach(({ p, mark }) => { const d = Math.hypot(p.at.x - me.x, p.at.z - me.z); put(mark, p.name, free && !quiet && d > p.near && d < 75); });
     const home = Math.hypot(PAD.x - me.x, PAD.z - me.z); put(this.dock, tr('Tu nave'), free && !this.aboard() && (this.solved || home < 50) && home > 14);
     put(this.core, tr('Centro'), free && this.lit === this.towers.length && Math.hypot(me.x, me.z) > CORE_NEAR);
   }
@@ -722,6 +734,7 @@ export class SurfaceGame {
       if (u > 0 && u < 1.8) this.dust(floor, 0.8);
       if (u < 0) { this.stand(8.5 - t * 0.9, PAD.z - 21 + t * 1.2, 1.9); this.look.set(0, floor + 3.4, PAD.z - 8.5); }
       else { this.stand(19, PAD.z - 21, 2.4); this.look.copy(g.position).y += 3; }
+      this.clear(this.eye, this.look);
       if (t > GONE - 0.5) this.gone();
     }
     // el centro late más con cada torre
