@@ -56,7 +56,9 @@ function thumb(id: string, make: () => THREE.Group): string {
   if (!renderer) setup();
   const model = make();
   // fuera de la foto lo que estira el encuadre sin decir nada del edificio (p. ej. el rayo del núcleo)
-  model.traverse(o => { if (o.userData.noThumb) o.visible = false; });
+  model.traverse(o => {
+    if (o.userData.noThumb) o.visible = false;
+  });
   scene!.add(model);
   model.updateMatrixWorld(true);
   // encuadre: la caja de lo visible centrada, vista desde arriba en diagonal
@@ -64,12 +66,17 @@ function thumb(id: string, make: () => THREE.Group): string {
   model.traverse(o => {
     if (!(o instanceof THREE.Mesh)) return;
     let v = true;
-    for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible) { v = false; break; }
+    for (let p: THREE.Object3D | null = o; p; p = p.parent)
+      if (!p.visible) {
+        v = false;
+        break;
+      }
     if (v) box.expandByObject(o);
   });
-  const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3()),
+    center = box.getCenter(new THREE.Vector3());
   const r = Math.hypot(size.x, size.y, size.z) * 0.4;
-  const dist = r / Math.tan(THREE.MathUtils.degToRad(camera!.fov / 2)) * 1.05;
+  const dist = (r / Math.tan(THREE.MathUtils.degToRad(camera!.fov / 2))) * 1.05;
   camera!.position.set(center.x + dist * 0.62, center.y + dist * 0.55, center.z + dist * 0.56);
   camera!.lookAt(center);
   renderer!.render(scene!, camera!);

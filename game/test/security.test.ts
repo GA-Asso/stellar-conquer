@@ -5,7 +5,12 @@ import vercel from '../vercel.json';
 import { esc } from '../src/ui/esc';
 
 const headers = vercel.headers[0].headers;
-const csp = Object.fromEntries(headers.find(h => h.key === 'content-security-policy')!.value.split('; ').map(d => [d.slice(0, d.indexOf(' ')), d.slice(d.indexOf(' ') + 1).split(' ')]));
+const csp = Object.fromEntries(
+  headers
+    .find(h => h.key === 'content-security-policy')!
+    .value.split('; ')
+    .map(d => [d.slice(0, d.indexOf(' ')), d.slice(d.indexOf(' ') + 1).split(' ')]),
+);
 
 describe('protección de la web', () => {
   it('solo ejecuta código propio y nadie puede meter el juego en su página', () => {

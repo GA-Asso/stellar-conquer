@@ -30,5 +30,15 @@ const ROCK: Biome = { kind: 'rock', palette: ['#2a2a30', '#6c6c78', '#c9cbd6'], 
 export const biomeOf = (galaxy: string): Biome => BIOMES[galaxy] ?? ROCK;
 
 /** mundo de Conquista que corresponde a los planetas de cada galaxia */
-const BATTLE_WORLD: Record<string, World> = { nucleo: 'gas', wallets: 'ice', defi: 'violet', pagos: 'terra', soroban: 'lava', rwa: 'desert', ia: 'violet', juegos: 'terra', comunidad: 'metal' };
+const BATTLE_WORLD: Record<string, World> = {
+  nucleo: 'gas',
+  wallets: 'ice',
+  defi: 'violet',
+  pagos: 'terra',
+  soroban: 'lava',
+  rwa: 'desert',
+  ia: 'violet',
+  juegos: 'terra',
+  comunidad: 'metal',
+};
 export const worldOfGalaxy = (galaxy: string): World => BATTLE_WORLD[galaxy] ?? 'terra';

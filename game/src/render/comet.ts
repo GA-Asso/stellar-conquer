@@ -20,13 +20,37 @@ export class CometView {
   private key = '';
 
   constructor(private scene: THREE.Scene) {
-    this.warnMat = new THREE.LineDashedMaterial({ color: new THREE.Color(1.6, 2.2, 2.6), dashSize: 8, gapSize: 7, transparent: true, opacity: 0, depthWrite: false });
-    this.warnLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), this.warnMat);
+    this.warnMat = new THREE.LineDashedMaterial({
+      color: new THREE.Color(1.6, 2.2, 2.6),
+      dashSize: 8,
+      gapSize: 7,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    this.warnLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+      this.warnMat,
+    );
     this.group.add(this.warnLine);
 
     this.head = new THREE.Group();
-    this.head.add(new THREE.Mesh(new THREE.IcosahedronGeometry(3.2, 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 3.4, 3.8) })));
-    const coma = new THREE.Mesh(new THREE.SphereGeometry(7, 24, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 1.2, 1.8), transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.head.add(
+      new THREE.Mesh(
+        new THREE.IcosahedronGeometry(3.2, 2),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 3.4, 3.8) }),
+      ),
+    );
+    const coma = new THREE.Mesh(
+      new THREE.SphereGeometry(7, 24, 16),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(0.5, 1.2, 1.8),
+        transparent: true,
+        opacity: 0.35,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
     this.head.add(coma);
     this.light = new THREE.PointLight(0xaee8ff, 0, 160, 2);
     this.head.add(this.light);
@@ -35,7 +59,17 @@ export class CometView {
 
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.tailPos, 3));
-    this.tail = new THREE.Points(g, new THREE.PointsMaterial({ color: new THREE.Color(1.3, 2.2, 2.8), size: 2.6, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.tail = new THREE.Points(
+      g,
+      new THREE.PointsMaterial({
+        color: new THREE.Color(1.3, 2.2, 2.8),
+        size: 2.6,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
     this.tail.frustumCulled = false;
     this.tailPos.fill(-9999);
     this.group.add(this.tail);
@@ -72,19 +106,34 @@ export class CometView {
       this.head.rotation.y += dt * 2;
       this.light.intensity = 9000;
       // cola: partículas que nacen en la cabeza y se quedan atrás, abriéndose
-      const dx = c.to.x - c.from.x, dz = c.to.z - c.from.z, l = Math.hypot(dx, dz);
+      const dx = c.to.x - c.from.x,
+        dz = c.to.z - c.from.z,
+        l = Math.hypot(dx, dz);
       for (let k = 0; k < 9; k++) {
-        const i = this.cursor = (this.cursor + 1) % TAIL;
-        this.tailPos.set([p.x + (Math.random() - 0.5) * 4, 14 + (Math.random() - 0.5) * 4, p.z + (Math.random() - 0.5) * 4], i * 3);
+        const i = (this.cursor = (this.cursor + 1) % TAIL);
+        this.tailPos.set(
+          [p.x + (Math.random() - 0.5) * 4, 14 + (Math.random() - 0.5) * 4, p.z + (Math.random() - 0.5) * 4],
+          i * 3,
+        );
         const back = 10 + Math.random() * 25;
-        this.tailVel.set([-dx / l * back + (Math.random() - 0.5) * 8, (Math.random() - 0.3) * 4, -dz / l * back + (Math.random() - 0.5) * 8], i * 3);
+        this.tailVel.set(
+          [
+            (-dx / l) * back + (Math.random() - 0.5) * 8,
+            (Math.random() - 0.3) * 4,
+            (-dz / l) * back + (Math.random() - 0.5) * 8,
+          ],
+          i * 3,
+        );
         this.tailLife[i] = 1.6;
       }
     }
     for (let i = 0; i < TAIL; i++) {
       if (this.tailLife[i] <= 0) continue;
       this.tailLife[i] -= dt;
-      if (this.tailLife[i] <= 0) { this.tailPos[i * 3 + 1] = -9999; continue; }
+      if (this.tailLife[i] <= 0) {
+        this.tailPos[i * 3 + 1] = -9999;
+        continue;
+      }
       this.tailPos[i * 3] += this.tailVel[i * 3] * dt;
       this.tailPos[i * 3 + 1] += this.tailVel[i * 3 + 1] * dt;
       this.tailPos[i * 3 + 2] += this.tailVel[i * 3 + 2] * dt;
@@ -92,5 +141,7 @@ export class CometView {
     (this.tail.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
   }
 
-  dispose() { this.scene.remove(this.group); }
+  dispose() {
+    this.scene.remove(this.group);
+  }
 }

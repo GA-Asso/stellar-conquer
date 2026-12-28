@@ -21,13 +21,28 @@ export interface UiState {
 
 /** el dedo no atina a un hexágono: se queda con el puerto libre más cercano, si hay uno a mano */
 export function nearestPort(ports: Hex[], at: Vec, reach = 26): Hex | null {
-  let best: Hex | null = null, bd = reach;
-  for (const h of ports) { const d = dist(hexToWorld(h), at); if (d < bd) { bd = d; best = h; } }
+  let best: Hex | null = null,
+    bd = reach;
+  for (const h of ports) {
+    const d = dist(hexToWorld(h), at);
+    if (d < bd) {
+      bd = d;
+      best = h;
+    }
+  }
   return best;
 }
 
 export class Input {
-  ui: UiState = { selected: new Set(), buildMode: null, hoverHex: null, groups: new Map(), dragRect: null, ping: null, touch: null };
+  ui: UiState = {
+    selected: new Set(),
+    buildMode: null,
+    hoverHex: null,
+    groups: new Map(),
+    dragRect: null,
+    ping: null,
+    touch: null,
+  };
   private mouse = { x: -1, y: -1, inside: false, moved: false };
   private keys = new Set<string>();
   private down: { x: number; y: number; button: number; alt: boolean } | null = null;
@@ -49,9 +64,17 @@ export class Input {
     el.addEventListener('pointerdown', e => this.onDown(e));
     window.addEventListener('pointermove', e => this.onMove(e));
     window.addEventListener('pointerup', e => this.onUp(e));
-    window.addEventListener('pointercancel', e => { this.fingers.delete(e.pointerId); this.down = null; this.ui.dragRect = null; });
-    el.addEventListener('pointerenter', () => { this.mouse.inside = true; });
-    el.addEventListener('pointerleave', () => { this.mouse.inside = false; });
+    window.addEventListener('pointercancel', e => {
+      this.fingers.delete(e.pointerId);
+      this.down = null;
+      this.ui.dragRect = null;
+    });
+    el.addEventListener('pointerenter', () => {
+      this.mouse.inside = true;
+    });
+    el.addEventListener('pointerleave', () => {
+      this.mouse.inside = false;
+    });
     el.addEventListener('wheel', e => this.onWheel(e), { passive: false });
     window.addEventListener('keydown', e => this.onKey(e, true));
     window.addEventListener('keyup', e => this.onKey(e, false));
@@ -75,12 +98,18 @@ export class Input {
     const v = p.clone().project(cam);
     const depth = cam.position.distanceTo(p);
     const scale = r.height / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * depth);
-    return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, visible: v.z < 1 && v.z > -1, scale };
+    return {
+      x: r.left + ((v.x + 1) / 2) * r.width,
+      y: r.top + ((1 - v.y) / 2) * r.height,
+      visible: v.z < 1 && v.z > -1,
+      scale,
+    };
   }
 
   pick(x: number, y: number): Entity | null {
     const s = this.getSim();
-    let best: Entity | null = null, bd = Infinity;
+    let best: Entity | null = null,
+      bd = Infinity;
     for (const e of s.entities.values()) {
       const sp = this.toScreen(this.view.worldPoint(e));
       if (!sp.visible) continue;
@@ -88,7 +117,10 @@ export class Input {
       const d = Math.hypot(sp.x - x, sp.y - y);
       // las unidades ganan frente a módulos y planetas grandes
       const bias = e.kind === 'unit' ? 0 : e.kind === 'module' ? 6 : 12;
-      if (d <= rad && d + bias < bd) { bd = d + bias; best = e; }
+      if (d <= rad && d + bias < bd) {
+        bd = d + bias;
+        best = e;
+      }
     }
     return best;
   }
@@ -103,22 +135,34 @@ export class Input {
   private slid = false;
   private pressed = 0;
   /** el mapa va pegado al dedo */
-  private slide(dx: number, dy: number) { const k = 190 / window.innerHeight; this.space.rig.pan(-dx * k, dy * k * 1.25); }
+  private slide(dx: number, dy: number) {
+    const k = 190 / window.innerHeight;
+    this.space.rig.pan(-dx * k, dy * k * 1.25);
+  }
   private twoFingers(e: PointerEvent) {
     const f = this.fingers.get(e.pointerId);
     if (!f || this.fingers.size !== 2) return;
-    const [a, b] = [...this.fingers.values()], gap = () => Math.hypot(a.x - b.x, a.y - b.y) || 1, before = gap();
-    const dx = e.clientX - f.x, dy = e.clientY - f.y;
-    f.x = e.clientX; f.y = e.clientY;
+    const [a, b] = [...this.fingers.values()],
+      gap = () => Math.hypot(a.x - b.x, a.y - b.y) || 1,
+      before = gap();
+    const dx = e.clientX - f.x,
+      dy = e.clientY - f.y;
+    f.x = e.clientX;
+    f.y = e.clientY;
     this.space.rig.zoom(before / gap());
     // cada dedo aporta la mitad; el mapa sigue a la mano
     const k = 190 / window.innerHeight;
-    this.space.rig.pan(-dx * k / 2, dy * k / 2);
+    this.space.rig.pan((-dx * k) / 2, (dy * k) / 2);
   }
   /** toque: sin clic derecho, tocar otra cosa con unidades propias elegidas es darles la orden */
   private tap(x: number, y: number) {
-    const e = this.pick(x, y), own = e && e.kind !== 'asteroid' && e.kind !== 'planet' && e.side === this.side;
-    const fix = own && e.kind === 'module' && (e.built < 1 || e.hp < e.maxHp) && this.selectedUnits().some(u => u.type === 'drone');
+    const e = this.pick(x, y),
+      own = e && e.kind !== 'asteroid' && e.kind !== 'planet' && e.side === this.side;
+    const fix =
+      own &&
+      e.kind === 'module' &&
+      (e.built < 1 || e.hp < e.maxHp) &&
+      this.selectedUnits().some(u => u.type === 'drone');
     const strike = this.ui.touch === 'strike';
     this.ui.touch = null;
     if (this.selectedUnits().length && (!own || fix)) this.command(x, y, strike);
@@ -130,13 +174,20 @@ export class Input {
   // ---------- ratón ----------
 
   private onDown(e: PointerEvent) {
-    this.mouse.x = e.clientX; this.mouse.y = e.clientY;
+    this.mouse.x = e.clientX;
+    this.mouse.y = e.clientY;
     if (e.pointerType === 'touch') {
       this.fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (this.fingers.size > 1) { this.gesture = true; this.down = null; this.ui.dragRect = null; return; }
+      if (this.fingers.size > 1) {
+        this.gesture = true;
+        this.down = null;
+        this.ui.dragRect = null;
+        return;
+      }
       this.gesture = false;
       this.down = { x: e.clientX, y: e.clientY, button: 0, alt: false };
-      this.slid = false; this.pressed = performance.now();
+      this.slid = false;
+      this.pressed = performance.now();
       return;
     }
     if (e.button === 1 || (e.button === 0 && e.altKey)) {
@@ -145,20 +196,32 @@ export class Input {
       return;
     }
     if (e.button === 2) {
-      if (this.ui.buildMode) { this.ui.buildMode = null; return; }
+      if (this.ui.buildMode) {
+        this.ui.buildMode = null;
+        return;
+      }
       this.command(e.clientX, e.clientY, e.ctrlKey || e.metaKey);
       return;
     }
     if (e.button === 0) {
-      if (this.ui.buildMode) { this.placeModule(e.shiftKey); return; }
+      if (this.ui.buildMode) {
+        this.placeModule(e.shiftKey);
+        return;
+      }
       this.down = { x: e.clientX, y: e.clientY, button: 0, alt: false };
     }
   }
 
   private onMove(e: PointerEvent) {
-    if (this.gesture && e.pointerType === 'touch') { this.twoFingers(e); return; }
-    const dx = e.clientX - this.mouse.x, dy = e.clientY - this.mouse.y, finger = e.pointerType === 'touch';
-    this.mouse.x = e.clientX; this.mouse.y = e.clientY;
+    if (this.gesture && e.pointerType === 'touch') {
+      this.twoFingers(e);
+      return;
+    }
+    const dx = e.clientX - this.mouse.x,
+      dy = e.clientY - this.mouse.y,
+      finger = e.pointerType === 'touch';
+    this.mouse.x = e.clientX;
+    this.mouse.y = e.clientY;
     // el dedo no se queda en el borde como un ratón: no desplaza el mapa
     this.mouse.moved = e.pointerType !== 'touch';
     this.mouse.inside = e.target === this.space.renderer.domElement;
@@ -170,10 +233,18 @@ export class Input {
       const moved = Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y);
       // con el dedo se arrastra el mapa; el recuadro sale con «Área» o manteniendo pulsado antes de mover
       if (finger && !this.ui.dragRect && !this.ui.buildMode && this.ui.touch !== 'area') {
-        if (this.slid) { this.slide(dx, dy); return; }
-        if (moved > 9 && performance.now() - this.pressed < 380) { this.slid = true; this.slide(e.clientX - this.down.x, e.clientY - this.down.y); return; }
+        if (this.slid) {
+          this.slide(dx, dy);
+          return;
+        }
+        if (moved > 9 && performance.now() - this.pressed < 380) {
+          this.slid = true;
+          this.slide(e.clientX - this.down.x, e.clientY - this.down.y);
+          return;
+        }
       }
-      if (moved > (finger ? 14 : 6) && !(finger && this.ui.buildMode)) this.ui.dragRect = { x0: this.down.x, y0: this.down.y, x1: e.clientX, y1: e.clientY };
+      if (moved > (finger ? 14 : 6) && !(finger && this.ui.buildMode))
+        this.ui.dragRect = { x0: this.down.x, y0: this.down.y, x1: e.clientX, y1: e.clientY };
     }
   }
 
@@ -185,41 +256,71 @@ export class Input {
     if (!d || d.button !== 0 || e.button !== 0) return;
     if (this.ui.dragRect) {
       this.boxSelect(this.ui.dragRect, e.shiftKey);
-      this.ui.dragRect = null; this.ui.touch = null;
+      this.ui.dragRect = null;
+      this.ui.touch = null;
       return;
     }
     if (e.pointerType === 'touch' && this.slid) return;
-    if (e.pointerType !== 'touch') { this.clickSelect(e.clientX, e.clientY, e.shiftKey); return; }
+    if (e.pointerType !== 'touch') {
+      this.clickSelect(e.clientX, e.clientY, e.shiftKey);
+      return;
+    }
     // con el dedo se arrastra el plano hasta su sitio y se coloca al soltar
-    if (this.ui.buildMode) this.placeModule(false); else this.tap(e.clientX, e.clientY);
+    if (this.ui.buildMode) this.placeModule(false);
+    else this.tap(e.clientX, e.clientY);
   }
 
   private onWheel(e: WheelEvent) {
     e.preventDefault();
-    if (e.shiftKey) { this.space.rig.rotate(e.deltaY * 0.004, 0); return; }
+    if (e.shiftKey) {
+      this.space.rig.rotate(e.deltaY * 0.004, 0);
+      return;
+    }
     // pellizco del trackpad (ctrlKey) o rueda: zoom; desplazamiento horizontal del trackpad: giro
-    if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && !e.ctrlKey) { this.space.rig.rotate(e.deltaX * 0.004, 0); return; }
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && !e.ctrlKey) {
+      this.space.rig.rotate(e.deltaX * 0.004, 0);
+      return;
+    }
     this.space.rig.wheel(e);
   }
 
   // ---------- selección ----------
 
   private clickSelect(x: number, y: number, add: boolean) {
-    const e = this.pick(x, y), s = this.getSim();
+    const e = this.pick(x, y),
+      s = this.getSim();
     const sel = this.ui.selected;
-    if (!e) { if (!add) sel.clear(); return; }
+    if (!e) {
+      if (!add) sel.clear();
+      return;
+    }
     const now = performance.now();
-    if (now - this.lastClick.t < 320 && this.lastClick.id === e.id && (e.kind === 'unit' || e.kind === 'module') && e.side === this.side) {
+    if (
+      now - this.lastClick.t < 320 &&
+      this.lastClick.id === e.id &&
+      (e.kind === 'unit' || e.kind === 'module') &&
+      e.side === this.side
+    ) {
       // tropas: las que se ven en pantalla; edificios: todos los de ese tipo, estén donde estén
       if (e.kind === 'unit') this.selectSameTypeOnScreen(e);
-      else this.ui.selected = new Set([...s.entities.values()].filter(m => m.kind === 'module' && m.side === this.side && m.type === e.type && m.built >= 1).map(m => m.id).concat(e.id));
+      else
+        this.ui.selected = new Set(
+          [...s.entities.values()]
+            .filter(m => m.kind === 'module' && m.side === this.side && m.type === e.type && m.built >= 1)
+            .map(m => m.id)
+            .concat(e.id),
+        );
       return;
     }
     this.lastClick = { t: now, id: e.id };
     const mods = this.selectedModules();
-    const joins = e.kind === 'unit' ? e.side === this.side && !mods.length : e.kind === 'module' && e.side === this.side && mods.length > 0 && mods.every(m => m.type === e.type);
+    const joins =
+      e.kind === 'unit'
+        ? e.side === this.side && !mods.length
+        : e.kind === 'module' && e.side === this.side && mods.length > 0 && mods.every(m => m.type === e.type);
     if (add && joins) {
-      if (sel.has(e.id)) sel.delete(e.id); else sel.add(e.id);
+      if (sel.has(e.id)) sel.delete(e.id);
+      else sel.add(e.id);
       return;
     }
     sel.clear();
@@ -233,14 +334,17 @@ export class Input {
     for (const e of s.entities.values()) {
       if (e.kind !== 'unit' || e.side !== this.side || e.type !== u.type) continue;
       const sp = this.toScreen(this.view.worldPoint(e));
-      if (sp.visible && sp.x >= r.left && sp.x <= r.right && sp.y >= r.top && sp.y <= r.bottom) this.ui.selected.add(e.id);
+      if (sp.visible && sp.x >= r.left && sp.x <= r.right && sp.y >= r.top && sp.y <= r.bottom)
+        this.ui.selected.add(e.id);
     }
   }
 
   private boxSelect(rect: NonNullable<UiState['dragRect']>, add: boolean) {
     const s = this.getSim();
-    const x0 = Math.min(rect.x0, rect.x1), x1 = Math.max(rect.x0, rect.x1);
-    const y0 = Math.min(rect.y0, rect.y1), y1 = Math.max(rect.y0, rect.y1);
+    const x0 = Math.min(rect.x0, rect.x1),
+      x1 = Math.max(rect.x0, rect.x1);
+    const y0 = Math.min(rect.y0, rect.y1),
+      y1 = Math.max(rect.y0, rect.y1);
     const hits: number[] = [];
     for (const e of s.entities.values()) {
       if (e.kind !== 'unit' || e.side !== this.side) continue;
@@ -266,7 +370,9 @@ export class Input {
   /** edificios propios seleccionados */
   selectedModules(): Module[] {
     const s = this.getSim();
-    return [...this.ui.selected].map(id => s.entities.get(id)).filter((e): e is Module => e?.kind === 'module' && e.side === this.side);
+    return [...this.ui.selected]
+      .map(id => s.entities.get(id))
+      .filter((e): e is Module => e?.kind === 'module' && e.side === this.side);
   }
 
   /** a dónde irán las unidades nuevas de los edificios seleccionados; false si ninguno fabrica */
@@ -300,8 +406,12 @@ export class Input {
       return;
     }
     // planeta ajeno: con Ctrl, o si no llevas robots (que son los que conquistan), se bombardea
-    if (target?.kind === 'planet' && target.owner !== this.side && us.some(u => u.type !== 'drone')
-      && (attackMove || !us.some(u => UNITS[u.type].cls === 'robot'))) {
+    if (
+      target?.kind === 'planet' &&
+      target.owner !== this.side &&
+      us.some(u => u.type !== 'drone') &&
+      (attackMove || !us.some(u => UNITS[u.type].cls === 'robot'))
+    ) {
       this.send({ kind: 'attack', units: ids, target: target.id });
       this.ui.ping = { pos: target.pos, age: 0, kind: 'attack' };
       return;
@@ -311,8 +421,12 @@ export class Input {
       this.ui.ping = { pos: target.pos, age: 0, kind: 'move' };
       return;
     }
-    if (target?.kind === 'module' && target.side === this.side && (target.built < 1 || target.hp < target.maxHp)
-      && us.some(u => u.type === 'drone')) {
+    if (
+      target?.kind === 'module' &&
+      target.side === this.side &&
+      (target.built < 1 || target.hp < target.maxHp) &&
+      us.some(u => u.type === 'drone')
+    ) {
       this.send({ kind: 'repair', units: ids, target: target.id });
       this.ui.ping = { pos: target.pos, age: 0, kind: 'move' };
       return;
@@ -337,7 +451,9 @@ export class Input {
       // sin drones seleccionados: se usan los dos más cercanos que no estén ensamblando
       const p = { x: 0, z: 0, ...this.ground(this.mouse.x, this.mouse.y) };
       drones = [...s.entities.values()]
-        .filter((e): e is Unit => e.kind === 'unit' && e.side === this.side && e.type === 'drone' && e.order.kind !== 'build')
+        .filter(
+          (e): e is Unit => e.kind === 'unit' && e.side === this.side && e.type === 'drone' && e.order.kind !== 'build',
+        )
         .sort((a, b) => dist(a.pos, p) - dist(b.pos, p))
         .slice(0, 2);
     }
@@ -351,14 +467,25 @@ export class Input {
   private onKey(e: KeyboardEvent, down: boolean) {
     if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    if (!down) { this.keys.delete(k); return; }
+    if (!down) {
+      this.keys.delete(k);
+      return;
+    }
     this.keys.add(k);
-    if (k === 'Escape') { this.ui.buildMode = null; this.ui.selected.clear(); return; }
+    if (k === 'Escape') {
+      this.ui.buildMode = null;
+      this.ui.selected.clear();
+      return;
+    }
     // con Shift el teclado entrega símbolos (! " #…): se usa el código físico de la tecla
     const digit = /^Digit[0-9]$/.test(e.code) ? Number(e.code.slice(5)) : /^[0-9]$/.test(k) ? Number(k) : -1;
     if (digit >= 0) {
       const n = digit;
-      if (e.ctrlKey || e.metaKey) { e.preventDefault(); this.ui.groups.set(n, [...this.ui.selected]); return; }
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        this.ui.groups.set(n, [...this.ui.selected]);
+        return;
+      }
       if (e.shiftKey) {
         // Shift + número: suma la selección al grupo
         e.preventDefault();
@@ -375,12 +502,25 @@ export class Input {
       }
       return;
     }
-    if (k === ',') { this.selectArmy(); return; }
-    if (k === ' ' || k === 'Home') { e.preventDefault(); this.goHome(); return; }
-    if (k === '.') { this.selectIdleDrone(); return; }
+    if (k === ',') {
+      this.selectArmy();
+      return;
+    }
+    if (k === ' ' || k === 'Home') {
+      e.preventDefault();
+      this.goHome();
+      return;
+    }
+    if (k === '.') {
+      this.selectIdleDrone();
+      return;
+    }
     // un toque de Z/X/C/V da un paso de giro; mantenerla gira de forma continua en update()
     const tap: Record<string, [number, number]> = { z: [-0.12, 0], x: [0.12, 0], c: [0, 0.08], v: [0, -0.08] };
-    if (tap[k] && !e.repeat) { this.space.rig.rotate(tap[k][0], tap[k][1]); return; }
+    if (tap[k] && !e.repeat) {
+      this.space.rig.rotate(tap[k][0], tap[k][1]);
+      return;
+    }
     if (k.length === 1 && this.onHotkey(k.toUpperCase())) e.preventDefault();
   }
 
@@ -389,21 +529,28 @@ export class Input {
     if (core) this.space.rig.lookAt(core.pos.x, core.pos.z);
   }
   /** suelta la selección y lo que estuviera a medias */
-  drop() { this.ui.buildMode = null; this.ui.touch = null; this.ui.selected.clear(); }
+  drop() {
+    this.ui.buildMode = null;
+    this.ui.touch = null;
+    this.ui.selected.clear();
+  }
 
   private lastGroup = { n: -1, t: 0 };
 
   private centerOnSelection() {
     const us = this.selectedUnits();
     if (!us.length) return;
-    const x = us.reduce((a, u) => a + u.pos.x, 0) / us.length, z = us.reduce((a, u) => a + u.pos.z, 0) / us.length;
+    const x = us.reduce((a, u) => a + u.pos.x, 0) / us.length,
+      z = us.reduce((a, u) => a + u.pos.z, 0) / us.length;
     this.space.rig.lookAt(x, z);
   }
 
   // todo el ejército del mapa (sin drones); un segundo toque centra la cámara
   selectArmy() {
     const s = this.getSim();
-    const army = [...s.entities.values()].filter((e): e is Unit => e.kind === 'unit' && e.side === this.side && e.type !== 'drone');
+    const army = [...s.entities.values()].filter(
+      (e): e is Unit => e.kind === 'unit' && e.side === this.side && e.type !== 'drone',
+    );
     if (!army.length) return;
     const same = army.length === this.ui.selected.size && army.every(u => this.ui.selected.has(u.id));
     this.ui.selected = new Set(army.map(u => u.id));
@@ -413,12 +560,17 @@ export class Input {
   private idleSince = new Map<number, number>();
   /** drones que llevan más de un segundo sin nada que hacer (entre tarea y tarea también quedan libres un instante) */
   idleDrones(): Unit[] {
-    const s = this.getSim(), out: Unit[] = [];
+    const s = this.getSim(),
+      out: Unit[] = [];
     for (const e of s.entities.values()) {
       if (e.kind !== 'unit' || e.side !== this.side || e.type !== 'drone') continue;
-      if (e.order.kind !== 'idle') { this.idleSince.delete(e.id); continue; }
+      if (e.order.kind !== 'idle') {
+        this.idleSince.delete(e.id);
+        continue;
+      }
       const since = this.idleSince.get(e.id);
-      if (since === undefined) this.idleSince.set(e.id, s.tick); else if (s.tick - since >= TICK_HZ) out.push(e);
+      if (since === undefined) this.idleSince.set(e.id, s.tick);
+      else if (s.tick - since >= TICK_HZ) out.push(e);
     }
     return out;
   }
@@ -454,13 +606,18 @@ export class Input {
     if (this.keys.has('v')) rig.rotate(0, -1.2 * dt);
     // desplazamiento por los bordes de la pantalla
     if (this.mouse.inside && this.mouse.moved && !this.down && document.hasFocus()) {
-      const m = 6, w = window.innerWidth, h = window.innerHeight;
+      const m = 6,
+        w = window.innerWidth,
+        h = window.innerHeight;
       if (this.mouse.x <= m) rig.pan(-sp, 0);
       if (this.mouse.x >= w - m) rig.pan(sp, 0);
       if (this.mouse.y <= m) rig.pan(0, sp);
       if (this.mouse.y >= h - m) rig.pan(0, -sp);
     }
-    if (this.ui.ping) { this.ui.ping.age += dt; if (this.ui.ping.age > 0.8) this.ui.ping = null; }
+    if (this.ui.ping) {
+      this.ui.ping.age += dt;
+      if (this.ui.ping.age > 0.8) this.ui.ping = null;
+    }
 
     // fantasma de construcción bajo el cursor
     const s = this.getSim();
@@ -468,7 +625,8 @@ export class Input {
       const g = this.ground(this.mouse.x, this.mouse.y);
       const ports = MODULES[this.ui.buildMode].freePlacement ? [] : freePorts(s, this.side, this.ui.buildMode);
       this.ui.hoverHex = g ? worldToHex(g) : null;
-      if (g && ports.length && matchMedia('(pointer: coarse)').matches) this.ui.hoverHex = nearestPort(ports, g) ?? this.ui.hoverHex;
+      if (g && ports.length && matchMedia('(pointer: coarse)').matches)
+        this.ui.hoverHex = nearestPort(ports, g) ?? this.ui.hoverHex;
       const ok = !!this.ui.hoverHex && canPlace(s, this.side, this.ui.buildMode, this.ui.hoverHex).ok;
       this.view.setGhost(this.ui.buildMode, this.ui.hoverHex, ok, ports);
     } else {
@@ -478,12 +636,18 @@ export class Input {
   }
 
   placeReason(): string {
-    const t = this.ui.buildMode, h = this.ui.hoverHex;
+    const t = this.ui.buildMode,
+      h = this.ui.hoverHex;
     if (!t || !h) return '';
     const r = canPlace(this.getSim(), this.side, t, h);
     return r.ok ? '' : r.reason;
   }
 
-  get mousePos() { return { x: this.mouse.x, y: this.mouse.y }; }
-  isDrone(id: number) { const e = this.getSim().entities.get(id); return !!e && e.kind === 'unit' && UNITS[e.type].cls === 'worker'; }
+  get mousePos() {
+    return { x: this.mouse.x, y: this.mouse.y };
+  }
+  isDrone(id: number) {
+    const e = this.getSim().entities.get(id);
+    return !!e && e.kind === 'unit' && UNITS[e.type].cls === 'worker';
+  }
 }

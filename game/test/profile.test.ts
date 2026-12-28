@@ -17,9 +17,19 @@ it('sube de rango con las victorias', () => {
 });
 
 it('clasifica por victorias, luego por planetas, y los empates comparten puesto', () => {
-  const pilots = new Map([['A', { faction: 0, wins: 2 }], ['B', { faction: 1, wins: 5 }], ['C', { faction: 2, wins: 2 }], ['D', { faction: 0, wins: 2 }]]);
+  const pilots = new Map([
+    ['A', { faction: 0, wins: 2 }],
+    ['B', { faction: 1, wins: 5 }],
+    ['C', { faction: 2, wins: 2 }],
+    ['D', { faction: 0, wins: 2 }],
+  ]);
   const rows = standings(pilots, [{ player: 'A' }, { player: 'C' }, { player: 'C' }, { player: 'D' }]);
-  expect(rows.map(r => [r.id, r.place, r.planets])).toEqual([['B', 1, 0], ['C', 2, 2], ['A', 3, 1], ['D', 3, 1]]);
+  expect(rows.map(r => [r.id, r.place, r.planets])).toEqual([
+    ['B', 1, 0],
+    ['C', 2, 2],
+    ['A', 3, 1],
+    ['D', 3, 1],
+  ]);
 });
 
 it('el rango de la Guerra total sube por puntos y tiene final', () => {

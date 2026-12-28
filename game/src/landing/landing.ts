@@ -17,7 +17,11 @@ import orbitStill from './img/orbit.webp';
 import flightClip from './img/flight.mp4';
 import flightStill from './img/flight.webp';
 
-const SHOTS = import.meta.glob<string>('./img/{es,en,world,map}-*.webp', { query: '?url', import: 'default', eager: true });
+const SHOTS = import.meta.glob<string>('./img/{es,en,world,map}-*.webp', {
+  query: '?url',
+  import: 'default',
+  eager: true,
+});
 /** captura a dos tamaños: el navegador baja la grande solo si la pantalla la aprovecha */
 const shot = (name: string, sizes: string, big: number, set: string = lang) => {
   const url = (s = '') => SHOTS[`./img/${set}-${name}${s}.webp`];
@@ -25,14 +29,16 @@ const shot = (name: string, sizes: string, big: number, set: string = lang) => {
 };
 const REPO = 'https://github.com/GA-Asso/stellar-conquer';
 const explorer = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
-const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 5.500l6.500 6.500-6.500 6.500"/></svg>';
+const ARROW =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 5.500l6.500 6.500-6.500 6.500"/></svg>';
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const smooth = (t: number) => t * t * (3 - 2 * t);
 /** cuánto se ha recorrido una sección fija: 0 al pegarse arriba, 1 al soltarse */
 function through(el: HTMLElement) {
-  const r = el.getBoundingClientRect(), way = r.height - innerHeight;
+  const r = el.getBoundingClientRect(),
+    way = r.height - innerHeight;
   return way > 0 ? clamp(-r.top / way) : 0;
 }
 
@@ -41,13 +47,31 @@ const TRAVEL = 0.7;
 const INTRO_MS = 2600;
 
 /** mundos que se ven al abrirse la compuerta (hay más: `WORLDS`) */
-const LANDINGS: [string, string][] = [['blend', 'Blend'], ['aquarius', 'Aquarius'], ['moneygram', 'MoneyGram'], ['freighter', 'Freighter']];
+const LANDINGS: [string, string][] = [
+  ['blend', 'Blend'],
+  ['aquarius', 'Aquarius'],
+  ['moneygram', 'MoneyGram'],
+  ['freighter', 'Freighter'],
+];
 
 /** los ojos del casco (en % de la pantalla) se abren hasta ocuparla entera */
-const EYE: [number, number][] = [[-14, -9.5], [-2.500, 2], [-4.500, 10], [-10.500, 10], [-14, 3]];
-const HALF: [number, number][] = [[-50, -50], [0, -50], [0, 50], [-50, 50], [-50, 0]];
+const EYE: [number, number][] = [
+  [-14, -9.5],
+  [-2.5, 2],
+  [-4.5, 10],
+  [-10.5, 10],
+  [-14, 3],
+];
+const HALF: [number, number][] = [
+  [-50, -50],
+  [0, -50],
+  [0, 50],
+  [-50, 50],
+  [-50, 0],
+];
 function visor(t: number) {
-  const wide = innerWidth / innerHeight / 1.67, big = wide < 0.6 ? 1.7 : 1;  // conserva la forma en vertical
+  const wide = innerWidth / innerHeight / 1.67,
+    big = wide < 0.6 ? 1.7 : 1; // conserva la forma en vertical
   const l = EYE.map(([x, y], i) => [mix(x * big, HALF[i][0], t), mix(y * big * wide, HALF[i][1], t)]);
   const at = (i: number, side: number) => `${(50 + l[i][0] * side).toFixed(2)}% ${(50 + l[i][1]).toFixed(2)}%`;
   const mid = `50% ${(50 + l[1][1]).toFixed(2)}%`;
@@ -56,32 +80,83 @@ function visor(t: number) {
 
 export function showLanding(play: () => Promise<void>) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const words = (text: string) => text.split(' ').map(w => `<span>${w}</span>`).join(' ');
+  const words = (text: string) =>
+    text
+      .split(' ')
+      .map(w => `<span>${w}</span>`)
+      .join(' ');
   const side = (id: FactionId) => {
     const f = FACTIONS.find(x => x.id === id)!;
     return `<div class="lp-cue lp-side" style="--side:${f.color}"><h2>${f.name}</h2><div><p>${f.motto}</p><button class="lp-btn" data-side="${id}">${tr('Luchar con {0}', f.name)}${ARROW}</button></div></div>`;
   };
   const tour: [string, string, string][] = [
-    ['universe', tr('Vuela entre proyectos reales'), tr('Cada planeta abre la ficha del proyecto: qué hace, su web y quién lo controla.')],
-    ['wallet', tr('Entra con tu huella'), tr('Tu wallet se crea con una passkey. Sin frase secreta y sin instalar nada.')],
-    ['dex', tr('Cambia monedas de verdad'), tr('Un DEX de Stellar dentro del juego: ves la ruta y el mínimo, y firmas con tu huella.')],
-    ['bridge', tr('Trae USDC desde otras redes'), tr('Conecta MetaMask, o mándalo a tu dirección con un código QR sin conectar nada. La comisión sale del mismo USDC.')],
+    [
+      'universe',
+      tr('Vuela entre proyectos reales'),
+      tr('Cada planeta abre la ficha del proyecto: qué hace, su web y quién lo controla.'),
+    ],
+    [
+      'wallet',
+      tr('Entra con tu huella'),
+      tr('Tu wallet se crea con una passkey. Sin frase secreta y sin instalar nada.'),
+    ],
+    [
+      'dex',
+      tr('Cambia monedas de verdad'),
+      tr('Un DEX de Stellar dentro del juego: ves la ruta y el mínimo, y firmas con tu huella.'),
+    ],
+    [
+      'bridge',
+      tr('Trae USDC desde otras redes'),
+      tr(
+        'Conecta MetaMask, o mándalo a tu dirección con un código QR sin conectar nada. La comisión sale del mismo USDC.',
+      ),
+    ],
   ];
-  const count = (n: number) => `<b>${n.toLocaleString(LOCALE)}</b>`, fund = `<b>$${Math.round(totals.scfUSD / 1e6)}${lang === 'es' ? ' ' : ''}M</b>`;
+  const count = (n: number) => `<b>${n.toLocaleString(LOCALE)}</b>`,
+    fund = `<b>$${Math.round(totals.scfUSD / 1e6)}${lang === 'es' ? ' ' : ''}M</b>`;
   const rows = [0, 1, 2].map(r => NAMES.filter((_, i) => i % 3 === r));
   const c = TESTNET.contracts;
   const proofs: [string, string, string][] = [
     ['Galaxy', tr('Sortea el mapa, comprueba quién ganó y solo entonces cambia el dueño del planeta.'), c.galaxy],
     ['Duel', tr('Guarda los pronósticos y paga según lo que dice Galaxy. Nadie decide el resultado.'), c.duel],
-    ...('market' in c ? [['Market', tr('Mercado de predicciones con libro de órdenes y AMM sobre qué bando tendrá un planeta. Lee el dueño en Galaxy.'), String(c.market)] as [string, string, string]] : []),
+    ...('market' in c
+      ? [
+          [
+            'Market',
+            tr(
+              'Mercado de predicciones con libro de órdenes y AMM sobre qué bando tendrá un planeta. Lee el dueño en Galaxy.',
+            ),
+            String(c.market),
+          ] as [string, string, string],
+        ]
+      : []),
     ['Mine', tr('Emite litio, helio-3, titanio e hielo solo a quien controla el planeta.'), c.mine],
-    ['Rewards', tr('Paga el premio de cada victoria comprobada desde un fondo público. No puede crear monedas.'), c.rewards],
-    ['Anchor', tr('Cambia las monedas del juego por XLM de prueba a un precio fijo, desde una reserva a la vista.'), c.anchor],
-    ['Profile', tr('Guarda el nombre y la bio que cada jugador decide publicar. Solo su dueño puede cambiarlos.'), c.profile],
+    [
+      'Rewards',
+      tr('Paga el premio de cada victoria comprobada desde un fondo público. No puede crear monedas.'),
+      c.rewards,
+    ],
+    [
+      'Anchor',
+      tr('Cambia las monedas del juego por XLM de prueba a un precio fijo, desde una reserva a la vista.'),
+      c.anchor,
+    ],
+    [
+      'Profile',
+      tr('Guarda el nombre y la bio que cada jugador decide publicar. Solo su dueño puede cambiarlos.'),
+      c.profile,
+    ],
   ];
   // los mercados que abrió la tesorería del juego. El código es de Soroswap; el de USDC / XLM ya existía y no se cuenta
-  const pools = [...(['STAR', 'LMN', 'MTL', 'NRG'] as const).map(a => [a, 'XLM', TESTNET.dex.pairs[a]] as const), ['STAR', 'USDC', TESTNET.dex.usdcPairs.STAR] as const];
-  const coins = Object.entries({ ...TESTNET.assets, ...Object.fromEntries((['LITHIUM', 'HELIUM3', 'TITANIUM', 'ICE'] as const).map(k => [k, TESTNET.resources[k]])) });
+  const pools = [
+    ...(['STAR', 'LMN', 'MTL', 'NRG'] as const).map(a => [a, 'XLM', TESTNET.dex.pairs[a]] as const),
+    ['STAR', 'USDC', TESTNET.dex.usdcPairs.STAR] as const,
+  ];
+  const coins = Object.entries({
+    ...TESTNET.assets,
+    ...Object.fromEntries((['LITHIUM', 'HELIUM3', 'TITANIUM', 'ICE'] as const).map(k => [k, TESTNET.resources[k]])),
+  });
   const small = (id: string) => `<code>${id.slice(0, 6)}…${id.slice(-6)}</code>`;
   const d = document.createElement('div');
   d.className = 'lp';
@@ -99,7 +174,15 @@ export function showLanding(play: () => Promise<void>) {
         <div class="lp-rail" aria-hidden="true"><i></i></div>
       </div></section>
       <section class="lp-words"><div class="lp-stage"><p>${words(tr('Cada planeta tiene dueño. Cada victoria es una transacción. Cada recurso se gana jugando.'))}</p></div></section>
-      <section class="lp-orbit"><div class="lp-stage"><div class="lp-orb">${[[orbitClip, orbitStill], [flightClip, flightStill]].map(([clip, still]) => `<video data-src="${clip}" poster="${still}" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true"></video>`).join('')}</div><i class="lp-ring" aria-hidden="true"></i>
+      <section class="lp-orbit"><div class="lp-stage"><div class="lp-orb">${[
+        [orbitClip, orbitStill],
+        [flightClip, flightStill],
+      ]
+        .map(
+          ([clip, still]) =>
+            `<video data-src="${clip}" poster="${still}" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true"></video>`,
+        )
+        .join('')}</div><i class="lp-ring" aria-hidden="true"></i>
         <div class="lp-orbit-t"><h2>${tr('Un universo en movimiento')}</h2><p>${tr('Los planetas giran alrededor del centro de su galaxia, cada uno en su órbita. Lo que ves se grabó dentro del juego.')}</p></div>
         <div class="lp-orbit-t"><h2>${tr('Vuela hacia donde quieras')}</h2><p>${tr('Arriba, abajo o entre dos planetas. Y si prefieres mirar, el piloto automático los rodea por ti.')}</p><button class="lp-btn" data-play>${tr('Pilotar la nave')}${ARROW}</button></div>
       </div></section>
@@ -113,7 +196,10 @@ export function showLanding(play: () => Promise<void>) {
       </section>
       <section class="lp-land"><div class="lp-stage">
         ${LANDINGS.map(([id]) => `<div class="lp-world"><img ${shot(id, 'max(100vw, 160vh)', 2400, 'world')} alt="" loading="lazy" decoding="async"></div>`).join('')}
-        ${LANDINGS.map(([id, name]) => { const w = surfaceOf(id)!; return `<div class="lp-place"><h2>${name}</h2><h3>${w.place}</h3><p>${w.goal}</p><a class="lp-btn" href="?mundo=${id}">${tr('Aterrizar en {0}', name)}${ARROW}</a></div>`; }).join('')}
+        ${LANDINGS.map(([id, name]) => {
+          const w = surfaceOf(id)!;
+          return `<div class="lp-place"><h2>${name}</h2><h3>${w.place}</h3><p>${w.goal}</p><a class="lp-btn" href="?mundo=${id}">${tr('Aterrizar en {0}', name)}${ARROW}</a></div>`;
+        }).join('')}
         ${['up', 'down'].map((half, i) => `<div class="lp-door ${half}"${i ? ' aria-hidden="true"' : ''}><i class="lp-logo"></i>${i ? '<b>' : '<h2>'}${tr('Aterriza y camina')}${i ? '</b>' : '</h2>'}<p>${tr('{0} mundos para recorrer a pie y aprender cómo funciona cada proyecto.', WORLDS.length)}</p></div>`).join('')}
       </div></section>
       <section class="lp-visor"><div class="lp-stage"><div class="lp-glow"><img ${shot('battle', 'max(115vw, 192vh)', 3200)} alt="${tr('Batalla por un planeta dentro del juego')}" loading="lazy"></div><div class="lp-visor-t"><h2>${tr('Así se ve de verdad')}</h2><p>${tr('Captura de una batalla en el navegador, sin retoques.')}</p></div></div></section>
@@ -145,26 +231,66 @@ export function showLanding(play: () => Promise<void>) {
   wireLang(d);
 
   const $ = <T extends HTMLElement>(q: string) => d.querySelector<T>(q)!;
-  const canvas = $<HTMLCanvasElement>('canvas'), cam = $('.lp-cam'), film$ = $('.lp-film'), rail = $('.lp-rail i');
+  const canvas = $<HTMLCanvasElement>('canvas'),
+    cam = $('.lp-cam'),
+    film$ = $('.lp-film'),
+    rail = $('.lp-rail i');
   const cues = [...d.querySelectorAll<HTMLElement>('.lp-cue')];
-  const word$ = $('.lp-words'), spans = [...word$.querySelectorAll('span')];
-  const visor$ = $('.lp-visor'), glow = $('.lp-glow'), pic = glow.querySelector('img')!, visorText = $('.lp-visor-t');
-  const names$ = $('.lp-names'), lines = [...names$.children] as HTMLElement[];
-  const tour$ = $('.lp-tour'), track = $('.lp-track'), end = $('.lp-end img'), slides = [...track.children] as HTMLElement[];
-  const land$ = $('.lp-land'), worlds = [...d.querySelectorAll<HTMLElement>('.lp-world')], places = [...d.querySelectorAll<HTMLElement>('.lp-place')], doors = [...d.querySelectorAll<HTMLElement>('.lp-door')];
-  const maps$ = $('.lp-maps'), cards = [...$('.lp-deck').children] as HTMLElement[], fields = [...maps$.querySelectorAll('li')];
+  const word$ = $('.lp-words'),
+    spans = [...word$.querySelectorAll('span')];
+  const visor$ = $('.lp-visor'),
+    glow = $('.lp-glow'),
+    pic = glow.querySelector('img')!,
+    visorText = $('.lp-visor-t');
+  const names$ = $('.lp-names'),
+    lines = [...names$.children] as HTMLElement[];
+  const tour$ = $('.lp-tour'),
+    track = $('.lp-track'),
+    end = $('.lp-end img'),
+    slides = [...track.children] as HTMLElement[];
+  const land$ = $('.lp-land'),
+    worlds = [...d.querySelectorAll<HTMLElement>('.lp-world')],
+    places = [...d.querySelectorAll<HTMLElement>('.lp-place')],
+    doors = [...d.querySelectorAll<HTMLElement>('.lp-door')];
+  const maps$ = $('.lp-maps'),
+    cards = [...$('.lp-deck').children] as HTMLElement[],
+    fields = [...maps$.querySelectorAll('li')];
   const screen$ = $('.lp-atlas figure');
-  const orbit$ = $('.lp-orbit'), orb = $('.lp-orb'), ring = $('.lp-ring'), clips = [...orb.children] as HTMLVideoElement[], orbitText = [...orbit$.querySelectorAll<HTMLElement>('.lp-orbit-t')];
+  const orbit$ = $('.lp-orbit'),
+    orb = $('.lp-orb'),
+    ring = $('.lp-ring'),
+    clips = [...orb.children] as HTMLVideoElement[],
+    orbitText = [...orbit$.querySelectorAll<HTMLElement>('.lp-orbit-t')];
 
-  let film: Film | null = null, tall: boolean | null = null, raf = 0, live = true;
-  let intro = calm || scrollY > 40 ? 1 : 0, introAt = 0, scroll = 0, px = 0, py = 0, tx = 0, ty = 0;
-  const ask = () => { if (!raf && live) raf = requestAnimationFrame(tick); };
+  let film: Film | null = null,
+    tall: boolean | null = null,
+    raf = 0,
+    live = true;
+  let intro = calm || scrollY > 40 ? 1 : 0,
+    introAt = 0,
+    scroll = 0,
+    px = 0,
+    py = 0,
+    tx = 0,
+    ty = 0;
+  const ask = () => {
+    if (!raf && live) raf = requestAnimationFrame(tick);
+  };
 
   const size = () => {
     const vertical = innerWidth / innerHeight < 0.85;
-    if (vertical !== tall) { film?.destroy(); tall = vertical; film = new Film(canvas, vertical ? 'm' : 'd', ask); }
-    const dpr = Math.min(devicePixelRatio || 1, 2, 2560 / canvas.clientWidth), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
-    if (w !== canvas.width || h !== canvas.height) { canvas.width = w; canvas.height = h; }
+    if (vertical !== tall) {
+      film?.destroy();
+      tall = vertical;
+      film = new Film(canvas, vertical ? 'm' : 'd', ask);
+    }
+    const dpr = Math.min(devicePixelRatio || 1, 2, 2560 / canvas.clientWidth),
+      w = Math.round(canvas.clientWidth * dpr),
+      h = Math.round(canvas.clientHeight * dpr);
+    if (w !== canvas.width || h !== canvas.height) {
+      canvas.width = w;
+      canvas.height = h;
+    }
     ask();
   };
 
@@ -172,14 +298,18 @@ export function showLanding(play: () => Promise<void>) {
     const r = film$.getBoundingClientRect();
     if (r.bottom < 0) return;
     // el primer tramo (los ojos que se encienden) corre solo al llegar; los demás los mueve el scroll
-    const legs = film!.acts - 1, p = scroll * legs, leg = Math.min(legs - 1, Math.floor(p)), local = p - leg;
+    const legs = film!.acts - 1,
+      p = scroll * legs,
+      leg = Math.min(legs - 1, Math.floor(p)),
+      local = p - leg;
     const move = calm ? Math.round(clamp(local / TRAVEL)) : smooth(clamp(local / TRAVEL));
     film!.draw(p <= 0.0001 ? smooth(intro) * 0.9999 : Math.min(film!.acts - 0.0001, 1 + leg + Math.min(move, 0.9999)));
     const drift = p <= 0 ? 0 : clamp((local - TRAVEL) / (1 - TRAVEL));
     cam.style.transform = `translate3d(${px.toFixed(2)}px,${py.toFixed(2)}px,0) scale(${(1.03 + drift * 0.02).toFixed(4)})`;
     cues.forEach((el, k) => {
       // el texto `k` pertenece al final del tramo `k`: entra al llegar y se va al arrancar el siguiente
-      const enter = k ? clamp((p - (k - 1 + TRAVEL * 0.72)) / 0.16) : 1, leave = k === cues.length - 1 ? 0 : clamp((p - k - 0.02) / 0.16);
+      const enter = k ? clamp((p - (k - 1 + TRAVEL * 0.72)) / 0.16) : 1,
+        leave = k === cues.length - 1 ? 0 : clamp((p - k - 0.02) / 0.16);
       const on = enter * (1 - leave);
       el.style.opacity = on.toFixed(3);
       el.style.visibility = on > 0.01 ? 'visible' : 'hidden';
@@ -190,14 +320,27 @@ export function showLanding(play: () => Promise<void>) {
   }
 
   function sections() {
-    const near = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; };
-    if (near(word$)) { const t = calm ? spans.length : (through(word$) / 0.82) * spans.length; spans.forEach((s, i) => { s.style.opacity = (0.14 + 0.86 * clamp(t - i)).toFixed(3); }); }
+    const near = (el: HTMLElement) => {
+      const r = el.getBoundingClientRect();
+      return r.top < innerHeight && r.bottom > 0;
+    };
+    if (near(word$)) {
+      const t = calm ? spans.length : (through(word$) / 0.82) * spans.length;
+      spans.forEach((s, i) => {
+        s.style.opacity = (0.14 + 0.86 * clamp(t - i)).toFixed(3);
+      });
+    }
     if (near(names$) && !calm) {
-      const r = names$.getBoundingClientRect(), t = clamp((innerHeight - r.top) / (innerHeight + r.height));
-      lines.forEach((p, i) => { const way = p.scrollWidth - innerWidth; p.style.transform = `translate3d(${(-way * (i % 2 ? 1 - t : t)).toFixed(1)}px,0,0)`; });
+      const r = names$.getBoundingClientRect(),
+        t = clamp((innerHeight - r.top) / (innerHeight + r.height));
+      lines.forEach((p, i) => {
+        const way = p.scrollWidth - innerWidth;
+        p.style.transform = `translate3d(${(-way * (i % 2 ? 1 - t : t)).toFixed(1)}px,0,0)`;
+      });
     }
     if (near(visor$)) {
-      const t = through(visor$), open = calm ? 1 : smooth(clamp((t - 0.08) / 0.62));
+      const t = through(visor$),
+        open = calm ? 1 : smooth(clamp((t - 0.08) / 0.62));
       pic.style.clipPath = open >= 1 ? 'none' : visor(open);
       pic.style.transform = `scale(${mix(1.6, 1.14, open).toFixed(4)})`;
       glow.classList.toggle('on', open < 0.35);
@@ -208,45 +351,83 @@ export function showLanding(play: () => Promise<void>) {
     if (near(maps$)) deck();
     if (near(screen$) && !calm) {
       const lift = smooth(clamp((innerHeight - screen$.getBoundingClientRect().top) / (innerHeight * 0.75)));
-      (screen$.firstElementChild as HTMLElement).style.transform = lift < 1 ? `perspective(1400px) rotateX(${((1 - lift) * 24).toFixed(2)}deg) scale(${mix(0.88, 1, lift).toFixed(4)})` : '';
+      (screen$.firstElementChild as HTMLElement).style.transform =
+        lift < 1
+          ? `perspective(1400px) rotateX(${((1 - lift) * 24).toFixed(2)}deg) scale(${mix(0.88, 1, lift).toFixed(4)})`
+          : '';
     }
-    if (near(tour$)) track.style.transform = tall || innerWidth < 900 ? '' : `translate3d(${(-through(tour$) * (track.scrollWidth - innerWidth)).toFixed(1)}px,0,0)`;
+    if (near(tour$))
+      track.style.transform =
+        tall || innerWidth < 900
+          ? ''
+          : `translate3d(${(-through(tour$) * (track.scrollWidth - innerWidth)).toFixed(1)}px,0,0)`;
     // las capturas giran un poco al cruzar la pantalla, como si la cámara pasara frente a ellas
-    if (near(tour$)) for (const el of slides) {
-      const r = el.getBoundingClientRect(), off = clamp((r.left + r.width / 2 - innerWidth / 2) / innerWidth, -1, 1);
-      (el.firstElementChild as HTMLElement).style.transform = calm || tall || innerWidth < 900 ? '' : `perspective(1500px) rotateY(${(off * -20).toFixed(2)}deg)`;
+    if (near(tour$))
+      for (const el of slides) {
+        const r = el.getBoundingClientRect(),
+          off = clamp((r.left + r.width / 2 - innerWidth / 2) / innerWidth, -1, 1);
+        (el.firstElementChild as HTMLElement).style.transform =
+          calm || tall || innerWidth < 900 ? '' : `perspective(1500px) rotateY(${(off * -20).toFixed(2)}deg)`;
+      }
+    if (near(end)) {
+      const r = end.getBoundingClientRect();
+      end.style.transform = calm
+        ? ''
+        : `translate3d(0,${((r.top + r.height / 2 - innerHeight / 2) * 0.06).toFixed(1)}px,0)`;
     }
-    if (near(end)) { const r = end.getBoundingClientRect(); end.style.transform = calm ? '' : `translate3d(0,${((r.top + r.height / 2 - innerHeight / 2) * 0.06).toFixed(1)}px,0)`; }
   }
 
   /** un planeta crece hasta llenar la pantalla: dentro están las órbitas y luego la nave. Cada video baja al acercarse y solo corre a la vista */
   function orbit() {
-    const r = orbit$.getBoundingClientRect(), seen = r.top < innerHeight && r.bottom > 0;
-    if (r.top < innerHeight * 2.5 && r.bottom > -innerHeight && !calm) for (const v of clips) if (!v.src) v.src = v.dataset.src!;
-    const t = through(orbit$), open = calm ? 1 : smooth(clamp((t - 0.02) / 0.3)), next = calm ? Math.round(t) : smooth(clamp((t - 0.56) / 0.12));
-    clips.forEach((v, i) => { const on = seen && !calm && (i ? next > 0 : next < 1); if (on && v.paused) void v.play().catch(() => { /* sin permiso para reproducir queda la foto */ }); else if (!on && !v.paused) v.pause(); });
+    const r = orbit$.getBoundingClientRect(),
+      seen = r.top < innerHeight && r.bottom > 0;
+    if (r.top < innerHeight * 2.5 && r.bottom > -innerHeight && !calm)
+      for (const v of clips) if (!v.src) v.src = v.dataset.src!;
+    const t = through(orbit$),
+      open = calm ? 1 : smooth(clamp((t - 0.02) / 0.3)),
+      next = calm ? Math.round(t) : smooth(clamp((t - 0.56) / 0.12));
+    clips.forEach((v, i) => {
+      const on = seen && !calm && (i ? next > 0 : next < 1);
+      if (on && v.paused)
+        void v.play().catch(() => {
+          /* sin permiso para reproducir queda la foto */
+        });
+      else if (!on && !v.paused) v.pause();
+    });
     if (!seen) return;
-    const full = Math.hypot(innerWidth, innerHeight) / 2, size = mix(Math.min(innerWidth, innerHeight) * 0.3, full + 4, open);
+    const full = Math.hypot(innerWidth, innerHeight) / 2,
+      size = mix(Math.min(innerWidth, innerHeight) * 0.3, full + 4, open);
     orb.style.clipPath = open >= 1 ? 'none' : `circle(${size.toFixed(1)}px at 50% 50%)`;
     orb.style.transform = `scale(${mix(1.25, 1, open).toFixed(4)})`;
     ring.style.width = ring.style.height = `${(size * 2 * mix(1.25, 1, open)).toFixed(1)}px`;
     ring.style.opacity = (1 - open).toFixed(3);
     clips[1].style.opacity = next.toFixed(3);
-    orbitText.forEach((el, i) => { const on = i ? clamp((t - 0.66) / 0.08) : clamp((open - 0.7) / 0.3) * (1 - clamp((t - 0.5) / 0.08)); el.style.opacity = on.toFixed(3); el.style.visibility = on > 0.01 ? 'visible' : 'hidden'; el.style.setProperty('--rise', (1 - on).toFixed(3)); });
+    orbitText.forEach((el, i) => {
+      const on = i ? clamp((t - 0.66) / 0.08) : clamp((open - 0.7) / 0.3) * (1 - clamp((t - 0.5) / 0.08));
+      el.style.opacity = on.toFixed(3);
+      el.style.visibility = on > 0.01 ? 'visible' : 'hidden';
+      el.style.setProperty('--rise', (1 - on).toFixed(3));
+    });
   }
 
   /** la compuerta se abre sobre el primer mundo; cada mundo siguiente entra con un corte en diagonal */
   function landing() {
-    const t = through(land$), open = calm ? 1 : smooth(clamp((t - 0.05) / 0.2));
-    doors.forEach((el, i) => { el.style.transform = `translate3d(0,${((i ? 1 : -1) * open * 72).toFixed(2)}%,0)`; el.style.visibility = open < 1 ? 'visible' : 'hidden'; });
+    const t = through(land$),
+      open = calm ? 1 : smooth(clamp((t - 0.05) / 0.2));
+    doors.forEach((el, i) => {
+      el.style.transform = `translate3d(0,${((i ? 1 : -1) * open * 72).toFixed(2)}%,0)`;
+      el.style.visibility = open < 1 ? 'visible' : 'hidden';
+    });
     const step = clamp((t - 0.36) / 0.56) * (worlds.length - 1);
     // cada mundo se queda quieto la mitad de su tramo para poder leerlo
-    const at = Math.floor(step) + (calm ? Math.round(step % 1) : smooth(clamp((step % 1 - 0.1) / 0.55)));
+    const at = Math.floor(step) + (calm ? Math.round(step % 1) : smooth(clamp(((step % 1) - 0.1) / 0.55)));
     worlds.forEach((el, i) => {
-      const inside = i ? clamp(at - i + 1) : 1, x = mix(130, -30, inside);
+      const inside = i ? clamp(at - i + 1) : 1,
+        x = mix(130, -30, inside);
       el.style.visibility = inside > 0 && at < i + 1 ? 'visible' : 'hidden';
       el.style.clipPath = inside >= 1 ? 'none' : `polygon(${x + 30}% 0, 100% 0, 100% 100%, ${x}% 100%)`;
-      (el.firstElementChild as HTMLElement).style.transform = `scale(${(calm ? 1 : i ? mix(1.22, 1.04, inside) : mix(1.3, 1.04, open)).toFixed(4)})`;
+      (el.firstElementChild as HTMLElement).style.transform =
+        `scale(${(calm ? 1 : i ? mix(1.22, 1.04, inside) : mix(1.3, 1.04, open)).toFixed(4)})`;
       const on = clamp(1 - Math.abs(at - i) * 2.6) * (i ? 1 : clamp((open - 0.75) * 4));
       places[i].style.opacity = on.toFixed(3);
       places[i].style.visibility = on > 0.01 ? 'visible' : 'hidden';
@@ -256,11 +437,16 @@ export function showLanding(play: () => Promise<void>) {
 
   /** cada mapa cae sobre el anterior, que se hunde y se oscurece */
   function deck() {
-    const step = clamp(through(maps$) / 0.94) * (cards.length - 1), at = calm ? Math.round(step) : Math.floor(step) + smooth(clamp((step % 1 - 0.15) / 0.7));
+    const step = clamp(through(maps$) / 0.94) * (cards.length - 1),
+      at = calm ? Math.round(step) : Math.floor(step) + smooth(clamp(((step % 1) - 0.15) / 0.7));
     cards.forEach((el, i) => {
-      const enter = clamp(at - i + 1), under = Math.max(0, at - i);
+      const enter = clamp(at - i + 1),
+        under = Math.max(0, at - i);
       el.style.visibility = enter > 0 && under < 4 ? 'visible' : 'hidden';
-      el.style.transform = enter < 1 ? `translate3d(0,${((1 - enter) * 115).toFixed(2)}%,0) rotate(${((1 - enter) * 5).toFixed(2)}deg)` : `translate3d(0,${(under * -4.5).toFixed(2)}%,0) scale(${(1 - under * 0.055).toFixed(4)})`;
+      el.style.transform =
+        enter < 1
+          ? `translate3d(0,${((1 - enter) * 115).toFixed(2)}%,0) rotate(${((1 - enter) * 5).toFixed(2)}deg)`
+          : `translate3d(0,${(under * -4.5).toFixed(2)}%,0) scale(${(1 - under * 0.055).toFixed(4)})`;
       el.style.setProperty('--dim', Math.min(0.8, under * 0.42).toFixed(3));
     });
     fields.forEach((el, i) => el.classList.toggle('on', i === Math.round(at)));
@@ -271,8 +457,12 @@ export function showLanding(play: () => Promise<void>) {
     const goal = through(film$);
     // la cámara alcanza al scroll con un poco de inercia
     scroll = calm || Math.abs(goal - scroll) < 0.0002 ? goal : scroll + (goal - scroll) * 0.16;
-    if (intro < 1 && canvas.dataset.on) { introAt ||= now; intro = goal > 0.01 ? 1 : clamp((now - introAt) / INTRO_MS); }
-    px += (tx - px) * 0.08; py += (ty - py) * 0.08;
+    if (intro < 1 && canvas.dataset.on) {
+      introAt ||= now;
+      intro = goal > 0.01 ? 1 : clamp((now - introAt) / INTRO_MS);
+    }
+    px += (tx - px) * 0.08;
+    py += (ty - py) * 0.08;
     journey();
     sections();
     if (scroll !== goal || (intro < 1 && canvas.dataset.on) || Math.abs(tx - px) + Math.abs(ty - py) > 0.1) ask();
@@ -283,12 +473,21 @@ export function showLanding(play: () => Promise<void>) {
     d.classList.add('leaving');
     if (faction) {
       faction = walletSide() ?? faction;
-      await import('../world/intro').then(m => m.playIntro(faction!), () => { /* sin la presentación se entra igual */ });
+      await import('../world/intro').then(
+        m => m.playIntro(faction!),
+        () => {
+          /* sin la presentación se entra igual */
+        },
+      );
       const w = loadWorld();
       chooseFaction(w, faction);
       saveWorld(w);
       // con bando elegido se entra directo al universo, sin pasar por el menú
-      try { sessionStorage.setItem('stellar-conquer.return', '1'); } catch { /* sin almacenamiento: abre el menú */ }
+      try {
+        sessionStorage.setItem('stellar-conquer.return', '1');
+      } catch {
+        /* sin almacenamiento: abre el menú */
+      }
     }
     const gate = document.createElement('div');
     gate.className = 'lp-gate';
@@ -302,7 +501,8 @@ export function showLanding(play: () => Promise<void>) {
       film?.destroy();
       clips.forEach(v => v.pause());
       watch.disconnect();
-      removeEventListener('scroll', ask); removeEventListener('pointermove', aim);
+      removeEventListener('scroll', ask);
+      removeEventListener('pointermove', aim);
       document.documentElement.classList.remove('lp-on');
       scrollTo(0, 0);
       d.remove();
@@ -316,21 +516,49 @@ export function showLanding(play: () => Promise<void>) {
     }
   };
   d.querySelectorAll<HTMLButtonElement>('[data-play]').forEach(b => b.addEventListener('click', () => void go(b)));
-  d.querySelectorAll<HTMLButtonElement>('[data-side]').forEach(b => b.addEventListener('click', () => void go(b, b.dataset.side as FactionId)));
-  let bet = 25, rival = 100;
+  d.querySelectorAll<HTMLButtonElement>('[data-side]').forEach(b =>
+    b.addEventListener('click', () => void go(b, b.dataset.side as FactionId)),
+  );
+  let bet = 25,
+    rival = 100;
   const slip = () => {
-    const against = bet * rival / 100, n = (x: number) => `${x.toLocaleString(LOCALE, { maximumFractionDigits: 2 })} XLM`;
+    const against = (bet * rival) / 100,
+      n = (x: number) => `${x.toLocaleString(LOCALE, { maximumFractionDigits: 2 })} XLM`;
     $('#lp-win').textContent = n(payout({ stake: bet, backed: 0, against }, { win: bet, lose: 0 }, true));
     $('#lp-lose').textContent = against ? tr('pierdes {0}', n(bet)) : tr('recuperas {0}', n(bet));
-    d.querySelectorAll<HTMLElement>('[data-bet]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.bet) === bet)));
-    d.querySelectorAll<HTMLElement>('[data-rival]').forEach(b => { const r = Number(b.dataset.rival); b.setAttribute('aria-pressed', String(r === rival)); if (r) b.textContent = n(bet * r / 100); });
+    d.querySelectorAll<HTMLElement>('[data-bet]').forEach(b =>
+      b.setAttribute('aria-pressed', String(Number(b.dataset.bet) === bet)),
+    );
+    d.querySelectorAll<HTMLElement>('[data-rival]').forEach(b => {
+      const r = Number(b.dataset.rival);
+      b.setAttribute('aria-pressed', String(r === rival));
+      if (r) b.textContent = n((bet * r) / 100);
+    });
   };
-  d.querySelectorAll<HTMLElement>('[data-bet]').forEach(b => b.addEventListener('click', () => { bet = Number(b.dataset.bet); slip(); }));
-  d.querySelectorAll<HTMLElement>('[data-rival]').forEach(b => b.addEventListener('click', () => { rival = Number(b.dataset.rival); slip(); }));
+  d.querySelectorAll<HTMLElement>('[data-bet]').forEach(b =>
+    b.addEventListener('click', () => {
+      bet = Number(b.dataset.bet);
+      slip();
+    }),
+  );
+  d.querySelectorAll<HTMLElement>('[data-rival]').forEach(b =>
+    b.addEventListener('click', () => {
+      rival = Number(b.dataset.rival);
+      slip();
+    }),
+  );
   slip();
-  $('.lp-brand').addEventListener('click', e => { e.preventDefault(); scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); });
+  $('.lp-brand').addEventListener('click', e => {
+    e.preventDefault();
+    scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+  });
 
-  const aim = (e: PointerEvent) => { if (e.pointerType !== 'mouse' || calm || film$.getBoundingClientRect().bottom < 0) return; tx = (0.5 - e.clientX / innerWidth) * 18; ty = (0.5 - e.clientY / innerHeight) * 10; ask(); };
+  const aim = (e: PointerEvent) => {
+    if (e.pointerType !== 'mouse' || calm || film$.getBoundingClientRect().bottom < 0) return;
+    tx = (0.5 - e.clientX / innerWidth) * 18;
+    ty = (0.5 - e.clientY / innerHeight) * 10;
+    ask();
+  };
   addEventListener('scroll', ask, { passive: true });
   addEventListener('pointermove', aim, { passive: true });
   const watch = new ResizeObserver(size);

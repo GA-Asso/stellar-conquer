@@ -13,6 +13,10 @@ export class Rng {
     this.state = s;
     return v;
   }
-  range(a: number, b: number): number { return a + (b - a) * this.next(); }
-  int(a: number, b: number): number { return Math.floor(this.range(a, b + 1)); }
+  range(a: number, b: number): number {
+    return a + (b - a) * this.next();
+  }
+  int(a: number, b: number): number {
+    return Math.floor(this.range(a, b + 1));
+  }
 }

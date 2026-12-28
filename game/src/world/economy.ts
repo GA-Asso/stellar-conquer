@@ -12,12 +12,42 @@ export type Asset = 'XLM' | 'USDC' | 'STAR' | 'LMN' | 'MTL' | 'NRG';
 export const ASSETS: Asset[] = ['XLM', 'USDC', 'STAR', 'LMN', 'MTL', 'NRG'];
 /** `use` y `get` son lo que el jugador necesita saber: para qué le sirve y cómo se consigue */
 export const ASSET_INFO: Record<Asset, { name: string; color: string; use: string; get: string }> = {
-  STAR: { name: tr('Star'), color: '#fdda24', use: tr('Compra cascos, escuadras y planos.'), get: tr('Conquista planetas: 10 por cada uno.') },
-  LMN: { name: tr('Oro estelar'), color: '#ff9d3d', use: tr('Fabrica planos. Las estaciones lo compran.'), get: tr('Conquista planetas o gana la Guerra total.') },
-  MTL: { name: tr('Metal'), color: '#c98a62', use: tr('Fabrica escuadras. Las estaciones lo compran.'), get: tr('Conquista planetas o guarda lo que te sobre en la Guerra total.') },
-  NRG: { name: tr('Energía'), color: '#5cc8ff', use: tr('Fabrica escuadras. Las estaciones la compran.'), get: tr('Conquista planetas o guarda lo que te sobre en la Guerra total.') },
-  XLM: { name: tr('Lumen (XLM)'), color: '#e8e8f0', use: tr('La moneda de Stellar. Sirve para apostar y para cambiar por las demás.'), get: tr('Al crear tu wallet te llegan gratis.') },
-  USDC: { name: tr('USD Coin'), color: '#4d96e0', use: tr('Dólar digital. Sirve para comprar STAR y para apostar.'), get: tr('Cámbialo en el DEX o tráelo de otra red.') },
+  STAR: {
+    name: tr('Star'),
+    color: '#fdda24',
+    use: tr('Compra cascos, escuadras y planos.'),
+    get: tr('Conquista planetas: 10 por cada uno.'),
+  },
+  LMN: {
+    name: tr('Oro estelar'),
+    color: '#ff9d3d',
+    use: tr('Fabrica planos. Las estaciones lo compran.'),
+    get: tr('Conquista planetas o gana la Guerra total.'),
+  },
+  MTL: {
+    name: tr('Metal'),
+    color: '#c98a62',
+    use: tr('Fabrica escuadras. Las estaciones lo compran.'),
+    get: tr('Conquista planetas o guarda lo que te sobre en la Guerra total.'),
+  },
+  NRG: {
+    name: tr('Energía'),
+    color: '#5cc8ff',
+    use: tr('Fabrica escuadras. Las estaciones la compran.'),
+    get: tr('Conquista planetas o guarda lo que te sobre en la Guerra total.'),
+  },
+  XLM: {
+    name: tr('Lumen (XLM)'),
+    color: '#e8e8f0',
+    use: tr('La moneda de Stellar. Sirve para apostar y para cambiar por las demás.'),
+    get: tr('Al crear tu wallet te llegan gratis.'),
+  },
+  USDC: {
+    name: tr('USD Coin'),
+    color: '#4d96e0',
+    use: tr('Dólar digital. Sirve para comprar STAR y para apostar.'),
+    get: tr('Cámbialo en el DEX o tráelo de otra red.'),
+  },
 };
 /** lo que se gana y se gasta jugando. XLM y USDC solo existen en la wallet: aquí quedan como referencia de precio */
 export const GAME_ASSETS: Asset[] = ['STAR', 'LMN', 'MTL', 'NRG'];
@@ -34,20 +64,74 @@ export const WAR_POINTS = { facil: 1, normal: 2, dificil: 3 } as const;
 /** igual que Armory: regalía del mercado */
 export const ROYALTY = 0.05;
 
-export interface Pool<T extends string = Asset> { a: T; b: T; ra: number; rb: number }
+export interface Pool<T extends string = Asset> {
+  a: T;
+  b: T;
+  ra: number;
+  rb: number;
+}
 export type Wallet = Record<Asset, number>;
 /** lo que hace falta para cotizar: sirve igual con la partida simulada y con lo leído de Stellar */
-export interface Market<T extends string = Asset> { wallet: Record<T, number>; pools: Pool<T>[] }
+export interface Market<T extends string = Asset> {
+  wallet: Record<T, number>;
+  pools: Pool<T>[];
+}
 
 export type ItemCategory = 'skin' | 'squadron' | 'blueprint';
-export interface ItemDef { id: string; name: string; category: ItemCategory; price: number; desc: string; color?: string }
+export interface ItemDef {
+  id: string;
+  name: string;
+  category: ItemCategory;
+  price: number;
+  desc: string;
+  color?: string;
+}
 export const ITEMS: ItemDef[] = [
-  { id: 'casco-dorado', name: tr('Casco Dorado'), category: 'skin', price: 40, desc: tr('Pinta tu nave de oro Stellar en el universo.'), color: '#fdda24' },
-  { id: 'casco-violeta', name: tr('Casco Violeta'), category: 'skin', price: 25, desc: tr('Acabado violeta de nebulosa.'), color: '#8b5cff' },
-  { id: 'casco-cian', name: tr('Casco Cian'), category: 'skin', price: 15, desc: tr('El clásico de los pilotos de la Frontera.'), color: '#2ee6ff' },
-  { id: 'escuadra-interceptores', name: tr('Escuadra de Interceptores'), category: 'squadron', price: 30, desc: tr('Empiezas la partida con 3 interceptores. Se consume al despegar.') },
-  { id: 'escuadra-mechas', name: tr('Escuadra de Mechas'), category: 'squadron', price: 45, desc: tr('Empiezas con 2 mechas que ya pueden conquistar planetas. Se consume.') },
-  { id: 'plano-reservas', name: tr('Plano de Reservas'), category: 'blueprint', price: 20, desc: tr('Empiezas con +300 STAR y +200 de metal. Se consume.') },
+  {
+    id: 'casco-dorado',
+    name: tr('Casco Dorado'),
+    category: 'skin',
+    price: 40,
+    desc: tr('Pinta tu nave de oro Stellar en el universo.'),
+    color: '#fdda24',
+  },
+  {
+    id: 'casco-violeta',
+    name: tr('Casco Violeta'),
+    category: 'skin',
+    price: 25,
+    desc: tr('Acabado violeta de nebulosa.'),
+    color: '#8b5cff',
+  },
+  {
+    id: 'casco-cian',
+    name: tr('Casco Cian'),
+    category: 'skin',
+    price: 15,
+    desc: tr('El clásico de los pilotos de la Frontera.'),
+    color: '#2ee6ff',
+  },
+  {
+    id: 'escuadra-interceptores',
+    name: tr('Escuadra de Interceptores'),
+    category: 'squadron',
+    price: 30,
+    desc: tr('Empiezas la partida con 3 interceptores. Se consume al despegar.'),
+  },
+  {
+    id: 'escuadra-mechas',
+    name: tr('Escuadra de Mechas'),
+    category: 'squadron',
+    price: 45,
+    desc: tr('Empiezas con 2 mechas que ya pueden conquistar planetas. Se consume.'),
+  },
+  {
+    id: 'plano-reservas',
+    name: tr('Plano de Reservas'),
+    category: 'blueprint',
+    price: 20,
+    desc: tr('Empiezas con +300 STAR y +200 de metal. Se consume.'),
+  },
 ];
 /** lo que cuesta fabricar un ítem con los recursos que sobran de la Guerra total: algo menos que en la tienda */
 export const RECIPES: Record<string, Partial<Record<Asset, number>>> = {
@@ -57,9 +141,29 @@ export const RECIPES: Record<string, Partial<Record<Asset, number>>> = {
 };
 export const itemDef = (id: string) => ITEMS.find(i => i.id === id)!;
 
-export interface Listing { id: number; item: string; price: number; /** índice en NPCS: se guarda el número, no el nombre, para no fijar el idioma */ seller: number; mine: boolean; listedAt: number }
-export interface Order { id: number; /** índice en STATIONS */ station: number; want: Asset; amount: number; pay: Asset; reward: number; expires: number }
-export interface Sector { id: string; name: string; difficulty: 'facil' | 'normal' | 'dificil'; owner: 'player' | 'rival' }
+export interface Listing {
+  id: number;
+  item: string;
+  price: number;
+  /** índice en NPCS: se guarda el número, no el nombre, para no fijar el idioma */ seller: number;
+  mine: boolean;
+  listedAt: number;
+}
+export interface Order {
+  id: number;
+  /** índice en STATIONS */ station: number;
+  want: Asset;
+  amount: number;
+  pay: Asset;
+  reward: number;
+  expires: number;
+}
+export interface Sector {
+  id: string;
+  name: string;
+  difficulty: 'facil' | 'normal' | 'dificil';
+  owner: 'player' | 'rival';
+}
 
 export interface WorldState {
   version: 1;
@@ -93,7 +197,13 @@ export interface WorldState {
 }
 
 const NPCS = [tr('Vega-7'), tr('Orión'), tr('Lyra'), tr('Kepler'), tr('Altair'), tr('Nova-3'), tr('Sirio')];
-const STATIONS = [tr('Estación Vega'), tr('Puerto Andrómeda'), tr('Astillero Kepler'), tr('Colonia Lyra'), tr('Refinería Altair')];
+const STATIONS = [
+  tr('Estación Vega'),
+  tr('Puerto Andrómeda'),
+  tr('Astillero Kepler'),
+  tr('Colonia Lyra'),
+  tr('Refinería Altair'),
+];
 export const sellerName = (l: Pick<Listing, 'seller' | 'mine'>) => (l.mine ? tr('Tú') : NPCS[l.seller % NPCS.length]);
 export const stationName = (o: Pick<Order, 'station'>) => STATIONS[o.station % STATIONS.length];
 
@@ -141,7 +251,12 @@ export function createWorld(seed = 2026): WorldState {
 
 const rngOf = (w: WorldState) => {
   const r = new Rng(w.rng);
-  return { r, done: () => { w.rng = r.state; } };
+  return {
+    r,
+    done: () => {
+      w.rng = r.state;
+    },
+  };
 };
 export const round = (n: number, d = 4) => Math.round(n * 10 ** d) / 10 ** d;
 export function note(w: WorldState, msg: string) {
@@ -162,10 +277,18 @@ export function hopOut<T extends string>(p: Pool<T>, from: T, amountIn: number):
   return (rout * x) / (rin + x);
 }
 
-export interface Route<T extends string = Asset> { path: T[]; out: number }
+export interface Route<T extends string = Asset> {
+  path: T[];
+  out: number;
+}
 
 /** todas las rutas de `from` a `to` (hasta MAX_HOPS saltos), de la que más entrega a la que menos */
-export function routes<T extends string = Asset>(w: Pick<Market<T>, 'pools'>, from: T, to: T, amountIn: number): Route<T>[] {
+export function routes<T extends string = Asset>(
+  w: Pick<Market<T>, 'pools'>,
+  from: T,
+  to: T,
+  amountIn: number,
+): Route<T>[] {
   if (from === to || amountIn <= 0) return [];
   const all: Route<T>[] = [];
   const walk = (at: T, amount: number, path: T[]) => {
@@ -187,12 +310,14 @@ export function routes<T extends string = Asset>(w: Pick<Market<T>, 'pools'>, fr
   return all.sort((a, b) => b.out - a.out);
 }
 /** la mejor, como el path finding de Horizon */
-export const bestRoute = <T extends string = Asset>(w: Market<T>, from: T, to: T, amountIn: number): Route<T> | null => routes(w, from, to, amountIn)[0] ?? null;
+export const bestRoute = <T extends string = Asset>(w: Market<T>, from: T, to: T, amountIn: number): Route<T> | null =>
+  routes(w, from, to, amountIn)[0] ?? null;
 
 /** cuánto `from` hace falta para recibir exactamente `amountOut` de `to` (path payment strict-receive) */
-export function quoteReceive(w: Market, from: Asset, to: Asset, amountOut: number): Route & { in: number } | null {
+export function quoteReceive(w: Market, from: Asset, to: Asset, amountOut: number): (Route & { in: number }) | null {
   if (from === to) return { path: [from], out: amountOut, in: amountOut };
-  let lo = 0, hi = 1;
+  let lo = 0,
+    hi = 1;
   for (let i = 0; i < 60; i++) {
     const r = bestRoute(w, from, to, hi);
     if (r && r.out >= amountOut) break;
@@ -202,7 +327,8 @@ export function quoteReceive(w: Market, from: Asset, to: Asset, amountOut: numbe
   for (let i = 0; i < 60; i++) {
     const mid = (lo + hi) / 2;
     const r = bestRoute(w, from, to, mid);
-    if (r && r.out >= amountOut) hi = mid; else lo = mid;
+    if (r && r.out >= amountOut) hi = mid;
+    else lo = mid;
   }
   const r = bestRoute(w, from, to, hi);
   return r ? { ...r, in: hi } : null;
@@ -217,7 +343,11 @@ export function spotPrice<T extends string = Asset>(w: Market<T>, x: T, y: T): n
 
 /** lo que falta en la partida para pagar algo; sale de la wallet si alcanza */
 export function shortfall(w: WorldState, cost: Partial<Record<Asset, number>>): Partial<Record<Asset, number>> {
-  return Object.fromEntries((Object.entries(cost) as [Asset, number][]).map(([a, n]) => [a, round(Math.max(0, n - w.wallet[a]), 7)] as const).filter(([, n]) => n > 0));
+  return Object.fromEntries(
+    (Object.entries(cost) as [Asset, number][])
+      .map(([a, n]) => [a, round(Math.max(0, n - w.wallet[a]), 7)] as const)
+      .filter(([, n]) => n > 0),
+  );
 }
 
 export type Result = { ok: true; msg: string } | { ok: false; msg: string };
@@ -231,10 +361,17 @@ export function swap(w: WorldState, from: Asset, to: Asset, amountIn: number, mi
   if (route.out < minOut) return { ok: false, msg: tr('El precio se movió más que tu tolerancia') };
   let amount = amountIn;
   for (let i = 0; i < route.path.length - 1; i++) {
-    const x = route.path[i], y = route.path[i + 1];
+    const x = route.path[i],
+      y = route.path[i + 1];
     const p = poolOf(w, x, y)!;
     const out = hopOut(p, x, amount);
-    if (p.a === x) { p.ra += amount; p.rb -= out; } else { p.rb += amount; p.ra -= out; }
+    if (p.a === x) {
+      p.ra += amount;
+      p.rb -= out;
+    } else {
+      p.rb += amount;
+      p.ra -= out;
+    }
     amount = out;
   }
   w.wallet[from] = round(w.wallet[from] - amountIn);
@@ -253,7 +390,8 @@ export function fmt(n: number): string {
 
 export function buyFromShop(w: WorldState, id: string): Result {
   const def = itemDef(id);
-  if (w.wallet.STAR < def.price) return { ok: false, msg: `${tr('Necesitas {0} STAR. Conquista planetas o entrega encargos.', def.price)}` };
+  if (w.wallet.STAR < def.price)
+    return { ok: false, msg: `${tr('Necesitas {0} STAR. Conquista planetas o entrega encargos.', def.price)}` };
   w.wallet.STAR = round(w.wallet.STAR - def.price);
   // igual que Armory.buy: la mitad se quema y la otra va al tesoro
   w.stats.burned += def.price / 2;
@@ -272,7 +410,10 @@ export function craft(w: WorldState, id: string): Result {
   for (const [a, n] of cost) w.wallet[a] = round(w.wallet[a] - n);
   w.inventory[id] = (w.inventory[id] ?? 0) + 1;
   note(w, `${tr('Fabricaste {0}', itemDef(id).name)}`);
-  return { ok: true, msg: `${tr('Fabricaste {0}. Está en tu inventario: añade el ítem a la carga antes de la próxima Guerra total.', itemDef(id).name)}` };
+  return {
+    ok: true,
+    msg: `${tr('Fabricaste {0}. Está en tu inventario: añade el ítem a la carga antes de la próxima Guerra total.', itemDef(id).name)}`,
+  };
 }
 
 export function buyListing(w: WorldState, listingId: number): Result {
@@ -330,7 +471,8 @@ export function addToLoadout(w: WorldState, id: string): Result {
   const def = itemDef(id);
   if (def.category === 'skin') return { ok: false, msg: tr('Los cascos se equipan, no se cargan') };
   const owned = w.inventory[id] ?? 0;
-  if (w.loadout.filter(x => x === id).length >= owned) return { ok: false, msg: tr('No tienes más unidades de ese ítem') };
+  if (w.loadout.filter(x => x === id).length >= owned)
+    return { ok: false, msg: tr('No tienes más unidades de ese ítem') };
   if (w.loadout.length >= MAX_LOADOUT) return { ok: false, msg: `${tr('Máximo {0} ítems por partida', MAX_LOADOUT)}` };
   w.loadout.push(id);
   return { ok: true, msg: `${tr('{0} irá contigo a la próxima partida', def.name)}` };
@@ -340,8 +482,12 @@ function npcListing(w: WorldState) {
   const { r, done } = rngOf(w);
   const def = ITEMS[r.int(0, ITEMS.length - 1)];
   w.listings.push({
-    id: w.nextId++, item: def.id, price: round(def.price * r.range(0.7, 1.15), 1),
-    seller: r.int(0, NPCS.length - 1), mine: false, listedAt: w.ledger,
+    id: w.nextId++,
+    item: def.id,
+    price: round(def.price * r.range(0.7, 1.15), 1),
+    seller: r.int(0, NPCS.length - 1),
+    mine: false,
+    listedAt: w.ledger,
   });
   done();
 }
@@ -356,8 +502,13 @@ function newOrder(w: WorldState) {
   // paga un 15–35 % por encima del valor de mercado: el margen es el negocio del comerciante
   const value = spotPrice(w, want, pay) * amount;
   w.orders.push({
-    id: w.nextId++, station: r.int(0, STATIONS.length - 1), want, amount, pay,
-    reward: round(value * r.range(1.15, 1.35), 2), expires: w.ledger + r.int(60, 140),
+    id: w.nextId++,
+    station: r.int(0, STATIONS.length - 1),
+    want,
+    amount,
+    pay,
+    reward: round(value * r.range(1.15, 1.35), 2),
+    expires: w.ledger + r.int(60, 140),
   });
   done();
 }
@@ -365,7 +516,8 @@ function newOrder(w: WorldState) {
 export function fulfillOrder(w: WorldState, orderId: number): Result {
   const o = w.orders.find(x => x.id === orderId);
   if (!o) return { ok: false, msg: tr('Ese encargo ya no está') };
-  if (w.wallet[o.want] < o.amount) return { ok: false, msg: `${tr('Te faltan {0} {1}', fmt(o.amount - w.wallet[o.want]), o.want)}` };
+  if (w.wallet[o.want] < o.amount)
+    return { ok: false, msg: `${tr('Te faltan {0} {1}', fmt(o.amount - w.wallet[o.want]), o.want)}` };
   w.wallet[o.want] = round(w.wallet[o.want] - o.amount);
   w.wallet[o.pay] = round(w.wallet[o.pay] + o.reward);
   w.orders = w.orders.filter(x => x !== o);
@@ -377,13 +529,20 @@ export function fulfillOrder(w: WorldState, orderId: number): Result {
 /** cuánto más paga un encargo que el precio normal de lo que pide (0,2 = 20 %) */
 export const premium = (w: WorldState, o: Order) => o.reward / (spotPrice(w, o.want, o.pay) * o.amount) - 1;
 
-export interface Sourcing { from: Asset; in: number; out: number; path: Asset[]; /** ganancia estimada en la moneda que das */ gain: number }
+export interface Sourcing {
+  from: Asset;
+  in: number;
+  out: number;
+  path: Asset[];
+  /** ganancia estimada en la moneda que das */ gain: number;
+}
 
 /** la forma más barata de conseguir lo que falta para un encargo con lo que ya tienes */
 export function sourceOrder(w: WorldState, o: Order): Sourcing | null {
   const need = o.amount - w.wallet[o.want];
   if (need <= 0) return null;
-  let best: Sourcing | null = null, bestCost = Infinity;
+  let best: Sourcing | null = null,
+    bestCost = Infinity;
   for (const from of GAME_ASSETS) {
     if (from === o.want) continue;
     const q = quoteReceive(w, from, o.want, need * 1.002);
@@ -402,7 +561,11 @@ export function sourceAndFulfill(w: WorldState, orderId: number): Result {
   const o = w.orders.find(x => x.id === orderId);
   if (!o) return { ok: false, msg: tr('Ese encargo ya no está') };
   const s = sourceOrder(w, o);
-  if (!s) return { ok: false, msg: `${tr('No te alcanza para conseguir {0} {1}', fmt(Math.max(0, o.amount - w.wallet[o.want])), o.want)}` };
+  if (!s)
+    return {
+      ok: false,
+      msg: `${tr('No te alcanza para conseguir {0} {1}', fmt(Math.max(0, o.amount - w.wallet[o.want])), o.want)}`,
+    };
   const r = swap(w, s.from, o.want, s.in);
   return r.ok ? fulfillOrder(w, orderId) : r;
 }
@@ -412,7 +575,8 @@ export function sourceAndFulfill(w: WorldState, orderId: number): Result {
 export function tickLedger(w: WorldState) {
   w.ledger++;
   const { r, done } = rngOf(w);
-  const roll = r.next(), roll2 = r.next();
+  const roll = r.next(),
+    roll2 = r.next();
   done();
   // compradores del mercado: una oferta tuya razonable se vende con el tiempo
   for (const l of w.listings.filter(x => x.mine)) {
@@ -450,7 +614,11 @@ export function visitProject(w: WorldState, slug: string): boolean {
   return true;
 }
 
-export interface MatchLoadout { interceptors: number; mechas: number; bonus: { lumens: number; metal: number } }
+export interface MatchLoadout {
+  interceptors: number;
+  mechas: number;
+  bonus: { lumens: number; metal: number };
+}
 
 /** como Vault.open: quema los ítems cargados y devuelve lo que aportan a la partida */
 export function consumeLoadout(w: WorldState): MatchLoadout {
@@ -459,7 +627,10 @@ export function consumeLoadout(w: WorldState): MatchLoadout {
     if (!((w.inventory[id] ?? 0) > 0)) continue;
     if (id === 'escuadra-interceptores') out.interceptors += 3;
     if (id === 'escuadra-mechas') out.mechas += 2;
-    if (id === 'plano-reservas') { out.bonus.lumens += 300; out.bonus.metal += 200; }
+    if (id === 'plano-reservas') {
+      out.bonus.lumens += 300;
+      out.bonus.metal += 200;
+    }
     takeItem(w, id);
   }
   w.loadout = [];
@@ -473,17 +644,23 @@ export function warRecord(w: WorldState): { wins: number; points: number } {
   return { wins: own.length, points: own.reduce((n, s) => n + WAR_POINTS[s.difficulty], 0) };
 }
 
-export interface MatchOutcome { sector: string; won: boolean; res: { lumens: number; metal: number; energy: number } }
+export interface MatchOutcome {
+  sector: string;
+  won: boolean;
+  res: { lumens: number; metal: number; energy: number };
+}
 
 /** guarda en el juego el metal y la energía que sobraron (con tope) y, si ganaste, suma el botín y los puntos de rango */
 export function settleMatch(w: WorldState, o: MatchOutcome): string {
   const s = w.sectors.find(x => x.id === o.sector);
   const mtl = Math.min(LEFTOVER_CAP, Math.floor(o.res.metal / 10));
   const nrg = Math.min(LEFTOVER_CAP, Math.floor(o.res.energy / 10));
-  w.wallet.MTL += mtl; w.wallet.NRG += nrg;
+  w.wallet.MTL += mtl;
+  w.wallet.NRG += nrg;
   let msg = tr('Lo que guardaste para fabricar: +{0} MTL, +{1} NRG.', mtl, nrg);
   if (o.won) {
-    const mult = WAR_POINTS[s?.difficulty ?? 'facil'], before = warRecord(w);
+    const mult = WAR_POINTS[s?.difficulty ?? 'facil'],
+      before = warRecord(w);
     w.war = { wins: before.wins + 1, points: before.points + mult };
     w.wallet.LMN += LOOT_LMN * mult;
     msg += ` ${tr('Botín: +{0} LMN.', LOOT_LMN * mult)} ${mult === 1 ? tr('+1 punto de rango.') : tr('+{0} puntos de rango.', mult)}`;
@@ -507,16 +684,25 @@ const KEY = 'stellar-conquer.world.v1';
  * con su id traducido, así que cambiar de idioma dejaba el juego sin ese sector y no abría.
  */
 export function repair(w: WorldState): WorldState {
-  const old = new Map((w.sectors ?? []).map(s => [['vorágine', 'maelstrom'].includes(s.id) ? 'voragine' : s.id, s.owner]));
+  const old = new Map(
+    (w.sectors ?? []).map(s => [['vorágine', 'maelstrom'].includes(s.id) ? 'voragine' : s.id, s.owner]),
+  );
   w.sectors = newSectors().map(s => ({ ...s, owner: old.get(s.id) ?? s.owner }));
   // las partidas viejas guardaron estos nombres ya traducidos: se cambian por un número
   for (const l of w.listings) if (typeof l.seller !== 'number') l.seller = l.id;
   for (const o of w.orders) if (typeof o.station !== 'number') o.station = o.id;
   // antes había XLM y USDC simulados, que se confundían con los de la wallet: pasan a STAR al precio del juego
   for (const a of ['XLM', 'USDC'] as Asset[]) {
-    if (w.wallet[a] > 0) { w.wallet.STAR = round(w.wallet.STAR + w.wallet[a] * spotPrice(w, a, 'STAR'), 2); w.wallet[a] = 0; }
+    if (w.wallet[a] > 0) {
+      w.wallet.STAR = round(w.wallet.STAR + w.wallet[a] * spotPrice(w, a, 'STAR'), 2);
+      w.wallet[a] = 0;
+    }
   }
-  for (const o of w.orders) if (o.pay !== 'STAR') { o.reward = round(o.reward * spotPrice(w, o.pay, 'STAR'), 2); o.pay = 'STAR'; }
+  for (const o of w.orders)
+    if (o.pay !== 'STAR') {
+      o.reward = round(o.reward * spotPrice(w, o.pay, 'STAR'), 2);
+      o.pay = 'STAR';
+    }
   return w;
 }
 
@@ -527,7 +713,9 @@ export function loadWorld(): WorldState {
       const w = JSON.parse(raw) as WorldState;
       if (w.version === 1) return repair(w);
     }
-  } catch { /* almacenamiento bloqueado: se empieza de cero */ }
+  } catch {
+    /* almacenamiento bloqueado: se empieza de cero */
+  }
   return createWorld((Math.random() * 2 ** 31) >>> 0);
 }
 
@@ -537,13 +725,23 @@ export function savedWorld(): WorldState | null {
     const raw = localStorage.getItem(KEY);
     const w = raw ? (JSON.parse(raw) as WorldState) : null;
     return w?.version === 1 ? repair(w) : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 export function resetWorld() {
-  try { localStorage.removeItem(KEY); } catch { /* sin almacenamiento */ }
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    /* sin almacenamiento */
+  }
 }
 
 export function saveWorld(w: WorldState) {
-  try { localStorage.setItem(KEY, JSON.stringify(w)); } catch { /* sin almacenamiento */ }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(w));
+  } catch {
+    /* sin almacenamiento */
+  }
 }

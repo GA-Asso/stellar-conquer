@@ -21,7 +21,9 @@ const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'world', 
 async function get(path) {
   for (let attempt = 1; ; attempt++) {
     try {
-      const r = await fetch(`${API}/${path}`, { headers: { accept: 'application/json', 'user-agent': 'stellar-conquer-snapshot' } });
+      const r = await fetch(`${API}/${path}`, {
+        headers: { accept: 'application/json', 'user-agent': 'stellar-conquer-snapshot' },
+      });
       if (!r.ok) throw new Error(`${r.status} ${path}`);
       return await r.json();
     } catch (e) {
@@ -58,7 +60,9 @@ async function projects() {
           st: STATUS[p.status] ?? 'D',
           scf: num(p.scfTotalAwardedUSD),
           tvl: num(p.tvlUSD),
-          au: p.audits?.count ? { n: p.audits.count, by: p.audits.auditors ?? [], at: p.audits.latestAt ?? null } : null,
+          au: p.audits?.count
+            ? { n: p.audits.count, by: p.audits.auditors ?? [], at: p.audits.latestAt ?? null }
+            : null,
           r: p.reposCount ?? p.repos?.length ?? 0,
           // enlaces propios del proyecto: así la ficha no depende de una sola fuente
           web: cleanUrl(p.links?.website),
@@ -81,7 +85,12 @@ async function projects() {
 async function alive(url) {
   for (const method of ['HEAD', 'GET']) {
     try {
-      const r = await fetch(url, { method, redirect: 'follow', signal: AbortSignal.timeout(9000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; stellar-conquer-snapshot)' } });
+      const r = await fetch(url, {
+        method,
+        redirect: 'follow',
+        signal: AbortSignal.timeout(9000),
+        headers: { 'user-agent': 'Mozilla/5.0 (compatible; stellar-conquer-snapshot)' },
+      });
       if (r.status < 400 || [400, 401, 403, 405, 429].includes(r.status)) return true;
       if (method === 'GET') return false;
     } catch {
@@ -93,19 +102,29 @@ async function alive(url) {
 
 async function checkSites(list) {
   const queue = list.filter(p => p.web);
-  let done = 0, dead = 0;
-  await Promise.all(Array.from({ length: 24 }, async () => {
-    for (let p; (p = queue.shift());) {
-      if (!(await alive(p.web))) { p.down = 1; dead++; }
-      if (++done % 100 === 0) console.log(`  webs comprobadas: ${done} (${dead} caídas)`);
-    }
-  }));
+  let done = 0,
+    dead = 0;
+  await Promise.all(
+    Array.from({ length: 24 }, async () => {
+      for (let p; (p = queue.shift());) {
+        if (!(await alive(p.web))) {
+          p.down = 1;
+          dead++;
+        }
+        if (++done % 100 === 0) console.log(`  webs comprobadas: ${done} (${dead} caídas)`);
+      }
+    }),
+  );
   return dead;
 }
 
 /** datos de hoy sobre los planetas de siempre, en el mismo orden */
 async function sameMap(old, today) {
-  const vite = await createServer({ server: { middlewareMode: true, watch: null, hmr: false, ws: false }, appType: 'custom', logLevel: 'error' });
+  const vite = await createServer({
+    server: { middlewareMode: true, watch: null, hmr: false, ws: false },
+    appType: 'custom',
+    logLevel: 'error',
+  });
   const { galaxyForProject } = await vite.ssrLoadModule('/src/world/atlas.ts');
   await vite.close();
   const now = new Map(today.map(p => [p.s, p]));
@@ -113,7 +132,11 @@ async function sameMap(old, today) {
     const p = now.get(was.s);
     if (!p) return { ...was, gone: 1, ...(base && { base }) };
     const kept = base ?? { scf: was.scf, tvl: was.tvl, au: !!was.au };
-    return { ...p, ...(galaxyForProject(p) !== galaxyForProject(was) && { c: was.c, t: was.t }), ...((kept.scf !== p.scf || kept.tvl !== p.tvl || kept.au !== !!p.au) && { base: kept }) };
+    return {
+      ...p,
+      ...(galaxyForProject(p) !== galaxyForProject(was) && { c: was.c, t: was.t }),
+      ...((kept.scf !== p.scf || kept.tvl !== p.tvl || kept.au !== !!p.au) && { base: kept }),
+    };
   });
 }
 
@@ -129,7 +152,8 @@ async function main() {
     get('partners?limit=100'),
   ]);
 
-  const old = await readFile(OUT, 'utf8').then(JSON.parse, () => null), list = old ? await sameMap(old.projects, today) : today;
+  const old = await readFile(OUT, 'utf8').then(JSON.parse, () => null),
+    list = old ? await sameMap(old.projects, today) : today;
   const dead = await checkSites(list);
   const checkedAt = new Date().toISOString().slice(0, 10);
 
@@ -168,29 +192,66 @@ async function main() {
       commits28d: eco.developers.commits28d,
       fullTime: eco.developers.tenure.fullTime,
     },
-    categories: eco.categories.distribution.map(c => ({ c: c.category, n: c.projectCount, scfN: c.scfFundedCount, scf: num(c.scfTotalUSD) })),
+    categories: eco.categories.distribution.map(c => ({
+      c: c.category,
+      n: c.projectCount,
+      scfN: c.scfFundedCount,
+      scf: num(c.scfTotalUSD),
+    })),
     tvlTop: eco.tvl.top10.map(t => ({ s: t.slug, n: t.name, tvl: num(t.tvlUSD) })),
     stablecoins: stable.stablecoins.slice(0, 15).map(s => ({
-      t: s.ticker, n: s.name, by: s.company, peg: s.peg, kind: s.assetType, cap: num(s.marketCapUSD), holders: num(s.holders),
+      t: s.ticker,
+      n: s.name,
+      by: s.company,
+      peg: s.peg,
+      kind: s.assetType,
+      cap: num(s.marketCapUSD),
+      holders: num(s.holders),
     })),
     rwa: rwa.assets
       .filter(a => a.state === 'live' && a.rwaxyzValueUsd)
       .sort((a, b) => b.rwaxyzValueUsd - a.rwaxyzValueUsd)
       .slice(0, 12)
-      .map(a => ({ n: a.name, sym: a.symbol ?? a.code, by: a.issuerEntity, cls: a.assetClass, usd: num(a.rwaxyzValueUsd) })),
-    auditsByFirm: Object.entries(auditsByFirm).sort((a, b) => b[1] - a[1]).map(([firm, n]) => ({ firm, n })),
+      .map(a => ({
+        n: a.name,
+        sym: a.symbol ?? a.code,
+        by: a.issuerEntity,
+        cls: a.assetClass,
+        usd: num(a.rwaxyzValueUsd),
+      })),
+    auditsByFirm: Object.entries(auditsByFirm)
+      .sort((a, b) => b[1] - a[1])
+      .map(([firm, n]) => ({ firm, n })),
     activity: board.projects.slice(0, 15).map(p => ({ s: p.slug, n: p.name, commits: p.github?.commits90d ?? null })),
     hackathons: hacks.hackathons.slice(0, 20).map(h => ({
-      n: h.name, start: h.startDate, end: h.endDate, prize: num(h.prizePoolUSD), hackers: num(h.hackersCount), by: typeof h.organizer === 'object' ? h.organizer?.name ?? null : h.organizer ?? null, url: h.url ?? h.externalUrl,
+      n: h.name,
+      start: h.startDate,
+      end: h.endDate,
+      prize: num(h.prizePoolUSD),
+      hackers: num(h.hackersCount),
+      by: typeof h.organizer === 'object' ? (h.organizer?.name ?? null) : (h.organizer ?? null),
+      url: h.url ?? h.externalUrl,
     })),
-    partners: partners.partners.map(p => ({ n: p.name, type: p.partnerType, tag: trim(p.tagline, 90), url: p.websiteUrl, regions: p.regions ?? [], ramps: p.rampTypes ?? [] })),
+    partners: partners.partners.map(p => ({
+      n: p.name,
+      type: p.partnerType,
+      tag: trim(p.tagline, 90),
+      url: p.websiteUrl,
+      regions: p.regions ?? [],
+      ramps: p.rampTypes ?? [],
+    })),
     projects: list,
   };
 
   await mkdir(dirname(OUT), { recursive: true });
   await writeFile(OUT, JSON.stringify(snapshot));
   console.log(`directorio de hoy: ${today.length}; fuera de él: ${list.filter(p => p.gone).length}`);
-  console.log(`raven.json: ${list.length} proyectos (${dead} con la web caída), ${snapshot.stablecoins.length} stablecoins, ${snapshot.hackathons.length} hackathons → ${OUT}`);
+  console.log(
+    `raven.json: ${list.length} proyectos (${dead} con la web caída), ${snapshot.stablecoins.length} stablecoins, ${snapshot.hackathons.length} hackathons → ${OUT}`,
+  );
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+main().catch(e => {
+  console.error(e);
+  process.exit(1);
+});

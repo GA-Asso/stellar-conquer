@@ -4,24 +4,44 @@ import * as THREE from 'three';
 import { NOISE } from '../conquest/planet';
 import { ARM_TWIST, type Spiral } from './atlas';
 
-export interface Disc { /** el gas gira con sus planetas */ mesh: THREE.Mesh; setFocus(k: number): void; update(t: number): void }
+export interface Disc {
+  /** el gas gira con sus planetas */ mesh: THREE.Mesh;
+  setFocus(k: number): void;
+  update(t: number): void;
+}
 
 /** el gas suma luz sobre el fondo azul y se aclara: se compensa con un color más intenso */
 function saturate(hex: string) {
-  const c = new THREE.Color(hex), k = Math.max(c.r, c.g, c.b);
+  const c = new THREE.Color(hex),
+    k = Math.max(c.r, c.g, c.b);
   return c.setRGB((c.r / k) ** 1.7, (c.g / k) ** 1.7, (c.b / k) ** 1.7);
 }
 
 export function buildDisc(color: string, center: [number, number], y: number, shape: Spiral): Disc {
   const size = shape.R * 1.5;
   const uniforms = {
-    uColor: { value: saturate(color) }, uTime: { value: 0 }, uFocus: { value: 0 }, uSeed: { value: Math.abs(center[0] * 0.013 + center[1] * 0.007) },
-    uR0: { value: shape.r0 / size }, uR: { value: shape.R / size }, uArms: { value: shape.arms }, uTwist: { value: ARM_TWIST },
+    uColor: { value: saturate(color) },
+    uTime: { value: 0 },
+    uFocus: { value: 0 },
+    uSeed: { value: Math.abs(center[0] * 0.013 + center[1] * 0.007) },
+    uR0: { value: shape.r0 / size },
+    uR: { value: shape.R / size },
+    uArms: { value: shape.arms },
+    uTwist: { value: ARM_TWIST },
   };
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size * 2, size * 2), new THREE.ShaderMaterial({
-    uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    vertexShader: 'varying vec2 vQ; varying float vD; void main() { vD = -(modelViewMatrix * vec4(position, 1.0)).z; vQ = vec2(position.x, -position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); vQ /= ' + size.toFixed(2) + '; }',
-    fragmentShader: /* glsl */ `
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(size * 2, size * 2),
+    new THREE.ShaderMaterial({
+      uniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      vertexShader:
+        'varying vec2 vQ; varying float vD; void main() { vD = -(modelViewMatrix * vec4(position, 1.0)).z; vQ = vec2(position.x, -position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); vQ /= ' +
+        size.toFixed(2) +
+        '; }',
+      fragmentShader: /* glsl */ `
       uniform vec3 uColor; uniform float uTime, uFocus, uSeed, uR0, uR, uArms, uTwist; varying vec2 vQ; varying float vD;
       ${NOISE}
       void main() {
@@ -42,11 +62,21 @@ export function buildDisc(color: string, center: [number, number], y: number, sh
         // de cerca el gas se atenúa: si no, tapa a los planetas con manchas borrosas
         gl_FragColor = vec4(col * (0.8 + 0.2 * uFocus) * mix(0.05, 0.42, smoothstep(160.0, 900.0, vD)), 1.0);
       }`,
-  }));
+    }),
+  );
   // cada disco se inclina hacia un lado distinto; el del centro queda plano, bajo el Observatorio
-  const lean = y ? 0.5 : 0, way = center[0] * 0.011 + center[1] * 0.007;
+  const lean = y ? 0.5 : 0,
+    way = center[0] * 0.011 + center[1] * 0.007;
   mesh.rotation.set(-Math.PI / 2 + Math.sin(way) * lean, Math.cos(way) * lean, 0);
   mesh.position.set(center[0], y - 26, center[1]);
   mesh.renderOrder = -5;
-  return { mesh, setFocus(k) { uniforms.uFocus.value = k; }, update(t) { uniforms.uTime.value = t; } };
+  return {
+    mesh,
+    setFocus(k) {
+      uniforms.uFocus.value = k;
+    },
+    update(t) {
+      uniforms.uTime.value = t;
+    },
+  };
 }

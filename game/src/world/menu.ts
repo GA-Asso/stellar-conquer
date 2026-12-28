@@ -8,7 +8,20 @@ import sky from '../landing/frames/d2.webp';
 import type { Difficulty } from '../sim/ai';
 import { ask } from '../ui/dialog';
 import { COMMANDERS } from '../ui/guide';
-import { chooseFaction, CATALOG_SLUGS, catalogEntry, factionOf, FACTIONS, lean, leaning, ownerOf, syncOwners, tally, walletSide, type FactionId } from './factions';
+import {
+  chooseFaction,
+  CATALOG_SLUGS,
+  catalogEntry,
+  factionOf,
+  FACTIONS,
+  lean,
+  leaning,
+  ownerOf,
+  syncOwners,
+  tally,
+  walletSide,
+  type FactionId,
+} from './factions';
 import { loadWorld, resetWorld, savedWorld, saveWorld, type WorldState } from './economy';
 import { playIntro, warmIntro } from './intro';
 import battleImg from './img/battle.webp';
@@ -21,7 +34,13 @@ import quasarBig from './img/quasar@2x.webp';
 import warImg from './img/war.webp';
 
 /** partida a medias que se puede retomar */
-export interface Saved { id: string; name: string; note: string; resume(): void; drop(): void }
+export interface Saved {
+  id: string;
+  name: string;
+  note: string;
+  resume(): void;
+  drop(): void;
+}
 export interface MenuEvents {
   universe(): void;
   battle(level: Difficulty): void;
@@ -34,12 +53,15 @@ export interface MenuEvents {
 const FIGURE: Record<FactionId, string> = { nova, pulsar, quasar };
 /** la misma figura al doble, para pantallas grandes o de alta densidad */
 const BIG: Record<FactionId, string> = { nova: novaBig, pulsar: pulsarBig, quasar: quasarBig };
-const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 5.500l6.500 6.500-6.500 6.500"/></svg>';
+const ARROW =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 5.500l6.500 6.500-6.500 6.500"/></svg>';
 
 /** abre el menú y devuelve cómo cerrarlo */
 export function showMenu(host: HTMLElement, ev: MenuEvents): () => void {
-  const saved = savedWorld(), mine = walletSide() ?? factionOf(saved?.faction)?.id ?? null;
-  let side: FactionId = mine ?? leaning() ?? 'nova', level: Difficulty = 'facil';
+  const saved = savedWorld(),
+    mine = walletSide() ?? factionOf(saved?.faction)?.id ?? null;
+  let side: FactionId = mine ?? leaning() ?? 'nova',
+    level: Difficulty = 'facil';
   const count = (chain: Map<string, { faction: number }> | null) => {
     const w: Pick<WorldState, 'owners'> = { owners: saved?.owners };
     if (chain) syncOwners(w, chain);
@@ -70,43 +92,97 @@ export function showMenu(host: HTMLElement, ev: MenuEvents): () => void {
       <footer class="mn-foot"><a href="https://stellar.expert/explorer/testnet/contract/${TESTNET.contracts.galaxy}" target="_blank" rel="noopener">${tr('Contrato en Stellar testnet')}</a><a href="${location.pathname}">${tr('Ver la portada')}</a><span id="mn-data">${tr('Datos: Stellar Scout vía Raven')}</span>${saved ? `<button id="mn-reset">${tr('Empezar de cero')}</button>` : ''}</footer>
     </div>`;
   const $ = <T extends HTMLElement = HTMLElement>(q: string) => d.querySelector<T>(q)!;
-  const all = (q: string, f: (b: HTMLButtonElement) => void) => d.querySelectorAll<HTMLButtonElement>(q).forEach(b => b.addEventListener('click', () => f(b)));
+  const all = (q: string, f: (b: HTMLButtonElement) => void) =>
+    d.querySelectorAll<HTMLButtonElement>(q).forEach(b => b.addEventListener('click', () => f(b)));
 
   const paint = () => {
-    const f = factionOf(side)!, order = [side, ...FACTIONS.map(x => x.id).filter(x => x !== side)];
+    const f = factionOf(side)!,
+      order = [side, ...FACTIONS.map(x => x.id).filter(x => x !== side)];
     d.style.setProperty('--side', f.color);
     $('.mn-word').textContent = f.name;
     d.style.setProperty('--n', String(f.name.length));
-    $('.mn-word').classList.toggle('tilde', /[^ -~]/.test(f.name));  // sitio para el acento, que sobresale por arriba
+    $('.mn-word').classList.toggle('tilde', /[^ -~]/.test(f.name)); // sitio para el acento, que sobresale por arriba
     $('#mn-title').textContent = mine ? tr('{0} te espera', COMMANDERS[side].name) : tr('Elige tu bando');
-    $('#mn-lead').textContent = mine ? tr('{0} controla {1} planetas y quedan {2} libres. Cada uno es un proyecto real de Stellar.', f.name, now[side], now.libre) : `${f.motto} ${tr('Conquista proyectos reales de Stellar para tu bando.')}`;
+    $('#mn-lead').textContent = mine
+      ? tr(
+          '{0} controla {1} planetas y quedan {2} libres. Cada uno es un proyecto real de Stellar.',
+          f.name,
+          now[side],
+          now.libre,
+        )
+      : `${f.motto} ${tr('Conquista proyectos reales de Stellar para tu bando.')}`;
     $('.mn-play span').textContent = mine ? tr('Continuar la guerra') : tr('Luchar con {0}', f.name);
-    d.querySelectorAll<HTMLElement>('.mn-fig').forEach(b => { b.dataset.at = String(order.indexOf(b.dataset.side as FactionId)); });
-    d.querySelectorAll<HTMLElement>('.mn-pick button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.side === side)));
-    $('#mn-bar').innerHTML = [...FACTIONS.map(x => [x.name, now[x.id], x.color] as const), [tr('Libres'), now.libre, '#7f8aa8'] as const]
-      .map(([name, n, color]) => `<div style="flex:${n};--f:${color}"><b>${n}</b> ${name}<i></i></div>`).join('');
+    d.querySelectorAll<HTMLElement>('.mn-fig').forEach(b => {
+      b.dataset.at = String(order.indexOf(b.dataset.side as FactionId));
+    });
+    d.querySelectorAll<HTMLElement>('.mn-pick button').forEach(b =>
+      b.setAttribute('aria-pressed', String(b.dataset.side === side)),
+    );
+    $('#mn-bar').innerHTML = [
+      ...FACTIONS.map(x => [x.name, now[x.id], x.color] as const),
+      [tr('Libres'), now.libre, '#7f8aa8'] as const,
+    ]
+      .map(([name, n, color]) => `<div style="flex:${n};--f:${color}"><b>${n}</b> ${name}<i></i></div>`)
+      .join('');
   };
-  const say = (text: string) => { $('#mn-note').innerHTML = text; };
+  const say = (text: string) => {
+    $('#mn-note').innerHTML = text;
+  };
 
-  const close = () => { d.remove(); };
-  all('[data-side]', b => { side = b.dataset.side as FactionId; lean(side); paint(); warmIntro(side); });
-  all('[data-d]', b => { $('[data-d].on').classList.remove('on'); b.classList.add('on'); level = b.dataset.d as Difficulty; });
+  const close = () => {
+    d.remove();
+  };
+  all('[data-side]', b => {
+    side = b.dataset.side as FactionId;
+    lean(side);
+    paint();
+    warmIntro(side);
+  });
+  all('[data-d]', b => {
+    $('[data-d].on').classList.remove('on');
+    b.classList.add('on');
+    level = b.dataset.d as Difficulty;
+  });
   all('[data-resume]', b => ev.saved[Number(b.dataset.i)].resume());
   all('[data-drop]', async b => {
-    if (await ask(host, tr('¿Borrar esta partida?'), tr('No se puede recuperar.'), [{ id: 'no', label: tr('Conservar'), kind: 'main' }, { id: 'yes', label: tr('Borrar'), kind: 'danger' }]) !== 'yes') return;
+    if (
+      (await ask(host, tr('¿Borrar esta partida?'), tr('No se puede recuperar.'), [
+        { id: 'no', label: tr('Conservar'), kind: 'main' },
+        { id: 'yes', label: tr('Borrar'), kind: 'danger' },
+      ])) !== 'yes'
+    )
+      return;
     ev.saved[Number(b.dataset.i)].drop();
     b.closest('.mn-saved')!.remove();
   });
   all('#go-universe', async b => {
     b.disabled = true;
-    if (!mine) { const w = loadWorld(); chooseFaction(w, side); saveWorld(w); await playIntro(side); }
+    if (!mine) {
+      const w = loadWorld();
+      chooseFaction(w, side);
+      saveWorld(w);
+      await playIntro(side);
+    }
     ev.universe();
   });
   all('#mn-meet', () => void playIntro(side));
   all('#go-conquest', () => ev.battle(level));
   all('#go-match', () => ev.war(level));
   all('#mn-reset', async () => {
-    if (await ask(host, tr('¿Borrar tu progreso?'), tr('Pierdes tu bando, tus visitas y tu inventario de este navegador. Tu wallet y tus planetas en Stellar se quedan.'), [{ id: 'no', label: tr('Conservar'), kind: 'main' }, { id: 'yes', label: tr('Sí, borrar'), kind: 'danger' }]) !== 'yes') return;
+    if (
+      (await ask(
+        host,
+        tr('¿Borrar tu progreso?'),
+        tr(
+          'Pierdes tu bando, tus visitas y tu inventario de este navegador. Tu wallet y tus planetas en Stellar se quedan.',
+        ),
+        [
+          { id: 'no', label: tr('Conservar'), kind: 'main' },
+          { id: 'yes', label: tr('Sí, borrar'), kind: 'danger' },
+        ],
+      )) !== 'yes'
+    )
+      return;
     resetWorld();
     location.reload();
   });
@@ -120,10 +196,21 @@ export function showMenu(host: HTMLElement, ev: MenuEvents): () => void {
   say(tr('Leyendo el mapa en Stellar…'));
   host.append(d);
 
-  void import('../chain/galaxy').then(c => c.readMap()).then(m => {
-    now = count(m); paint();
-    say(`<b>${m.size}</b> ${m.size === 1 ? tr('conquista confirmada') : tr('conquistas confirmadas')} ${tr('en Stellar')}`);
-  }, () => say(tr('Sin conexión con Stellar. Este es el último mapa que conoces.')));
-  void ev.date.then(iso => { if (iso) $('#mn-data').textContent = tr('Datos: Stellar Scout vía Raven, {0}', new Date(iso).toLocaleDateString(LOCALE)); });
+  void import('../chain/galaxy')
+    .then(c => c.readMap())
+    .then(
+      m => {
+        now = count(m);
+        paint();
+        say(
+          `<b>${m.size}</b> ${m.size === 1 ? tr('conquista confirmada') : tr('conquistas confirmadas')} ${tr('en Stellar')}`,
+        );
+      },
+      () => say(tr('Sin conexión con Stellar. Este es el último mapa que conoces.')),
+    );
+  void ev.date.then(iso => {
+    if (iso)
+      $('#mn-data').textContent = tr('Datos: Stellar Scout vía Raven, {0}', new Date(iso).toLocaleDateString(LOCALE));
+  });
   return close;
 }

@@ -10,20 +10,41 @@ import { SIDE_COLORS } from './forge';
 const VIOLET = new THREE.Color('#8b5cff');
 const CYAN = new THREE.Color('#2ee6ff');
 
-const add = (o: THREE.Object3D, x: number, y: number, z: number) => { o.position.set(x, y, z); return o; };
-const glowMat = (c: THREE.Color, k = 1.4, opacity = 1) => new THREE.MeshBasicMaterial({
-  color: c.clone().multiplyScalar(k), transparent: opacity < 1, opacity, blending: opacity < 1 ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: opacity >= 1,
-});
+const add = (o: THREE.Object3D, x: number, y: number, z: number) => {
+  o.position.set(x, y, z);
+  return o;
+};
+const glowMat = (c: THREE.Color, k = 1.4, opacity = 1) =>
+  new THREE.MeshBasicMaterial({
+    color: c.clone().multiplyScalar(k),
+    transparent: opacity < 1,
+    opacity,
+    blending: opacity < 1 ? THREE.AdditiveBlending : THREE.NormalBlending,
+    depthWrite: opacity >= 1,
+  });
 
 /**
  * Fondo de la galaxia muy por debajo del plano de juego: brazos de polvo, regiones de gas y un tinte del bando
  * alrededor de cada base. Se pinta una sola vez en una textura; después cuesta lo mismo que una imagen.
  */
 function dustFloor(renderer: THREE.WebGLRenderer): THREE.Mesh {
-  const target = new THREE.WebGLRenderTarget(2048, 2048, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-  const span = 2600, uv = (side: 0 | 1) => { const p = coreHome(side); return new THREE.Vector2(p.x / span + 0.5, 0.5 - p.z / span); };
+  const target = new THREE.WebGLRenderTarget(2048, 2048, {
+    type: THREE.HalfFloatType,
+    generateMipmaps: true,
+    minFilter: THREE.LinearMipmapLinearFilter,
+  });
+  const span = 2600,
+    uv = (side: 0 | 1) => {
+      const p = coreHome(side);
+      return new THREE.Vector2(p.x / span + 0.5, 0.5 - p.z / span);
+    };
   const paint = new THREE.ShaderMaterial({
-    uniforms: { uA: { value: SIDE_COLORS[0] }, uB: { value: SIDE_COLORS[1] }, uPa: { value: uv(0) }, uPb: { value: uv(1) } },
+    uniforms: {
+      uA: { value: SIDE_COLORS[0] },
+      uB: { value: SIDE_COLORS[1] },
+      uPa: { value: uv(0) },
+      uPb: { value: uv(1) },
+    },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: /* glsl */ `varying vec2 vUv; uniform vec3 uA, uB; uniform vec2 uPa, uPb;
       ${NOISE}
@@ -48,14 +69,26 @@ function dustFloor(renderer: THREE.WebGLRenderer): THREE.Mesh {
         gl_FragColor = vec4(col * smoothstep(0.5, 0.26, r), 1.0);
       }`,
   });
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), paint), stage = new THREE.Scene().add(quad);
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), paint),
+    stage = new THREE.Scene().add(quad);
   quad.frustumCulled = false;
   const before = renderer.getRenderTarget();
   renderer.setRenderTarget(target);
   renderer.render(stage, new THREE.Camera());
   renderer.setRenderTarget(before);
-  quad.geometry.dispose(); paint.dispose();
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(span, span), new THREE.MeshBasicMaterial({ map: target.texture, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0.46 }));
+  quad.geometry.dispose();
+  paint.dispose();
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(span, span),
+    new THREE.MeshBasicMaterial({
+      map: target.texture,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+      opacity: 0.46,
+    }),
+  );
   m.rotation.x = -Math.PI / 2;
   m.position.y = -170;
   m.renderOrder = -1;
@@ -66,7 +99,14 @@ export class Scenery {
   readonly group = new THREE.Group();
   private quorumLinks: THREE.LineBasicMaterial[] = [];
   private nodes: THREE.Mesh[] = [];
-  private sats: { obj: THREE.Group; light: THREE.MeshBasicMaterial; r: number; speed: number; phase: number; y: number }[] = [];
+  private sats: {
+    obj: THREE.Group;
+    light: THREE.MeshBasicMaterial;
+    r: number;
+    speed: number;
+    phase: number;
+    y: number;
+  }[] = [];
   private flash = 0;
 
   constructor(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
@@ -75,7 +115,10 @@ export class Scenery {
     const dark = new THREE.MeshStandardMaterial({ color: 0x2c3244, metalness: 0.6, roughness: 0.4 });
 
     // quórums de validadores en las dos esquinas sin bases
-    for (const [cx, cz] of [[-325, -325], [325, 325]]) {
+    for (const [cx, cz] of [
+      [-325, -325],
+      [325, 325],
+    ]) {
       const pts: THREE.Vector3[] = [];
       for (let i = 0; i < 3; i++) {
         const a = (i / 3) * Math.PI * 2 + (cx < 0 ? 0.3 : 1.3);
@@ -94,7 +137,13 @@ export class Scenery {
         node.scale.setScalar(1.7);
         this.group.add(node);
       }
-      const mat = new THREE.LineBasicMaterial({ color: VIOLET.clone().multiplyScalar(1.3), transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false });
+      const mat = new THREE.LineBasicMaterial({
+        color: VIOLET.clone().multiplyScalar(1.3),
+        transparent: true,
+        opacity: 0.25,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
       const geo = new THREE.BufferGeometry().setFromPoints([...pts, pts[0]].map(p => p.clone().setY(6)));
       this.group.add(new THREE.Line(geo, mat));
       this.quorumLinks.push(mat);
@@ -105,23 +154,52 @@ export class Scenery {
       const sat = new THREE.Group();
       sat.scale.setScalar(1.6);
       sat.add(new THREE.Mesh(new THREE.BoxGeometry(2, 1.4, 2), hull));
-      for (const x of [-3, 3]) sat.add(add(new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.1, 1.6), new THREE.MeshStandardMaterial({ color: 0x14204a, emissive: 0x0b1f6b, emissiveIntensity: 0.6, metalness: 0.6, roughness: 0.3 })), x, 0, 0));
+      for (const x of [-3, 3])
+        sat.add(
+          add(
+            new THREE.Mesh(
+              new THREE.BoxGeometry(3.4, 0.1, 1.6),
+              new THREE.MeshStandardMaterial({
+                color: 0x14204a,
+                emissive: 0x0b1f6b,
+                emissiveIntensity: 0.6,
+                metalness: 0.6,
+                roughness: 0.3,
+              }),
+            ),
+            x,
+            0,
+            0,
+          ),
+        );
       const light = glowMat(CYAN, 2);
       sat.add(add(new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), light), 0, 1, 0));
       this.group.add(sat);
-      this.sats.push({ obj: sat, light, r: 420 + (i % 2) * 24, speed: 0.02 + i * 0.004, phase: i * 1.6, y: 18 + i * 4 });
+      this.sats.push({
+        obj: sat,
+        light,
+        r: 420 + (i % 2) * 24,
+        speed: 0.02 + i * 0.004,
+        phase: i * 1.6,
+        y: 18 + i * 4,
+      });
     }
 
     scene.add(this.group);
   }
 
   // destello del consenso: los quórums se enlazan y los satélites parpadean
-  onLedger() { this.flash = 1; }
+  onLedger() {
+    this.flash = 1;
+  }
 
   update(t: number, dt: number) {
     this.flash = Math.max(0, this.flash - dt * 1.2);
     for (const m of this.quorumLinks) m.opacity = 0.18 + this.flash * 0.7;
-    this.nodes.forEach((n, i) => { n.rotation.y = t * 0.8 + i; n.position.y = 5 + Math.sin(t * 1.5 + i) * 0.5; });
+    this.nodes.forEach((n, i) => {
+      n.rotation.y = t * 0.8 + i;
+      n.position.y = 5 + Math.sin(t * 1.5 + i) * 0.5;
+    });
     for (const s of this.sats) {
       const a = s.phase + t * s.speed;
       s.obj.position.set(Math.cos(a) * s.r, s.y, Math.sin(a) * s.r);
@@ -136,7 +214,8 @@ export class Scenery {
       const m = o as THREE.Mesh;
       m.geometry?.dispose();
       const mat = m.material as THREE.Material | THREE.Material[] | undefined;
-      if (Array.isArray(mat)) mat.forEach(x => x.dispose()); else mat?.dispose();
+      if (Array.isArray(mat)) mat.forEach(x => x.dispose());
+      else mat?.dispose();
     });
   }
 }

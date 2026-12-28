@@ -9,7 +9,8 @@ describe('recompensas', () => {
   });
   it('solo se cobra de la wallet lo que falta', () => {
     const w = createWorld();
-    w.wallet.STAR = 4; w.wallet.LMN = 100;
+    w.wallet.STAR = 4;
+    w.wallet.LMN = 100;
     expect(shortfall(w, { STAR: 10, LMN: 60 })).toEqual({ STAR: 6 });
     expect(shortfall(w, { STAR: 4 })).toEqual({});
   });

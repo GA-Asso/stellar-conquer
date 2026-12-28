@@ -4,7 +4,19 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BEACON_LEDGERS_TO_WIN, LEDGER_TICKS, MODULES, PLANET, UNITS } from '../sim/defs';
 import { hexToWorld } from '../sim/hex';
 import { coreOf, dist, hiddenFrom, marketAccess } from '../sim/sim';
-import type { Asteroid, AsteroidKind, Entity, Era, Hex, Module, ModuleType, Side, SimState, Unit, Vec } from '../sim/types';
+import type {
+  Asteroid,
+  AsteroidKind,
+  Entity,
+  Era,
+  Hex,
+  Module,
+  ModuleType,
+  Side,
+  SimState,
+  Unit,
+  Vec,
+} from '../sim/types';
 import { Fx } from './fx';
 import { iconSprite, MODULE_ROLE, ROLE_INFO } from './icons';
 import { pose } from './army';
@@ -82,49 +94,96 @@ export class GameView {
   private ringGeo = new THREE.RingGeometry(1, 1.12, 48);
   /** los edificios son grandes: el mismo aro se vería como un disco */
   private wideRingGeo = new THREE.RingGeometry(1, 1.025, 96);
-  private haze: MistLook; private env: number; private sunWas: { power: number; color: THREE.Color; at: THREE.Vector3 };
+  private haze: MistLook;
+  private env: number;
+  private sunWas: { power: number; color: THREE.Color; at: THREE.Vector3 };
   /** lleva la sombra a donde mira la cámara */
   private shade: (x: number, z: number) => void;
   private ghost: { type: ModuleType; obj: THREE.Group } | null = null;
-  private ghostOk = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 2, 0.8), transparent: true, opacity: 0.35, depthWrite: false });
-  private ghostBad = new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 0.3, 0.4), transparent: true, opacity: 0.35, depthWrite: false });
+  private ghostOk = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(0.4, 2, 0.8),
+    transparent: true,
+    opacity: 0.35,
+    depthWrite: false,
+  });
+  private ghostBad = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(2, 0.3, 0.4),
+    transparent: true,
+    opacity: 0.35,
+    depthWrite: false,
+  });
   private ports: THREE.InstancedMesh;
   private time = 0;
   /** era del jugador: con ella se dibuja el plano de lo que va a construir */
   private era: Era = 1;
 
-  constructor(private space: SpaceScene, private local: Side) {
+  constructor(
+    private space: SpaceScene,
+    private local: Side,
+  ) {
     // campo de visión cerrado (casi ortográfico, como un RTS clásico): las unidades no cambian tanto de tamaño
     // entre el centro y el borde de la pantalla ni al inclinar la cámara
     space.rig.setFov(GAME_FOV);
     // más reflejos: los cascos de metal se ven apagados con la luz del menú
     this.env = space.scene.environmentIntensity;
     space.scene.environmentIntensity = 0.42;
-    space.renderer.shadowMap.enabled = true; space.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.sunWas = { power: space.sun.intensity, color: space.sun.color.clone(), at: space.sun.position.clone() }; space.sun.intensity = 3.9; space.sun.color.set('#ffcf96');
+    space.renderer.shadowMap.enabled = true;
+    space.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.sunWas = { power: space.sun.intensity, color: space.sun.color.clone(), at: space.sun.position.clone() };
+    space.sun.intensity = 3.9;
+    space.sun.color.set('#ffcf96');
     this.shade = softSun(space.sun, SUN, 130);
     space.scene.add(space.sun.target);
     this.fx = new Fx(space.scene, space.mist);
     // una capa fina sobre el plano de juego: da profundidad sin tapar unidades
-    this.haze = space.mist.set({ air: new THREE.Color(0.05, 0.07, 0.2), light: new THREE.Color(0.5, 0.42, 0.85), density: 0.008, base: -3, fall: 7, bottom: -16, top: 14, reach: 1500, scale: 95, sun: space.sun,
-      glow: { color: new THREE.Color('#ff8c3c'), far: 1600, rays: 0.24, wash: 0.8 } });
+    this.haze = space.mist.set({
+      air: new THREE.Color(0.05, 0.07, 0.2),
+      light: new THREE.Color(0.5, 0.42, 0.85),
+      density: 0.008,
+      base: -3,
+      fall: 7,
+      bottom: -16,
+      top: 14,
+      reach: 1500,
+      scale: 95,
+      sun: space.sun,
+      glow: { color: new THREE.Color('#ff8c3c'), far: 1600, rays: 0.24, wash: 0.8 },
+    });
     this.scenery = new Scenery(space.scene, space.renderer);
     const hexRing = new THREE.RingGeometry(10.2, 11.6, 6).rotateX(-Math.PI / 2).rotateY(Math.PI / 6);
-    this.ports = new THREE.InstancedMesh(hexRing, new THREE.MeshBasicMaterial({
-      color: new THREE.Color(0.5, 2.2, 1.2), transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide,
-    }), 128);
+    this.ports = new THREE.InstancedMesh(
+      hexRing,
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(0.5, 2.2, 1.2),
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+      128,
+    );
     this.ports.count = 0;
     space.scene.add(this.ports);
   }
 
   /** si la partida se ganó con la Maravilla, la cámara va a ella y estalla su luz; false si se ganó de otro modo */
   crown(s: SimState): boolean {
-    const w = [...s.entities.values()].find((e): e is Module => e.kind === 'module' && e.type === 'beacon' && e.side === s.winner);
+    const w = [...s.entities.values()].find(
+      (e): e is Module => e.kind === 'module' && e.type === 'beacon' && e.side === s.winner,
+    );
     if (!w || s.players[w.side].beaconLedgers < BEACON_LEDGERS_TO_WIN) return false;
     const rig = this.space.rig;
     rig.glide = 2.2;
-    rig.lookAt(w.pos.x, w.pos.z); rig.frame(rig.yaw + 0.7, 0.42, rig.minDist * 3.6);
-    for (let i = 0; i < 5; i++) setTimeout(() => { this.fx.pulse(w.pos, w.side, 120 + i * 60); rig.shake(0.16); }, 700 + i * 480);
+    rig.lookAt(w.pos.x, w.pos.z);
+    rig.frame(rig.yaw + 0.7, 0.42, rig.minDist * 3.6);
+    for (let i = 0; i < 5; i++)
+      setTimeout(
+        () => {
+          this.fx.pulse(w.pos, w.side, 120 + i * 60);
+          rig.shake(0.16);
+        },
+        700 + i * 480,
+      );
     return true;
   }
 
@@ -154,7 +213,9 @@ export class GameView {
           else if (ev.weapon === 'laser') this.fx.laser(ev.from, ev.to, ev.side, 7, 4);
           else this.fx.laser(ev.from, ev.to, ev.side, 3, 3);
           break;
-        case 'death': this.fx.explosion(ev.pos, ev.size, ev.side, ev.size > 5 ? 5 : 6); break;
+        case 'death':
+          this.fx.explosion(ev.pos, ev.size, ev.side, ev.size > 5 ? 5 : 6);
+          break;
         case 'built': {
           const m = s.entities.get(ev.id);
           if (m) this.fx.pulse(m.pos, ev.side, 22);
@@ -166,14 +227,19 @@ export class GameView {
             const core = coreOf(s, side);
             if (!core) continue;
             this.fx.pulse(core.pos, side, 70);
-            for (const e of s.entities.values()) if (e.kind === 'module' && e.type === 'beacon' && e.side === side && e.built >= 1) this.fx.pulse(e.pos, side, 45 + s.players[side].beaconLedgers * 2);
+            for (const e of s.entities.values())
+              if (e.kind === 'module' && e.type === 'beacon' && e.side === side && e.built >= 1)
+                this.fx.pulse(e.pos, side, 45 + s.players[side].beaconLedgers * 2);
             for (const e of s.entities.values()) {
               if (e.kind === 'planet' && e.owner === side) this.fx.payment(e.pos, core.pos, side);
             }
           }
           break;
         }
-        case 'anomaly': this.fx.pulse(ev.pos, -1, 60); this.fx.pulse(ev.pos, -1, 30); break;
+        case 'anomaly':
+          this.fx.pulse(ev.pos, -1, 60);
+          this.fx.pulse(ev.pos, -1, 30);
+          break;
         case 'warp': {
           // destello en la boca de entrada y en la de salida
           this.fx.pulse(ev.from, ev.side, 16);
@@ -184,7 +250,12 @@ export class GameView {
           this.fx.planetBurst(ev.pos, ev.radius, PLANET.blast.reach + ev.radius);
           for (let i = 0; i < 6; i++) {
             const a = (i / 6) * Math.PI * 2;
-            this.fx.explosion({ x: ev.pos.x + Math.cos(a) * ev.radius * 0.6, z: ev.pos.z + Math.sin(a) * ev.radius * 0.6 }, 9, -1, 6);
+            this.fx.explosion(
+              { x: ev.pos.x + Math.cos(a) * ev.radius * 0.6, z: ev.pos.z + Math.sin(a) * ev.radius * 0.6 },
+              9,
+              -1,
+              6,
+            );
           }
           // tiembla más cuanto más cerca está la cámara
           const d = Math.hypot(this.space.rig.target.x - ev.pos.x, this.space.rig.target.z - ev.pos.z);
@@ -199,10 +270,14 @@ export class GameView {
         case 'era': {
           const core = coreOf(s, ev.side);
           this.reform[ev.side] = 0;
-          if (core) { this.fx.pulse(core.pos, ev.side, 200); this.fx.pulse(core.pos, ev.side, 130); }
+          if (core) {
+            this.fx.pulse(core.pos, ev.side, 200);
+            this.fx.pulse(core.pos, ev.side, 130);
+          }
           break;
         }
-        default: break;
+        default:
+          break;
       }
     }
   }
@@ -210,11 +285,19 @@ export class GameView {
   /** cambia un edificio por su versión de la era, con un destello */
   private rebuild(v: View, e: Module, era: Era) {
     const b = buildModule(e.type, e.side, era);
-    v.root.remove(v.model); v.root.add(b.group); castAll(b.group);
-    v.model = b.group; v.spins = b.spins; v.tick = b.tick; v.era = era;
+    v.root.remove(v.model);
+    v.root.add(b.group);
+    castAll(b.group);
+    v.model = b.group;
+    v.spins = b.spins;
+    v.tick = b.tick;
+    v.era = era;
     this.fx.pulse(e.pos, e.side, MODULES[e.type].radius * 2.6);
     const c = this.connectors.get(e.id);
-    if (c) { this.space.scene.remove(c); this.connectors.delete(e.id); }
+    if (c) {
+      this.space.scene.remove(c);
+      this.connectors.delete(e.id);
+    }
   }
 
   private create(e: Entity, era: Era): View {
@@ -232,8 +315,16 @@ export class GameView {
       root.add(b.group);
       const r = MODULES[e.type].radius;
       const cage = new THREE.Mesh(
-        new THREE.CylinderGeometry(r, r, 14, e.type === 'core' ? 24 : 6, 4, true).rotateY(Math.PI / 6).translate(0, 7, 0).scale(1, e.type === 'beacon' ? 3.4 : 1, 1),
-        new THREE.MeshBasicMaterial({ color: SIDE_COLORS[e.side].clone().multiplyScalar(1.8), wireframe: true, transparent: true, opacity: 0.6 }),
+        new THREE.CylinderGeometry(r, r, 14, e.type === 'core' ? 24 : 6, 4, true)
+          .rotateY(Math.PI / 6)
+          .translate(0, 7, 0)
+          .scale(1, e.type === 'beacon' ? 3.4 : 1, 1),
+        new THREE.MeshBasicMaterial({
+          color: SIDE_COLORS[e.side].clone().multiplyScalar(1.8),
+          wireframe: true,
+          transparent: true,
+          opacity: 0.6,
+        }),
       );
       root.add(cage);
       // ícono flotante para reconocer cada módulo de un vistazo
@@ -313,7 +404,8 @@ export class GameView {
         let want = 0;
         const ur = UNITS[e.type].radius;
         for (const a of rocks) {
-          const d = Math.hypot(a.pos.x - p.x, a.pos.z - p.z), reach = a.radius + ur;
+          const d = Math.hypot(a.pos.x - p.x, a.pos.z - p.z),
+            reach = a.radius + ur;
           if (d < reach) want = Math.max(want, (a.radius * 2.2 + 2 - (y - 2)) * Math.min(1, (reach - d) / (ur + 1)));
         }
         v.lift = (v.lift ?? 0) + (Math.max(0, want) - (v.lift ?? 0)) * Math.min(1, dt * 5);
@@ -325,12 +417,20 @@ export class GameView {
 
       if (e.kind === 'unit') this.syncUnit(e, v, dt, t);
       else if (e.kind === 'module') {
-        const k = e.built, now = s.players[e.side].era, heart = hearts[e.side];
+        const k = e.built,
+          now = s.players[e.side].era,
+          heart = hearts[e.side];
         if (v.era !== now && (!heart || dist(heart, e.pos) <= this.reform[e.side])) this.rebuild(v, e, now);
         if (e.type === 'beacon') {
           v.model.scale.setScalar(1.18);
-          v.model.userData.charge = Math.min(1, (s.players[e.side].beaconLedgers + (s.tick % LEDGER_TICKS) / LEDGER_TICKS) / BEACON_LEDGERS_TO_WIN);
-          if (k < 1 || !v.raised) { raise(v.model, k); v.raised = k >= 1; }
+          v.model.userData.charge = Math.min(
+            1,
+            (s.players[e.side].beaconLedgers + (s.tick % LEDGER_TICKS) / LEDGER_TICKS) / BEACON_LEDGERS_TO_WIN,
+          );
+          if (k < 1 || !v.raised) {
+            raise(v.model, k);
+            v.raised = k >= 1;
+          }
         } else v.model.scale.set(1, 0.15 + 0.85 * k, 1);
         v.model.visible = k > 0.02;
         if (v.cage) {
@@ -342,7 +442,10 @@ export class GameView {
         v.model.rotation.y += dt * 0.08;
         // el cristal de energía flota y gira por su cuenta
         const gem = e.res === 'energy' ? v.model.getObjectByName('gem') : undefined;
-        if (gem) { gem.rotation.y += dt * 0.9; gem.position.y = e.radius * 1.25 + Math.sin(t * 1.8 + v.phase) * 0.5; }
+        if (gem) {
+          gem.rotation.y += dt * 0.9;
+          gem.position.y = e.radius * 1.25 + Math.sin(t * 1.8 + v.phase) * 0.5;
+        }
         const k = Math.max(0.35, Math.sqrt(e.amount / (v.startAmount ?? e.amount)));
         v.model.scale.setScalar(k);
       } else if (e.kind === 'planet' && v.planet) {
@@ -352,8 +455,14 @@ export class GameView {
       // anillo de selección
       const ring = this.rings.get(e.id);
       if (selected.has(e.id)) {
-        const r = e.kind === 'unit' ? UNITS[e.type].radius * 1.6 : e.kind === 'module' ? MODULES[e.type].radius * 1.15 : e.radius * 1.2;
-        const mesh = ring ?? this.addRing(e.id, e.kind === 'unit' || e.kind === 'module' ? e.side : -1, e.kind !== 'unit');
+        const r =
+          e.kind === 'unit'
+            ? UNITS[e.type].radius * 1.6
+            : e.kind === 'module'
+              ? MODULES[e.type].radius * 1.15
+              : e.radius * 1.2;
+        const mesh =
+          ring ?? this.addRing(e.id, e.kind === 'unit' || e.kind === 'module' ? e.side : -1, e.kind !== 'unit');
         mesh.position.set(p.x, e.kind === 'unit' ? Math.max(0.6, altitude(e, t, v.phase) - 2.5) : 0.4, p.z);
         mesh.scale.setScalar(r);
       } else if (ring) {
@@ -366,7 +475,10 @@ export class GameView {
       this.space.scene.remove(v.root);
       this.views.delete(id);
       const c = this.connectors.get(id);
-      if (c) { this.space.scene.remove(c); this.connectors.delete(id); }
+      if (c) {
+        this.space.scene.remove(c);
+        this.connectors.delete(id);
+      }
     }
     // pasillos cuyo módulo padre cayó
     for (const [id, c] of this.connectors) {
@@ -376,7 +488,11 @@ export class GameView {
         this.connectors.delete(id);
       }
     }
-    for (const [id, r] of this.rings) if (!alive.has(id)) { this.space.scene.remove(r); this.rings.delete(id); }
+    for (const [id, r] of this.rings)
+      if (!alive.has(id)) {
+        this.space.scene.remove(r);
+        this.rings.delete(id);
+      }
     this.fx.update(dt);
   }
 
@@ -392,7 +508,9 @@ export class GameView {
     const shadow = v.root.getObjectByName('shadow');
     if (shadow) shadow.position.y = 0.3 - v.root.position.y;
     // la llama crece con la velocidad
-    if (v.engines) for (const e of v.engines) e.scale.setScalar((cls === 'robot' ? 0.6 + (v.moving ?? 0) * 0.8 : 0.8) + Math.sin(t * 30 + v.phase) * 0.18);
+    if (v.engines)
+      for (const e of v.engines)
+        e.scale.setScalar((cls === 'robot' ? 0.6 + (v.moving ?? 0) * 0.8 : 0.8) + Math.sin(t * 30 + v.phase) * 0.18);
     // los drones cargados llevan un cristal brillante
     if (u.type === 'drone') {
       let cargo = v.model.getObjectByName('cargo') as THREE.Mesh | undefined;
@@ -411,8 +529,17 @@ export class GameView {
       const mining = u.order.kind === 'gather' && u.order.phase === 'mine';
       let beam = v.model.getObjectByName('beam') as THREE.Mesh | undefined;
       if (mining && !beam) {
-        beam = new THREE.Mesh(new THREE.ConeGeometry(1.4, 4, 10, 1, true).rotateX(-Math.PI / 2).translate(0, -1.5, 3),
-          new THREE.MeshBasicMaterial({ color: SIDE_COLORS[u.side].clone().multiplyScalar(1.4), transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+        beam = new THREE.Mesh(
+          new THREE.ConeGeometry(1.4, 4, 10, 1, true).rotateX(-Math.PI / 2).translate(0, -1.5, 3),
+          new THREE.MeshBasicMaterial({
+            color: SIDE_COLORS[u.side].clone().multiplyScalar(1.4),
+            transparent: true,
+            opacity: 0.35,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          }),
+        );
         beam.name = 'beam';
         v.model.add(beam);
       }
@@ -424,7 +551,8 @@ export class GameView {
   }
 
   private addConnector(s: SimState, id: number, parentId: number) {
-    const a = s.entities.get(id), b = s.entities.get(parentId);
+    const a = s.entities.get(id),
+      b = s.entities.get(parentId);
     if (!a || !b || a.kind !== 'module' || b.kind !== 'module') return;
     // hacia la ciudadela el pasillo termina en su muralla, no en el centro de la torre
     const full = dist(a.pos, b.pos);
@@ -441,9 +569,16 @@ export class GameView {
   }
 
   private addRing(id: number, side: Side | -1, wide: boolean): THREE.Mesh {
-    const mesh = new THREE.Mesh(wide ? this.wideRingGeo : this.ringGeo, new THREE.MeshBasicMaterial({
-      color: SIDE_COLORS[side].clone().multiplyScalar(0.9), transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false,
-    }));
+    const mesh = new THREE.Mesh(
+      wide ? this.wideRingGeo : this.ringGeo,
+      new THREE.MeshBasicMaterial({
+        color: SIDE_COLORS[side].clone().multiplyScalar(0.9),
+        transparent: true,
+        opacity: 0.8,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
     mesh.rotation.x = -Math.PI / 2;
     this.space.scene.add(mesh);
     this.rings.set(id, mesh);
@@ -453,7 +588,10 @@ export class GameView {
   // fantasma del módulo a colocar y puertos libres resaltados
   setGhost(type: ModuleType | null, hex: Hex | null, ok: boolean, ports: Hex[]) {
     if (!type || !hex) {
-      if (this.ghost) { this.space.scene.remove(this.ghost.obj); this.ghost = null; }
+      if (this.ghost) {
+        this.space.scene.remove(this.ghost.obj);
+        this.ghost = null;
+      }
       this.ports.count = 0;
       return;
     }
@@ -464,7 +602,9 @@ export class GameView {
       this.space.scene.add(obj);
     }
     const mat = ok ? this.ghostOk : this.ghostBad;
-    this.ghost.obj.traverse(o => { if (o instanceof THREE.Mesh) o.material = mat; });
+    this.ghost.obj.traverse(o => {
+      if (o instanceof THREE.Mesh) o.material = mat;
+    });
     const w = hexToWorld(hex);
     this.ghost.obj.position.set(w.x, 0.2, w.z);
     const m = new THREE.Matrix4();
@@ -481,7 +621,9 @@ export class GameView {
     for (const v of this.views.values()) this.space.scene.remove(v.root);
     for (const c of this.connectors.values()) this.space.scene.remove(c);
     for (const r of this.rings.values()) this.space.scene.remove(r);
-    this.views.clear(); this.connectors.clear(); this.rings.clear();
+    this.views.clear();
+    this.connectors.clear();
+    this.rings.clear();
     this.setGhost(null, null, false, []);
     this.space.scene.remove(this.ports);
     this.scenery.dispose();
@@ -490,17 +632,30 @@ export class GameView {
     this.nebulae?.dispose();
     this.comet?.dispose();
     this.market?.dispose();
-    this.space.rig.setFov(50); this.space.mist.drop(this.haze);
-    this.space.scene.environmentIntensity = this.env; this.space.sun.castShadow = false;
-    const was = this.sunWas, sun = this.space.sun; sun.intensity = was.power; sun.color.copy(was.color); sun.position.copy(was.at); sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld();
+    this.space.rig.setFov(50);
+    this.space.mist.drop(this.haze);
+    this.space.scene.environmentIntensity = this.env;
+    this.space.sun.castShadow = false;
+    const was = this.sunWas,
+      sun = this.space.sun;
+    sun.intensity = was.power;
+    sun.color.copy(was.color);
+    sun.position.copy(was.at);
+    sun.target.position.set(0, 0, 0);
+    sun.target.updateMatrixWorld();
   }
 
   // materiales compartidos: se exponen para que el HUD pinte iconos con el color del lado
-  sideColor(side: Side): string { return '#' + mats(side).trim.color.getHexString(); }
+  sideColor(side: Side): string {
+    return '#' + mats(side).trim.color.getHexString();
+  }
 }
 
 const postCache = new Map<number, THREE.BufferGeometry>();
-const padCache = new Map<string, { edge: THREE.MeshBasicMaterial; fill: THREE.MeshBasicMaterial; post: THREE.MeshBasicMaterial }>();
+const padCache = new Map<
+  string,
+  { edge: THREE.MeshBasicMaterial; fill: THREE.MeshBasicMaterial; post: THREE.MeshBasicMaterial }
+>();
 /**
  * Plataforma con el color de la función del módulo: contorno hexagonal luminoso, suelo tenue y balizas en
  * las esquinas. El bando lo sigue diciendo el casco; la plataforma dice para qué sirve.
@@ -510,8 +665,21 @@ function rolePad(r: number, color: string): THREE.Group {
   if (!m) {
     const c = new THREE.Color(color);
     m = {
-      edge: new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(1.6), transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }),
-      fill: new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
+      edge: new THREE.MeshBasicMaterial({
+        color: c.clone().multiplyScalar(1.6),
+        transparent: true,
+        opacity: 0.9,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+      fill: new THREE.MeshBasicMaterial({
+        color: c,
+        transparent: true,
+        opacity: 0.1,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
       post: new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(2) }),
     };
     padCache.set(color, m);
@@ -525,11 +693,16 @@ function rolePad(r: number, color: string): THREE.Group {
   g.add(edge, fill);
   // las seis balizas van en una sola pieza: con una base grande eran cientos de llamadas de dibujo
   let posts = postCache.get(R);
-  if (!posts) postCache.set(R, (posts = mergeGeometries(Array.from({ length: 6 }, (_, i) => {
-    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
-    return new THREE.BoxGeometry(0.5, 2.4, 0.5).translate(Math.sin(a) * R, 1.2, Math.cos(a) * R);
-  }))));
+  if (!posts)
+    postCache.set(
+      R,
+      (posts = mergeGeometries(
+        Array.from({ length: 6 }, (_, i) => {
+          const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+          return new THREE.BoxGeometry(0.5, 2.4, 0.5).translate(Math.sin(a) * R, 1.2, Math.cos(a) * R);
+        }),
+      )),
+    );
   g.add(new THREE.Mesh(posts, m.post));
   return g;
 }
-

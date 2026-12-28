@@ -52,7 +52,8 @@ export class BlackHoles {
       const shadow = new THREE.Mesh(
         new THREE.CircleGeometry(r * 0.55, 48),
         new THREE.ShaderMaterial({
-          transparent: true, depthWrite: false,
+          transparent: true,
+          depthWrite: false,
           vertexShader: diskVert,
           fragmentShader: `varying vec2 vUv; void main(){ float r = length(vUv * 2.0 - 1.0); gl_FragColor = vec4(0.0, 0.0, 0.0, smoothstep(1.0, 0.35, r) * 0.9); }`,
         }),
@@ -61,7 +62,15 @@ export class BlackHoles {
       shadow.position.y = -1.5;
       g.add(shadow);
 
-      const zoneMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uTime: { value: 0 } }, vertexShader: diskVert, fragmentShader: zoneFrag });
+      const zoneMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        uniforms: { uTime: { value: 0 } },
+        vertexShader: diskVert,
+        fragmentShader: zoneFrag,
+      });
       const zone = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), zoneMat);
       zone.rotation.x = -Math.PI / 2;
       zone.position.y = -1;
@@ -72,7 +81,15 @@ export class BlackHoles {
       const tilt = new THREE.Group();
       tilt.position.y = 6;
       tilt.rotation.set(-0.22, 0, 0.12);
-      const diskMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uTime: { value: 0 }, uInner: { value: 0.38 } }, vertexShader: diskVert, fragmentShader: diskFrag });
+      const diskMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        uniforms: { uTime: { value: 0 }, uInner: { value: 0.38 } },
+        vertexShader: diskVert,
+        fragmentShader: diskFrag,
+      });
       const disk = new THREE.Mesh(new THREE.PlaneGeometry(r * 1.5, r * 1.5), diskMat);
       disk.rotation.x = -Math.PI / 2;
       tilt.add(disk);
@@ -80,13 +97,28 @@ export class BlackHoles {
       this.disks.push(disk);
 
       // horizonte de sucesos y anillo de fotones
-      const horizon = new THREE.Mesh(new THREE.SphereGeometry(r * 0.25, 32, 20), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+      const horizon = new THREE.Mesh(
+        new THREE.SphereGeometry(r * 0.25, 32, 20),
+        new THREE.MeshBasicMaterial({ color: 0x000000 }),
+      );
       tilt.add(horizon);
-      const photon = new THREE.Mesh(new THREE.TorusGeometry(r * 0.27, r * 0.012, 8, 96), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.9, 1.4) }));
+      const photon = new THREE.Mesh(
+        new THREE.TorusGeometry(r * 0.27, r * 0.012, 8, 96),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.9, 1.4) }),
+      );
       photon.rotation.x = Math.PI / 2;
       tilt.add(photon);
       // anillo de lente vertical: la luz del disco que se curva por detrás del horizonte
-      const lens = new THREE.Mesh(new THREE.TorusGeometry(r * 0.29, r * 0.02, 8, 96), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.8, 0.35), transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const lens = new THREE.Mesh(
+        new THREE.TorusGeometry(r * 0.29, r * 0.02, 8, 96),
+        new THREE.MeshBasicMaterial({
+          color: new THREE.Color(1.5, 0.8, 0.35),
+          transparent: true,
+          opacity: 0.75,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
       tilt.add(lens);
       g.add(tilt);
       this.group.add(g);

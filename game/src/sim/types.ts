@@ -6,13 +6,32 @@ export type ResKey = 'lumens' | 'metal' | 'energy';
 export type Res = Record<ResKey, number>;
 
 export type UnitType = 'drone' | 'interceptor' | 'mecha' | 'frigate' | 'titan' | 'dreadnought';
-export type ModuleType = 'core' | 'habitat' | 'solar' | 'anchor' | 'hangar' | 'factory' | 'lab' | 'turret' | 'beacon'
-  | 'seti' | 'replicator' | 'shield' | 'dyson' | 'matrioshka';
+export type ModuleType =
+  | 'core'
+  | 'habitat'
+  | 'solar'
+  | 'anchor'
+  | 'hangar'
+  | 'factory'
+  | 'lab'
+  | 'turret'
+  | 'beacon'
+  | 'seti'
+  | 'replicator'
+  | 'shield'
+  | 'dyson'
+  | 'matrioshka';
 export type AsteroidKind = 'lumen' | 'metal' | 'energy';
 export type Era = 1 | 2 | 3 | 4;
 
-export interface Vec { x: number; z: number }
-export interface Hex { q: number; r: number }
+export interface Vec {
+  x: number;
+  z: number;
+}
+export interface Hex {
+  q: number;
+  r: number;
+}
 
 export type Order =
   | { kind: 'idle' }
@@ -44,7 +63,11 @@ export interface Unit {
   warpCd?: number;
 }
 
-export interface QueueItem { item: UnitType | 'era'; progress: number; total: number }
+export interface QueueItem {
+  item: UnitType | 'era';
+  progress: number;
+  total: number;
+}
 
 export interface Module {
   id: number;
@@ -92,16 +115,32 @@ export interface Planet {
 }
 
 /** agujero negro: frena a todo lo que vuela dentro de su radio (más cuanto más cerca del centro) */
-export interface BlackHole { pos: Vec; radius: number }
+export interface BlackHole {
+  pos: Vec;
+  radius: number;
+}
 
 /** agujero de gusano: dos bocas enlazadas; una unidad enviada a una boca sale por la otra */
-export interface Wormhole { a: Vec; b: Vec; radius: number }
+export interface Wormhole {
+  a: Vec;
+  b: Vec;
+  radius: number;
+}
 
 /** nebulosa iónica: lo que está dentro no se ve ni se apunta desde lejos (emboscadas) */
-export interface Nebula { pos: Vec; radius: number }
+export interface Nebula {
+  pos: Vec;
+  radius: number;
+}
 
 /** cometa que cruza el mapa: aviso desde `warn`, vuelo de `start` a `end` (ticks) */
-export interface Comet { from: Vec; to: Vec; warn: number; start: number; end: number }
+export interface Comet {
+  from: Vec;
+  to: Vec;
+  warn: number;
+  start: number;
+  end: number;
+}
 
 export type Entity = Unit | Module | Asteroid | Planet;
 

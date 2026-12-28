@@ -2,7 +2,21 @@
 // saldo del juego, y la fabricación de ítems. «DEX»: el cambio, siempre contra los mercados de Soroswap en Stellar testnet, con sus
 // reservas a la vista para que se entienda de dónde sale cada precio.
 import { LOCALE, tr } from '../i18n';
-import { ASSETS, ASSET_INFO, GAME_ASSETS, POOL_FEE, RECIPES, bestRoute, fmt, itemDef, spotPrice, type Asset, type Market, type Pool, type WorldState } from './economy';
+import {
+  ASSETS,
+  ASSET_INFO,
+  GAME_ASSETS,
+  POOL_FEE,
+  RECIPES,
+  bestRoute,
+  fmt,
+  itemDef,
+  spotPrice,
+  type Asset,
+  type Market,
+  type Pool,
+  type WorldState,
+} from './economy';
 import deployment from '../chain/deployment.testnet.json';
 import type { Funds } from '../chain/dex';
 import { loadWallet } from '../chain/session';
@@ -29,7 +43,11 @@ export const amounts = (purse: (a: Asset) => number, assets: Asset[] = GAME_ASSE
 
 // ---------- DEX ----------
 
-export interface SwapForm { from: Asset; to: Asset; amount: string }
+export interface SwapForm {
+  from: Asset;
+  to: Asset;
+  amount: string;
+}
 /** lo escrito en el cambio; vive mientras dure el Universo */
 export const newSwap = (): SwapForm => ({ from: 'XLM', to: 'STAR', amount: '10' });
 /** si el precio se mueve más que esto entre ver y pulsar, el cambio se cancela */
@@ -43,9 +61,12 @@ export interface DexOptions {
   onFunds(): void;
 }
 
-const side = (id: 'from' | 'to', f: SwapForm) => `<label class="dx-tok"><span data-badge="${id}">${coin(f[id], 26)}</span><select id="dx-${id}" aria-label="${id === 'from' ? tr('Moneda que das') : tr('Moneda que recibes')}">${ASSETS.map(a => `<option ${a === f[id] ? 'selected' : ''}>${a}</option>`).join('')}</select></label>`;
+const side = (id: 'from' | 'to', f: SwapForm) =>
+  `<label class="dx-tok"><span data-badge="${id}">${coin(f[id], 26)}</span><select id="dx-${id}" aria-label="${id === 'from' ? tr('Moneda que das') : tr('Moneda que recibes')}">${ASSETS.map(a => `<option ${a === f[id] ? 'selected' : ''}>${a}</option>`).join('')}</select></label>`;
 
-const swapHtml = (f: SwapForm) => `<div class="c-side"><header><label for="dx-amt">${tr('Das')}</label><span id="dx-have"></span></header>
+const swapHtml = (
+  f: SwapForm,
+) => `<div class="c-side"><header><label for="dx-amt">${tr('Das')}</label><span id="dx-have"></span></header>
     <div><input id="dx-amt" type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="${f.amount}">${side('from', f)}</div>
     <footer>${[25, 50, 100].map(p => `<button data-part="${p}">${p === 100 ? tr('Todo') : `${p} %`}</button>`).join('')}</footer></div>
   <button class="c-flip" id="dx-flip" title="${tr('Invertir')}" aria-label="${tr('Invertir')}">⇅</button>
@@ -55,7 +76,8 @@ const swapHtml = (f: SwapForm) => `<div class="c-side"><header><label for="dx-am
 
 /** un mercado: cuánto guarda de cada moneda y el precio que sale de dividirlas */
 function poolHtml(p: Pool): string {
-  const { a, b, ra, rb } = p, id = ((b === 'XLM' ? deployment.dex.pairs : deployment.dex.usdcPairs) as Partial<Record<Asset, string>>)[a];
+  const { a, b, ra, rb } = p,
+    id = ((b === 'XLM' ? deployment.dex.pairs : deployment.dex.usdcPairs) as Partial<Record<Asset, string>>)[a];
   return `<li data-pool="${a}/${b}"><button data-pick="${a}" data-with="${b}" title="${tr('Cambiar en este mercado')}"><span class="dx-pair">${coin(a, 30)}${coin(b, 30)}</span>
     <span><b>${a} / ${b}</b><small>${tr('Guarda {0} y {1}', `${fmt(ra)} ${a}`, `${fmt(rb)} ${b}`)}</small></span>
     <span class="dx-price"><b>${fmt(rb / ra)}</b><small>${tr('{0} por {1}', b, a)}</small></span></button>
@@ -69,27 +91,62 @@ const HOW = () => `<details class="c-how"><summary>${tr('¿Quién decide los pre
   <p>${tr('Cada mercado cobra 0,30 %. Si el precio empeora más de 1 % mientras firmas, el cambio se cancela y no pierdes nada. Todo es dinero de prueba: no vale nada fuera del juego.')}</p></details>`;
 
 /** marca los mercados por los que pasa el cambio y mantiene al día los números */
-function wireSwap(root: HTMLElement, m: Market, f: SwapForm, act: (path: Asset[], amount: number, min: number) => void, /** cambió el par elegido */ seen: () => void) {
+function wireSwap(
+  root: HTMLElement,
+  m: Market,
+  f: SwapForm,
+  act: (path: Asset[], amount: number, min: number) => void,
+  /** cambió el par elegido */ seen: () => void,
+) {
   const el = <T extends HTMLElement>(q: string) => root.querySelector<T>(q)!;
-  const go = el<HTMLButtonElement>('#dx-go'), from = el<HTMLSelectElement>('#dx-from'), to = el<HTMLSelectElement>('#dx-to'), amt = el<HTMLInputElement>('#dx-amt');
-  let shown: { path: Asset[]; out: number } | null = null;  // lo último que vio el jugador: es lo que se le garantiza
+  const go = el<HTMLButtonElement>('#dx-go'),
+    from = el<HTMLSelectElement>('#dx-from'),
+    to = el<HTMLSelectElement>('#dx-to'),
+    amt = el<HTMLInputElement>('#dx-amt');
+  let shown: { path: Asset[]; out: number } | null = null; // lo último que vio el jugador: es lo que se le garantiza
   const refresh = () => {
-    from.value = f.from; to.value = f.to; seen();
+    from.value = f.from;
+    to.value = f.to;
+    seen();
     for (const s of ['from', 'to'] as const) el(`[data-badge="${s}"]`).innerHTML = coin(f[s], 26);
-    const x = Number(f.amount), have = m.wallet[f.from], r = shown = bestRoute(m, f.from, f.to, x), lacks = x > have + 1e-9;
+    const x = Number(f.amount),
+      have = m.wallet[f.from],
+      r = (shown = bestRoute(m, f.from, f.to, x)),
+      lacks = x > have + 1e-9;
     el('#dx-have').textContent = tr('Tienes {0} {1}', fmt(have), f.from);
     el('#dx-gets').textContent = tr('Tienes {0} {1}', fmt(m.wallet[f.to]), f.to);
     el('#dx-out').textContent = r ? fmt(r.out) : '0';
-    root.querySelectorAll<HTMLElement>('[data-pool]').forEach(li => li.classList.toggle('on', !!r?.path.some((a, i) => i > 0 && [`${a}/${r.path[i - 1]}`, `${r.path[i - 1]}/${a}`].includes(li.dataset.pool!))));
+    root
+      .querySelectorAll<HTMLElement>('[data-pool]')
+      .forEach(li =>
+        li.classList.toggle(
+          'on',
+          !!r?.path.some(
+            (a, i) => i > 0 && [`${a}/${r.path[i - 1]}`, `${r.path[i - 1]}/${a}`].includes(li.dataset.pool!),
+          ),
+        ),
+      );
     go.disabled = !r || lacks;
-    go.textContent = !(x > 0) ? tr('Escribe cuánto das') : lacks ? tr('No tienes suficiente {0}', f.from) : tr('Cambiar {0} por {1}', `${fmt(x)} ${f.from}`, `${fmt(r?.out ?? 0)} ${f.to}`);
+    go.textContent = !(x > 0)
+      ? tr('Escribe cuánto das')
+      : lacks
+        ? tr('No tienes suficiente {0}', f.from)
+        : tr('Cambiar {0} por {1}', `${fmt(x)} ${f.from}`, `${fmt(r?.out ?? 0)} ${f.to}`);
     // sin mercado directo, o si sale mejor, se pasa por otra moneda en la misma transacción
-    el('#dx-path').innerHTML = r && r.path.length > 2 ? `${r.path.map(a => `<b>${coin(a, 20)}${a}</b>`).join('→')}<span>${tr('Pasa por {0} en un solo paso: firmas una vez.', r.path.slice(1, -1).join(', '))}</span>` : '';
-    if (!r) { el('#dx-quote').innerHTML = ''; return; }
+    el('#dx-path').innerHTML =
+      r && r.path.length > 2
+        ? `${r.path.map(a => `<b>${coin(a, 20)}${a}</b>`).join('→')}<span>${tr('Pasa por {0} en un solo paso: firmas una vez.', r.path.slice(1, -1).join(', '))}</span>`
+        : '';
+    if (!r) {
+      el('#dx-quote').innerHTML = '';
+      return;
+    }
     // el precio de referencia ya descuenta la comisión, así que lo que falta es solo el efecto del tamaño del cambio
-    const fee = 1 - (1 - POOL_FEE) ** (r.path.length - 1), impact = Math.max(0, 1 - r.out / (spotPrice(m, f.from, f.to) * x));
+    const fee = 1 - (1 - POOL_FEE) ** (r.path.length - 1),
+      impact = Math.max(0, 1 - r.out / (spotPrice(m, f.from, f.to) * x));
     const open = !!root.querySelector<HTMLDetailsElement>('.dx-more')?.open;
-    el('#dx-quote').innerHTML = `<details class="dx-more" ${open ? 'open' : ''}><summary>${tr('Comisión {0}. Recibes {1} como mínimo.', `${fmt(x * fee)} ${f.from}`, `${fmt(r.out * (1 - TOLERANCE))} ${f.to}`)}</summary><dl class="u-spec"><div><dt>${tr('Precio')}</dt><dd>1 ${f.from} = ${fmt(r.out / x)} ${f.to}</dd></div>
+    el('#dx-quote').innerHTML =
+      `<details class="dx-more" ${open ? 'open' : ''}><summary>${tr('Comisión {0}. Recibes {1} como mínimo.', `${fmt(x * fee)} ${f.from}`, `${fmt(r.out * (1 - TOLERANCE))} ${f.to}`)}</summary><dl class="u-spec"><div><dt>${tr('Precio')}</dt><dd>1 ${f.from} = ${fmt(r.out / x)} ${f.to}</dd></div>
       <div><dt>${tr('Camino')}</dt><dd>${r.path.join(' → ')}</dd></div>
       <div><dt>${tr('Comisión')}</dt><dd>${fmt(x * fee)} ${f.from}</dd></div>
       ${impact > 0.005 ? `<div><dt>${tr('Tu cambio mueve el precio')}</dt><dd class="warn">${(impact * 100).toLocaleString(LOCALE, { maximumFractionDigits: 1 })} %</dd></div>` : ''}
@@ -99,89 +156,166 @@ function wireSwap(root: HTMLElement, m: Market, f: SwapForm, act: (path: Asset[]
   const pick = (s: 'from' | 'to', a: Asset) => {
     const other = s === 'from' ? 'to' : 'from';
     if (f[other] === a) f[other] = f[s];
-    f[s] = a; refresh();
+    f[s] = a;
+    refresh();
   };
-  const setAmount = (n: number) => { amt.value = f.amount = String(Math.floor(n * 1e4) / 1e4); refresh(); };
+  const setAmount = (n: number) => {
+    amt.value = f.amount = String(Math.floor(n * 1e4) / 1e4);
+    refresh();
+  };
   from.addEventListener('change', () => pick('from', from.value as Asset));
   to.addEventListener('change', () => pick('to', to.value as Asset));
-  amt.addEventListener('input', () => { f.amount = amt.value; refresh(); });
-  root.querySelectorAll<HTMLElement>('[data-part]').forEach(b => b.addEventListener('click', () => setAmount(m.wallet[f.from] * Number(b.dataset.part) / 100)));
-  // los mercados quedan debajo del cambio: al elegir uno se vuelve arriba y el cambio se enciende un momento
-  root.querySelectorAll<HTMLElement>('[data-pick]').forEach(b => b.addEventListener('click', () => {
-    f.from = b.dataset.with as Asset; f.to = b.dataset.pick as Asset;
-    if (!(Number(f.amount) > 0)) amt.value = f.amount = String(Math.min(10, Math.floor(m.wallet[f.from])) || 10);
+  amt.addEventListener('input', () => {
+    f.amount = amt.value;
     refresh();
-    const box = el('.c-swap'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    box.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
-    box.classList.remove('picked'); void box.offsetWidth; box.classList.add('picked');
-  }));
+  });
+  root
+    .querySelectorAll<HTMLElement>('[data-part]')
+    .forEach(b => b.addEventListener('click', () => setAmount((m.wallet[f.from] * Number(b.dataset.part)) / 100)));
+  // los mercados quedan debajo del cambio: al elegir uno se vuelve arriba y el cambio se enciende un momento
+  root.querySelectorAll<HTMLElement>('[data-pick]').forEach(b =>
+    b.addEventListener('click', () => {
+      f.from = b.dataset.with as Asset;
+      f.to = b.dataset.pick as Asset;
+      if (!(Number(f.amount) > 0)) amt.value = f.amount = String(Math.min(10, Math.floor(m.wallet[f.from])) || 10);
+      refresh();
+      const box = el('.c-swap'),
+        calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      box.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+      box.classList.remove('picked');
+      void box.offsetWidth;
+      box.classList.add('picked');
+    }),
+  );
   el('#dx-flip').addEventListener('click', () => {
     const out = shown?.out ?? 0;
     [f.from, f.to] = [f.to, f.from];
     setAmount(Math.min(out, m.wallet[f.from]));
   });
-  go.addEventListener('click', () => { if (shown) act(shown.path, Number(f.amount), shown.out * (1 - TOLERANCE)); });
+  go.addEventListener('click', () => {
+    if (shown) act(shown.path, Number(f.amount), shown.out * (1 - TOLERANCE));
+  });
   refresh();
 }
 
 /** el cambio y los mercados. Los precios se ven sin wallet; para cambiar hace falta una con fondos */
 export function dexBox(root: HTMLElement, f: SwapForm, o: DexOptions) {
-  let last = '', busy = false, pools = false, view: ChartView = { kind: 'price', days: 7 }, drawn = '', /** el mercado elegido, cuando el cambio pasa por dos */ leg: Asset | null = null;
+  let last = '',
+    busy = false,
+    pools = false,
+    view: ChartView = { kind: 'price', days: 7 },
+    drawn = '',
+    /** el mercado elegido, cuando el cambio pasa por dos */ leg: Asset | null = null;
   // en computadora la gráfica sale abierta al lado del cambio; en el teléfono y en la ficha, a un toque
   let chart = innerWidth > 900 && !root.closest('.u-panel');
   /** la moneda cuyo mercado se enseña: la que no es XLM */
   const shown = () => (leg && (leg === f.from || leg === f.to) ? leg : f.to === 'XLM' ? f.from : f.to);
   const plot = async (fresh = false) => {
-    const a = shown(), pair = `${f.from}${f.to}${a}`, side = root.querySelector<HTMLElement>('.dx-chart');
+    const a = shown(),
+      pair = `${f.from}${f.to}${a}`,
+      side = root.querySelector<HTMLElement>('.dx-chart');
     if (!side || (!fresh && drawn === pair)) return;
     drawn = pair;
     const legs = side.querySelector<HTMLElement>('.dx-legs')!;
-    legs.innerHTML = f.from !== 'XLM' && f.to !== 'XLM' ? [f.from, f.to].map(x => `<button data-leg="${x}" aria-pressed="${x === a}">${x} / XLM</button>`).join('') : '';
-    legs.querySelectorAll<HTMLElement>('[data-leg]').forEach(b => b.addEventListener('click', () => { leg = b.dataset.leg as Asset; void plot(); }));
+    legs.innerHTML =
+      f.from !== 'XLM' && f.to !== 'XLM'
+        ? [f.from, f.to].map(x => `<button data-leg="${x}" aria-pressed="${x === a}">${x} / XLM</button>`).join('')
+        : '';
+    legs.querySelectorAll<HTMLElement>('[data-leg]').forEach(b =>
+      b.addEventListener('click', () => {
+        leg = b.dataset.leg as Asset;
+        void plot();
+      }),
+    );
     side.querySelector('.dx-pair')!.innerHTML = coin(a, 30) + coin('XLM', 30);
     side.querySelector('summary b')!.textContent = `${a} / XLM`;
-    const box = side.querySelector<HTMLElement>('.ch')!, note = side.querySelector<HTMLElement>('summary small')!;
-    const all = await import('../chain/history').then(h => h.readHistory(fresh)).catch(e => { console.warn('Historia de los mercados:', e); return null; });
+    const box = side.querySelector<HTMLElement>('.ch')!,
+      note = side.querySelector<HTMLElement>('summary small')!;
+    const all = await import('../chain/history')
+      .then(h => h.readHistory(fresh))
+      .catch(e => {
+        console.warn('Historia de los mercados:', e);
+        return null;
+      });
     if (!side.isConnected || shown() !== a) return;
-    if (!all) { drawn = ''; note.textContent = tr('No se pudo leer la historia'); box.innerHTML = ''; return; }
-    const moves = all[a] ?? [], c = changeIn(windowOf(moves, 'price', 7, Date.now()));
+    if (!all) {
+      drawn = '';
+      note.textContent = tr('No se pudo leer la historia');
+      box.innerHTML = '';
+      return;
+    }
+    const moves = all[a] ?? [],
+      c = changeIn(windowOf(moves, 'price', 7, Date.now()));
     note.textContent = tr('{0} en 7 días', percent(c));
-    const paint = () => { if (side.isConnected && (side as HTMLDetailsElement).open) drawChart(box, a, moves, view, v => { view = v; paint(); }); };
-    paint(); side.ontoggle = () => { chart = (side as HTMLDetailsElement).open; paint(); };
+    const paint = () => {
+      if (side.isConnected && (side as HTMLDetailsElement).open)
+        drawChart(box, a, moves, view, v => {
+          view = v;
+          paint();
+        });
+    };
+    paint();
+    side.ontoggle = () => {
+      chart = (side as HTMLDetailsElement).open;
+      paint();
+    };
   };
   const draw = async () => {
-    const wallet = loadWallet(), ready = !!wallet?.funded;
+    const wallet = loadWallet(),
+      ready = !!wallet?.funded;
     if (!root.firstElementChild) root.innerHTML = `<p class="u-note">${tr('Leyendo los precios en Stellar…')}</p>`;
-    const chain = await import('../chain/dex'), market = await chain.readMarket(ready ? wallet.id : null).catch(() => null);
+    const chain = await import('../chain/dex'),
+      market = await chain.readMarket(ready ? wallet.id : null).catch(() => null);
     if (!root.isConnected) return;
     if (!market) {
       root.innerHTML = `<div class="c-gate"><p>${tr('No se pudieron leer los mercados. Revisa tu conexión.')}</p><button class="u-btn" data-go>${tr('Reintentar')}</button></div>`;
-      root.querySelector('[data-go]')!.addEventListener('click', () => { root.innerHTML = ''; void draw(); });
+      root.querySelector('[data-go]')!.addEventListener('click', () => {
+        root.innerHTML = '';
+        void draw();
+      });
       return;
     }
     root.innerHTML = `<div class="dx"><section class="c-swap">${swapHtml(f)}${last}</section>
       <div class="dx-side"><details class="dx-chart" ${chart ? 'open' : ''}><summary><span class="dx-pair"></span><span><b></b><small>${tr('Leyendo 7 días de movimientos…')}</small></span><em>${tr('Gráfica')}</em></summary><div class="dx-legs"></div><div class="ch"></div></details>
       <details class="dx-pools" ${pools ? 'open' : ''}><summary><span class="dx-pair">${(['STAR', 'USDC', 'LMN'] as const).map(a => coin(a, 30)).join('')}</span><span><b>${tr('Ver los mercados')}</b><small>${tr('Elige un par y mira de dónde sale su precio')}</small></span></summary><ul>${market.pools.map(poolHtml).join('')}</ul>${HOW()}<button class="u-btn dx-supply" data-supply>${tr('Oferta y reparto')}</button></details></div></div>`;
     drawn = '';
-    root.querySelector('.dx-pools')!.addEventListener('toggle', e => { pools = (e.currentTarget as HTMLDetailsElement).open; });
+    root.querySelector('.dx-pools')!.addEventListener('toggle', e => {
+      pools = (e.currentTarget as HTMLDetailsElement).open;
+    });
     root.querySelector('[data-supply]')!.addEventListener('click', o.onSupply);
     // un precio que se alejó del suyo se corrige mientras el jugador mira; si no está cambiando nada, se vuelve a dibujar
-    void import('../chain/anchor').then(x => x.steady(market.pools)).then(moved => { if (moved && !busy && root.isConnected) void draw(); });
+    void import('../chain/anchor')
+      .then(x => x.steady(market.pools))
+      .then(moved => {
+        if (moved && !busy && root.isConnected) void draw();
+      });
     const go = root.querySelector<HTMLButtonElement>('#dx-go')!;
-    wireSwap(root, market, f, async (path, amount, min) => {
-      root.querySelectorAll<HTMLButtonElement>('button, input, select').forEach(b => { b.disabled = true; });
-      busy = true;
-      go.textContent = tr('Confirma con tu huella…');
-      root.querySelector('.c-done, .u-warn')?.remove();
-      try {
-        const r = await chain.swapOnChain(path, amount, min, () => { go.textContent = tr('Stellar lo está confirmando…'); });
-        last = `<div class="c-done" role="status"><i>✓</i><span>${tr('Listo. Recibiste {0}', `<b>${fmt(r.received)} ${path.at(-1)}</b>`)}<small>${tr('Confirmado en el ledger {0}. El explorador puede tardar un minuto en mostrarlo.', r.ledger.toLocaleString(LOCALE))}</small></span><a href="${EXPERT}/tx/${r.hash}" target="_blank" rel="noopener">${tr('Ver en Stellar')}</a></div>`;
-        f.amount = '';
-        o.onFunds();
-      } catch (e) { last = `<p class="u-warn">${(e as Error).message}</p>`; }
-      busy = false;
-      if (root.isConnected) void draw().then(() => plot(true));
-    }, () => void plot());
+    wireSwap(
+      root,
+      market,
+      f,
+      async (path, amount, min) => {
+        root.querySelectorAll<HTMLButtonElement>('button, input, select').forEach(b => {
+          b.disabled = true;
+        });
+        busy = true;
+        go.textContent = tr('Confirma con tu huella…');
+        root.querySelector('.c-done, .u-warn')?.remove();
+        try {
+          const r = await chain.swapOnChain(path, amount, min, () => {
+            go.textContent = tr('Stellar lo está confirmando…');
+          });
+          last = `<div class="c-done" role="status"><i>✓</i><span>${tr('Listo. Recibiste {0}', `<b>${fmt(r.received)} ${path.at(-1)}</b>`)}<small>${tr('Confirmado en el ledger {0}. El explorador puede tardar un minuto en mostrarlo.', r.ledger.toLocaleString(LOCALE))}</small></span><a href="${EXPERT}/tx/${r.hash}" target="_blank" rel="noopener">${tr('Ver en Stellar')}</a></div>`;
+          f.amount = '';
+          o.onFunds();
+        } catch (e) {
+          last = `<p class="u-warn">${(e as Error).message}</p>`;
+        }
+        busy = false;
+        if (root.isConnected) void draw().then(() => plot(true));
+      },
+      () => void plot(),
+    );
     if (ready) return;
     const gate = document.createElement('div');
     gate.className = 'c-gate';
@@ -211,10 +345,13 @@ export function coinsPanel(root: HTMLElement, w: WorldState, o: CoinsOptions) {
   const n = (x: number) => x.toLocaleString(LOCALE, { maximumFractionDigits: 2 });
 
   const balances = () => {
-    const have = o.funds(), wallet = loadWallet();
+    const have = o.funds(),
+      wallet = loadWallet();
     return `<table class="c-table"><thead><tr><th>${tr('Moneda')}</th><th>${tr('En tu wallet')}<small>${tr('Stellar testnet')}</small></th></tr></thead>
-      <tbody>${ASSETS.map(a => `<tr><td>${coin(a, 32)}<div><b>${a}</b> <span>${ASSET_INFO[a].name}</span><small>${ASSET_INFO[a].use} ${ASSET_INFO[a].get}</small></div></td>
-        <td>${have ? n(have.coins[a]) : '—'}</td></tr>`).join('')}</tbody></table>
+      <tbody>${ASSETS.map(
+        a => `<tr><td>${coin(a, 32)}<div><b>${a}</b> <span>${ASSET_INFO[a].name}</span><small>${ASSET_INFO[a].use} ${ASSET_INFO[a].get}</small></div></td>
+        <td>${have ? n(have.coins[a]) : '—'}</td></tr>`,
+      ).join('')}</tbody></table>
       <p class="u-note">${tr('Cada planeta que conquistas te paga 10 STAR, 20 LMN, 20 MTL y 10 NRG, directo a tu wallet, cuando Stellar comprueba la batalla.')}</p>
       <div class="c-game"><h4>${tr('Saldo del juego')}</h4><div class="c-line">${GAME_ASSETS.map(a => `<span>${coin(a, 18)}<b>${fmt(w.wallet[a])}</b> ${a}</span>`).join('')}</div>
         <p>${tr('Lo dan la Guerra total, los encargos y las estaciones. Se gasta primero en la tienda y al fabricar. No pasa a tu wallet, porque Stellar no puede comprobar cómo se ganó.')}</p></div>
@@ -222,20 +359,44 @@ export function coinsPanel(root: HTMLElement, w: WorldState, o: CoinsOptions) {
       <div class="u-foot"><button class="u-cta" data-dex>${tr('Abrir el DEX')}</button>${have ? `<button class="u-btn" data-mine>${tr('Mis planetas')}</button>` : ''}<button class="u-btn" data-wallet>${wallet ? tr('Abrir wallet') : tr('Crear wallet')}</button></div>`;
   };
 
-  const forge = () => `<p class="u-lead">${tr('Gasta lo que te sobró de la Guerra total. Sale más barato que en la tienda y te da ventaja en la siguiente.')}</p>${Object.entries(RECIPES).map(([id, cost]) => {
-    const parts = Object.entries(cost) as [Asset, number][], ready = parts.every(([a, k]) => o.purse(a) >= k), d = itemDef(id), own = w.inventory[id] ?? 0;
-    return `<div class="c-make"><div><b>${d.name}</b>${own ? `<em>${tr('tienes {0}', own)}</em>` : ''}<p>${d.desc}</p>
+  const forge = () =>
+    `<p class="u-lead">${tr('Gasta lo que te sobró de la Guerra total. Sale más barato que en la tienda y te da ventaja en la siguiente.')}</p>${Object.entries(
+      RECIPES,
+    )
+      .map(([id, cost]) => {
+        const parts = Object.entries(cost) as [Asset, number][],
+          ready = parts.every(([a, k]) => o.purse(a) >= k),
+          d = itemDef(id),
+          own = w.inventory[id] ?? 0;
+        return `<div class="c-make"><div><b>${d.name}</b>${own ? `<em>${tr('tienes {0}', own)}</em>` : ''}<p>${d.desc}</p>
       <div class="c-cost">${parts.map(([a, k]) => `<span class="${o.purse(a) >= k ? '' : 'bad'}">${coin(a, 18)}${fmt(o.purse(a))} / ${k} ${a}</span>`).join('')}</div></div>
       <button class="${ready ? 'u-cta' : 'u-btn'}" data-make="${id}" ${ready ? '' : 'disabled'}>${tr('Fabricar')}</button></div>`;
-  }).join('')}`;
+      })
+      .join('')}`;
 
   function draw() {
-    root.innerHTML = `<h2>${tr('Monedas')}</h2><div class="u-tabs">${([['saldo', tr('Tus monedas')], ['fabricar', tr('Fabricar')], ['reparto', tr('Oferta y reparto')]] as const).map(([id, label]) => `<button data-c="${id}" class="${id === tab ? 'on' : ''}">${label}</button>`).join('')}</div>
+    root.innerHTML = `<h2>${tr('Monedas')}</h2><div class="u-tabs">${(
+      [
+        ['saldo', tr('Tus monedas')],
+        ['fabricar', tr('Fabricar')],
+        ['reparto', tr('Oferta y reparto')],
+      ] as const
+    )
+      .map(([id, label]) => `<button data-c="${id}" class="${id === tab ? 'on' : ''}">${label}</button>`)
+      .join('')}</div>
       ${tab === 'saldo' ? balances() : tab === 'fabricar' ? forge() : '<div data-supply></div>'}`;
     if (tab === 'reparto') supplyBox(root.querySelector<HTMLElement>('[data-supply]')!);
-    const on = (q: string, f: (b: HTMLElement) => void) => root.querySelectorAll<HTMLElement>(q).forEach(b => b.addEventListener('click', () => f(b)));
-    on('[data-c]', b => { tab = b.dataset.c as typeof tab; draw(); });
-    on('[data-make]', b => { void o.make(b.dataset.make!).then(() => { if (root.isConnected) draw(); }); });
+    const on = (q: string, f: (b: HTMLElement) => void) =>
+      root.querySelectorAll<HTMLElement>(q).forEach(b => b.addEventListener('click', () => f(b)));
+    on('[data-c]', b => {
+      tab = b.dataset.c as typeof tab;
+      draw();
+    });
+    on('[data-make]', b => {
+      void o.make(b.dataset.make!).then(() => {
+        if (root.isConnected) draw();
+      });
+    });
     on('[data-wallet]', o.onWallet);
     on('[data-mine]', o.onMine);
     on('[data-dex]', o.onDex);

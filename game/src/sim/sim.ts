@@ -1,16 +1,56 @@
 // Motor de la simulación: un paso fijo a 20 Hz. Recibe comandos y avanza el estado.
 import { tr } from '../i18n';
 import {
-  ANOMALY, BEACON_LEDGERS_TO_WIN, BLACK_HOLES, BUILD_SEEK, COMET, DEPOSITS, MARKET, QUEUE_MAX, NEBULAE, WORMHOLES, DT, ERA_UP, GATHER, LEDGER_TICKS, MAP_HALF, MODULES, PLANET, POP_MAX, START_RES, UNITS,
+  ANOMALY,
+  BEACON_LEDGERS_TO_WIN,
+  BLACK_HOLES,
+  BUILD_SEEK,
+  COMET,
+  DEPOSITS,
+  MARKET,
+  QUEUE_MAX,
+  NEBULAE,
+  WORMHOLES,
+  DT,
+  ERA_UP,
+  GATHER,
+  LEDGER_TICKS,
+  MAP_HALF,
+  MODULES,
+  PLANET,
+  POP_MAX,
+  START_RES,
+  UNITS,
 } from './defs';
 import { hexDist, hexKey, hexNeighbors, hexToWorld, worldToHex } from './hex';
 import { Rng } from './rng';
 import type {
-  Asteroid, AsteroidKind, BlackHole, Comet, Command, ResKey, Entity, Era, Hex, Module, ModuleType, Owner, Planet, Player, Res, Side, SimState,
-  Unit, UnitType, Vec,
+  Asteroid,
+  AsteroidKind,
+  BlackHole,
+  Comet,
+  Command,
+  ResKey,
+  Entity,
+  Era,
+  Hex,
+  Module,
+  ModuleType,
+  Owner,
+  Planet,
+  Player,
+  Res,
+  Side,
+  SimState,
+  Unit,
+  UnitType,
+  Vec,
 } from './types';
 
-export interface SideCommand { side: Side; cmd: Command }
+export interface SideCommand {
+  side: Side;
+  cmd: Command;
+}
 
 // ---------- utilidades ----------
 
@@ -26,9 +66,15 @@ export function radiusOf(e: Entity): number {
 export function canAfford(res: Res, c: Res): boolean {
   return res.lumens >= c.lumens && res.metal >= c.metal && res.energy >= c.energy;
 }
-function pay(res: Res, c: Res) { res.lumens -= c.lumens; res.metal -= c.metal; res.energy -= c.energy; }
+function pay(res: Res, c: Res) {
+  res.lumens -= c.lumens;
+  res.metal -= c.metal;
+  res.energy -= c.energy;
+}
 function refund(res: Res, c: Res, f = 1) {
-  res.lumens += c.lumens * f; res.metal += c.metal * f; res.energy += c.energy * f;
+  res.lumens += c.lumens * f;
+  res.metal += c.metal * f;
+  res.energy += c.energy * f;
 }
 
 export function units(s: SimState, side?: Side): Unit[] {
@@ -74,8 +120,18 @@ export function coreOf(s: SimState, side: Side): Module | undefined {
 export function addUnit(s: SimState, type: UnitType, side: Side, pos: Vec): Unit {
   const d = UNITS[type];
   const u: Unit = {
-    id: s.nextId++, kind: 'unit', type, side, pos: { ...pos }, facing: 0, hp: d.hp, maxHp: d.hp,
-    order: { kind: 'idle' }, carry: null, cooldown: 0, lastField: null,
+    id: s.nextId++,
+    kind: 'unit',
+    type,
+    side,
+    pos: { ...pos },
+    facing: 0,
+    hp: d.hp,
+    maxHp: d.hp,
+    order: { kind: 'idle' },
+    carry: null,
+    cooldown: 0,
+    lastField: null,
   };
   s.entities.set(u.id, u);
   return u;
@@ -84,8 +140,19 @@ export function addUnit(s: SimState, type: UnitType, side: Side, pos: Vec): Unit
 function addModule(s: SimState, type: ModuleType, side: Side, hex: Hex, built: number, parent: number | null): Module {
   const d = MODULES[type];
   const m: Module = {
-    id: s.nextId++, kind: 'module', type, side, hex, pos: hexToWorld(hex), hp: Math.max(1, d.hp * Math.max(0.1, built)),
-    maxHp: d.hp, built, parent, queue: [], cooldown: 0, rally: null,
+    id: s.nextId++,
+    kind: 'module',
+    type,
+    side,
+    hex,
+    pos: hexToWorld(hex),
+    hp: Math.max(1, d.hp * Math.max(0.1, built)),
+    maxHp: d.hp,
+    built,
+    parent,
+    queue: [],
+    cooldown: 0,
+    rally: null,
   };
   s.entities.set(m.id, m);
   return m;
@@ -95,16 +162,29 @@ function addModule(s: SimState, type: ModuleType, side: Side, hex: Hex, built: n
 export const PLANET_NAMES = [tr('Horizonte'), tr('Lumenia'), tr('Soroban Prime'), tr('Ancla-7')];
 
 /** dónde nace cada base; la de un lado es el espejo de la otra */
-export const coreHome = (side: Side): Vec => side === 0 ? { x: -255, z: 205 } : { x: 255, z: -205 };
+export const coreHome = (side: Side): Vec => (side === 0 ? { x: -255, z: 205 } : { x: 255, z: -205 });
 
 export function createSim(seed = 1): SimState {
   const rng = new Rng(seed >>> 0 || 1);
   const s: SimState = {
-    tick: 0, ledger: 0, seed, rngState: 0, nextId: 1, entities: new Map(),
-    players: [mkPlayer(0), mkPlayer(1)], events: [], winner: null, winReason: '', holes: [], wormholes: WORMHOLES.pairs.map(p => ({ a: { ...p.a }, b: { ...p.b }, radius: WORMHOLES.radius })),
+    tick: 0,
+    ledger: 0,
+    seed,
+    rngState: 0,
+    nextId: 1,
+    entities: new Map(),
+    players: [mkPlayer(0), mkPlayer(1)],
+    events: [],
+    winner: null,
+    winReason: '',
+    holes: [],
+    wormholes: WORMHOLES.pairs.map(p => ({ a: { ...p.a }, b: { ...p.b }, radius: WORMHOLES.radius })),
     comet: null,
     market: { price: { ...MARKET.base } },
-    nebulae: NEBULAE.spots.flatMap(n => [{ pos: { x: n.x, z: n.z }, radius: n.r }, { pos: { x: -n.x, z: -n.z }, radius: n.r }]),
+    nebulae: NEBULAE.spots.flatMap(n => [
+      { pos: { x: n.x, z: n.z }, radius: n.r },
+      { pos: { x: -n.x, z: -n.z }, radius: n.r },
+    ]),
   };
 
   // bases en esquinas opuestas; el lado 1 es el espejo del lado 0
@@ -122,11 +202,19 @@ export function createSim(seed = 1): SimState {
   const field = (center: Vec, res: AsteroidKind, n: number, spread: number): Vec[] => {
     const pts: Vec[] = [];
     for (let i = 0; i < n; i++) {
-      const a = rng.range(0, Math.PI * 2), r = rng.range(0, spread);
+      const a = rng.range(0, Math.PI * 2),
+        r = rng.range(0, spread);
       const p = { x: center.x + Math.cos(a) * r, z: center.z + Math.sin(a) * r };
-      if (s.holes.every(h => dist(h.pos, p) > h.radius + 6) && s.wormholes.every(w => dist(w.a, p) > w.radius + 8 && dist(w.b, p) > w.radius + 8)) pts.push(p);
+      if (
+        s.holes.every(h => dist(h.pos, p) > h.radius + 6) &&
+        s.wormholes.every(w => dist(w.a, p) > w.radius + 8 && dist(w.b, p) > w.radius + 8)
+      )
+        pts.push(p);
     }
-    return pts.map(p => { addAsteroid(s, res, p, rng); return p; });
+    return pts.map(p => {
+      addAsteroid(s, res, p, rng);
+      return p;
+    });
   };
   // campos propios: Lumens cerca, metal un poco más lejos
   const c0 = core0.pos;
@@ -160,16 +248,33 @@ export function createSim(seed = 1): SimState {
   }
 
   const planetPos: [Vec, number][] = [
-    [{ x: -265, z: -180 }, 14], [{ x: 265, z: 180 }, 14],
-    [{ x: -60, z: 265 }, 12], [{ x: 60, z: -265 }, 12],
+    [{ x: -265, z: -180 }, 14],
+    [{ x: 265, z: 180 }, 14],
+    [{ x: -60, z: 265 }, 12],
+    [{ x: 60, z: -265 }, 12],
   ];
   planetPos.forEach(([pos, radius], i) => {
     const hp = Math.round(radius * PLANET.hpPerRadius);
-    const p: Planet = { id: s.nextId++, kind: 'planet', slot: i, name: PLANET_NAMES[i], pos, radius, owner: -1, capture: 0, hp, maxHp: hp, lastAttacker: -1 };
+    const p: Planet = {
+      id: s.nextId++,
+      kind: 'planet',
+      slot: i,
+      name: PLANET_NAMES[i],
+      pos,
+      radius,
+      owner: -1,
+      capture: 0,
+      hp,
+      maxHp: hp,
+      lastAttacker: -1,
+    };
     s.entities.set(p.id, p);
   });
 
-  for (const [side, core] of [[0, core0], [1, core1]] as [Side, Module][]) {
+  for (const [side, core] of [
+    [0, core0],
+    [1, core1],
+  ] as [Side, Module][]) {
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2 + 0.4;
       addUnit(s, 'drone', side, { x: core.pos.x + Math.cos(a) * 30, z: core.pos.z + Math.sin(a) * 30 });
@@ -180,13 +285,27 @@ export function createSim(seed = 1): SimState {
 }
 
 function mkPlayer(side: Side): Player {
-  return { side, res: { ...START_RES }, era: 1, alive: true, beaconLedgers: 0, lastHit: -1, gatherMult: 1, holdFire: false, maxDrones: 32 };
+  return {
+    side,
+    res: { ...START_RES },
+    era: 1,
+    alive: true,
+    beaconLedgers: 0,
+    lastHit: -1,
+    gatherMult: 1,
+    holdFire: false,
+    maxDrones: 32,
+  };
 }
 
 function addAsteroid(s: SimState, res: AsteroidKind, pos: Vec, rng: Rng): Asteroid {
   const a: Asteroid = {
-    id: s.nextId++, kind: 'asteroid', res, pos: { ...pos },
-    amount: DEPOSITS[res].amount, radius: res === 'energy' ? rng.range(2.2, 3.2) : rng.range(2.6, 4.2),
+    id: s.nextId++,
+    kind: 'asteroid',
+    res,
+    pos: { ...pos },
+    amount: DEPOSITS[res].amount,
+    radius: res === 'energy' ? rng.range(2.2, 3.2) : rng.range(2.6, 4.2),
   };
   s.entities.set(a.id, a);
   return a;
@@ -206,20 +325,25 @@ export function canPlace(s: SimState, side: Side, type: ModuleType, hex: Hex): P
   const pl = s.players[side];
   if (type === 'core') return { ok: false, reason: tr('Solo hay un Núcleo') };
   if (pl.era < d.era) return { ok: false, reason: `${tr('Requiere la era {0}', d.era)}` };
-  if (type === 'beacon' && modules(s, side).some(m => m.type === 'beacon')) return { ok: false, reason: tr('Ya tienes una Maravilla') };
+  if (type === 'beacon' && modules(s, side).some(m => m.type === 'beacon'))
+    return { ok: false, reason: tr('Ya tienes una Maravilla') };
   const pos = hexToWorld(hex);
-  if (Math.abs(pos.x) > MAP_HALF - 10 || Math.abs(pos.z) > MAP_HALF - 10) return { ok: false, reason: tr('Fuera del mapa') };
+  if (Math.abs(pos.x) > MAP_HALF - 10 || Math.abs(pos.z) > MAP_HALF - 10)
+    return { ok: false, reason: tr('Fuera del mapa') };
 
   const occupied = new Map<string, Module>();
   for (const m of modules(s)) for (const h of footprint(m)) occupied.set(hexKey(h), m);
   if (occupied.has(hexKey(hex))) return { ok: false, reason: tr('Celda ocupada') };
   for (const e of s.entities.values()) {
     if (e.kind === 'asteroid' && dist(e.pos, pos) < e.radius + 11) return { ok: false, reason: tr('Hay asteroides') };
-    if (e.kind === 'planet' && dist(e.pos, pos) < e.radius + 12) return { ok: false, reason: tr('Muy cerca de un planeta') };
+    if (e.kind === 'planet' && dist(e.pos, pos) < e.radius + 12)
+      return { ok: false, reason: tr('Muy cerca de un planeta') };
   }
-  if (s.holes.some(h => dist(h.pos, pos) < h.radius + 12)) return { ok: false, reason: tr('Demasiado cerca de un agujero negro') };
+  if (s.holes.some(h => dist(h.pos, pos) < h.radius + 12))
+    return { ok: false, reason: tr('Demasiado cerca de un agujero negro') };
   if (dist(MARKET.pos, pos) < MARKET.radius + 14) return { ok: false, reason: tr('Es el Mercado Central') };
-  if (s.wormholes.some(w => dist(w.a, pos) < w.radius + 12 || dist(w.b, pos) < w.radius + 12)) return { ok: false, reason: tr('Demasiado cerca de un agujero de gusano') };
+  if (s.wormholes.some(w => dist(w.a, pos) < w.radius + 12 || dist(w.b, pos) < w.radius + 12))
+    return { ok: false, reason: tr('Demasiado cerca de un agujero de gusano') };
   let parent: Module | null = null;
   for (const n of hexNeighbors(hex)) {
     const m = occupied.get(hexKey(n));
@@ -228,7 +352,8 @@ export function canPlace(s: SimState, side: Side, type: ModuleType, hex: Hex): P
     if (!parent || m.type === 'core') parent = m;
   }
   if (d.freePlacement) {
-    for (const m of modules(s, other(side))) if (hexDist(m.hex, hex) < 5) return { ok: false, reason: tr('Muy cerca del enemigo') };
+    for (const m of modules(s, other(side)))
+      if (hexDist(m.hex, hex) < 5) return { ok: false, reason: tr('Muy cerca del enemigo') };
     return { ok: true, parent: parent ? parent.id : null };
   }
   if (!parent) return { ok: false, reason: tr('Debe acoplarse a un puerto libre de tu estación') };
@@ -265,7 +390,10 @@ function ownedUnits(s: SimState, side: Side, ids: number[]): Unit[] {
 export function formation(to: Vec, n: number, spacing = 5): Vec[] {
   const out: Vec[] = [];
   for (let i = 0; i < n; i++) {
-    if (i === 0) { out.push({ ...to }); continue; }
+    if (i === 0) {
+      out.push({ ...to });
+      continue;
+    }
     const ring = Math.ceil((Math.sqrt(i) + 1) / 2);
     const a = i * 2.399963;
     const r = spacing * Math.sqrt(i) * 0.9 + ring * 0.1;
@@ -280,7 +408,8 @@ function clearSpot(s: SimState, p: Vec, r: number): Vec {
   for (const e of s.entities.values()) {
     if (e.kind !== 'asteroid' && e.kind !== 'planet') continue;
     const min = e.radius + r + (e.kind === 'planet' ? PLANET.clearance + 1 : 1.5);
-    const dx = out.x - e.pos.x, dz = out.z - e.pos.z;
+    const dx = out.x - e.pos.x,
+      dz = out.z - e.pos.z;
     const d = Math.hypot(dx, dz);
     if (d >= min) continue;
     const k = d > 1e-3 ? min / d : 0;
@@ -303,33 +432,44 @@ export function applyCommand(s: SimState, side: Side, cmd: Command) {
       const world = planets(s).find(p => dist(p.pos, cmd.to) <= p.radius + PLANET.captureRadius);
       if (world) {
         for (const u of us) {
-          if (UNITS[u.type].cls === 'worker') u.order = { kind: 'move', to: clearSpot(s, cmd.to, UNITS[u.type].radius), aggressive: false };
+          if (UNITS[u.type].cls === 'worker')
+            u.order = { kind: 'move', to: clearSpot(s, cmd.to, UNITS[u.type].radius), aggressive: false };
           else u.order = { kind: 'orbit', target: world.id };
-          u.stall = 0; u.lastDist = undefined;
+          u.stall = 0;
+          u.lastDist = undefined;
         }
         break;
       }
       // a la boca de un agujero de gusano se va en fila al centro, sin formación: así cruzan todas
       const mouth = s.wormholes.flatMap(w => [w.a, w.b]).find(m => dist(m, cmd.to) <= WORMHOLES.radius);
-      const spots = mouth ? us.map(() => ({ ...mouth }))
+      const spots = mouth
+        ? us.map(() => ({ ...mouth }))
         : formation(cmd.to, us.length, spacing).map((p, i) => clearSpot(s, p, UNITS[us[i]?.type ?? 'drone'].radius));
-      us.forEach((u, i) => { u.order = { kind: 'move', to: spots[i], aggressive: !!cmd.aggressive }; u.stall = 0; u.lastDist = undefined; });
+      us.forEach((u, i) => {
+        u.order = { kind: 'move', to: spots[i], aggressive: !!cmd.aggressive };
+        u.stall = 0;
+        u.lastDist = undefined;
+      });
       break;
     }
     case 'attack': {
       const t = s.entities.get(cmd.target);
       if (!t) return;
       // un planeta neutral o rival se puede bombardear; los tuyos no
-      if (t.kind === 'planet' ? t.owner === side : (t.kind !== 'unit' && t.kind !== 'module') || t.side === side) return;
-      for (const u of ownedUnits(s, side, cmd.units)) if (UNITS[u.type].cls !== 'worker' || t.kind !== 'planet') u.order = { kind: 'attack', target: t.id };
+      if (t.kind === 'planet' ? t.owner === side : (t.kind !== 'unit' && t.kind !== 'module') || t.side === side)
+        return;
+      for (const u of ownedUnits(s, side, cmd.units))
+        if (UNITS[u.type].cls !== 'worker' || t.kind !== 'planet') u.order = { kind: 'attack', target: t.id };
       break;
     }
     case 'gather': {
       const t = s.entities.get(cmd.target);
       if (!t || t.kind !== 'asteroid') return;
       for (const u of ownedUnits(s, side, cmd.units)) {
-        if (u.type === 'drone') { u.order = { kind: 'gather', target: t.id, phase: 'go' }; u.lastField = { ...t.pos }; }
-        else u.order = { kind: 'move', to: { ...t.pos }, aggressive: false };
+        if (u.type === 'drone') {
+          u.order = { kind: 'gather', target: t.id, phase: 'go' };
+          u.lastField = { ...t.pos };
+        } else u.order = { kind: 'move', to: { ...t.pos }, aggressive: false };
       }
       break;
     }
@@ -354,7 +494,8 @@ export function applyCommand(s: SimState, side: Side, cmd: Command) {
     case 'train': {
       const m = s.entities.get(cmd.module);
       if (!m || m.kind !== 'module' || m.side !== side || m.built < 1) return;
-      const md = MODULES[m.type], ud = UNITS[cmd.unit];
+      const md = MODULES[m.type],
+        ud = UNITS[cmd.unit];
       if (!md.trains.includes(cmd.unit) || pl.era < ud.era || m.queue.length >= QUEUE_MAX) return;
       if (!canAfford(pl.res, ud.cost)) return;
       pay(pl.res, ud.cost);
@@ -383,7 +524,8 @@ export function applyCommand(s: SimState, side: Side, cmd: Command) {
         return;
       }
       if (cmd.building) return; // se terminó justo antes de cancelar
-      const at = cmd.index ?? m.queue.length - 1, q = m.queue[at];
+      const at = cmd.index ?? m.queue.length - 1,
+        q = m.queue[at];
       // la cola pudo avanzar entre el clic y la orden: no se quita otra cosa
       if (!q || (cmd.item && q.item !== cmd.item)) return;
       m.queue.splice(at, 1);
@@ -449,18 +591,25 @@ export function step(s: SimState, cmds: SideCommand[] = []) {
 function stepWormholes(s: SimState) {
   units: for (const e of s.entities.values()) {
     if (e.kind !== 'unit') continue;
-    if (e.warpCd) { e.warpCd--; continue; }
+    if (e.warpCd) {
+      e.warpCd--;
+      continue;
+    }
     if (e.order.kind !== 'move') continue;
     for (const w of s.wormholes) {
-      for (const [from, to] of [[w.a, w.b], [w.b, w.a]] as const) {
+      for (const [from, to] of [
+        [w.a, w.b],
+        [w.b, w.a],
+      ] as const) {
         if (dist(e.order.to, from) > w.radius + 14 || dist(e.pos, from) > w.radius * 0.8) continue;
-        const ang = Math.atan2(-to.z, -to.x) + ((e.id * 0.77) % 1.4 - 0.7);
+        const ang = Math.atan2(-to.z, -to.x) + (((e.id * 0.77) % 1.4) - 0.7);
         const out = { x: to.x + Math.cos(ang) * (w.radius + 5), z: to.z + Math.sin(ang) * (w.radius + 5) };
         s.events.push({ kind: 'warp', from: { ...e.pos }, to: out, side: e.side });
         e.pos = out;
         e.order = { kind: 'idle' };
         e.warpCd = WORMHOLES.cooldownTicks;
-        e.stall = 0; e.lastDist = undefined;
+        e.stall = 0;
+        e.lastDist = undefined;
         continue units;
       }
     }
@@ -469,9 +618,11 @@ function stepWormholes(s: SimState) {
 
 function launchComet(s: SimState) {
   const rng = new Rng(s.rngState || s.seed || 1);
-  const a = rng.range(0, Math.PI * 2), R = MAP_HALF + 90;
+  const a = rng.range(0, Math.PI * 2),
+    R = MAP_HALF + 90;
   const from = { x: Math.cos(a) * R, z: Math.sin(a) * R };
-  const warn = s.tick, start = s.tick + COMET.warnTicks;
+  const warn = s.tick,
+    start = s.tick + COMET.warnTicks;
   s.comet = { from, to: { x: -from.x, z: -from.z }, warn, start, end: start + COMET.flightTicks };
   s.rngState = rng.state;
   s.events.push({ kind: 'comet', phase: 'warn', from: { ...from }, to: { x: -from.x, z: -from.z } });
@@ -490,21 +641,26 @@ function stepComet(s: SimState) {
   const head = cometHead(c, s.tick);
   if (head) {
     for (const e of s.entities.values()) {
-      if ((e.kind === 'unit' || e.kind === 'module') && dist(e.pos, head) < COMET.reach + radiusOf(e)) e.hp -= COMET.damagePerTick;
+      if ((e.kind === 'unit' || e.kind === 'module') && dist(e.pos, head) < COMET.reach + radiusOf(e))
+        e.hp -= COMET.damagePerTick;
     }
   }
   if (s.tick < c.end) return;
   // restos: cristales de energía helada en puntos simétricos de la estela (t y 1 - t)
   const rng = new Rng(s.rngState || s.seed || 1);
   const lerpAt = (t: number) => ({ x: c.from.x + (c.to.x - c.from.x) * t, z: c.from.z + (c.to.z - c.from.z) * t });
-  const ok = (p: Vec) => Math.abs(p.x) < MAP_HALF - 12 && Math.abs(p.z) < MAP_HALF - 12
-    && s.holes.every(h => dist(h.pos, p) > h.radius + 6)
-    && [...s.entities.values()].every(e => e.kind !== 'planet' || dist(e.pos, p) > e.radius + 6);
+  const ok = (p: Vec) =>
+    Math.abs(p.x) < MAP_HALF - 12 &&
+    Math.abs(p.z) < MAP_HALF - 12 &&
+    s.holes.every(h => dist(h.pos, p) > h.radius + 6) &&
+    [...s.entities.values()].every(e => e.kind !== 'planet' || dist(e.pos, p) > e.radius + 6);
   for (const t of COMET.drops) {
     for (let k = 0; k < COMET.rocks; k++) {
       const off = { x: rng.range(-7, 7), z: rng.range(-7, 7) };
-      const a = lerpAt(t), b = lerpAt(1 - t);
-      const pa = { x: a.x + off.x, z: a.z + off.z }, pb = { x: b.x - off.x, z: b.z - off.z };
+      const a = lerpAt(t),
+        b = lerpAt(1 - t);
+      const pa = { x: a.x + off.x, z: a.z + off.z },
+        pb = { x: b.x - off.x, z: b.z - off.z };
       if (!ok(pa) || !ok(pb)) continue;
       for (const p of [pa, pb]) addAsteroid(s, 'energy', p, rng).amount *= COMET.richness;
     }
@@ -523,8 +679,13 @@ function stepEnergy(s: SimState) {
 
 /** lo que recibe un bando en cada cierre: planetas y módulos que cobran por ledger */
 export function ledgerIncome(s: SimState, side: Side): Res {
-  const out: Res = { lumens: planets(s).filter(p => p.owner === side).length * PLANET.incomePerLedger, metal: 0, energy: 0 };
-  for (const m of modules(s, side)) if (m.built >= 1 && MODULES[m.type].perLedger) refund(out, MODULES[m.type].perLedger!);
+  const out: Res = {
+    lumens: planets(s).filter(p => p.owner === side).length * PLANET.incomePerLedger,
+    metal: 0,
+    energy: 0,
+  };
+  for (const m of modules(s, side))
+    if (m.built >= 1 && MODULES[m.type].perLedger) refund(out, MODULES[m.type].perLedger!);
   return out;
 }
 
@@ -533,7 +694,8 @@ function closeLedger(s: SimState) {
   s.events.push({ kind: 'ledger', seq: s.ledger });
   for (const pl of s.players) refund(pl.res, ledgerIncome(s, pl.side));
   if (s.ledger % ANOMALY.everyLedgers === 0) spawnAnomaly(s);
-  for (const k of ['lumens', 'metal', 'energy'] as const) s.market.price[k] += (MARKET.base[k] - s.market.price[k]) * MARKET.relax;
+  for (const k of ['lumens', 'metal', 'energy'] as const)
+    s.market.price[k] += (MARKET.base[k] - s.market.price[k]) * MARKET.relax;
   if (s.ledger % COMET.everyLedgers === COMET.offsetLedgers && !s.comet) launchComet(s);
   for (const pl of s.players) {
     const beacon = modules(s, pl.side).find(m => m.type === 'beacon' && m.built >= 1);
@@ -549,17 +711,23 @@ function closeLedger(s: SimState) {
 function spawnAnomaly(s: SimState) {
   const rng = new Rng(s.rngState || s.seed || 1);
   const kinds: AsteroidKind[] = ['energy', 'lumen', 'metal'];
-  const res = kinds[(s.ledger / ANOMALY.everyLedgers) % 3 | 0];
+  const res = kinds[((s.ledger / ANOMALY.everyLedgers) % 3) | 0];
   for (let attempt = 0; attempt < 20; attempt++) {
-    const a = rng.range(0, Math.PI * 2), r = rng.range(75, 260);
+    const a = rng.range(0, Math.PI * 2),
+      r = rng.range(75, 260);
     const c = { x: Math.cos(a) * r, z: Math.sin(a) * r };
-    const clear = (p: Vec) => [...s.entities.values()].every(e =>
-      e.kind === 'unit' || dist(e.pos, p) > (e.kind === 'planet' ? e.radius + 25 : e.kind === 'module' ? 50 : 18))
-      && s.holes.every(h => dist(h.pos, p) > h.radius + 20) && dist(MARKET.pos, p) > MARKET.radius + 25;
+    const clear = (p: Vec) =>
+      [...s.entities.values()].every(
+        e =>
+          e.kind === 'unit' || dist(e.pos, p) > (e.kind === 'planet' ? e.radius + 25 : e.kind === 'module' ? 50 : 18),
+      ) &&
+      s.holes.every(h => dist(h.pos, p) > h.radius + 20) &&
+      dist(MARKET.pos, p) > MARKET.radius + 25;
     if (!clear(c) || !clear({ x: -c.x, z: -c.z })) continue;
     for (const center of [c, { x: -c.x, z: -c.z }]) {
       for (let i = 0; i < ANOMALY.rocks; i++) {
-        const b = rng.range(0, Math.PI * 2), d = rng.range(0, ANOMALY.spread);
+        const b = rng.range(0, Math.PI * 2),
+          d = rng.range(0, ANOMALY.spread);
         addAsteroid(s, res, { x: center.x + Math.cos(b) * d, z: center.z + Math.sin(b) * d }, rng);
       }
       s.events.push({ kind: 'anomaly', pos: center, res });
@@ -576,8 +744,13 @@ function spawnAnomaly(s: SimState) {
 function shatterPlanet(s: SimState, p: Planet) {
   s.entities.delete(p.id);
   const rng = new Rng(s.rngState || s.seed || 1);
-  const L = PLANET.loot, r = p.radius;
-  const loot: Res = { lumens: Math.round(L.lumens * r), metal: Math.round(L.metal * r), energy: Math.round(L.energy * r) };
+  const L = PLANET.loot,
+    r = p.radius;
+  const loot: Res = {
+    lumens: Math.round(L.lumens * r),
+    metal: Math.round(L.metal * r),
+    energy: Math.round(L.energy * r),
+  };
   if (p.lastAttacker !== -1) refund(s.players[p.lastAttacker].res, loot);
   const reach = r + PLANET.blast.reach;
   for (const e of s.entities.values()) {
@@ -588,7 +761,8 @@ function shatterPlanet(s: SimState, p: Planet) {
   const kinds: AsteroidKind[] = ['lumen', 'metal', 'energy'];
   const n = Math.round(r * PLANET.debris.perRadius);
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + rng.range(-0.3, 0.3), d = rng.range(r * 0.3, r * 1.5);
+    const a = (i / n) * Math.PI * 2 + rng.range(-0.3, 0.3),
+      d = rng.range(r * 0.3, r * 1.5);
     const res = kinds[i % 3];
     const rock = addAsteroid(s, res, { x: p.pos.x + Math.cos(a) * d, z: p.pos.z + Math.sin(a) * d }, rng);
     rock.amount = Math.round(rock.amount * PLANET.debris.richness);
@@ -605,7 +779,10 @@ function reap(s: SimState) {
       s.events.push({ kind: 'death', pos: { ...e.pos }, size: radiusOf(e), side: e.side });
       if (e.kind === 'module' && e.type === 'core') {
         s.players[e.side].alive = false;
-        if (s.winner === null) { s.winner = other(e.side); s.winReason = tr('Núcleo Estelar destruido'); }
+        if (s.winner === null) {
+          s.winner = other(e.side);
+          s.winReason = tr('Núcleo Estelar destruido');
+        }
       }
     } else if (e.kind === 'asteroid' && e.amount <= 0) {
       s.entities.delete(e.id);
@@ -633,17 +810,20 @@ export function holeDrag(list: BlackHole[], p: Vec): number {
 const moving = new Set<number>();
 
 function moveTowards(u: Unit, to: Vec, stop: number): boolean {
-  const dx = to.x - u.pos.x, dz = to.z - u.pos.z;
+  const dx = to.x - u.pos.x,
+    dz = to.z - u.pos.z;
   const d = Math.hypot(dx, dz);
   // tolerancia: la separación entre unidades puede alejarla unas décimas del punto exacto
   if (d <= stop + 0.4) return true;
-  let nx = dx / d, nz = dz / d;
+  let nx = dx / d,
+    nz = dz / d;
   // rodea el planeta más cercano que corte el camino
   const ur = UNITS[u.type].radius;
   let block: { t: number; r: number; ox: number; oz: number } | null = null;
   for (const o of obstacles) {
     const r = o.radius + ur + PLANET.clearance;
-    const ox = o.pos.x - u.pos.x, oz = o.pos.z - u.pos.z;
+    const ox = o.pos.x - u.pos.x,
+      oz = o.pos.z - u.pos.z;
     if (Math.abs(o.pos.x - to.x) + Math.abs(o.pos.z - to.z) < 0.5) continue;
     const t = ox * nx + oz * nz;
     if (t <= 0 || t > d) continue;
@@ -655,11 +835,14 @@ function moveTowards(u: Unit, to: Vec, stop: number): boolean {
   }
   if (block) {
     // apunta a la tangente del planeta por el lado que ya queda más cerca: una curva limpia, sin rebotes
-    const ol = Math.hypot(block.ox, block.oz) || 1, base = Math.atan2(block.oz, block.ox);
-    const off = Math.atan2(nz, nx) - base, turn = Math.sin(off) >= 0 ? 1 : -1;
+    const ol = Math.hypot(block.ox, block.oz) || 1,
+      base = Math.atan2(block.oz, block.ox);
+    const off = Math.atan2(nz, nx) - base,
+      turn = Math.sin(off) >= 0 ? 1 : -1;
     // ya dentro del margen: sale en diagonal hacia fuera
     const a = base + turn * (ol > block.r ? Math.asin(block.r / ol) : Math.PI / 2 + 0.35);
-    nx = Math.cos(a); nz = Math.sin(a);
+    nx = Math.cos(a);
+    nz = Math.sin(a);
   }
   const sp = Math.min(UNITS[u.type].speed * DT * holeDrag(holes, u.pos), d - stop);
   moving.add(u.id);
@@ -684,10 +867,12 @@ function assignOrbits(s: SimState) {
     if (u.kind !== 'unit' || u.order.kind !== 'orbit') continue;
     const k = `${u.order.target}:${UNITS[u.type].cls}`;
     const ring = rings.get(k);
-    if (ring) ring.push(u); else rings.set(k, [u]);
+    if (ring) ring.push(u);
+    else rings.set(k, [u]);
   }
   for (const list of rings.values()) {
-    const first = list[0], p = s.entities.get((first.order as { target: number }).target);
+    const first = list[0],
+      p = s.entities.get((first.order as { target: number }).target);
     if (p?.kind !== 'planet') continue;
     const big = Math.max(...list.map(u => UNITS[u.type].radius));
     const r = p.radius + PLANET.clearance + (UNITS[first.type].cls === 'ship' ? PLANET.captureRadius : 0) + big;
@@ -696,8 +881,13 @@ function assignOrbits(s: SimState) {
 }
 
 function stepOrbit(s: SimState, u: Unit, target: number) {
-  const p = s.entities.get(target), slot = slots.get(u.id), d = UNITS[u.type];
-  if (p?.kind !== 'planet') { u.order = { kind: 'idle' }; return; }
+  const p = s.entities.get(target),
+    slot = slots.get(u.id),
+    d = UNITS[u.type];
+  if (p?.kind !== 'planet') {
+    u.order = { kind: 'idle' };
+    return;
+  }
   // el orden llegó en este mismo tick: el puesto se reparte en el siguiente
   if (!slot) return;
   const foe = s.players[u.side].holdFire ? null : nearestEnemy(s, u.side, u.pos, d.range + 6);
@@ -705,23 +895,35 @@ function stepOrbit(s: SimState, u: Unit, target: number) {
   // con el planeta ya en casa, sale a por quien se acerque; conquistando, no abandona
   else if (!foe && p.owner === u.side && !s.players[u.side].holdFire) {
     const near = nearestEnemy(s, u.side, u.pos, d.sight);
-    if (near) { u.order = { kind: 'attack', target: near.id }; return; }
+    if (near) {
+      u.order = { kind: 'attack', target: near.id };
+      return;
+    }
   }
-  const dx = u.pos.x - p.pos.x, dz = u.pos.z - p.pos.z, now = Math.hypot(dx, dz) || 0.01;
-  if (now > slot.r + 5) { moveTowards(u, p.pos, slot.r); return; }
+  const dx = u.pos.x - p.pos.x,
+    dz = u.pos.z - p.pos.z,
+    now = Math.hypot(dx, dz) || 0.01;
+  if (now > slot.r + 5) {
+    moveTowards(u, p.pos, slot.r);
+    return;
+  }
   // en el anillo siempre se avanza: quien va atrasado acelera y quien va adelantado afloja
-  const spin = PLANET.orbitSpin * 14 / p.radius, ang = Math.atan2(dz, dx);
+  const spin = (PLANET.orbitSpin * 14) / p.radius,
+    ang = Math.atan2(dz, dx);
   const goal = s.tick * DT * spin + (slot.i / slot.n) * Math.PI * 2;
   const gap = Math.atan2(Math.sin(goal - ang), Math.cos(goal - ang));
   const rate = Math.min(spin * Math.max(0.35, Math.min(2.4, 1 + gap * 1.6)), d.speed / now);
-  const a = ang + rate * DT, r = now + (slot.r - now) * Math.min(1, DT * 1.8);
+  const a = ang + rate * DT,
+    r = now + (slot.r - now) * Math.min(1, DT * 1.8);
   moving.add(u.id);
   u.pos.x = p.pos.x + Math.cos(a) * r;
   u.pos.z = p.pos.z + Math.sin(a) * r;
   u.facing = Math.atan2(-Math.sin(a), Math.cos(a));
 }
 
-function face(u: Unit, p: Vec) { u.facing = Math.atan2(p.x - u.pos.x, p.z - u.pos.z); }
+function face(u: Unit, p: Vec) {
+  u.facing = Math.atan2(p.x - u.pos.x, p.z - u.pos.z);
+}
 
 function damageMult(attackerShipMul: number, attackerModMul: number, target: Unit | Module): number {
   if (target.kind === 'module') return attackerModMul;
@@ -731,7 +933,8 @@ function damageMult(attackerShipMul: number, attackerModMul: number, target: Uni
 /** ¿tiene el bando una nave o robot junto al Mercado Central? (los drones no cuentan: hay que llevar flota) */
 export function marketAccess(s: SimState, side: Side): boolean {
   for (const e of s.entities.values()) {
-    if (e.kind === 'unit' && e.side === side && e.type !== 'drone' && dist(e.pos, MARKET.pos) <= MARKET.reach) return true;
+    if (e.kind === 'unit' && e.side === side && e.type !== 'drone' && dist(e.pos, MARKET.pos) <= MARKET.reach)
+      return true;
   }
   return false;
 }
@@ -751,13 +954,19 @@ export function inNebula(s: SimState, pos: Vec): boolean {
 export function hiddenFrom(s: SimState, e: Unit | Module, side: Side): boolean {
   if (e.kind !== 'unit' || e.side === side || !inNebula(s, e.pos)) return false;
   for (const o of s.entities.values()) {
-    if ((o.kind === 'unit' || o.kind === 'module') && o.side === side && dist(o.pos, e.pos) < NEBULAE.sight + radiusOf(o)) return false;
+    if (
+      (o.kind === 'unit' || o.kind === 'module') &&
+      o.side === side &&
+      dist(o.pos, e.pos) < NEBULAE.sight + radiusOf(o)
+    )
+      return false;
   }
   return true;
 }
 
 function nearestEnemy(s: SimState, side: Side, pos: Vec, range: number, unitsOnly = false): Unit | Module | null {
-  let best: Unit | Module | null = null, bd = Infinity;
+  let best: Unit | Module | null = null,
+    bd = Infinity;
   for (const e of s.entities.values()) {
     if (e.kind !== 'unit' && e.kind !== 'module') continue;
     if (e.side === side) continue;
@@ -767,28 +976,39 @@ function nearestEnemy(s: SimState, side: Side, pos: Vec, range: number, unitsOnl
     const d = dist(e.pos, pos) - radiusOf(e);
     // prioriza unidades armadas sobre módulos y drones
     const pri = e.kind === 'unit' ? (e.type === 'drone' ? 8 : 0) : 15;
-    if (d <= range && d + pri < bd) { bd = d + pri; best = e; }
+    if (d <= range && d + pri < bd) {
+      bd = d + pri;
+      best = e;
+    }
   }
   return best;
 }
 
 function nearestDropsite(s: SimState, side: Side, pos: Vec): Module | null {
-  let best: Module | null = null, bd = Infinity;
+  let best: Module | null = null,
+    bd = Infinity;
   for (const m of modules(s, side)) {
     if (m.built < 1 || !MODULES[m.type].dropsite) continue;
     const d = dist(m.pos, pos);
-    if (d < bd) { bd = d; best = m; }
+    if (d < bd) {
+      bd = d;
+      best = m;
+    }
   }
   return best;
 }
 
 function nearestAsteroid(s: SimState, res: AsteroidKind | null, pos: Vec, maxD: number): Asteroid | null {
-  let best: Asteroid | null = null, bd = maxD;
+  let best: Asteroid | null = null,
+    bd = maxD;
   for (const a of asteroids(s)) {
     if (res && a.res !== res) continue;
     if (a.amount <= 0) continue;
     const d = dist(a.pos, pos);
-    if (d < bd) { bd = d; best = a; }
+    if (d < bd) {
+      bd = d;
+      best = a;
+    }
   }
   return best;
 }
@@ -812,7 +1032,14 @@ export function globalBonus(s: SimState, side: Side, key: 'gatherBonus' | 'train
   return b;
 }
 
-function fire(s: SimState, from: Vec, side: Side, target: Unit | Module, damage: number, weapon: 'laser' | 'plasma' | 'melee') {
+function fire(
+  s: SimState,
+  from: Vec,
+  side: Side,
+  target: Unit | Module,
+  damage: number,
+  weapon: 'laser' | 'plasma' | 'melee',
+) {
   target.hp -= damage * (1 - shieldAt(s, target.side, target.pos, radiusOf(target)));
   if (target.side !== side) s.players[target.side].lastHit = s.tick;
   s.events.push({ kind: 'shot', from: { ...from }, to: { ...target.pos }, side, weapon });
@@ -846,24 +1073,39 @@ function stepUnit(s: SimState, u: Unit) {
       u.stall = gained < d.speed * DT * holeDrag(holes, u.pos) * 0.25 ? (u.stall ?? 0) + 1 : 0;
       // si el grupo ya ocupa el destino o algo lo bloquea, da la llegada por buena en vez de empujar para siempre
       if (moveTowards(u, o.to, 0.5) || (u.stall > 8 && now < 6 + d.radius * 3) || u.stall > 50) {
-        u.order = { kind: 'idle' }; u.stall = 0; u.lastDist = undefined;
+        u.order = { kind: 'idle' };
+        u.stall = 0;
+        u.lastDist = undefined;
       }
       break;
     }
     case 'attack': {
       const t = s.entities.get(o.target);
-      if (!t || (t.kind !== 'unit' && t.kind !== 'module' && t.kind !== 'planet') || t.hp <= 0) { u.order = { kind: 'idle' }; break; }
+      if (!t || (t.kind !== 'unit' && t.kind !== 'module' && t.kind !== 'planet') || t.hp <= 0) {
+        u.order = { kind: 'idle' };
+        break;
+      }
       const reach = d.range + radiusOf(t) + d.radius * 0.5;
-      if (dist(u.pos, t.pos) > reach) { moveTowards(u, t.pos, reach - 0.5); break; }
+      if (dist(u.pos, t.pos) > reach) {
+        moveTowards(u, t.pos, reach - 0.5);
+        break;
+      }
       face(u, t.pos);
       if (u.cooldown <= 0) attackStep(s, u, t);
       break;
     }
-    case 'orbit': stepOrbit(s, u, o.target); break;
-    case 'gather': stepGather(s, u, o); break;
+    case 'orbit':
+      stepOrbit(s, u, o.target);
+      break;
+    case 'gather':
+      stepGather(s, u, o);
+      break;
     case 'build': {
       const m = s.entities.get(o.target);
-      if (!m || m.kind !== 'module' || m.side !== u.side) { u.order = { kind: 'idle' }; break; }
+      if (!m || m.kind !== 'module' || m.side !== u.side) {
+        u.order = { kind: 'idle' };
+        break;
+      }
       const md = MODULES[m.type];
       if (!moveTowards(u, m.pos, md.radius + 3)) break;
       face(u, m.pos);
@@ -887,11 +1129,15 @@ function stepUnit(s: SimState, u: Unit) {
 
 /** la obra propia sin terminar más cercana (o un módulo dañado) para seguir trabajando */
 function nextWork(s: SimState, u: Unit, from: Vec): Module | null {
-  let best: Module | null = null, bd = BUILD_SEEK;
+  let best: Module | null = null,
+    bd = BUILD_SEEK;
   for (const e of s.entities.values()) {
     if (e.kind !== 'module' || e.side !== u.side || e.built >= 1) continue;
     const d = dist(e.pos, from);
-    if (d < bd) { bd = d; best = e; }
+    if (d < bd) {
+      bd = d;
+      best = e;
+    }
   }
   return best;
 }
@@ -899,15 +1145,25 @@ function nextWork(s: SimState, u: Unit, from: Vec): Module | null {
 function afterBuild(s: SimState, u: Unit, m: Module) {
   // primero, otras obras pendientes cerca: un dron constructor no deja edificios a medias
   const work = nextWork(s, u, m.pos);
-  if (work) { u.order = { kind: 'build', target: work.id }; return; }
+  if (work) {
+    u.order = { kind: 'build', target: work.id };
+    return;
+  }
   // tras ensamblar un ancla, los drones se ponen a minar lo que haya cerca
   if (MODULES[m.type].dropsite) {
     const a = nearestAsteroid(s, null, m.pos, 60);
-    if (a) { u.order = { kind: 'gather', target: a.id, phase: 'go' }; u.lastField = { ...a.pos }; return; }
+    if (a) {
+      u.order = { kind: 'gather', target: a.id, phase: 'go' };
+      u.lastField = { ...a.pos };
+      return;
+    }
   }
   // si venía de minar, vuelve a su campo en vez de quedarse ocioso
   const back = u.lastField ? nearestAsteroid(s, null, u.lastField, 40) : null;
-  if (back) { u.order = { kind: 'gather', target: back.id, phase: 'go' }; return; }
+  if (back) {
+    u.order = { kind: 'gather', target: back.id, phase: 'go' };
+    return;
+  }
   u.order = { kind: 'idle' };
 }
 
@@ -931,16 +1187,25 @@ function stepGather(s: SimState, u: Unit, o: Extract<Unit['order'], { kind: 'gat
   const pl = s.players[u.side];
   if (o.phase === 'return') {
     const drop = nearestDropsite(s, u.side, u.pos);
-    if (!drop) { u.order = { kind: 'idle' }; return; }
+    if (!drop) {
+      u.order = { kind: 'idle' };
+      return;
+    }
     if (!moveTowards(u, drop.pos, MODULES[drop.type].radius + 2.5)) return;
     if (u.carry) {
       pl.res[DEPOSITS[u.carry.res].key] += u.carry.amount;
       u.carry = null;
     }
     const a = s.entities.get(o.target);
-    if (a && a.kind === 'asteroid' && a.amount > 0) { o.phase = 'go'; return; }
+    if (a && a.kind === 'asteroid' && a.amount > 0) {
+      o.phase = 'go';
+      return;
+    }
     const next = u.lastField ? nearestAsteroid(s, null, u.lastField, 50) : null;
-    if (next) { u.order = { kind: 'gather', target: next.id, phase: 'go' }; return; }
+    if (next) {
+      u.order = { kind: 'gather', target: next.id, phase: 'go' };
+      return;
+    }
     u.order = { kind: 'idle' };
     return;
   }
@@ -950,7 +1215,8 @@ function stepGather(s: SimState, u: Unit, o: Extract<Unit['order'], { kind: 'gat
     const res = u.carry ? u.carry.res : null;
     const next = nearestAsteroid(s, res, u.lastField ?? u.pos, 50);
     if (!next) {
-      if (u.carry && u.carry.amount > 0) o.phase = 'return'; else u.order = { kind: 'idle' };
+      if (u.carry && u.carry.amount > 0) o.phase = 'return';
+      else u.order = { kind: 'idle' };
       return;
     }
     o.target = next.id;
@@ -964,7 +1230,10 @@ function stepGather(s: SimState, u: Unit, o: Extract<Unit['order'], { kind: 'gat
   face(u, a.pos);
   if (u.carry && u.carry.res !== a.res) u.carry = null;
   if (!u.carry) u.carry = { res: a.res, amount: 0 };
-  const bonus = (hasBuilt(s, u.side, 'lab') ? 1 + GATHER.labBonus : 1) * (1 + globalBonus(s, u.side, 'gatherBonus')) * pl.gatherMult;
+  const bonus =
+    (hasBuilt(s, u.side, 'lab') ? 1 + GATHER.labBonus : 1) *
+    (1 + globalBonus(s, u.side, 'gatherBonus')) *
+    pl.gatherMult;
   const take = Math.min(a.amount, GATHER.rate * bonus * DT);
   a.amount -= take;
   u.carry.amount += take;
@@ -992,10 +1261,16 @@ function stepModule(s: SimState, m: Module) {
     const drones = units(s, m.side).filter(u => u.type === 'drone').length;
     if (drones < s.players[m.side].maxDrones && popUsed(s, m.side) + 1 <= popCap(s, m.side)) {
       const a = (s.tick * 0.7) % (Math.PI * 2);
-      const u = addUnit(s, 'drone', m.side, { x: m.pos.x + Math.cos(a) * (md.radius + 4), z: m.pos.z + Math.sin(a) * (md.radius + 4) });
+      const u = addUnit(s, 'drone', m.side, {
+        x: m.pos.x + Math.cos(a) * (md.radius + 4),
+        z: m.pos.z + Math.sin(a) * (md.radius + 4),
+      });
       s.events.push({ kind: 'trained', id: u.id, side: m.side });
       const field = nearestAsteroid(s, null, m.pos, 120);
-      if (field) { u.order = { kind: 'gather', target: field.id, phase: 'go' }; u.lastField = { ...field.pos }; }
+      if (field) {
+        u.order = { kind: 'gather', target: field.id, phase: 'go' };
+        u.lastField = { ...field.pos };
+      }
     }
   }
 
@@ -1021,12 +1296,17 @@ function stepModule(s: SimState, m: Module) {
   s.events.push({ kind: 'trained', id: u.id, side: m.side });
   if (m.rally) {
     const a = q.item === 'drone' ? nearestAsteroid(s, null, m.rally, 10) : null;
-    if (a) { u.order = { kind: 'gather', target: a.id, phase: 'go' }; u.lastField = { ...a.pos }; }
-    else u.order = { kind: 'move', to: { ...m.rally }, aggressive: true };
+    if (a) {
+      u.order = { kind: 'gather', target: a.id, phase: 'go' };
+      u.lastField = { ...a.pos };
+    } else u.order = { kind: 'move', to: { ...m.rally }, aggressive: true };
   } else if (q.item === 'drone') {
     // sin punto de reunión, el dron nuevo se pone a minar solo el campo más cercano (ayuda a quien empieza)
     const a = nearestAsteroid(s, null, m.pos, 110);
-    if (a) { u.order = { kind: 'gather', target: a.id, phase: 'go' }; u.lastField = { ...a.pos }; }
+    if (a) {
+      u.order = { kind: 'gather', target: a.id, phase: 'go' };
+      u.lastField = { ...a.pos };
+    }
   }
 }
 
@@ -1055,24 +1335,29 @@ function separate(s: SimState) {
       const b = still[j];
       if (layer(b) !== la) continue;
       const rb = UNITS[b.type].radius;
-      const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
+      const dx = b.pos.x - a.pos.x,
+        dz = b.pos.z - a.pos.z;
       // los drones se arriman más: trabajan codo a codo en el mismo asteroide
       const min = (ra + rb) * (la === 0 ? 0.55 : PERSONAL_SPACE);
       const d2 = dx * dx + dz * dz;
       if (d2 >= min * min) continue;
       const d = Math.sqrt(d2);
       // dos unidades en el mismo punto exacto: se separan en una dirección fija según sus ids
-      const nx = d > 1e-4 ? dx / d : Math.cos(a.id * 2.4 + b.id), nz = d > 1e-4 ? dz / d : Math.sin(a.id * 2.4 + b.id);
+      const nx = d > 1e-4 ? dx / d : Math.cos(a.id * 2.4 + b.id),
+        nz = d > 1e-4 ? dz / d : Math.sin(a.id * 2.4 + b.id);
       const push = Math.min((min - d) * SPREAD_RATE, SPREAD_MAX) * 0.5;
-      a.pos.x -= nx * push; a.pos.z -= nz * push;
-      b.pos.x += nx * push; b.pos.z += nz * push;
+      a.pos.x -= nx * push;
+      a.pos.z -= nz * push;
+      b.pos.x += nx * push;
+      b.pos.z += nz * push;
     }
   }
   // las unidades vuelan por encima de la estación y de los asteroides: solo los planetas estorban
   for (const e of obstacles) {
     for (const u of us) {
       const min = e.radius + UNITS[u.type].radius + 1;
-      const dx = u.pos.x - e.pos.x, dz = u.pos.z - e.pos.z;
+      const dx = u.pos.x - e.pos.x,
+        dz = u.pos.z - e.pos.z;
       const d = Math.hypot(dx, dz) || 0.01;
       if (d >= min) continue;
       // sale poco a poco: sin saltos cuando un planeta empuja a alguien que ya estaba dentro
@@ -1087,8 +1372,13 @@ function stepPlanets(s: SimState) {
   const robots = units(s).filter(u => UNITS[u.type].cls === 'robot');
   for (const p of planets(s)) {
     const reach = p.radius + PLANET.captureRadius;
-    let n0 = 0, n1 = 0;
-    for (const r of robots) if (dist(r.pos, p.pos) <= reach) { if (r.side === 0) n0++; else n1++; }
+    let n0 = 0,
+      n1 = 0;
+    for (const r of robots)
+      if (dist(r.pos, p.pos) <= reach) {
+        if (r.side === 0) n0++;
+        else n1++;
+      }
     const rate = DT / PLANET.captureSeconds;
     let dir = 0;
     if (n0 > 0 && n1 === 0) dir = Math.min(3, n0);

@@ -10,7 +10,10 @@ export function showLoader(host: HTMLElement, title: string, note = '', steps: s
     <strong>${title}</strong>${note ? `<p>${note}</p>` : ''}${steps.length ? `<ol>${steps.map(s => `<li>${s}</li>`).join('')}</ol>` : ''}`;
   host.appendChild(el);
   const items = [...el.querySelectorAll('li')];
-  const step = (n: number) => items.forEach((li, i) => { li.className = i < n ? 'done' : i === n ? 'now' : ''; });
+  const step = (n: number) =>
+    items.forEach((li, i) => {
+      li.className = i < n ? 'done' : i === n ? 'now' : '';
+    });
   step(0);
   return { step, remove: () => el.remove() };
 }

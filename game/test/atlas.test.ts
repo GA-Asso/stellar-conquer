@@ -3,8 +3,19 @@ import { galaxyForProject, HIGHEST, layoutAtlas, LOWEST, starSize, usd, type Rav
 import raven from '../src/world/data/raven.json';
 import { GALAXIES, CLEARING, CURATED_INNER, CURATED_SLUGS, NODES, nodeWorldPos } from '../src/world/ecosystem';
 
-const P = (t: string[], c = 'User-Facing App', extra: Partial<RavenProject> = {}): RavenProject =>
-  ({ s: t.join('-') || 'x', n: 'X', c, t, d: '', st: 'L', scf: null, tvl: null, au: null, r: 0, ...extra });
+const P = (t: string[], c = 'User-Facing App', extra: Partial<RavenProject> = {}): RavenProject => ({
+  s: t.join('-') || 'x',
+  n: 'X',
+  c,
+  t,
+  d: '',
+  st: 'L',
+  scf: null,
+  tvl: null,
+  au: null,
+  r: 0,
+  ...extra,
+});
 
 describe('atlas', () => {
   it('asigna cada proyecto a la galaxia de su tipo principal', () => {
@@ -31,7 +42,8 @@ describe('atlas', () => {
   it('la disposición es determinista y no pisa los nodos curados', () => {
     const snap = raven as unknown as { projects: RavenProject[]; partners: never[] };
     const centers = Object.fromEntries(GALAXIES.map(g => [g.id, g.center])) as Record<string, [number, number]>;
-    const a = layoutAtlas(snap, centers, CURATED_INNER, CURATED_SLUGS), b = layoutAtlas(snap, centers, CURATED_INNER, CURATED_SLUGS);
+    const a = layoutAtlas(snap, centers, CURATED_INNER, CURATED_SLUGS),
+      b = layoutAtlas(snap, centers, CURATED_INNER, CURATED_SLUGS);
     expect(a).toEqual(b);
     // los proyectos que ya son nodos curados no se duplican como estrella
     const curated = snap.projects.filter(p => CURATED_SLUGS.has(p.s)).length;
@@ -49,9 +61,12 @@ describe('atlas', () => {
     const snap = raven as unknown as { projects: RavenProject[]; partners: never[] };
     const centers = Object.fromEntries(GALAXIES.map(g => [g.id, g.center])) as Record<string, [number, number]>;
     for (const g of GALAXIES) {
-      const ys = layoutAtlas(snap, centers, CURATED_INNER, CURATED_SLUGS).stars.filter(s => s.galaxy === g.id).map(s => s.y);
+      const ys = layoutAtlas(snap, centers, CURATED_INNER, CURATED_SLUGS)
+        .stars.filter(s => s.galaxy === g.id)
+        .map(s => s.y);
       if (ys.length < 12) continue;
-      expect(Math.min(...ys)).toBeGreaterThanOrEqual(LOWEST); expect(Math.max(...ys)).toBeLessThanOrEqual(HIGHEST);
+      expect(Math.min(...ys)).toBeGreaterThanOrEqual(LOWEST);
+      expect(Math.max(...ys)).toBeLessThanOrEqual(HIGHEST);
       expect(Math.max(...ys) - Math.min(...ys), g.id).toBeGreaterThan(90);
     }
   });

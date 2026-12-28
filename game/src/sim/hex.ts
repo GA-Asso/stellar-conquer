@@ -6,8 +6,12 @@ export const HEX_SIZE = 13;
 const SQRT3 = Math.sqrt(3);
 
 export const HEX_DIRS: Hex[] = [
-  { q: 1, r: 0 }, { q: 1, r: -1 }, { q: 0, r: -1 },
-  { q: -1, r: 0 }, { q: -1, r: 1 }, { q: 0, r: 1 },
+  { q: 1, r: 0 },
+  { q: 1, r: -1 },
+  { q: 0, r: -1 },
+  { q: -1, r: 0 },
+  { q: -1, r: 1 },
+  { q: 0, r: 1 },
 ];
 
 export function hexToWorld(h: Hex): Vec {
@@ -22,9 +26,12 @@ export function worldToHex(p: Vec): Hex {
 
 function hexRound(q: number, r: number): Hex {
   const s = -q - r;
-  let rq = Math.round(q), rr = Math.round(r);
+  let rq = Math.round(q),
+    rr = Math.round(r);
   const rs = Math.round(s);
-  const dq = Math.abs(rq - q), dr = Math.abs(rr - r), ds = Math.abs(rs - s);
+  const dq = Math.abs(rq - q),
+    dr = Math.abs(rr - r),
+    ds = Math.abs(rs - s);
   if (dq > dr && dq > ds) rq = -rr - rs;
   else if (dr > ds) rr = -rq - rs;
   return { q: rq + 0, r: rr + 0 };

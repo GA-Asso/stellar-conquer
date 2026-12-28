@@ -6,7 +6,9 @@ import type { SimState, Unit, UnitType } from '../src/sim/types';
 // mide el "temblor": ticks en que una unidad retrocede respecto a su paso anterior
 function jitter(s: SimState, ids: number[], seconds: number) {
   const prev = new Map<number, { x: number; z: number; dx: number; dz: number }>();
-  let reversals = 0, still = 0, samples = 0;
+  let reversals = 0,
+    still = 0,
+    samples = 0;
   for (let t = 0; t < seconds * TICK_HZ; t++) {
     step(s);
     for (const id of ids) {
@@ -14,7 +16,8 @@ function jitter(s: SimState, ids: number[], seconds: number) {
       if (!u) continue;
       const p = prev.get(id);
       if (p) {
-        const dx = u.pos.x - p.x, dz = u.pos.z - p.z;
+        const dx = u.pos.x - p.x,
+          dz = u.pos.z - p.z;
         const mag = Math.hypot(dx, dz);
         if (mag > 0.02 && Math.hypot(p.dx, p.dz) > 0.02 && dx * p.dx + dz * p.dz < 0) reversals++;
         if (mag > 0.005 && u.order.kind === 'idle') still++;
@@ -32,7 +35,12 @@ function spawnGroup(s: SimState, type: UnitType, n: number): number[] {
   const ids: number[] = [];
   for (let i = 0; i < n; i++) {
     const id = s.nextId++;
-    const u: Unit = { ...structuredClone(proto), id, type, pos: { x: core.pos.x + 20 + (i % 5) * 4, z: core.pos.z - 20 - Math.floor(i / 5) * 4 } };
+    const u: Unit = {
+      ...structuredClone(proto),
+      id,
+      type,
+      pos: { x: core.pos.x + 20 + (i % 5) * 4, z: core.pos.z - 20 - Math.floor(i / 5) * 4 },
+    };
     s.entities.set(id, u);
     ids.push(id);
   }
@@ -74,9 +82,10 @@ describe('movimiento de grupo', () => {
     for (let t = 0; t < 6 * TICK_HZ; t++) step(s);
     const us = ids.map(id => s.entities.get(id) as Unit);
     let minD = Infinity;
-    for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
-      minD = Math.min(minD, Math.hypot(us[i].pos.x - us[j].pos.x, us[i].pos.z - us[j].pos.z));
-    }
+    for (let i = 0; i < us.length; i++)
+      for (let j = i + 1; j < us.length; j++) {
+        minD = Math.min(minD, Math.hypot(us[i].pos.x - us[j].pos.x, us[i].pos.z - us[j].pos.z));
+      }
     expect(minD).toBeGreaterThan(2);
   });
 });
@@ -91,7 +100,11 @@ describe('vuelo sobre asteroides', () => {
     const proto = [...s.entities.values()].find(e => e.kind === 'asteroid')!;
     for (let i = 0; i < 40; i++) {
       const id = s.nextId++;
-      s.entities.set(id, { ...structuredClone(proto), id, pos: { x: a.pos.x + 40 + (i % 8) * 7, z: a.pos.z + 5 + Math.floor(i / 8) * 7 } });
+      s.entities.set(id, {
+        ...structuredClone(proto),
+        id,
+        pos: { x: a.pos.x + 40 + (i % 8) * 7, z: a.pos.z + 5 + Math.floor(i / 8) * 7 },
+      });
     }
     step(s, [{ side: 0, cmd: { kind: 'move', units: ids, to } }]);
     for (let t = 0; t < 30 * TICK_HZ; t++) step(s);
@@ -107,33 +120,49 @@ describe('órbita de un planeta', () => {
   const planet = (s: SimState) => [...s.entities.values()].find(e => e.kind === 'planet')!;
 
   it('los robots rodean el planeta sin tocarlo, sin amontonarse y sin detenerse', () => {
-    const s = createSim(4), p = planet(s);
+    const s = createSim(4),
+      p = planet(s);
     if (p.kind !== 'planet') throw new Error('sin planeta');
     const ids = spawnGroup(s, 'mecha', 6);
-    ids.forEach((id, i) => { (s.entities.get(id) as Unit).pos = { x: p.pos.x + 50 + i * 3, z: p.pos.z - 45 }; });
+    ids.forEach((id, i) => {
+      (s.entities.get(id) as Unit).pos = { x: p.pos.x + 50 + i * 3, z: p.pos.z - 45 };
+    });
     step(s, [{ side: 0, cmd: { kind: 'move', units: ids, to: { x: p.pos.x, z: p.pos.z + p.radius + 3 } } }]);
     let closest = Infinity;
     for (let t = 0; t < 25 * TICK_HZ; t++) {
       step(s);
-      for (const id of ids) { const u = s.entities.get(id) as Unit; closest = Math.min(closest, Math.hypot(u.pos.x - p.pos.x, u.pos.z - p.pos.z)); }
+      for (const id of ids) {
+        const u = s.entities.get(id) as Unit;
+        closest = Math.min(closest, Math.hypot(u.pos.x - p.pos.x, u.pos.z - p.pos.z));
+      }
     }
     expect(closest).toBeGreaterThan(p.radius + 2.4);
     expect(p.owner).toBe(0);
-    const us = ids.map(id => s.entities.get(id) as Unit), before = us.map(u => ({ ...u.pos }));
-    for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) expect(Math.hypot(us[i].pos.x - us[j].pos.x, us[i].pos.z - us[j].pos.z)).toBeGreaterThan(8);
+    const us = ids.map(id => s.entities.get(id) as Unit),
+      before = us.map(u => ({ ...u.pos }));
+    for (let i = 0; i < us.length; i++)
+      for (let j = i + 1; j < us.length; j++)
+        expect(Math.hypot(us[i].pos.x - us[j].pos.x, us[i].pos.z - us[j].pos.z)).toBeGreaterThan(8);
     const r = jitter(s, ids, 10);
     expect(r.reversals).toBe(0);
     us.forEach((u, i) => expect(Math.hypot(u.pos.x - before[i].x, u.pos.z - before[i].z)).toBeGreaterThan(3));
   });
 
   it('quien cruza el mapa rodea el planeta y llega', () => {
-    const s = createSim(4), p = planet(s);
+    const s = createSim(4),
+      p = planet(s);
     if (p.kind !== 'planet') throw new Error('sin planeta');
     const ids = spawnGroup(s, 'mecha', 5);
-    ids.forEach((id, i) => { (s.entities.get(id) as Unit).pos = { x: p.pos.x + 45, z: p.pos.z - 4 + i * 2 }; });
+    ids.forEach((id, i) => {
+      (s.entities.get(id) as Unit).pos = { x: p.pos.x + 45, z: p.pos.z - 4 + i * 2 };
+    });
     step(s, [{ side: 0, cmd: { kind: 'move', units: ids, to: { x: p.pos.x - 50, z: p.pos.z } } }]);
     const r = jitter(s, ids, 15);
     expect(r.reversals).toBe(0);
-    for (const id of ids) { const u = s.entities.get(id) as Unit; expect(u.order.kind).toBe('idle'); expect(Math.abs(u.pos.x - p.pos.x + 50)).toBeLessThan(15); }
+    for (const id of ids) {
+      const u = s.entities.get(id) as Unit;
+      expect(u.order.kind).toBe('idle');
+      expect(Math.abs(u.pos.x - p.pos.x + 50)).toBeLessThan(15);
+    }
   });
 });

@@ -2,7 +2,12 @@ import { expect, test } from 'vitest';
 import { canPlayOnChain, sessionReady, type Wallet } from '../src/chain/session';
 
 const HOUR = 3_600_000;
-const wallet = (hours: number, funded = true): Wallet => ({ id: 'C', credential: 'x', funded, session: { rule: 1, secret: 's', until: 1, ends: Date.now() + hours * HOUR } });
+const wallet = (hours: number, funded = true): Wallet => ({
+  id: 'C',
+  credential: 'x',
+  funded,
+  session: { rule: 1, secret: 's', until: 1, ends: Date.now() + hours * HOUR },
+});
 
 test('la sesión solo vale si cubre una batalla entera', () => {
   expect(sessionReady(wallet(24))).toBe(true);

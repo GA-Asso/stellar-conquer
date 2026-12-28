@@ -16,8 +16,10 @@ export const SIDE_STYLE: Record<Owner, number> = { 0: 0, 1: 1, [-1]: 0 } as Reco
 
 /** viste a los dos lados con los colores de sus bandos; hay que llamarla antes de crear modelos o la interfaz */
 export function setSideColors(me: string, foe: string, styles: [number, number] = [0, 1]) {
-  SIDE_STYLE[0] = styles[0]; SIDE_STYLE[1] = styles[1];
-  SIDE_COLORS[0].set(me); SIDE_COLORS[1].set(foe);
+  SIDE_STYLE[0] = styles[0];
+  SIDE_STYLE[1] = styles[1];
+  SIDE_COLORS[0].set(me);
+  SIDE_COLORS[1].set(foe);
   document.documentElement.style.setProperty('--ally', me);
   document.documentElement.style.setProperty('--enemy', foe);
 }
@@ -38,7 +40,11 @@ export interface Part {
   stage?: number;
   children?: Part[];
 }
-export interface Spin { obj: THREE.Object3D; axis: 'x' | 'y' | 'z'; speed: number }
+export interface Spin {
+  obj: THREE.Object3D;
+  axis: 'x' | 'y' | 'z';
+  speed: number;
+}
 
 /** clave de un lado con su color actual: si el jugador cambia de bando no se reutilizan materiales viejos */
 export const sideKey = (side: Owner) => `${side}:${SIDE_COLORS[side].getHexString()}`;
@@ -49,12 +55,19 @@ export function paints(side: Owner, era: Era = 2): Record<Paint, THREE.Material>
   const key = `${sideKey(side)}:${era}`;
   let m = cache.get(key);
   if (m) return m;
-  const c = SIDE_COLORS[side], base = materialsFor(c, side === -1), look = ERA_METAL[era];
+  const c = SIDE_COLORS[side],
+    base = materialsFor(c, side === -1),
+    look = ERA_METAL[era];
   if (era !== 2) {
-    const hull = base.hull as THREE.MeshStandardMaterial, dark = base.dark as THREE.MeshStandardMaterial, gold = base.gold as THREE.MeshStandardMaterial;
-    hull.color.set(look.hull).lerp(c, look.veil); hull.roughness = look.rough;
+    const hull = base.hull as THREE.MeshStandardMaterial,
+      dark = base.dark as THREE.MeshStandardMaterial,
+      gold = base.gold as THREE.MeshStandardMaterial;
+    hull.color.set(look.hull).lerp(c, look.veil);
+    hull.roughness = look.rough;
     dark.color.set(look.dark);
-    gold.color.set(look.metal[0]); gold.emissive.set(look.metal[1]); gold.emissiveIntensity = look.metal[2];
+    gold.color.set(look.metal[0]);
+    gold.emissive.set(look.metal[1]);
+    gold.emissiveIntensity = look.metal[2];
     (base.glow as THREE.MeshBasicMaterial).color.copy(c).multiplyScalar(look.glow);
   }
   m = {
@@ -63,14 +76,33 @@ export function paints(side: Owner, era: Era = 2): Record<Paint, THREE.Material>
     era: new THREE.MeshBasicMaterial({ color: new THREE.Color(...look.light) }),
     data: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 0.62, 2.4) }),
     fire: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 0.95, 0.25) }),
-    cells: new THREE.MeshStandardMaterial({ color: 0x16245c, metalness: 0.75, roughness: 0.22, emissive: 0x1436b8, emissiveIntensity: 0.55 }),
-    field: new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(1.1), transparent: true, opacity: 0.2, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }),
+    cells: new THREE.MeshStandardMaterial({
+      color: 0x16245c,
+      metalness: 0.75,
+      roughness: 0.22,
+      emissive: 0x1436b8,
+      emissiveIntensity: 0.55,
+    }),
+    field: new THREE.MeshBasicMaterial({
+      color: c.clone().multiplyScalar(1.1),
+      transparent: true,
+      opacity: 0.2,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }),
   };
   cache.set(key, m);
   return m;
 }
 
-export function assemble(parts: Part[], side: Owner, spins: Spin[], into = new THREE.Group(), era: Era = 2): THREE.Group {
+export function assemble(
+  parts: Part[],
+  side: Owner,
+  spins: Spin[],
+  into = new THREE.Group(),
+  era: Era = 2,
+): THREE.Group {
   const m = paints(side, era);
   for (const p of parts) {
     const g = new THREE.Group();
@@ -88,4 +120,8 @@ export function assemble(parts: Part[], side: Owner, spins: Spin[], into = new T
 }
 
 /** cuerpo de revolución alrededor del eje vertical: lista de [radio, altura] de abajo arriba */
-export const lathe = (points: [number, number][], seg = 32) => new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+export const lathe = (points: [number, number][], seg = 32) =>
+  new THREE.LatheGeometry(
+    points.map(([r, y]) => new THREE.Vector2(r, y)),
+    seg,
+  );

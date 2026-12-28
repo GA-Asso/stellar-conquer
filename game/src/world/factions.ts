@@ -28,7 +28,9 @@ export const SIEGE_STAR = 10;
 function hash(text: string): number {
   let h = 2166136261;
   for (let k = 0; k < text.length; k++) h = Math.imul(h ^ text.charCodeAt(k), 16777619);
-  h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12;
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x2c1b3c6d);
+  h ^= h >>> 12;
   return (h >>> 0) / 4294967296;
 }
 
@@ -47,11 +49,17 @@ export function initialOwner(slug: string, galaxy: string, dx: number, dz: numbe
  * después de anunciarla. Hasta que su raíz cambie, quien juega con wallet usa la de antes: es la que Stellar comprueba.
  */
 const LEVELS = ['facil', 'normal', 'dificil'] as const;
-const CATALOG = new Map((catalog.planets as [string, number, number][]).map(([slug, level, initial], i) =>
-  [slug, { level: LEVELS[level], before: LEVELS[Number(before.levels[i])], initial: FACTIONS[initial]?.id ?? null }]));
+const CATALOG = new Map(
+  (catalog.planets as [string, number, number][]).map(([slug, level, initial], i) => [
+    slug,
+    { level: LEVELS[level], before: LEVELS[Number(before.levels[i])], initial: FACTIONS[initial]?.id ?? null },
+  ]),
+);
 let old = false;
 /** qué defensa usa el contrato ahora mismo, según la raíz de su catálogo */
-export function useCatalog(root: string) { old = root === before.root; }
+export function useCatalog(root: string) {
+  old = root === before.root;
+}
 export const catalogEntry = (slug: string, onChain = !!loadWallet()) => {
   const p = CATALOG.get(slug);
   return p ? { level: old && onChain ? p.before : p.level, initial: p.initial } : null;
@@ -66,15 +74,28 @@ export function syncOwners(w: Pick<WorldState, 'owners'>, chain: Iterable<[strin
 }
 
 /** dueño actual: lo que ya se conquistó manda sobre el reparto inicial */
-export const ownerOf = (w: Pick<WorldState, 'owners'>, slug: string, initial: FactionId | null): FactionId | null => w.owners?.[slug] ?? initial;
+export const ownerOf = (w: Pick<WorldState, 'owners'>, slug: string, initial: FactionId | null): FactionId | null =>
+  w.owners?.[slug] ?? initial;
 
 /** bando con el que la wallet ya juega en el contrato. Es para siempre: con otro, Stellar rechaza batallas y apuestas */
 export const walletSide = (): FactionId | null => FACTIONS[loadWallet()?.faction ?? -1]?.id ?? null;
 
 const LEAN = 'stellar-conquer.lean';
 /** bando marcado en el menú por quien todavía no se ha unido a ninguno: con él se ven las partidas sueltas */
-export const leaning = (): FactionId | null => { try { return factionOf(localStorage.getItem(LEAN) as FactionId)?.id ?? null; } catch { return null; } };
-export const lean = (id: FactionId) => { try { localStorage.setItem(LEAN, id); } catch { /* sin almacenamiento */ } };
+export const leaning = (): FactionId | null => {
+  try {
+    return factionOf(localStorage.getItem(LEAN) as FactionId)?.id ?? null;
+  } catch {
+    return null;
+  }
+};
+export const lean = (id: FactionId) => {
+  try {
+    localStorage.setItem(LEAN, id);
+  } catch {
+    /* sin almacenamiento */
+  }
+};
 
 export function chooseFaction(w: WorldState, id: FactionId): Result {
   if (w.faction === id) return { ok: true, msg: `${tr('Sigues con {0}', factionOf(id)!.name)}` };
@@ -84,7 +105,13 @@ export function chooseFaction(w: WorldState, id: FactionId): Result {
 }
 
 /** el planeta pasa al bando del jugador y paga STAR; conquistar uno que ya es de tu bando no paga */
-export function claimPlanet(w: WorldState, slug: string, name: string, initial: FactionId | null, /** el premio ya fue a la wallet: aquí solo cambia el dueño */ paid = false): Result {
+export function claimPlanet(
+  w: WorldState,
+  slug: string,
+  name: string,
+  initial: FactionId | null,
+  /** el premio ya fue a la wallet: aquí solo cambia el dueño */ paid = false,
+): Result {
   if (!w.faction) return { ok: false, msg: tr('Elige un bando antes de conquistar') };
   if (ownerOf(w, slug, initial) === w.faction) return { ok: false, msg: `${tr('{0} ya es de tu bando', name)}` };
   (w.owners ??= {})[slug] = w.faction;

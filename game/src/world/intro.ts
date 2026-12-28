@@ -33,20 +33,29 @@ const VOICE: Record<FactionId, string> = {
   quasar: tr('Soy Aurum. Lo que levantemos juntos va a resistir.'),
 };
 /** duración de cada plano y de la pose, en ms */
-const CUT = 620, POSE = 3000, SPOKEN = 4600, FADE = 420;
+const CUT = 620,
+  POSE = 3000,
+  SPOKEN = 4600,
+  FADE = 420;
 
 /** adelanta la descarga del video mientras el jugador elige bando */
 export function warmIntro(side: FactionId) {
   if (calm() || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
   const v = document.createElement('video');
-  v.preload = 'auto'; v.muted = true; v.src = ART[side].clip; v.load();
+  v.preload = 'auto';
+  v.muted = true;
+  v.src = ART[side].clip;
+  v.load();
 }
 
 /** presenta al comandante y resuelve cuando la pantalla ya está cubierta, lista para lo que sigue */
 export function playIntro(side: FactionId): Promise<void> {
   if (calm()) return Promise.resolve();
   return new Promise(done => {
-    const f = factionOf(side)!, c = COMMANDERS[side], art = ART[side], d = document.createElement('div');
+    const f = factionOf(side)!,
+      c = COMMANDERS[side],
+      art = ART[side],
+      d = document.createElement('div');
     d.className = `in in-${side}`;
     d.style.setProperty('--me', f.color);
     d.style.setProperty('--n', String(c.name.length));
@@ -57,9 +66,12 @@ export function playIntro(side: FactionId): Promise<void> {
       <i class="in-flash"></i><button class="in-skip">${tr('Saltar')}</button>`;
     document.body.append(d);
     const clip = d.querySelector('video')!;
-    clip.muted = true;  // sin esto algunos navegadores no lo dejan arrancar solo
-    let timer = 0, over = false;
-    const go = (phase: 'cuts' | 'clip' | 'pose') => { d.dataset.phase = phase; };
+    clip.muted = true; // sin esto algunos navegadores no lo dejan arrancar solo
+    let timer = 0,
+      over = false;
+    const go = (phase: 'cuts' | 'clip' | 'pose') => {
+      d.dataset.phase = phase;
+    };
     const end = () => {
       if (over) return;
       over = true;
@@ -67,20 +79,36 @@ export function playIntro(side: FactionId): Promise<void> {
       hush();
       removeEventListener('keydown', key, true);
       d.classList.add('out');
-      setTimeout(() => { done(); d.classList.add('gone'); setTimeout(() => d.remove(), 500); }, FADE);
+      setTimeout(() => {
+        done();
+        d.classList.add('gone');
+        setTimeout(() => d.remove(), 500);
+      }, FADE);
     };
-    const pose = () => { if (over || d.dataset.phase === 'pose') return; clearTimeout(timer); go('pose'); speak('intro', side); timer = window.setTimeout(end, audible('voice') ? SPOKEN : POSE); };
+    const pose = () => {
+      if (over || d.dataset.phase === 'pose') return;
+      clearTimeout(timer);
+      go('pose');
+      speak('intro', side);
+      timer = window.setTimeout(end, audible('voice') ? SPOKEN : POSE);
+    };
     const film = () => {
-      if (clip.readyState < 3) { pose(); return; }
+      if (clip.readyState < 3) {
+        pose();
+        return;
+      }
       go('clip');
-      timer = window.setTimeout(pose, 5000);  // por si el video se detiene a medias
+      timer = window.setTimeout(pose, 5000); // por si el video se detiene a medias
       clip.play().catch(pose);
     };
     // ninguna tecla llega a lo que hay detrás
     const key = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.key === 'Tab') return;
       e.stopImmediatePropagation();
-      if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); end(); }
+      if (['Escape', 'Enter', ' '].includes(e.key)) {
+        e.preventDefault();
+        end();
+      }
     };
     clip.addEventListener('ended', pose);
     addEventListener('keydown', key, true);

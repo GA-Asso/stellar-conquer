@@ -32,7 +32,9 @@ export class OrbitRig {
   /** temblor de cámara (0..1+): decae solo; lo usan las explosiones grandes */
   private trauma = 0;
   private shakeT = 0;
-  shake(amount: number) { this.trauma = Math.min(1.5, this.trauma + amount); }
+  shake(amount: number) {
+    this.trauma = Math.min(1.5, this.trauma + amount);
+  }
 
   constructor(public camera: THREE.PerspectiveCamera) {}
 
@@ -47,14 +49,22 @@ export class OrbitRig {
   maxDist = 720;
   zoom(f: number) {
     // si un encuadre automático ya estaba más cerca del mínimo, el primer gesto no lo empuja hacia atrás
-    this.goal.distance = THREE.MathUtils.clamp(this.goal.distance * f, Math.min(this.minDist, this.goal.distance), this.maxDist);
+    this.goal.distance = THREE.MathUtils.clamp(
+      this.goal.distance * f,
+      Math.min(this.minDist, this.goal.distance),
+      this.maxDist,
+    );
   }
   /**
    * Zoom de la rueda y del trackpad. Un gesto del trackpad manda decenas de eventos pequeños y sigue por inercia: se
    * avanza según lo que mide cada uno, y el encuadre pedido nunca se separa mucho del que se ve, así que al soltar para.
    */
   wheel(e: WheelStep) {
-    const want = THREE.MathUtils.clamp(this.goal.distance * wheelFactor(e), this.distance / WHEEL_LEAD, this.distance * WHEEL_LEAD);
+    const want = THREE.MathUtils.clamp(
+      this.goal.distance * wheelFactor(e),
+      this.distance / WHEEL_LEAD,
+      this.distance * WHEEL_LEAD,
+    );
     this.zoom(want / this.goal.distance);
   }
   /** cambia el campo de visión manteniendo el mismo encuadre (se acerca o aleja la cámara en proporción) */
@@ -62,34 +72,71 @@ export class OrbitRig {
     const f = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
     this.camera.fov = fov;
     this.camera.updateProjectionMatrix();
-    this.distance *= f; this.goal.distance *= f; this.minDist *= f; this.maxDist *= f;
+    this.distance *= f;
+    this.goal.distance *= f;
+    this.minDist *= f;
+    this.maxDist *= f;
   }
   /** distancia equivalente con el campo de visión de 50° (para que el resto del código no dependa del fov) */
-  get framing() { return this.distance * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(25)); }
+  get framing() {
+    return (
+      (this.distance * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))) / Math.tan(THREE.MathUtils.degToRad(25))
+    );
+  }
   // desplaza en coordenadas de pantalla (derecha / adelante) respecto al giro actual
   pan(right: number, forward: number) {
-    const k = (this.goal.distance * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(25))) / 200;
-    const sx = Math.cos(this.goal.yaw), sz = -Math.sin(this.goal.yaw);
-    const fx = -Math.sin(this.goal.yaw), fz = -Math.cos(this.goal.yaw);
+    const k =
+      (this.goal.distance * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))) /
+      Math.tan(THREE.MathUtils.degToRad(25)) /
+      200;
+    const sx = Math.cos(this.goal.yaw),
+      sz = -Math.sin(this.goal.yaw);
+    const fx = -Math.sin(this.goal.yaw),
+      fz = -Math.cos(this.goal.yaw);
     this.goal.target.x += (sx * right + fx * forward) * k;
     this.goal.target.z += (sz * right + fz * forward) * k;
     this.clampTarget();
   }
   /** coloca la cámara en un encuadre fijo; `instant` salta sin transición */
   frame(yaw: number, pitch: number, distance: number, instant = false) {
-    this.goal.yaw = yaw; this.goal.pitch = pitch; this.goal.distance = distance;
-    if (instant) { this.yaw = yaw; this.pitch = pitch; this.distance = distance; this.target.copy(this.goal.target); }
+    this.goal.yaw = yaw;
+    this.goal.pitch = pitch;
+    this.goal.distance = distance;
+    if (instant) {
+      this.yaw = yaw;
+      this.pitch = pitch;
+      this.distance = distance;
+      this.target.copy(this.goal.target);
+    }
   }
   /** plano de cine: la cámara deja la órbita y se pone aquí; `k` 1 → 0 la devuelve poco a poco */
-  pose: { eye: THREE.Vector3; look: THREE.Vector3; k: number; /** inclinación del horizonte */ roll?: number; /** el paso de un encuadre al otro es un solo giro, sin latigazos */ turn?: boolean } | null = null;
+  pose: {
+    eye: THREE.Vector3;
+    look: THREE.Vector3;
+    k: number;
+    /** inclinación del horizonte */ roll?: number;
+    /** el paso de un encuadre al otro es un solo giro, sin latigazos */ turn?: boolean;
+  } | null = null;
   private seen = new THREE.Vector3();
   private from = new THREE.Quaternion();
   private to = new THREE.Quaternion();
   /** velocidad con la que la cámara llega a su encuadre; más bajo = movimiento más largo y suave */
   glide = 10;
   /** encuadre al que va la cámara (no el actual) */
-  get aim() { return { yaw: this.goal.yaw, pitch: this.goal.pitch, distance: this.goal.distance, x: this.goal.target.x, y: this.goal.target.y, z: this.goal.target.z }; }
-  lookAt(x: number, z: number, y = 0) { this.goal.target.set(x, y, z); this.clampTarget(); }
+  get aim() {
+    return {
+      yaw: this.goal.yaw,
+      pitch: this.goal.pitch,
+      distance: this.goal.distance,
+      x: this.goal.target.x,
+      y: this.goal.target.y,
+      z: this.goal.target.z,
+    };
+  }
+  lookAt(x: number, z: number, y = 0) {
+    this.goal.target.set(x, y, z);
+    this.clampTarget();
+  }
   private clampTarget() {
     const m = this.bound;
     this.goal.target.x = THREE.MathUtils.clamp(this.goal.target.x, -m, m);
@@ -103,7 +150,8 @@ export class OrbitRig {
     this.pitch += (this.goal.pitch - this.pitch) * g;
     this.distance += (this.goal.distance - this.distance) * g;
     this.target.lerp(this.goal.target, k);
-    const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    const cp = Math.cos(this.pitch),
+      sp = Math.sin(this.pitch);
     this.camera.position.set(
       this.target.x + Math.sin(this.yaw) * cp * this.distance,
       this.target.y + sp * this.distance,
@@ -112,12 +160,22 @@ export class OrbitRig {
     this.seen.copy(this.target);
     const pose = this.pose;
     if (pose?.turn && pose.k < 1) {
-      const p = this.camera.position, x = p.x, y = p.y, z = p.z;
-      this.camera.lookAt(this.seen); this.from.copy(this.camera.quaternion);
-      p.copy(pose.eye); this.camera.lookAt(pose.look); this.to.copy(this.camera.quaternion);
-      p.set(x, y, z).lerp(pose.eye, pose.k); this.camera.quaternion.slerpQuaternions(this.from, this.to, pose.k);
+      const p = this.camera.position,
+        x = p.x,
+        y = p.y,
+        z = p.z;
+      this.camera.lookAt(this.seen);
+      this.from.copy(this.camera.quaternion);
+      p.copy(pose.eye);
+      this.camera.lookAt(pose.look);
+      this.to.copy(this.camera.quaternion);
+      p.set(x, y, z).lerp(pose.eye, pose.k);
+      this.camera.quaternion.slerpQuaternions(this.from, this.to, pose.k);
     } else {
-      if (pose) { this.camera.position.lerp(pose.eye, pose.k); this.seen.lerp(pose.look, pose.k); }
+      if (pose) {
+        this.camera.position.lerp(pose.eye, pose.k);
+        this.seen.lerp(pose.look, pose.k);
+      }
       this.camera.lookAt(this.seen);
     }
     if (this.pose?.roll) this.camera.rotateZ(this.pose.roll * this.pose.k);
@@ -168,7 +226,19 @@ void main() {
 /** todo lo que va después de dibujar la escena, en un solo pase: suma el resplandor, ajusta el tono y da el acabado.
  *  Antes eran cuatro pases a pantalla completa, varios con suavizado de bordes, y costaban más que la propia escena */
 const FinishShader = {
-  uniforms: { tDiffuse: { value: null as THREE.Texture | null }, tBloom: { value: null as THREE.Texture | null }, tMist: { value: null as THREE.Texture | null }, tDepth: { value: null as THREE.Texture | null }, uMist: { value: 0 }, uBlur: { value: 0 }, uBack: { value: new THREE.Matrix4() }, uPlane: { value: new THREE.Vector2(1, 6000) }, uTime: { value: 0 }, uWarp: { value: 0 }, uAspect: { value: 1 } },
+  uniforms: {
+    tDiffuse: { value: null as THREE.Texture | null },
+    tBloom: { value: null as THREE.Texture | null },
+    tMist: { value: null as THREE.Texture | null },
+    tDepth: { value: null as THREE.Texture | null },
+    uMist: { value: 0 },
+    uBlur: { value: 0 },
+    uBack: { value: new THREE.Matrix4() },
+    uPlane: { value: new THREE.Vector2(1, 6000) },
+    uTime: { value: 0 },
+    uWarp: { value: 0 },
+    uAspect: { value: 1 },
+  },
   vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse; uniform sampler2D tBloom; uniform float uTime; uniform float uWarp; uniform float uAspect; varying vec2 vUv;
@@ -224,9 +294,18 @@ const FinishShader = {
 const MAX_PIXEL_RATIO = 1.25;
 
 /** colores del cielo: nubes frías, nubes cálidas y vetas */
-export interface SkyColors { blue: string; violet: string; vein: string; /** mueve las nubes */ shift: number }
+export interface SkyColors {
+  blue: string;
+  violet: string;
+  vein: string;
+  /** mueve las nubes */ shift: number;
+}
 /** el del Universo, ya en valores lineales */
-const SKY = { uBlue: new THREE.Color(0.04, 0.1, 0.26), uViolet: new THREE.Color(0.22, 0.09, 0.42), uVein: new THREE.Color(0.99, 0.85, 0.14) };
+const SKY = {
+  uBlue: new THREE.Color(0.04, 0.1, 0.26),
+  uViolet: new THREE.Color(0.22, 0.09, 0.42),
+  uVein: new THREE.Color(0.99, 0.85, 0.14),
+};
 
 export interface SpaceScene {
   /** vuelve a pintar el cielo con otros colores */
@@ -269,12 +348,25 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
   // el cielo se pinta una sola vez en un cubo: calcular su ruido en cada píxel y cada cuadro calentaba el equipo
   const cube = new THREE.WebGLCubeRenderTarget(1024, { type: THREE.HalfFloatType });
   const paintSky = (c: typeof SKY, shift = 0) => {
-    const nebula = new THREE.ShaderMaterial({ vertexShader: nebulaVert, fragmentShader: nebulaFrag, side: THREE.BackSide, uniforms: { uTime: { value: 0 }, uBlue: { value: c.uBlue }, uViolet: { value: c.uViolet }, uVein: { value: c.uVein }, uShift: { value: shift } } });
+    const nebula = new THREE.ShaderMaterial({
+      vertexShader: nebulaVert,
+      fragmentShader: nebulaFrag,
+      side: THREE.BackSide,
+      uniforms: {
+        uTime: { value: 0 },
+        uBlue: { value: c.uBlue },
+        uViolet: { value: c.uViolet },
+        uVein: { value: c.uVein },
+        uShift: { value: shift },
+      },
+    });
     const sky = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), nebula);
     new THREE.CubeCamera(0.1, 100, cube).update(renderer, new THREE.Scene().add(sky));
-    sky.geometry.dispose(); nebula.dispose();
+    sky.geometry.dispose();
+    nebula.dispose();
     // el cielo también ilumina: naves y estaciones recogen el color de su nebulosa
-    scene.environment?.dispose(); scene.environment = studio(renderer, cube.texture);
+    scene.environment?.dispose();
+    scene.environment = studio(renderer, cube.texture);
   };
   paintSky(SKY);
   scene.background = cube.texture;
@@ -284,33 +376,46 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
   sun.position.set(-300, 400, 200);
   scene.add(sun);
   scene.add(new THREE.HemisphereLight(0x8fa3ff, 0x1a0b2e, 0.55));
-  const sunGlow = new THREE.Mesh(new THREE.SphereGeometry(60, 32, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.6, 1.6), fog: false }));
+  const sunGlow = new THREE.Mesh(
+    new THREE.SphereGeometry(60, 32, 16),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.6, 1.6), fog: false }),
+  );
   sunGlow.position.set(-1500, 1100, 900);
   scene.add(sunGlow);
 
   // con posprocesado el canvas pierde su antialiasing: el render target lleva su propio MSAA
-  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: renderer.capabilities.isWebGL2 ? 4 : 0 });
+  const target = new THREE.WebGLRenderTarget(1, 1, {
+    type: THREE.HalfFloatType,
+    samples: renderer.capabilities.isWebGL2 ? 4 : 0,
+  });
   target.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
   const mist = new Mist(target.depthTexture);
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.6, 0.35, 1.0);
   // Un solo punto inválido (NaN o infinito) en la escena se extendería con el resplandor a toda la pantalla y la dejaría
   // negra. Aquí se descarta mirando sus bits: comparar o acotar no basta, porque el compilador puede dar por hecho que no existe
   const high = bloom.materialHighPassFilter;
-  high.fragmentShader = high.fragmentShader.replace('float v = luminance', `uvec3 bits = floatBitsToUint(texel.rgb) & 0x7f800000u;
+  high.fragmentShader = high.fragmentShader.replace(
+    'float v = luminance',
+    `uvec3 bits = floatBitsToUint(texel.rgb) & 0x7f800000u;
 			if (any(equal(bits, uvec3(0x7f800000u)))) texel = vec4(0.0, 0.0, 0.0, 1.0);
-			float v = luminance`);
+			float v = luminance`,
+  );
   high.uniforms = { ...bloom.highPassUniforms, tDiffuse: { value: target.texture } };
   high.needsUpdate = true;
   // el pase quiere sumar su resultado a la imagen; se le da un destino de un píxel y lo suma el acabado, que sale más barato
   const nowhere = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
-  const finish = new THREE.ShaderMaterial({ ...FinishShader, depthTest: false, depthWrite: false }), screen = new FullScreenQuad(finish);
-  finish.uniforms.tDiffuse.value = target.texture; finish.uniforms.tBloom.value = bloom.renderTargetsHorizontal[0].texture;
+  const finish = new THREE.ShaderMaterial({ ...FinishShader, depthTest: false, depthWrite: false }),
+    screen = new FullScreenQuad(finish);
+  finish.uniforms.tDiffuse.value = target.texture;
+  finish.uniforms.tBloom.value = bloom.renderTargetsHorizontal[0].texture;
 
-  finish.uniforms.tMist.value = mist.target.texture; finish.uniforms.tDepth.value = target.depthTexture;
+  finish.uniforms.tMist.value = mist.target.texture;
+  finish.uniforms.tDepth.value = target.depthTexture;
 
   let bloomScale = 1;
   const resize = () => {
-    const w = host.clientWidth, h = host.clientHeight;
+    const w = host.clientWidth,
+      h = host.clientHeight;
     renderer.setSize(w, h);
     const k = renderer.getPixelRatio();
     target.setSize(Math.max(1, Math.floor(w * k)), Math.max(1, Math.floor(h * k)));
@@ -323,25 +428,53 @@ export function createSpaceScene(host: HTMLElement): SpaceScene {
   resize();
   window.addEventListener('resize', resize);
 
-  let t = 0, blur = 0;
-  const now = new THREE.Matrix4(), before = new THREE.Matrix4();
+  let t = 0,
+    blur = 0;
+  const now = new THREE.Matrix4(),
+    before = new THREE.Matrix4();
   return {
-    renderer, scene, camera, rig, sun, mist, bloom, resize,
-    setSky(c) { paintSky({ uBlue: new THREE.Color(c.blue), uViolet: new THREE.Color(c.violet), uVein: new THREE.Color(c.vein) }, c.shift); },
-    setLightBloom(on) { bloomScale = on ? 0.5 : 1; resize(); },
-    setBlur(k: number) { blur = k; },
-    setWarp(k: number) { finish.uniforms.uWarp.value = k; },
+    renderer,
+    scene,
+    camera,
+    rig,
+    sun,
+    mist,
+    bloom,
+    resize,
+    setSky(c) {
+      paintSky(
+        { uBlue: new THREE.Color(c.blue), uViolet: new THREE.Color(c.violet), uVein: new THREE.Color(c.vein) },
+        c.shift,
+      );
+    },
+    setLightBloom(on) {
+      bloomScale = on ? 0.5 : 1;
+      resize();
+    },
+    setBlur(k: number) {
+      blur = k;
+    },
+    setWarp(k: number) {
+      finish.uniforms.uWarp.value = k;
+    },
     render(dt: number) {
       t += dt;
       finish.uniforms.uTime.value = t;
       rig.update(dt);
-      renderer.setRenderTarget(target); renderer.render(scene, camera);
+      renderer.setRenderTarget(target);
+      renderer.render(scene, camera);
       // el mismo arrastre a 30 que a 120 cuadros por segundo
-      now.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); finish.uniforms.uBlur.value = blur * Math.min(1.4, 0.014 / Math.max(0.004, dt)); finish.uniforms.uBack.value.copy(before).multiply(before.copy(now).invert()); before.copy(now);
-      mist.tick(dt); finish.uniforms.uMist.value = mist.on ? 1 : 0; finish.uniforms.uPlane.value.set(camera.near, camera.far);
+      now.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      finish.uniforms.uBlur.value = blur * Math.min(1.4, 0.014 / Math.max(0.004, dt));
+      finish.uniforms.uBack.value.copy(before).multiply(before.copy(now).invert());
+      before.copy(now);
+      mist.tick(dt);
+      finish.uniforms.uMist.value = mist.on ? 1 : 0;
+      finish.uniforms.uPlane.value.set(camera.near, camera.far);
       if (mist.on) mist.render(renderer, camera);
       bloom.render(renderer, nowhere, nowhere, dt, false);
-      renderer.setRenderTarget(null); screen.render(renderer);
+      renderer.setRenderTarget(null);
+      screen.render(renderer);
     },
   };
 }

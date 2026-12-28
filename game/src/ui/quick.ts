@@ -8,7 +8,8 @@ export const COMPACT = matchMedia('(max-width: 900px), (pointer: coarse) and (ma
 /** se juega con el dedo, sea cual sea el tamaño */
 export const FINGER = matchMedia('(pointer: coarse)');
 
-const line = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const line = (d: string) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICON = {
   army: line('M12 3l4 8-4-2-4 2zM5 13l3 6-3-1.500L2 19zM19 13l3 6-3-1.500-3 1.500z'),
   area: line('M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M9 12h6M12 9v6'),
@@ -21,28 +22,60 @@ type Act = keyof typeof ICON;
 export class QuickBar {
   private el = document.createElement('div');
   private at: Record<Act, HTMLButtonElement>;
-  constructor(host: HTMLElement, private input: Input) {
+  constructor(
+    host: HTMLElement,
+    private input: Input,
+  ) {
     this.el.className = 'wb-quick';
-    const label: Record<Act, string> = { army: tr('Ejército'), area: tr('Área'), home: tr('Base'), strike: tr('Atacar'), drop: tr('Soltar') };
-    const help: Record<Act, string> = { army: tr('Elegir todo tu ejército; otra vez: ir a donde está'), area: tr('Arrastra un recuadro para elegir varias unidades'), home: tr('Volver a tu Núcleo'), strike: tr('El próximo toque avanza atacando lo que encuentre'), drop: tr('Soltar la selección') };
-    this.el.innerHTML = (['army', 'area', 'home', 'strike', 'drop'] as Act[]).map(a => `<button data-act="${a}" aria-label="${help[a]}">${ICON[a]}<span>${label[a]}</span></button>`).join('');
+    const label: Record<Act, string> = {
+      army: tr('Ejército'),
+      area: tr('Área'),
+      home: tr('Base'),
+      strike: tr('Atacar'),
+      drop: tr('Soltar'),
+    };
+    const help: Record<Act, string> = {
+      army: tr('Elegir todo tu ejército; otra vez: ir a donde está'),
+      area: tr('Arrastra un recuadro para elegir varias unidades'),
+      home: tr('Volver a tu Núcleo'),
+      strike: tr('El próximo toque avanza atacando lo que encuentre'),
+      drop: tr('Soltar la selección'),
+    };
+    this.el.innerHTML = (['army', 'area', 'home', 'strike', 'drop'] as Act[])
+      .map(a => `<button data-act="${a}" aria-label="${help[a]}">${ICON[a]}<span>${label[a]}</span></button>`)
+      .join('');
     host.appendChild(this.el);
-    this.at = Object.fromEntries([...this.el.querySelectorAll('button')].map(b => [b.dataset.act, b])) as Record<Act, HTMLButtonElement>;
+    this.at = Object.fromEntries([...this.el.querySelectorAll('button')].map(b => [b.dataset.act, b])) as Record<
+      Act,
+      HTMLButtonElement
+    >;
     this.el.addEventListener('click', e => {
-      const b = (e.target as HTMLElement).closest('button'), ui = input.ui;
+      const b = (e.target as HTMLElement).closest('button'),
+        ui = input.ui;
       if (!b) return;
       switch (b.dataset.act as Act) {
-        case 'army': input.selectArmy(); break;
-        case 'area': ui.touch = ui.touch === 'area' ? null : 'area'; break;
-        case 'home': input.goHome(); break;
-        case 'strike': ui.touch = ui.touch === 'strike' ? null : 'strike'; break;
-        case 'drop': input.drop(); break;
+        case 'army':
+          input.selectArmy();
+          break;
+        case 'area':
+          ui.touch = ui.touch === 'area' ? null : 'area';
+          break;
+        case 'home':
+          input.goHome();
+          break;
+        case 'strike':
+          ui.touch = ui.touch === 'strike' ? null : 'strike';
+          break;
+        case 'drop':
+          input.drop();
+          break;
       }
       b.blur();
     });
   }
   update(_s: SimState) {
-    const { ui } = this.input, army = this.input.selectedUnits().some(u => u.type !== 'drone');
+    const { ui } = this.input,
+      army = this.input.selectedUnits().some(u => u.type !== 'drone');
     if (ui.touch === 'strike' && !army) ui.touch = null;
     this.at.strike.hidden = !army;
     this.at.drop.hidden = !ui.selected.size;

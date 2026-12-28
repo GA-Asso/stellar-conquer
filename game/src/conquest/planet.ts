@@ -3,14 +3,80 @@
 import * as THREE from 'three';
 
 export type World = 'terra' | 'ice' | 'lava' | 'gas' | 'desert' | 'violet' | 'metal';
-export const PALETTE: Record<World, { deep: string; low: string; high: string; peak: string; sea: number; clouds: number; glow: string; bands: number }> = {
-  terra: { deep: '#07264f', low: '#2f7a3d', high: '#8a7a45', peak: '#f3f6f7', sea: 0.5, clouds: 0.8, glow: '#ffc873', bands: 0 },
-  ice: { deep: '#1d6d9a', low: '#4f9fc4', high: '#a9d4e8', peak: '#e4f3fa', sea: 0.45, clouds: 0.35, glow: '#9fe8ff', bands: 0 },
-  lava: { deep: '#ff5a12', low: '#241a1d', high: '#4a3431', peak: '#8d6c5e', sea: 0.41, clouds: 0.18, glow: '#ff7a2a', bands: 0 },
-  gas: { deep: '#7a4a22', low: '#b5743a', high: '#dcae72', peak: '#f3dcb4', sea: 0, clouds: 0, glow: '#ffdca0', bands: 1 },
-  desert: { deep: '#6d2c18', low: '#b8603a', high: '#dd9a5d', peak: '#f6d9ae', sea: 0.3, clouds: 0.22, glow: '#ffcf8a', bands: 0 },
-  violet: { deep: '#2c1768', low: '#6b46c9', high: '#b592f2', peak: '#f2e4ff', sea: 0, clouds: 0, glow: '#e0b8ff', bands: 1 },
-  metal: { deep: '#23303d', low: '#5a6775', high: '#94a1ad', peak: '#dfe6ea', sea: 0.36, clouds: 0.1, glow: '#7fe3ff', bands: 0 },
+export const PALETTE: Record<
+  World,
+  { deep: string; low: string; high: string; peak: string; sea: number; clouds: number; glow: string; bands: number }
+> = {
+  terra: {
+    deep: '#07264f',
+    low: '#2f7a3d',
+    high: '#8a7a45',
+    peak: '#f3f6f7',
+    sea: 0.5,
+    clouds: 0.8,
+    glow: '#ffc873',
+    bands: 0,
+  },
+  ice: {
+    deep: '#1d6d9a',
+    low: '#4f9fc4',
+    high: '#a9d4e8',
+    peak: '#e4f3fa',
+    sea: 0.45,
+    clouds: 0.35,
+    glow: '#9fe8ff',
+    bands: 0,
+  },
+  lava: {
+    deep: '#ff5a12',
+    low: '#241a1d',
+    high: '#4a3431',
+    peak: '#8d6c5e',
+    sea: 0.41,
+    clouds: 0.18,
+    glow: '#ff7a2a',
+    bands: 0,
+  },
+  gas: {
+    deep: '#7a4a22',
+    low: '#b5743a',
+    high: '#dcae72',
+    peak: '#f3dcb4',
+    sea: 0,
+    clouds: 0,
+    glow: '#ffdca0',
+    bands: 1,
+  },
+  desert: {
+    deep: '#6d2c18',
+    low: '#b8603a',
+    high: '#dd9a5d',
+    peak: '#f6d9ae',
+    sea: 0.3,
+    clouds: 0.22,
+    glow: '#ffcf8a',
+    bands: 0,
+  },
+  violet: {
+    deep: '#2c1768',
+    low: '#6b46c9',
+    high: '#b592f2',
+    peak: '#f2e4ff',
+    sea: 0,
+    clouds: 0,
+    glow: '#e0b8ff',
+    bands: 1,
+  },
+  metal: {
+    deep: '#23303d',
+    low: '#5a6775',
+    high: '#94a1ad',
+    peak: '#dfe6ea',
+    sea: 0.36,
+    clouds: 0.1,
+    glow: '#7fe3ff',
+    bands: 0,
+  },
 };
 export const WORLDS = Object.keys(PALETTE) as World[];
 
@@ -251,27 +317,72 @@ export interface PlanetMesh {
 }
 
 export function buildPlanet(world: World, radius: number, seed: number, sun: THREE.Vector3): PlanetMesh {
-  const p = PALETTE[world], group = new THREE.Group();
+  const p = PALETTE[world],
+    group = new THREE.Group();
   const c = (hex: string) => ({ value: new THREE.Color(hex) });
-  const common = { uSun: { value: sun }, uOwner: { value: new THREE.Color('#ffffff') }, uOwned: { value: 0 }, uTime: { value: 0 }, uScale: { value: 1 } };
-  const surface = new THREE.ShaderMaterial({ defines: { DUSK: '' }, vertexShader: VERT, fragmentShader: SURFACE, uniforms: {
-    ...common, uDeep: c(p.deep), uLow: c(p.low), uHigh: c(p.high), uPeak: c(p.peak), uGlow: c(p.glow), uSea: { value: p.sea }, uClouds: { value: p.clouds },
-    uBands: { value: p.bands }, uLava: { value: world === 'lava' ? 1 : 0 }, uSeed: { value: (seed % 97) * 1.37 }, uCity: { value: 0 },
-  } });
+  const common = {
+    uSun: { value: sun },
+    uOwner: { value: new THREE.Color('#ffffff') },
+    uOwned: { value: 0 },
+    uTime: { value: 0 },
+    uScale: { value: 1 },
+  };
+  const surface = new THREE.ShaderMaterial({
+    defines: { DUSK: '' },
+    vertexShader: VERT,
+    fragmentShader: SURFACE,
+    uniforms: {
+      ...common,
+      uDeep: c(p.deep),
+      uLow: c(p.low),
+      uHigh: c(p.high),
+      uPeak: c(p.peak),
+      uGlow: c(p.glow),
+      uSea: { value: p.sea },
+      uClouds: { value: p.clouds },
+      uBands: { value: p.bands },
+      uLava: { value: world === 'lava' ? 1 : 0 },
+      uSeed: { value: (seed % 97) * 1.37 },
+      uCity: { value: 0 },
+    },
+  });
   const add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false } as const;
-  const air = new THREE.ShaderMaterial({ defines: { DUSK: '' }, vertexShader: VERT, fragmentShader: AIR, uniforms: common, side: THREE.BackSide, ...add });
-  const dome = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: DOME, uniforms: { ...common, uHit: { value: 0 }, uOn: { value: 0 } }, ...add });
+  const air = new THREE.ShaderMaterial({
+    defines: { DUSK: '' },
+    vertexShader: VERT,
+    fragmentShader: AIR,
+    uniforms: common,
+    side: THREE.BackSide,
+    ...add,
+  });
+  const dome = new THREE.ShaderMaterial({
+    vertexShader: VERT,
+    fragmentShader: DOME,
+    uniforms: { ...common, uHit: { value: 0 }, uOn: { value: 0 } },
+    ...add,
+  });
   const sphere = new THREE.SphereGeometry(1, 72, 48);
-  const body = new THREE.Mesh(sphere, surface), halo = new THREE.Mesh(sphere, air), shell = new THREE.Mesh(sphere, dome);
-  body.scale.setScalar(radius); halo.scale.setScalar(radius * 1.17); shell.scale.setScalar(radius * 1.42);
+  const body = new THREE.Mesh(sphere, surface),
+    halo = new THREE.Mesh(sphere, air),
+    shell = new THREE.Mesh(sphere, dome);
+  body.scale.setScalar(radius);
+  halo.scale.setScalar(radius * 1.17);
+  shell.scale.setScalar(radius * 1.42);
   shell.visible = false;
   group.add(body, halo, shell);
   const target = { color: new THREE.Color('#ffffff'), owned: 0, shield: 0 };
   return {
     group,
-    setOwner(color, owned) { target.color.copy(color); target.owned = owned ? 0.8 : 0; },
-    setShield(on) { target.shield = on ? 1 : 0; },
-    hit() { dome.uniforms.uHit.value = 1; },
+    setOwner(color, owned) {
+      target.color.copy(color);
+      target.owned = owned ? 0.8 : 0;
+    },
+    setShield(on) {
+      target.shield = on ? 1 : 0;
+    },
+    hit() {
+      dome.uniforms.uHit.value = 1;
+    },
     update(t, dt) {
       const k = 1 - Math.exp(-dt * 4);
       common.uTime.value = t;

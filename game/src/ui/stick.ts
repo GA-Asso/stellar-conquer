@@ -15,7 +15,11 @@ export class Stick {
   private knob = document.createElement('i');
   private id: number | null = null;
 
-  constructor(host: HTMLElement, label: string, private onMove: (x: number, y: number, held: boolean) => void) {
+  constructor(
+    host: HTMLElement,
+    label: string,
+    private onMove: (x: number, y: number, held: boolean) => void,
+  ) {
     this.el.className = 'stick';
     this.el.setAttribute('role', 'application');
     this.el.setAttribute('aria-label', label);
@@ -28,14 +32,23 @@ export class Stick {
       this.el.classList.add('on');
       this.move(e);
     });
-    this.el.addEventListener('pointermove', e => { if (e.pointerId === this.id) this.move(e); });
+    this.el.addEventListener('pointermove', e => {
+      if (e.pointerId === this.id) this.move(e);
+    });
     // también si la palanca se oculta o el sistema se queda con el gesto: la nave nunca sigue sola
-    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) this.el.addEventListener(t, e => { if (e.pointerId === this.id) this.release(); });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
+      this.el.addEventListener(t, e => {
+        if (e.pointerId === this.id) this.release();
+      });
   }
 
   private move(e: PointerEvent) {
-    const box = this.el.getBoundingClientRect(), r = box.width / 2;
-    const dx = e.clientX - box.left - r, dy = e.clientY - box.top - r, reach = r * 0.62, k = Math.min(1, reach / (Math.hypot(dx, dy) || 1));
+    const box = this.el.getBoundingClientRect(),
+      r = box.width / 2;
+    const dx = e.clientX - box.left - r,
+      dy = e.clientY - box.top - r,
+      reach = r * 0.62,
+      k = Math.min(1, reach / (Math.hypot(dx, dy) || 1));
     this.knob.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
     const v = stickVector(dx, dy, reach);
     this.el.classList.toggle('full', Math.hypot(v.x, v.y) > 0.97);

@@ -41,9 +41,13 @@ export class Wormholes {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
     const mat = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
       uniforms: { uTime: { value: Math.random() * 10 }, uColor: { value: color.clone().multiplyScalar(1.6) } },
-      vertexShader: vert, fragmentShader: frag,
+      vertexShader: vert,
+      fragmentShader: frag,
     });
     this.mats.push(mat);
     const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 64), mat);
@@ -79,5 +83,7 @@ export class Wormholes {
     void t;
   }
 
-  dispose() { this.group.removeFromParent(); }
+  dispose() {
+    this.group.removeFromParent();
+  }
 }

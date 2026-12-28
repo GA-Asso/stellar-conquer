@@ -6,38 +6,69 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 export interface MistLook {
   /** color del aire en sombra y de la luz que lo atraviesa */
-  air: THREE.Color; light: THREE.Color;
+  air: THREE.Color;
+  light: THREE.Color;
   /** cuánto tapa por unidad de distancia, en lo más espeso */
   density: number;
   /** altura donde es más espesa, cuánto tarda en aclararse y capa que ocupa */
-  base: number; fall: number; bottom: number; top: number;
+  base: number;
+  fall: number;
+  bottom: number;
+  top: number;
   /** hasta dónde llega y tamaño de los bancos */
-  reach: number; scale: number;
+  reach: number;
+  scale: number;
   /** luz principal: si da sombra, la niebla la dibuja como rayos */
   sun: THREE.DirectionalLight;
   /** sol bajo: tiñe lo lejano al mirar hacia él y saca rayos por detrás de lo que lo tapa. `far`: distancia a la que ya cubre */
-  glow?: { color: THREE.Color; far: number; rays: number;
+  glow?: {
+    color: THREE.Color;
+    far: number;
+    rays: number;
     /** para las cámaras que miran desde arriba: el sol queda fuera del cuadro, así que su luz entra por el borde. Es cuánto lo baña */
-    wash?: number };
+    wash?: number;
+  };
 }
 
 export const FLARES = 10;
-interface Flare { at: THREE.Vector3; color: THREE.Color; power: number; life: number; span: number }
+interface Flare {
+  at: THREE.Vector3;
+  color: THREE.Color;
+  power: number;
+  life: number;
+  span: number;
+}
 
 /** ruido en tres dimensiones que se repite sin costura; leerlo de una textura cuesta mucho menos que calcularlo */
 export function grain(n = 32): Uint8Array<ArrayBuffer> {
-  const out = new Uint8Array(n ** 3), smooth = (t: number) => t * t * (3 - 2 * t);
+  const out = new Uint8Array(n ** 3),
+    smooth = (t: number) => t * t * (3 - 2 * t);
   const layer = (cells: number, seed: number) => {
-    const dots = Float32Array.from({ length: cells ** 3 }, (_, i) => { const s = Math.sin((i + 1) * 127.1 + seed) * 43758.5453; return s - Math.floor(s); });
-    const dot = (x: number, y: number, z: number) => dots[(x % cells) + (y % cells) * cells + (z % cells) * cells * cells], k = cells / n;
+    const dots = Float32Array.from({ length: cells ** 3 }, (_, i) => {
+      const s = Math.sin((i + 1) * 127.1 + seed) * 43758.5453;
+      return s - Math.floor(s);
+    });
+    const dot = (x: number, y: number, z: number) =>
+        dots[(x % cells) + (y % cells) * cells + (z % cells) * cells * cells],
+      k = cells / n;
     return (x: number, y: number, z: number) => {
-      const X = Math.floor(x * k), Y = Math.floor(y * k), Z = Math.floor(z * k), u = smooth(x * k - X), v = smooth(y * k - Y), w = smooth(z * k - Z);
+      const X = Math.floor(x * k),
+        Y = Math.floor(y * k),
+        Z = Math.floor(z * k),
+        u = smooth(x * k - X),
+        v = smooth(y * k - Y),
+        w = smooth(z * k - Z);
       const row = (j: number, l: number) => dot(X, Y + j, Z + l) * (1 - u) + dot(X + 1, Y + j, Z + l) * u;
       return (row(0, 0) * (1 - v) + row(1, 0) * v) * (1 - w) + (row(0, 1) * (1 - v) + row(1, 1) * v) * w;
     };
   };
-  const big = layer(4, 1), mid = layer(8, 7), fine = layer(16, 13);
-  for (let z = 0, i = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++, i++) out[i] = Math.round((big(x, y, z) * 0.55 + mid(x, y, z) * 0.3 + fine(x, y, z) * 0.15) * 255);
+  const big = layer(4, 1),
+    mid = layer(8, 7),
+    fine = layer(16, 13);
+  for (let z = 0, i = 0; z < n; z++)
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++, i++)
+        out[i] = Math.round((big(x, y, z) * 0.55 + mid(x, y, z) * 0.3 + fine(x, y, z) * 0.15) * 255);
   return out;
 }
 
@@ -123,102 +154,202 @@ const SOFT = /* glsl */ `
     }
     gl_FragColor = sum / all;
   }`;
-const FLAT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+const FLAT =
+  'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 const buffer = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
 
 export class Mist {
   readonly target = buffer();
-  private raw = buffer(); private soft: THREE.ShaderMaterial; private softQuad: FullScreenQuad;
+  private raw = buffer();
+  private soft: THREE.ShaderMaterial;
+  private softQuad: FullScreenQuad;
   /** quien pide menos movimiento tampoco quiere destellos fuertes */
   private calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  private spot = new THREE.Vector3(); private ahead = new THREE.Vector3();
-  private look: MistLook | null = null; private flares: Flare[] = []; private next = 0; private t = 0;
-  private mat: THREE.ShaderMaterial; private quad: FullScreenQuad;
+  private spot = new THREE.Vector3();
+  private ahead = new THREE.Vector3();
+  private look: MistLook | null = null;
+  private flares: Flare[] = [];
+  private next = 0;
+  private t = 0;
+  private mat: THREE.ShaderMaterial;
+  private quad: FullScreenQuad;
 
   constructor(depth: THREE.Texture) {
     // en el teléfono, menos pasos
     const small = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
     const vol = new THREE.Data3DTexture(grain(), 32, 32, 32);
-    vol.format = THREE.RedFormat; vol.minFilter = vol.magFilter = THREE.LinearFilter; vol.wrapS = vol.wrapT = vol.wrapR = THREE.RepeatWrapping; vol.unpackAlignment = 1; vol.needsUpdate = true;
+    vol.format = THREE.RedFormat;
+    vol.minFilter = vol.magFilter = THREE.LinearFilter;
+    vol.wrapS = vol.wrapT = vol.wrapR = THREE.RepeatWrapping;
+    vol.unpackAlignment = 1;
+    vol.needsUpdate = true;
     this.mat = new THREE.ShaderMaterial({
-      defines: { FLARES, STEPS: small ? 9 : 14 }, depthTest: false, depthWrite: false, fragmentShader: FRAG,
+      defines: { FLARES, STEPS: small ? 9 : 14 },
+      depthTest: false,
+      depthWrite: false,
+      fragmentShader: FRAG,
       vertexShader: FLAT,
       uniforms: {
-        tDepth: { value: depth }, tGrain: { value: vol }, tShadow: { value: null }, uBack: { value: new THREE.Matrix4() }, uShadowM: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uSun: { value: new THREE.Vector3(0, 1, 0) },
-        uAir: { value: new THREE.Color() }, uLight: { value: new THREE.Color() }, uDrift: { value: new THREE.Vector3() }, uLayer: { value: new THREE.Vector4(0, 1, 0, 0) }, uDensity: { value: 0 }, uReach: { value: 1 }, uScale: { value: 1 }, uShade: { value: 0 },
-        uFlare: { value: Array.from({ length: FLARES }, () => new THREE.Vector4()) }, uFlareC: { value: Array.from({ length: FLARES }, () => new THREE.Color()) }, uFlares: { value: 0 },
-        uGlow: { value: new THREE.Color() }, uDisc: { value: new THREE.Vector4() }, uWarm: { value: new THREE.Vector3() },
+        tDepth: { value: depth },
+        tGrain: { value: vol },
+        tShadow: { value: null },
+        uBack: { value: new THREE.Matrix4() },
+        uShadowM: { value: new THREE.Matrix4() },
+        uEye: { value: new THREE.Vector3() },
+        uSun: { value: new THREE.Vector3(0, 1, 0) },
+        uAir: { value: new THREE.Color() },
+        uLight: { value: new THREE.Color() },
+        uDrift: { value: new THREE.Vector3() },
+        uLayer: { value: new THREE.Vector4(0, 1, 0, 0) },
+        uDensity: { value: 0 },
+        uReach: { value: 1 },
+        uScale: { value: 1 },
+        uShade: { value: 0 },
+        uFlare: { value: Array.from({ length: FLARES }, () => new THREE.Vector4()) },
+        uFlareC: { value: Array.from({ length: FLARES }, () => new THREE.Color()) },
+        uFlares: { value: 0 },
+        uGlow: { value: new THREE.Color() },
+        uDisc: { value: new THREE.Vector4() },
+        uWarm: { value: new THREE.Vector3() },
       },
     });
     this.quad = new FullScreenQuad(this.mat);
-    this.soft = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: FLAT, fragmentShader: SOFT, uniforms: { tRaw: { value: this.raw.texture }, tDepth: { value: depth }, uPlane: { value: new THREE.Vector2(1, 6000) } } });
+    this.soft = new THREE.ShaderMaterial({
+      depthTest: false,
+      depthWrite: false,
+      vertexShader: FLAT,
+      fragmentShader: SOFT,
+      uniforms: {
+        tRaw: { value: this.raw.texture },
+        tDepth: { value: depth },
+        uPlane: { value: new THREE.Vector2(1, 6000) },
+      },
+    });
     this.softQuad = new FullScreenQuad(this.soft);
   }
 
   /** cambia de ambiente; `null` la quita. Los destellos no dependen de que haya niebla */
   set<T extends MistLook | null>(look: T): T {
-    this.look = look; this.flares.length = 0; this.next = 0;
+    this.look = look;
+    this.flares.length = 0;
+    this.next = 0;
     const u = this.mat.uniforms;
-    u.uDensity.value = this.tired ? 0 : look?.density ?? 0;
-    u.uWarm.value.set(this.tired ? 0 : look?.glow?.far ?? 0, look?.glow?.rays ?? 0, look?.glow?.wash ?? 0); if (look?.glow) u.uGlow.value.copy(look.glow.color);
+    u.uDensity.value = this.tired ? 0 : (look?.density ?? 0);
+    u.uWarm.value.set(this.tired ? 0 : (look?.glow?.far ?? 0), look?.glow?.rays ?? 0, look?.glow?.wash ?? 0);
+    if (look?.glow) u.uGlow.value.copy(look.glow.color);
     if (!look) return look;
-    u.uAir.value.copy(look.air); u.uLight.value.copy(look.light); u.uLayer.value.set(look.base, look.fall, look.bottom, look.top); u.uReach.value = look.reach; u.uScale.value = look.scale;
+    u.uAir.value.copy(look.air);
+    u.uLight.value.copy(look.light);
+    u.uLayer.value.set(look.base, look.fall, look.bottom, look.top);
+    u.uReach.value = look.reach;
+    u.uScale.value = look.scale;
     return look;
   }
-  get current() { return this.look; }
+  get current() {
+    return this.look;
+  }
   /** lleva la capa de niebla a otra altura, sin cambiar de ambiente */
-  lift(y: number) { const l = this.look; if (l) this.mat.uniforms.uLayer.value.set(l.base + y, l.fall, l.bottom + y, l.top + y); }
+  lift(y: number) {
+    const l = this.look;
+    if (l) this.mat.uniforms.uLayer.value.set(l.base + y, l.fall, l.bottom + y, l.top + y);
+  }
   /** la quita solo si sigue siendo la suya: la pantalla siguiente puede haber puesto ya otra */
-  drop(look: MistLook) { if (this.look === look) this.set(null); }
+  drop(look: MistLook) {
+    if (this.look === look) this.set(null);
+  }
   /** equipo justo: si los cuadros van lentos durante varios segundos, la niebla se quita hasta recargar; los destellos se quedan */
-  private pace = 0.016; private late = 0; private tired = false;
-  get on() { return (this.look !== null && !this.tired) || this.flares.length > 0; }
+  private pace = 0.016;
+  private late = 0;
+  private tired = false;
+  get on() {
+    return (this.look !== null && !this.tired) || this.flares.length > 0;
+  }
 
   /** enciende el aire en un punto. `at` se guarda tal cual: si se mueve, la luz va con él */
   flash(at: THREE.Vector3, color: THREE.Color, power: number, span: number) {
     if (this.calm) power *= 0.35;
     const f: Flare = { at, color: color.clone(), power, life: span, span };
-    if (this.flares.length < FLARES) this.flares.push(f); else { this.flares[this.next % FLARES] = f; this.next++; }
+    if (this.flares.length < FLARES) this.flares.push(f);
+    else {
+      this.flares[this.next % FLARES] = f;
+      this.next++;
+    }
   }
-  get lit() { return this.flares.length; }
+  get lit() {
+    return this.flares.length;
+  }
 
   tick(dt: number) {
     this.t += dt;
     // un tirón suelto (cargar algo, volver a la pestaña) no cuenta
     if (dt > 0 && dt < 0.25 && this.look && !this.tired) {
-      this.pace += (dt - this.pace) * 0.05; this.late = this.pace > 0.028 ? this.late + dt : 0;
-      if (this.late > 4) { this.tired = true; this.mat.uniforms.uDensity.value = 0; this.mat.uniforms.uWarm.value.set(0, 0, 0); }
+      this.pace += (dt - this.pace) * 0.05;
+      this.late = this.pace > 0.028 ? this.late + dt : 0;
+      if (this.late > 4) {
+        this.tired = true;
+        this.mat.uniforms.uDensity.value = 0;
+        this.mat.uniforms.uWarm.value.set(0, 0, 0);
+      }
     }
     for (const f of this.flares) f.life -= dt;
     this.flares = this.flares.filter(f => f.life > 0);
   }
 
-  setSize(w: number, h: number) { for (const t of [this.raw, this.target]) t.setSize(Math.max(1, Math.round(w * 0.4)), Math.max(1, Math.round(h * 0.4))); }
+  setSize(w: number, h: number) {
+    for (const t of [this.raw, this.target])
+      t.setSize(Math.max(1, Math.round(w * 0.4)), Math.max(1, Math.round(h * 0.4)));
+  }
 
   render(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera) {
-    const u = this.mat.uniforms, sun = this.look?.sun, map = sun?.castShadow ? sun.shadow.map?.depthTexture ?? null : null;
-    u.uBack.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); u.uEye.value.setFromMatrixPosition(camera.matrixWorld);
+    const u = this.mat.uniforms,
+      sun = this.look?.sun,
+      map = sun?.castShadow ? (sun.shadow.map?.depthTexture ?? null) : null;
+    u.uBack.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
+    u.uEye.value.setFromMatrixPosition(camera.matrixWorld);
     u.uDrift.value.set(this.t * 0.011, this.t * 0.004, this.t * 0.007);
-    if (sun) { u.uSun.value.copy(sun.position).sub(sun.target.position).normalize(); u.uShadowM.value.copy(sun.shadow.matrix); }
+    if (sun) {
+      u.uSun.value.copy(sun.position).sub(sun.target.position).normalize();
+      u.uShadowM.value.copy(sun.shadow.matrix);
+    }
     if (u.uWarm.value.x > 0) {
       // dónde cae el sol en la pantalla; al salir por un lado los rayos se apagan poco a poco
-      const p = this.spot.copy(u.uSun.value as THREE.Vector3).multiplyScalar(1000).add(u.uEye.value as THREE.Vector3).project(camera), front = camera.getWorldDirection(this.ahead).dot(u.uSun.value as THREE.Vector3);
-      u.uDisc.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, front > 0.05 ? 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(p.x), Math.abs(p.y)), 0.9, 1.5) : 0, camera.aspect);
+      const p = this.spot
+          .copy(u.uSun.value as THREE.Vector3)
+          .multiplyScalar(1000)
+          .add(u.uEye.value as THREE.Vector3)
+          .project(camera),
+        front = camera.getWorldDirection(this.ahead).dot(u.uSun.value as THREE.Vector3);
+      u.uDisc.value.set(
+        p.x * 0.5 + 0.5,
+        p.y * 0.5 + 0.5,
+        front > 0.05 ? 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(p.x), Math.abs(p.y)), 0.9, 1.5) : 0,
+        camera.aspect,
+      );
       const wash = this.look?.glow?.wash;
       if (wash && !(front > 0.05 && Math.max(Math.abs(p.x), Math.abs(p.y)) < 1)) {
         // fuera del cuadro: se pone en el borde por el que entraría, según el giro de la cámara
-        const e = camera.matrixWorld.elements, s = u.uSun.value as THREE.Vector3;
-        const x = (s.x * e[0] + s.y * e[1] + s.z * e[2]) / camera.aspect, y = s.x * e[4] + s.y * e[5] + s.z * e[6], m = Math.max(Math.abs(x), Math.abs(y), 1e-4);
-        u.uDisc.value.set(x / m * 0.5 + 0.5, y / m * 0.5 + 0.5, 1, camera.aspect);
+        const e = camera.matrixWorld.elements,
+          s = u.uSun.value as THREE.Vector3;
+        const x = (s.x * e[0] + s.y * e[1] + s.z * e[2]) / camera.aspect,
+          y = s.x * e[4] + s.y * e[5] + s.z * e[6],
+          m = Math.max(Math.abs(x), Math.abs(y), 1e-4);
+        u.uDisc.value.set((x / m) * 0.5 + 0.5, (y / m) * 0.5 + 0.5, 1, camera.aspect);
       }
       // en una pantalla estrecha todo queda cerca del borde: con la misma fuerza la inundaría
       if (wash) (u.uDisc.value as THREE.Vector4).z = THREE.MathUtils.clamp(camera.aspect * 0.85, 0.36, 1);
     }
-    u.tShadow.value = map; u.uShade.value = map ? 1 : 0;
-    this.flares.forEach((f, i) => { const k = f.life / f.span; u.uFlare.value[i].set(f.at.x, f.at.y, f.at.z, f.power * k * k); u.uFlareC.value[i].copy(f.color); });
+    u.tShadow.value = map;
+    u.uShade.value = map ? 1 : 0;
+    this.flares.forEach((f, i) => {
+      const k = f.life / f.span;
+      u.uFlare.value[i].set(f.at.x, f.at.y, f.at.z, f.power * k * k);
+      u.uFlareC.value[i].copy(f.color);
+    });
     u.uFlares.value = this.flares.length;
     this.soft.uniforms.uPlane.value.set(camera.near, camera.far);
-    renderer.setRenderTarget(this.raw); this.quad.render(renderer);
-    renderer.setRenderTarget(this.target); this.softQuad.render(renderer);
+    renderer.setRenderTarget(this.raw);
+    this.quad.render(renderer);
+    renderer.setRenderTarget(this.target);
+    this.softQuad.render(renderer);
   }
 }

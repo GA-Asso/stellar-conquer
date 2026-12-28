@@ -1,7 +1,12 @@
 // Pregunta con botones. Usa <dialog>: el navegador se ocupa del foco y de la tecla Escape (que equivale a seguir igual).
 import './dialog.css';
 
-export interface Choice { id: string; label: string; note?: string; kind?: 'main' | 'danger' }
+export interface Choice {
+  id: string;
+  label: string;
+  note?: string;
+  kind?: 'main' | 'danger';
+}
 
 /** muestra la pregunta y devuelve el botón elegido; null si se cierra sin elegir */
 export function ask(host: HTMLElement, title: string, text: string, choices: Choice[]): Promise<string | null> {
@@ -23,5 +28,10 @@ export function ask(host: HTMLElement, title: string, text: string, choices: Cho
   for (const type of ['keydown', 'keyup'] as const) d.addEventListener(type, e => e.stopPropagation());
   host.append(d);
   d.showModal();
-  return new Promise(ok => d.addEventListener('close', () => { d.remove(); ok(d.returnValue || null); }));
+  return new Promise(ok =>
+    d.addEventListener('close', () => {
+      d.remove();
+      ok(d.returnValue || null);
+    }),
+  );
 }

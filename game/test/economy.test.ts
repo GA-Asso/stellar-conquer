@@ -1,9 +1,37 @@
 import { describe, expect, it } from 'vitest';
 import {
-  bestRoute, buyFromShop, buyListing, consumeLoadout, createWorld, discover, fulfillOrder, hopOut, listItem,
-  removeFromLoadout, repair, sellerName, stationName,
-  poolOf, quoteReceive, settleMatch, warRecord, swap, visitProject, tickLedger, addToLoadout, MAX_LOADOUT, POOL_FEE, START_STAR,
-  ASSETS, RECIPES, craft, itemDef, premium, sourceAndFulfill, sourceOrder, spotPrice,
+  bestRoute,
+  buyFromShop,
+  buyListing,
+  consumeLoadout,
+  createWorld,
+  discover,
+  fulfillOrder,
+  hopOut,
+  listItem,
+  removeFromLoadout,
+  repair,
+  sellerName,
+  stationName,
+  poolOf,
+  quoteReceive,
+  settleMatch,
+  warRecord,
+  swap,
+  visitProject,
+  tickLedger,
+  addToLoadout,
+  MAX_LOADOUT,
+  POOL_FEE,
+  START_STAR,
+  ASSETS,
+  RECIPES,
+  craft,
+  itemDef,
+  premium,
+  sourceAndFulfill,
+  sourceOrder,
+  spotPrice,
 } from '../src/world/economy';
 import { NODES } from '../src/world/ecosystem';
 
@@ -27,7 +55,8 @@ describe('DEX', () => {
 
   it('el swap mueve saldos y reservas y rechaza deslizamiento excesivo', () => {
     const w = createWorld(1);
-    w.wallet.XLM = 100; w.wallet.STAR = 0;
+    w.wallet.XLM = 100;
+    w.wallet.STAR = 0;
     expect(swap(w, 'XLM', 'STAR', 10, 1e9).ok).toBe(false);
     const before = poolOf(w, 'STAR', 'XLM')!.rb;
     const r = swap(w, 'XLM', 'STAR', 10);
@@ -101,7 +130,8 @@ describe('comercio, descubrimiento y Frontera', () => {
 
   it('conseguir lo que falta y entregar deja la ganancia anunciada', () => {
     for (let seed = 1; seed <= 40; seed++) {
-      const w = createWorld(seed), o = w.orders[0];
+      const w = createWorld(seed),
+        o = w.orders[0];
       for (const a of ASSETS) w.wallet[a] = a === 'STAR' ? 500 : 0;
       const q = sourceOrder(w, o)!;
       expect(q.from).toBe('STAR');
@@ -169,8 +199,12 @@ describe('comercio, descubrimiento y Frontera', () => {
   });
 
   it('es reproducible con la misma semilla', () => {
-    const a = createWorld(9), b = createWorld(9);
-    for (let i = 0; i < 50; i++) { tickLedger(a); tickLedger(b); }
+    const a = createWorld(9),
+      b = createWorld(9);
+    for (let i = 0; i < 50; i++) {
+      tickLedger(a);
+      tickLedger(b);
+    }
     expect(a).toEqual(b);
   });
 });
@@ -179,13 +213,18 @@ describe('partidas guardadas', () => {
   it('todo sector del mapa existe en la partida y su id no depende del idioma', () => {
     const ids = createWorld(1).sectors.map(s => s.id);
     expect(ids.every(id => /^[a-z]+$/.test(id))).toBe(true);
-    expect(NODES.filter(n => n.kind === 'frontier').map(n => n.sector).sort()).toEqual([...ids].sort());
+    expect(
+      NODES.filter(n => n.kind === 'frontier')
+        .map(n => n.sector)
+        .sort(),
+    ).toEqual([...ids].sort());
   });
   it('abre una partida guardada en el otro idioma y conserva los sectores ganados', () => {
     for (const viejo of ['vorágine', 'maelstrom']) {
       const w = createWorld(1);
       const s = w.sectors.find(x => x.id === 'voragine')!;
-      s.id = viejo; s.owner = 'player';
+      s.id = viejo;
+      s.owner = 'player';
       expect(repair(w).sectors.find(x => x.id === 'voragine')?.owner).toBe('player');
       expect(w.sectors).toHaveLength(5);
     }
@@ -194,7 +233,8 @@ describe('partidas guardadas', () => {
 
 describe('una sola cuenta de monedas', () => {
   it('una partida vieja pasa su XLM y su USDC simulados a STAR una sola vez', () => {
-    const w = createWorld(3), usdc = spotPrice(w, 'USDC', 'STAR');
+    const w = createWorld(3),
+      usdc = spotPrice(w, 'USDC', 'STAR');
     Object.assign(w.wallet, { XLM: 100, USDC: 20, STAR: 5 });
     Object.assign(w.orders[0], { pay: 'USDC', reward: 10 });
     repair(w);
@@ -225,7 +265,8 @@ describe('idioma de la partida guardada', () => {
 });
 
 it('visitar un proyecto se apunta una sola vez y no paga nada', () => {
-  const w = createWorld(7), before = { ...w.wallet };
+  const w = createWorld(7),
+    before = { ...w.wallet };
   expect(visitProject(w, 'blend')).toBe(true);
   expect(visitProject(w, 'blend')).toBe(false);
   expect(w.visited).toEqual(['blend']);

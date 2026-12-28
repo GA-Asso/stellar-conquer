@@ -26,8 +26,19 @@ void main() {
 }`;
 
 export function studio(renderer: THREE.WebGLRenderer, sky: THREE.CubeTexture | THREE.Texture): THREE.Texture {
-  const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, toneMapped: false, uniforms: { uSky: { value: sky } }, fragmentShader: frag, vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }' });
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), mat), gen = new THREE.PMREMGenerator(renderer), out = gen.fromScene(new THREE.Scene().add(ball), 0.012).texture;
-  ball.geometry.dispose(); mat.dispose(); gen.dispose();
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    toneMapped: false,
+    uniforms: { uSky: { value: sky } },
+    fragmentShader: frag,
+    vertexShader:
+      'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  });
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), mat),
+    gen = new THREE.PMREMGenerator(renderer),
+    out = gen.fromScene(new THREE.Scene().add(ball), 0.012).texture;
+  ball.geometry.dispose();
+  mat.dispose();
+  gen.dispose();
   return out;
 }

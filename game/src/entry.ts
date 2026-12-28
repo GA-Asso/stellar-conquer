@@ -5,17 +5,36 @@ import { watchVersion } from './ui/fresh';
 
 watchVersion();
 
-const note = (key: string) => { try { return sessionStorage.getItem(key) !== null; } catch { return false; } };
+const note = (key: string) => {
+  try {
+    return sessionStorage.getItem(key) !== null;
+  } catch {
+    return false;
+  }
+};
 const query = new URLSearchParams(location.search);
 
-if (location.hash === PLAY || query.has('conquista') || query.has('vitrina') || query.has('ruta') || query.has('tour') || query.has('mundo') || note('stellar-conquer.return') || note('stellar-conquer.conquest')) {
+if (
+  location.hash === PLAY ||
+  query.has('conquista') ||
+  query.has('vitrina') ||
+  query.has('ruta') ||
+  query.has('tour') ||
+  query.has('mundo') ||
+  note('stellar-conquer.return') ||
+  note('stellar-conquer.conquest')
+) {
   if (location.hash !== PLAY) history.replaceState(null, '', PLAY);
   void import('./main');
 } else {
-  void import('./landing/landing').then(l => l.showLanding(async () => {
-    history.pushState(null, '', PLAY);
-    await import('./main');
-  }));
+  void import('./landing/landing').then(l =>
+    l.showLanding(async () => {
+      history.pushState(null, '', PLAY);
+      await import('./main');
+    }),
+  );
 }
 // «Atrás» desde el juego regresa a la portada
-addEventListener('popstate', () => { if (location.hash !== PLAY && !guarded()) location.reload(); });
+addEventListener('popstate', () => {
+  if (location.hash !== PLAY && !guarded()) location.reload();
+});

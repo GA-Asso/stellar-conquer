@@ -7,7 +7,8 @@ describe('IA', () => {
   it('dos IAs hacen crecer sus estaciones y la partida termina', () => {
     const s = createSim(11);
     const ais = [createAi(0, 'normal', { passive: false }), createAi(1, 'dificil', { passive: false })];
-    let maxMods = 0, maxPop = 0;
+    let maxMods = 0,
+      maxPop = 0;
     for (let t = 0; t < 20 * 60 * 25 && s.winner === null; t++) {
       const cmds: SideCommand[] = [];
       if (t % 10 === 0) for (const ai of ais) for (const cmd of aiThink(s, ai)) cmds.push({ side: ai.side, cmd });
@@ -15,7 +16,21 @@ describe('IA', () => {
       maxMods = Math.max(maxMods, modules(s, 0).length);
       maxPop = Math.max(maxPop, popUsed(s, 0));
     }
-    console.log('ganador', s.winner, s.winReason, 'ledger', s.ledger, 'módulos', maxMods, 'pob', maxPop, 'eras', s.players.map(p => p.era), 'unidades', units(s).length);
+    console.log(
+      'ganador',
+      s.winner,
+      s.winReason,
+      'ledger',
+      s.ledger,
+      'módulos',
+      maxMods,
+      'pob',
+      maxPop,
+      'eras',
+      s.players.map(p => p.era),
+      'unidades',
+      units(s).length,
+    );
     expect(maxMods).toBeGreaterThan(6);
     expect(maxPop).toBeGreaterThan(15);
     expect(s.winner).not.toBeNull();
@@ -51,7 +66,14 @@ describe('IA', () => {
       if (t % 10 === 0) for (const cmd of aiThink(s, ai)) cmds.push({ side: 1, cmd });
       step(s, cmds);
     }
-    console.log('ejército IA', Math.round(armyValue(units(s, 1))), 'drones', units(s, 1).filter(u => u.type === 'drone').length, 'mult', s.players[1].gatherMult.toFixed(2));
+    console.log(
+      'ejército IA',
+      Math.round(armyValue(units(s, 1))),
+      'drones',
+      units(s, 1).filter(u => u.type === 'drone').length,
+      'mult',
+      s.players[1].gatherMult.toFixed(2),
+    );
     expect(armyValue(units(s, 1))).toBeLessThan(1200);
     expect(units(s, 1).filter(u => u.type === 'drone').length).toBeLessThanOrEqual(10);
   }, 60_000);

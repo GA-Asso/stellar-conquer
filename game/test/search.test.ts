@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { searchTargets, type SearchTarget } from '../src/world/search';
 
-const T = (kind: SearchTarget['kind'], label: string, sub = '', tags = ''): SearchTarget => ({ kind, ref: label, label, sub, tags, x: 0, z: 0, standoff: 5 });
+const T = (kind: SearchTarget['kind'], label: string, sub = '', tags = ''): SearchTarget => ({
+  kind,
+  ref: label,
+  label,
+  sub,
+  tags,
+  x: 0,
+  z: 0,
+  standoff: 5,
+});
 const list = [
   T('galaxy', 'Núcleo de Consenso', 'Galaxia'),
   T('node', 'Stellar Consensus Protocol', 'Núcleo de Consenso'),

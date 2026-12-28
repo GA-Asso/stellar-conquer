@@ -5,12 +5,20 @@ const ICON = {
   info: '<path d="M12 3l2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6z"/>',
 };
 const GAIN = /^(.*?): \+([\d.,]+) ([A-Z]{3,5})$/;
-const MAX = 3, LIFE = 4200;
+const MAX = 3,
+  LIFE = 4200;
 
-export function notice(host: HTMLElement, text: string, kind: 'good' | 'bad' | 'info' = 'info', colors: Record<string, string> = {}) {
+export function notice(
+  host: HTMLElement,
+  text: string,
+  kind: 'good' | 'bad' | 'info' = 'info',
+  colors: Record<string, string> = {},
+) {
   for (const n of [...host.children]) if ((n as HTMLElement).dataset.text === text) n.remove();
   while (host.children.length >= MAX) host.firstElementChild!.remove();
-  const el = document.createElement('div'), gain = GAIN.exec(text), label = document.createElement('p');
+  const el = document.createElement('div'),
+    gain = GAIN.exec(text),
+    label = document.createElement('p');
   el.className = 'nt ' + kind;
   el.dataset.text = text;
   el.innerHTML = gain ? '<i class="nt-coin"></i>' : `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[kind]}</svg>`;

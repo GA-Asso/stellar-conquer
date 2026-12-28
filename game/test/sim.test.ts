@@ -5,19 +5,28 @@ import { asteroids, canPlace, coreOf, createSim, dist, freePorts, planets, popCa
 import { waiting } from '../src/ui/production';
 import type { SimState } from '../src/sim/types';
 
-const run = (s: SimState, seconds: number) => { for (let i = 0; i < seconds * TICK_HZ; i++) step(s); };
+const run = (s: SimState, seconds: number) => {
+  for (let i = 0; i < seconds * TICK_HZ; i++) step(s);
+};
 
 describe('grilla hexagonal', () => {
   it('ida y vuelta mundo ↔ hex', () => {
-    for (const h of [{ q: 0, r: 0 }, { q: 3, r: -2 }, { q: -7, r: 5 }]) expect(worldToHex(hexToWorld(h))).toEqual(h);
+    for (const h of [
+      { q: 0, r: 0 },
+      { q: 3, r: -2 },
+      { q: -7, r: 5 },
+    ])
+      expect(worldToHex(hexToWorld(h))).toEqual(h);
   });
 });
 
 describe('partida inicial', () => {
   it('es simétrica y reproducible', () => {
-    const a = createSim(42), b = createSim(42);
+    const a = createSim(42),
+      b = createSim(42);
     expect([...a.entities.values()].map(e => e.kind)).toEqual([...b.entities.values()].map(e => e.kind));
-    const c0 = coreOf(a, 0)!, c1 = coreOf(a, 1)!;
+    const c0 = coreOf(a, 0)!,
+      c1 = coreOf(a, 1)!;
     expect(c0.pos.x).toBeCloseTo(-c1.pos.x);
     expect(units(a, 0)).toHaveLength(4);
     // 4 planetas: el centro es del Mercado Central
@@ -28,7 +37,9 @@ describe('partida inicial', () => {
   it('los drones recolectan Lumens y los descargan en el núcleo', () => {
     const s = createSim(7);
     const core = coreOf(s, 0)!;
-    const ast = asteroids(s).filter(a => a.res === 'lumen').sort((a, b) => dist(a.pos, core.pos) - dist(b.pos, core.pos))[0];
+    const ast = asteroids(s)
+      .filter(a => a.res === 'lumen')
+      .sort((a, b) => dist(a.pos, core.pos) - dist(b.pos, core.pos))[0];
     const before = s.players[0].res.lumens;
     step(s, [{ side: 0, cmd: { kind: 'gather', units: units(s, 0).map(u => u.id), target: ast.id } }]);
     run(s, 60);
@@ -106,7 +117,15 @@ describe('planetas y ledgers', () => {
 describe('tecnología avanzada', () => {
   it('la antena SETI paga cada ledger, el escudo reduce daño y el replicador fabrica drones', async () => {
     const { MODULES } = await import('../src/sim/defs');
-    const { applyCommand, coreOf: core, freePorts, modules: mods, step: st, units: us, createSim: mk } = await import('../src/sim/sim');
+    const {
+      applyCommand,
+      coreOf: core,
+      freePorts,
+      modules: mods,
+      step: st,
+      units: us,
+      createSim: mk,
+    } = await import('../src/sim/sim');
     const s = mk(21);
     const pl = s.players[0];
     pl.era = 4;
@@ -115,7 +134,10 @@ describe('tecnología avanzada', () => {
     for (const t of ['habitat', 'seti', 'shield', 'replicator'] as const) {
       applyCommand(s, 0, { kind: 'build', units: [drone], module: t, hex: freePorts(s, 0, t)[0] });
     }
-    for (const m of mods(s, 0)) { m.built = 1; m.hp = m.maxHp; }
+    for (const m of mods(s, 0)) {
+      m.built = 1;
+      m.hp = m.maxHp;
+    }
     const before = { ...pl.res };
     const drones0 = us(s, 0).filter(u => u.type === 'drone').length;
     for (let t = 0; t < 100; t++) st(s);
@@ -183,14 +205,19 @@ describe('planetas destructibles', () => {
     const s = createSim(9);
     const p = planets(s).find(x => x.name === 'Horizonte')!;
     const rocksBefore = asteroids(s).length;
-    const titans = Array.from({ length: 6 }, (_, i) => addUnit(s, 'titan', 0, { x: p.pos.x + p.radius + 6, z: p.pos.z - 10 + i * 4 }));
+    const titans = Array.from({ length: 6 }, (_, i) =>
+      addUnit(s, 'titan', 0, { x: p.pos.x + p.radius + 6, z: p.pos.z - 10 + i * 4 }),
+    );
     const near = addUnit(s, 'interceptor', 1, { x: p.pos.x - p.radius - 4, z: p.pos.z });
     near.hp = 40;
     s.players[1].holdFire = true;
     applyCommand(s, 0, { kind: 'attack', units: titans.map(t => t.id), target: p.id });
     const lumens0 = s.players[0].res.lumens;
     let broke = false;
-    for (let i = 0; i < 20 * 120 && !broke; i++) { step(s); broke = s.events.some(e => e.kind === 'planetDestroyed'); }
+    for (let i = 0; i < 20 * 120 && !broke; i++) {
+      step(s);
+      broke = s.events.some(e => e.kind === 'planetDestroyed');
+    }
     expect(broke).toBe(true);
     expect(s.entities.has(p.id)).toBe(false);
     expect(s.players[0].res.lumens).toBeGreaterThan(lumens0 + p.radius * 10);
@@ -215,7 +242,9 @@ describe('agujeros de gusano', () => {
     const { applyCommand, addUnit } = await import('../src/sim/sim');
     const s = createSim(4);
     const w = s.wormholes[0];
-    const group = Array.from({ length: 5 }, (_, i) => addUnit(s, 'interceptor', 0, { x: w.a.x + 30, z: w.a.z + i * 4 }));
+    const group = Array.from({ length: 5 }, (_, i) =>
+      addUnit(s, 'interceptor', 0, { x: w.a.x + 30, z: w.a.z + i * 4 }),
+    );
     applyCommand(s, 0, { kind: 'move', units: group.map(u => u.id), to: { ...w.a } });
     for (let i = 0; i < 20 * 8; i++) step(s);
     for (const u of group) {
@@ -268,7 +297,8 @@ describe('cometas', () => {
     expect(crystals.length).toBeGreaterThan(crystals0);
     // simetría: cada cristal nuevo tiene su espejo
     const fresh = crystals.slice(crystals0);
-    for (const c of fresh) expect(fresh.some(o => Math.abs(o.pos.x + c.pos.x) < 1e-6 && Math.abs(o.pos.z + c.pos.z) < 1e-6)).toBe(true);
+    for (const c of fresh)
+      expect(fresh.some(o => Math.abs(o.pos.x + c.pos.x) < 1e-6 && Math.abs(o.pos.z + c.pos.z) < 1e-6)).toBe(true);
   });
 });
 
@@ -303,7 +333,12 @@ describe('drones constructores', () => {
     s.players[0].res = { lumens: 5000, metal: 5000, energy: 5000 };
     const d = units(s, 0)[0];
     applyCommand(s, 0, { kind: 'build', units: [d.id], module: 'habitat', hex: freePorts(s, 0, 'habitat')[0] });
-    applyCommand(s, 0, { kind: 'build', units: [units(s, 0)[1].id], module: 'solar', hex: freePorts(s, 0, 'solar')[0] });
+    applyCommand(s, 0, {
+      kind: 'build',
+      units: [units(s, 0)[1].id],
+      module: 'solar',
+      hex: freePorts(s, 0, 'solar')[0],
+    });
     const solar = mods(s, 0).find(m => m.type === 'solar')!;
     // el segundo dron se va: el panel queda a medias
     units(s, 0)[1].order = { kind: 'idle' };
@@ -326,23 +361,38 @@ describe('drones constructores', () => {
 
 describe('producción', () => {
   it('quita de la cola justo lo que se pulsa y devuelve su costo', () => {
-    const s = createSim(5), core = coreOf(s, 0)!;
+    const s = createSim(5),
+      core = coreOf(s, 0)!;
     s.players[0].res = { lumens: 1000, metal: 1000, energy: 1000 };
-    step(s, [0, 1, 2].map(() => ({ side: 0 as const, cmd: { kind: 'train' as const, module: core.id, unit: 'drone' as const } })));
+    step(
+      s,
+      [0, 1, 2].map(() => ({
+        side: 0 as const,
+        cmd: { kind: 'train' as const, module: core.id, unit: 'drone' as const },
+      })),
+    );
     core.queue.push({ item: 'era', progress: 0, total: 40 });
     run(s, 2);
-    const running = core.queue[0].progress, lumens = s.players[0].res.lumens;
+    const running = core.queue[0].progress,
+      lumens = s.players[0].res.lumens;
     step(s, [{ side: 0, cmd: { kind: 'cancel', module: core.id, index: 1, item: 'drone' } }]);
     expect(core.queue.map(q => q.item)).toEqual(['drone', 'drone', 'era']);
     expect(core.queue[0].progress).toBeGreaterThan(running);
     expect(s.players[0].res.lumens).toBeGreaterThan(lumens);
     // la cola avanzó y en ese puesto hay otra cosa: no se quita nada
-    step(s, [{ side: 0, cmd: { kind: 'cancel', module: core.id, index: 2, item: 'drone' } }, { side: 0, cmd: { kind: 'cancel', module: core.id, building: true } }]);
+    step(s, [
+      { side: 0, cmd: { kind: 'cancel', module: core.id, index: 2, item: 'drone' } },
+      { side: 0, cmd: { kind: 'cancel', module: core.id, building: true } },
+    ]);
     expect(core.queue).toHaveLength(3);
   });
 
   it('agrupa los iguales que esperan', () => {
     const q = (item: 'drone' | 'era') => ({ item, progress: 0, total: 5 });
-    expect(waiting([q('drone'), q('drone'), q('drone'), q('era'), q('drone')])).toEqual([{ item: 'drone', n: 2, last: 2 }, { item: 'era', n: 1, last: 3 }, { item: 'drone', n: 1, last: 4 }]);
+    expect(waiting([q('drone'), q('drone'), q('drone'), q('era'), q('drone')])).toEqual([
+      { item: 'drone', n: 2, last: 2 },
+      { item: 'era', n: 1, last: 3 },
+      { item: 'drone', n: 1, last: 4 },
+    ]);
   });
 });
