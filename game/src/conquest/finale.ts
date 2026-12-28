@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { speak } from '../ui/audio';
 import { COMMANDERS } from '../ui/guide';
 import { apply, createState, MAX_TICKS, step, type LoggedCommand, type Planet, type State } from './sim';
-import { radiusOf, type ConquestView } from './view';
+import type { ConquestView } from './view';
 
 const FIGURE: Record<FactionId, string> = { nova, pulsar, quasar };
 const FALL = 3.4,
@@ -96,8 +96,9 @@ export class Finale {
     private onRest: () => void,
   ) {
     this.color = new THREE.Color(ending === 'lost' ? colors.foe : colors.me);
-    this.at = new THREE.Vector3(planet.x, 0, planet.z);
-    this.r = radiusOf(planet);
+    const spot = view.spot(planet);
+    this.at = new THREE.Vector3(spot.x, 0, spot.z);
+    this.r = view.radius(planet);
     this.from = view.shot;
     const lines = LINES[ending],
       line = lines[state.seed % lines.length],

@@ -85,6 +85,8 @@ export interface Siege {
   ): Promise<{ text: string; url?: string }>;
 }
 
+const PINCH = 'stellar-conquer.pinch';
+
 export class ConquestGame {
   readonly state: State;
   private view: ConquestView;
@@ -94,6 +96,10 @@ export class ConquestGame {
   private tags: HTMLDivElement[] = [];
   private selected: number | null = null;
   private drag: { from: Planet; x: number; y: number; moved: boolean } | null = null;
+  /** dedos sobre la escena: con dos se acerca y se mueve el mapa */
+  private fingers = new Map<number, { x: number; y: number }>();
+  /** toque pendiente: la orden se da al levantar el dedo, por si era el primero de un pellizco */
+  private tap: { target: Planet | null; x: number; y: number; moved: boolean } | null = null;
   private percent: 50 | 100 = 50;
   private acc = 0;
   private paused = false;
@@ -141,6 +147,7 @@ export class ConquestGame {
           ${siege?.staked ? '' : `<button class="cq-aid" id="cq-aid" aria-pressed="false" title="${tr('Tu comandante da las órdenes por ti. Puedes seguir jugando a la vez o quitarlo cuando quieras')}"><i></i>${tr('Ayuda de {0}', this.helper)}</button>`}${soundButton('cq-icon')}<button class="cq-icon" id="cq-pause" aria-label="${tr('Pausar')}">❚❚</button><button class="cq-icon" id="cq-exit" aria-label="${tr('Salir')}">✕</button></div>
       </header>
       ${resume ? '' : `<div class="cq-map"><b>${LAYOUTS[map].name}</b><span>${LAYOUTS[map].hint}</span></div>`}
+      <button class="cq-all" id="cq-all" hidden>${tr('Ver todo el mapa')}</button>
       <div class="cq-toast" id="cq-toast" role="status"></div>
       <footer class="cq-panel" id="cq-panel" hidden>
         <div class="cq-info" id="cq-info"></div>
@@ -163,10 +170,29 @@ export class ConquestGame {
     }
     this.bind();
     if (!guideDone('battle')) this.startGuide(siege?.me.id ?? side);
+    else this.tellPinch();
   }
 
   private $<T extends HTMLElement = HTMLElement>(q: string) {
     return this.el.querySelector<T>(q)!;
+  }
+
+  /** dos dedos acercan y mueven el mapa; uno solo, desde un hueco, lo mueve si ya está de cerca */
+  private slide(e: PointerEvent) {
+    const was = this.fingers.get(e.pointerId);
+    if (!was || this.ended) return;
+    const now = { x: e.offsetX, y: e.offsetY },
+      other = [...this.fingers].find(([id]) => id !== e.pointerId)?.[1];
+    if (other) {
+      const mid = (a: typeof now) => ({ x: (a.x + other.x) / 2, y: (a.y + other.y) / 2 }),
+        far = (a: typeof now) => Math.max(20, Math.hypot(a.x - other.x, a.y - other.y));
+      this.view.grab(mid(was), mid(now), far(now) / far(was));
+    } else if (this.tap) {
+      const t = this.tap;
+      if (Math.hypot(now.x - t.x, now.y - t.y) > 9) t.moved = true;
+      if (t.moved && this.view.closeness > 1.02) this.view.grab(was, now);
+    }
+    this.fingers.set(e.pointerId, now);
   }
 
   private bind() {
@@ -176,13 +202,15 @@ export class ConquestGame {
       'pointerdown',
       e => {
         if (this.ended || e.button > 0) return;
+        this.fingers.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+        this.canvas.setPointerCapture(e.pointerId);
+        if (this.fingers.size > 1) {
+          this.drag = this.tap = null;
+          return;
+        }
         const p = this.view.pick(e.offsetX, e.offsetY, this.state);
-        if (p?.owner === ME) {
-          this.drag = { from: p, x: e.offsetX, y: e.offsetY, moved: false };
-          this.canvas.setPointerCapture(e.pointerId);
-        } else if (p && this.selected !== null && this.state.planets[this.selected].owner === ME)
-          this.send(this.selected, p);
-        else this.selected = p?.id ?? null;
+        if (p?.owner === ME) this.drag = { from: p, x: e.offsetX, y: e.offsetY, moved: false };
+        else this.tap = { target: p, x: e.offsetX, y: e.offsetY, moved: false };
       },
       o,
     );
@@ -191,6 +219,7 @@ export class ConquestGame {
       e => {
         const over = this.view.pick(e.offsetX, e.offsetY, this.state);
         this.canvas.style.cursor = over ? 'pointer' : 'default';
+        this.slide(e);
         const d = this.drag;
         if (!d) return;
         if (Math.hypot(e.offsetX - d.x, e.offsetY - d.y) > 9) d.moved = true;
@@ -202,9 +231,17 @@ export class ConquestGame {
     this.canvas.addEventListener(
       'pointerup',
       e => {
-        const d = this.drag;
-        this.drag = null;
-        if (!d) return;
+        const d = this.drag,
+          t = this.tap;
+        this.fingers.delete(e.pointerId);
+        this.drag = this.tap = null;
+        if (t && !t.moved && !this.ended) {
+          const p = t.target;
+          if (p && this.selected !== null && this.state.planets[this.selected].owner === ME)
+            this.send(this.selected, p);
+          else this.selected = p?.id ?? null;
+        }
+        if (!d || this.ended) return;
         const p = this.view.pick(e.offsetX, e.offsetY, this.state);
         if (d.moved) {
           if (p && p !== d.from) this.send(d.from.id, p);
@@ -214,8 +251,9 @@ export class ConquestGame {
     );
     this.canvas.addEventListener(
       'pointercancel',
-      () => {
-        this.drag = null;
+      e => {
+        this.fingers.delete(e.pointerId);
+        this.drag = this.tap = null;
       },
       o,
     );
@@ -227,6 +265,7 @@ export class ConquestGame {
         if (b.dataset.id) this.buy(b.dataset.id as Building | Special);
         if (b.dataset.p) this.setPercent(Number(b.dataset.p) as 50 | 100);
         if (b.id === 'cq-pause') this.togglePause();
+        if (b.id === 'cq-all') this.view.showAll();
         if (b.id === 'cq-aid') this.toggleAid(b);
         if (b.id === 'cq-exit') this.onExit(false, this.state.winner === ME && (!this.siege || this.settled));
         if (b.id === 'cq-again') this.onExit(true, false);
@@ -316,7 +355,10 @@ export class ConquestGame {
   private startGuide(side: FactionId | undefined) {
     const s = this.state,
       core = (side: number) => s.planets.find(p => p.owner === side) ?? s.planets[0];
-    const at = (p: Planet) => this.view.screen(p.x, 0, p.z),
+    const at = (p: Planet) => {
+        const { x, z } = this.view.spot(p);
+        return this.view.screen(x, 0, z);
+      },
       around = (p: Planet) => {
         const c = at(p),
           l = this.view.labelAt(p);
@@ -371,6 +413,18 @@ export class ConquestGame {
       },
     ]);
   }
+  /** en el teléfono, una sola vez: se puede acercar el mapa */
+  private tellPinch() {
+    if (!matchMedia('(pointer: coarse)').matches) return;
+    try {
+      if (localStorage.getItem(PINCH)) return;
+      localStorage.setItem(PINCH, '1');
+    } catch {
+      return;
+    }
+    const t = window.setTimeout(() => this.toast(tr('Pellizca con dos dedos para acercarte')), 6000);
+    this.abort.signal.addEventListener('abort', () => clearTimeout(t));
+  }
   private toastTimer = 0;
   private toast(msg: string) {
     const t = this.$('#cq-toast');
@@ -417,6 +471,7 @@ export class ConquestGame {
     for (const e of this.state.events) {
       if (e.kind !== 'captured') continue;
       const place = this.places[e.planet];
+      if (e.side === ME || e.previous === ME) this.pop(e.planet, e.side === ME);
       if (e.side === ME) {
         const p = place.project;
         if (p)
@@ -427,6 +482,16 @@ export class ConquestGame {
     }
   }
 
+  /** el número del planeta salta al cambiar de dueño, y el teléfono vibra si puede */
+  private pop(id: number, won: boolean) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    this.labels[id].firstElementChild!.animate(
+      [{ transform: 'scale(1)' }, { transform: `scale(${won ? 1.9 : 1.4})` }, { transform: 'scale(1)' }],
+      { duration: 520, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' },
+    );
+    navigator.vibrate?.(won ? 35 : [40, 50, 40]);
+  }
+
   private aim() {
     const d = this.drag;
     if (!d?.moved || d.from.owner !== ME) {
@@ -434,7 +499,7 @@ export class ConquestGame {
       return;
     }
     const over = this.view.pick(d.x, d.y, this.state);
-    this.view.showAim(d.from, over && over !== d.from ? over : this.view.ground(d.x, d.y));
+    this.view.showAim(d.from, over && over !== d.from ? this.view.spot(over) : this.view.ground(d.x, d.y));
   }
 
   /** ¿alcanza lo que mandarías desde `from` para tomar `to`? */
@@ -470,7 +535,7 @@ export class ConquestGame {
         at = this.view.labelAt(p);
       l.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -20%)`;
       const target = over === p && this.drag && this.drag.from !== p && p.owner !== ME;
-      l.className = `cq-label o${p.owner} ${this.selected === p.id ? 'sel' : ''} ${target ? (this.forecast(this.drag!.from, p) ? 'win' : 'lose') : ''}`;
+      l.className = `cq-label ${p.core ? 'core' : ''} o${p.owner} ${this.selected === p.id ? 'sel' : ''} ${target ? (this.forecast(this.drag!.from, p) ? 'win' : 'lose') : ''}`;
       const n =
         String(Math.ceil(p.owner === NEUTRAL ? total(p) : p.fighters)) +
         (p.bombers ? ` ◆${p.bombers}` : '') +
@@ -491,11 +556,14 @@ export class ConquestGame {
       const a = s.planets[f.from],
         b = s.planets[f.to],
         k = progress(a, b, f, s.tick + (again?.alpha ?? this.acc * TICK_HZ));
-      const at = this.view.screen(a.x + (b.x - a.x) * k, 5 + Math.sin(k * Math.PI) * 13, a.z + (b.z - a.z) * k);
+      const u = this.view.spot(a),
+        v = this.view.spot(b),
+        at = this.view.screen(u.x + (v.x - u.x) * k, 5 + Math.sin(k * Math.PI) * 13, u.z + (v.z - u.z) * k);
       t.className = `cq-fleet o${f.side}`;
       t.textContent = String(total(f));
       t.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -150%)`;
     });
+    this.$('#cq-all').hidden = this.view.closeness < 1.06;
     this.panel();
   }
 

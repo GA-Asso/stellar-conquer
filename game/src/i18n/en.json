@@ -1689,7 +1689,6 @@
  "Mapa": "Map",
  "Pulsa un planeta y la nave va sola. También puedes pilotarla: W avanza, A y D giran, con dos dedos en el trackpad o arrastrando el ratón miras y apuntas, Espacio sube, C baja, Shift es el turbo y V cambia entre cabina, detrás de la nave y mapa. Con la tecla E sueltas exploradores que encuentran planetas por conquistar.": "Click a planet and the ship flies there on its own. You can also pilot it: W moves forward, A and D turn, two fingers on the trackpad or dragging the mouse look around and aim, Space goes up, C goes down, Shift is turbo and V switches between cockpit, behind the ship and map. Press E to send scouts that find planets to conquer.",
  "Qué hacer": "What to do",
- "Vuela al planeta más fácil": "Fly to the easiest planet",
  "Explorar": "Explore",
  "Partida larga: base, ejército y Núcleo rival": "Long match: base, army and enemy Core",
  "Vista": "View",
@@ -2826,5 +2825,14 @@
  "Su insignia ya está en tu perfil.": "Its badge is now on your profile.",
  "Siguiente: {0}": "Next: {0}",
  "Explora {0}": "Explore {0}",
- "Ya no aparece en el directorio (consultado el {0}); estos son sus últimos datos.": "No longer listed in the directory (checked on {0}); these are its last known details."
+ "Ya no aparece en el directorio (consultado el {0}); estos son sus últimos datos.": "No longer listed in the directory (checked on {0}); these are its last known details.",
+ "Ver todo el mapa": "See the whole map",
+ "Pellizca con dos dedos para acercarte": "Pinch with two fingers to zoom in",
+ "Cerrar la tarjeta": "Close the card",
+ "Toca para leer": "Tap to read",
+ "Toca para responder": "Tap to answer",
+ "Repetir el recorrido": "Take the tour again",
+ "Llevas {0} de {1} paradas. Sigue donde ibas.": "You've done {0} of {1} stops. Pick up where you left off.",
+ "Completado. Puedes repetirlo cuando quieras.": "Completed. You can take it again anytime.",
+ "Vuela a un planeta para conquistar": "Fly to a planet to conquer"
 }

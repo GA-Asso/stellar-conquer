@@ -37,7 +37,11 @@ const PITCH = 0.92,
   FOV = 34;
 /** en vertical: alto del panel de mejoras con su nombre encima, y de la barra de arriba (px) */
 const PANEL = 184,
-  TOPBAR = 92;
+  TOPBAR = 110;
+/** en vertical los planetas y las naves se dibujan más grandes; las reglas y las distancias no cambian */
+const TALL_SIZE = 1.28,
+  TALL_PITCH = 0.86,
+  /** lo más que se separan a lo ancho para llenar la pantalla */ SPREAD = 1.4;
 const SHIP_SCALE = { fighters: 0.7, bombers: 0.82, flagships: 0.85 };
 const KINDS = ['fighters', 'bombers', 'flagships'] as const;
 const LIMIT = { fighters: 700, bombers: 90, flagships: 40 };
@@ -136,6 +140,7 @@ class Trails {
 }
 
 interface Site {
+  p: Planet;
   mesh: PlanetMesh;
   r: number;
   base: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
@@ -234,12 +239,8 @@ export class ConquestView {
     for (const p of state.planets) this.sites.push(this.site(p, worlds[p.id], state.seed + p.id * 31, theme.accent));
     const gates = state.planets.filter(p => p.trait === 'gate');
     if (gates.length === 2) {
-      this.link = gateLink(
-        new THREE.Vector3(gates[0].x, 0, gates[0].z),
-        new THREE.Vector3(gates[1].x, 0, gates[1].z),
-        theme.accent,
-      );
-      this.root.add(this.link);
+      this.gates = [gates[0], gates[1]];
+      this.accent = theme.accent;
     }
     this.aim = this.aimLine();
     rig.setFov(FOV);
@@ -256,6 +257,71 @@ export class ConquestView {
     this.backdrop.dispose();
     this.space.mist.drop(this.haze);
     this.root.removeFromParent();
+  }
+
+  /** cuánto se agranda lo dibujado y cuánto se abre el mapa a lo ancho: 1 en computadora, más en vertical */
+  private big = 1;
+  private spread = 1;
+  private gates: [Planet, Planet] | null = null;
+  private accent = '';
+  /** radio con el que se dibuja un planeta */
+  radius(p: Planet) {
+    return radiusOf(p) * this.big;
+  }
+  /** dónde se dibuja un planeta: igual que en las reglas, salvo lo que se abre a lo ancho en vertical */
+  spot(p: { x: number; z: number }) {
+    return { x: p.x, z: p.z * this.spread };
+  }
+  /** coloca los planetas según el tamaño y la apertura de ahora */
+  private lay(big: number, spread: number) {
+    this.big = big;
+    this.spread = spread;
+    for (const s of this.sites) {
+      const { x, z } = this.spot(s.p);
+      s.mesh.group.position.set(x, 0, z);
+      s.mesh.group.scale.setScalar(big);
+      s.base.position.set(x, -s.r * big * 0.55, z);
+      s.base.scale.setScalar(s.r * big * 2.15);
+    }
+    if (!this.gates) return;
+    if (this.link) {
+      this.link.removeFromParent();
+      this.link.geometry.dispose();
+      this.link.material.dispose();
+    }
+    const [a, b] = this.gates.map(g => this.spot(g));
+    this.link = gateLink(new THREE.Vector3(a.x, 0, a.z), new THREE.Vector3(b.x, 0, b.z), this.accent);
+    this.root.add(this.link);
+  }
+
+  // ---------- acercarse con los dedos ----------
+  /** 1 = se ve el mapa entero; más = de cerca */
+  get closeness() {
+    return this.fit.distance / this.space.rig.aim.distance;
+  }
+  private fit: Shot = { x: 0, z: 0, yaw: 0, pitch: PITCH, distance: 1 };
+  /** arrastra el mapa de un punto a otro de la pantalla (px) y lo acerca `zoom` veces */
+  grab(from: { x: number; y: number }, to: { x: number; y: number }, zoom = 1) {
+    const rig = this.space.rig,
+      a = this.ground(from.x, from.y),
+      b = this.ground(to.x, to.y),
+      aim = rig.aim,
+      distance = THREE.MathUtils.clamp(aim.distance / zoom, this.fit.distance / 2.6, this.fit.distance),
+      // hacia el punto que hay entre los dedos, no hacia el centro
+      k = 1 - distance / aim.distance;
+    let x = aim.x + (a.x - b.x) + (b.x - aim.x) * k,
+      z = aim.z + (a.z - b.z) + (b.z - aim.z) * k;
+    // cuanto más lejos, más centrado: con el mapa entero a la vista no hay a dónde moverse
+    const free = 1 - distance / this.fit.distance;
+    x = THREE.MathUtils.clamp(x, this.fit.x - 95 * free, this.fit.x + 95 * free);
+    z = THREE.MathUtils.clamp(z, this.fit.z - 60 * free, this.fit.z + 60 * free);
+    rig.lookAt(x, z);
+    rig.frame(this.fit.yaw, this.fit.pitch, distance);
+  }
+  /** vuelve a enseñar el mapa entero */
+  showAll() {
+    this.space.rig.lookAt(this.fit.x, this.fit.z);
+    this.space.rig.frame(this.fit.yaw, this.fit.pitch, this.fit.distance);
   }
 
   /** encuadre actual de la cámara, para que el final arranque desde él */
@@ -287,20 +353,38 @@ export class ConquestView {
   /** en vertical, tu núcleo queda abajo, cerca del pulgar, y el mapa entero cabe entre la barra y el panel de mejoras */
   private tallShot(tan: number): Shot {
     const H = this.space.renderer.domElement.clientHeight || innerHeight,
-      S = Math.sin(PITCH),
-      C = Math.cos(PITCH);
+      S = Math.sin(TALL_PITCH),
+      C = Math.cos(TALL_PITCH);
     // el borde de cada lado a la altura `n` de la pantalla (-1 abajo, 1 arriba), en unidades de la distancia
     const edge = (n: number) => (n * tan) / (S - n * tan * C);
     const near = edge(-1 + (2 * PANEL) / H),
       far = edge(1 - (2 * TOPBAR) / H);
-    const long = Math.max(...this.sites.map(s => Math.abs(s.mesh.group.position.x) + s.r * 1.75)),
-      wide = Math.max(...this.sites.map(s => Math.abs(s.mesh.group.position.z) + s.r * 1.5));
+    const long = Math.max(...this.sites.map(s => Math.abs(s.p.x) + s.r * this.big * 1.75)),
+      wide = Math.max(...this.sites.map(s => Math.abs(s.p.z) * this.spread + s.r * this.big * 1.5));
     const distance = Math.max((2 * long) / (far - near), wide / (tan * this.space.camera.aspect * (1 + near * C)));
-    return { x: -long - near * distance, z: 0, yaw: -Math.PI / 2, pitch: PITCH, distance };
+    return { x: -long - near * distance, z: 0, yaw: -Math.PI / 2, pitch: TALL_PITCH, distance };
+  }
+  /** lo que se puede abrir el mapa a lo ancho sin que ningún planeta se salga ni haya que alejar la cámara */
+  private room(): number {
+    this.lay(TALL_SIZE, 0);
+    const cam = this.space.camera,
+      tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)),
+      shot = this.tallShot(tan);
+    let k = SPREAD;
+    for (const s of this.sites) {
+      if (Math.abs(s.p.z) < 1) continue;
+      // más cerca de la cámara cabe menos: cada planeta se mide en su fila
+      const deep = shot.distance + (s.p.x - shot.x) * Math.cos(shot.pitch),
+        half = deep * tan * cam.aspect * 0.97 - s.r * TALL_SIZE * (s.p.core ? 1.75 : 1.3);
+      k = Math.min(k, half / Math.abs(s.p.z));
+    }
+    return Math.max(1, k);
   }
   /** encuadra el mapa completo; en vertical (celular) lo gira para aprovechar la pantalla */
   frameCamera(instant = false) {
-    const shot = this.wideShot();
+    if (this.space.camera.aspect < 0.9) this.lay(TALL_SIZE, this.room());
+    else this.lay(1, 1);
+    const shot = (this.fit = this.wideShot());
     this.yaw = shot.yaw;
     this.space.rig.lookAt(shot.x, shot.z);
     this.space.rig.frame(shot.yaw, shot.pitch, shot.distance, instant);
@@ -314,7 +398,6 @@ export class ConquestView {
   private site(p: Planet, world: World, seed: number, accent: string): Site {
     const r = radiusOf(p),
       mesh = buildPlanet(world, r, seed, this.sun);
-    mesh.group.position.set(p.x, 0, p.z);
     // plataforma de territorio: dice de quién es el planeta sin leer nada
     const base = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2),
@@ -339,12 +422,10 @@ export class ConquestView {
           gl_FragColor = vec4(uC * (line * 1.5 + ticks + glow) * k, 1.0); }`,
       }),
     );
-    base.scale.setScalar(r * 2.15);
-    base.position.set(p.x, -r * 0.55, p.z);
     this.root.add(mesh.group, base);
     const mount = new THREE.Group();
     mesh.group.add(mount);
-    const site: Site = { mesh, r, base, mount, building: null, owner: 5 as Owner, grow: 1 };
+    const site: Site = { p, mesh, r, base, mount, building: null, owner: 5 as Owner, grow: 1 };
     if (p.core || p.trait === 'fort') {
       site.ring = new THREE.Group();
       site.ring.rotation.x = 0.12;
@@ -390,9 +471,11 @@ export class ConquestView {
     return mesh;
   }
 
-  showAim(from: Planet | null, to?: { x: number; z: number }, color = TEAM[0]) {
-    this.aim.visible = !!from && !!to;
-    if (!from || !to) return;
+  /** `to`: un planeta, o el punto del plano bajo el dedo */
+  showAim(planet: Planet | null, to?: { x: number; z: number }, color = TEAM[0]) {
+    this.aim.visible = !!planet && !!to;
+    if (!planet || !to) return;
+    const from = this.spot(planet);
     const pos = this.aim.geometry.attributes.position,
       dx = to.x - from.x,
       dz = to.z - from.z,
@@ -432,8 +515,9 @@ export class ConquestView {
     let best: Planet | null = null,
       bd = Infinity;
     for (const p of s.planets) {
-      const c = this.screen(p.x, 0, p.z),
-        e = this.screen(p.x + Math.cos(this.yaw) * radiusOf(p), 0, p.z - Math.sin(this.yaw) * radiusOf(p));
+      const { x, z } = this.spot(p),
+        c = this.screen(x, 0, z),
+        e = this.screen(x + Math.cos(this.yaw) * this.radius(p), 0, z - Math.sin(this.yaw) * this.radius(p));
       const d = Math.hypot(c.x - px, c.y - py),
         r = Math.max(26, Math.hypot(c.x - e.x, c.y - e.y) * 1.45);
       if (d < r && d < bd) {
@@ -445,8 +529,9 @@ export class ConquestView {
   }
   /** punto bajo el planeta, hacia la cámara, donde va su etiqueta */
   labelAt(p: Planet) {
-    const r = radiusOf(p) * 1.55;
-    return this.screen(p.x + Math.sin(this.yaw) * r, 0, p.z + Math.cos(this.yaw) * r);
+    const r = this.radius(p) * (this.big > 1 ? 1.3 : 1.55),
+      { x, z } = this.spot(p);
+    return this.screen(x + Math.sin(this.yaw) * r, 0, z + Math.cos(this.yaw) * r);
   }
 
   events(s: State) {
@@ -454,24 +539,26 @@ export class ConquestView {
       if (e.kind === 'launch') continue;
       const site = this.sites[e.planet],
         p = s.planets[e.planet],
-        at = new THREE.Vector3(p.x, 0, p.z),
+        { x, z } = this.spot(p),
+        at = new THREE.Vector3(x, 0, z),
+        r = this.radius(p),
         c = TEAM[e.side];
       const above = at.clone();
-      above.y = site.r * 0.9;
+      above.y = r * 0.9;
       if (e.kind === 'captured') {
-        this.fx.wave(at, c, site.r * 4.2, 1.4);
+        this.fx.wave(at, c, r * 4.2, 1.4);
         this.fx.explode(above, colorOf(e.previous), Math.min(12, 3 + e.losses * 0.2));
         this.space.rig.shake(p.core ? 0.9 : 0.16);
         if (p.core)
           for (let i = 0; i < 9; i++)
-            this.fx.explode(above.clone().add(this.d.randomDirection().multiplyScalar(site.r * 1.3)), c, 12);
+            this.fx.explode(above.clone().add(this.d.randomDirection().multiplyScalar(r * 1.3)), c, 12);
       } else if (e.kind === 'repelled') {
-        this.fx.wave(at, colorOf(p.owner), site.r * 2.6);
+        this.fx.wave(at, colorOf(p.owner), r * 2.6);
         this.fx.explode(above, c, Math.min(9, 2 + e.losses * 0.15));
         if (e.shielded) site.mesh.hit();
-      } else if (e.kind === 'reinforce') this.fx.wave(at, c, site.r * 1.9, 0.6);
+      } else if (e.kind === 'reinforce') this.fx.wave(at, c, r * 1.9, 0.6);
       else {
-        this.fx.wave(at, new THREE.Color('#fdda24'), site.r * 2.3, 0.8);
+        this.fx.wave(at, new THREE.Color('#fdda24'), r * 2.3, 0.8);
         if (e.kind === 'built') site.grow = 0;
       }
     }
@@ -534,7 +621,8 @@ export class ConquestView {
 
   /** la guarnición patrulla alrededor de su planeta */
   private orbit(p: Planet, t: number) {
-    const r = radiusOf(p) * (p.core ? 1.95 : p.trait === 'fort' ? 1.72 : 1.5);
+    const at = this.spot(p),
+      r = this.radius(p) * (p.core ? 1.95 : p.trait === 'fort' ? 1.72 : 1.5);
     const show = {
       fighters: Math.min(p.fighters, 26),
       bombers: Math.min(p.bombers, 8),
@@ -544,14 +632,14 @@ export class ConquestView {
       for (let i = 0; i < show[kind]; i++) {
         const lane = kind === 'fighters' ? i % 2 : kind === 'bombers' ? 2 : 3,
           dir = p.owner === NEUTRAL ? 0.4 : 1;
-        const rr = r + lane * 1.15 + (kind === 'flagships' ? 0.8 : 0),
+        const rr = r + lane * 1.15 * this.big + (kind === 'flagships' ? 0.8 : 0),
           n = kind === 'fighters' ? 13 : show[kind];
         const a =
           (Math.floor(kind === 'fighters' ? i / 2 : i) / n) * Math.PI * 2 +
           lane * 0.24 +
           t * dir * (0.34 - lane * 0.06) +
           p.id;
-        this.p.set(p.x + Math.cos(a) * rr, Math.sin(a * 2 + p.id) * 0.7 + lane * 0.35, p.z + Math.sin(a) * rr);
+        this.p.set(at.x + Math.cos(a) * rr, Math.sin(a * 2 + p.id) * 0.7 + lane * 0.35, at.z + Math.sin(a) * rr);
         this.d.set(-Math.sin(a), 0, Math.cos(a));
         this.ship(p.owner, kind, 0.8, 0.25, p.owner === NEUTRAL ? 0 : 0.5);
       }
@@ -561,7 +649,7 @@ export class ConquestView {
     this.q.setFromUnitVectors(FORWARD, this.d); // proa hacia el avance
     this.m.lookAt(this.d, ZERO, this.up);
     this.q.setFromRotationMatrix(this.m).multiply(ROLL.setFromAxisAngle(FORWARD, bank));
-    const k = SHIP_SCALE[kind] * scale;
+    const k = SHIP_SCALE[kind] * scale * this.big;
     this.swarms[o][kind].add(this.m.compose(this.p, this.q, this.s.setScalar(k)));
     if (trail > 0) {
       const back = kind === 'fighters' ? 1.6 : kind === 'bombers' ? 2.1 : 5.8,
@@ -579,13 +667,15 @@ export class ConquestView {
       b = s.planets[f.to],
       c = TEAM[f.side];
     const k = progress(a, b, f, now);
-    const dx = b.x - a.x,
-      dz = b.z - a.z,
+    const from = this.spot(a),
+      to = this.spot(b),
+      dx = to.x - from.x,
+      dz = to.z - from.z,
       l = Math.hypot(dx, dz),
       ux = dx / l,
       uz = dz / l;
-    const ra = radiusOf(a) * 1.3,
-      rb = radiusOf(b) * 1.15,
+    const ra = this.radius(a) * 1.3,
+      rb = this.radius(b) * 1.15,
       run = l - ra - rb,
       lift = Math.min(13, l * 0.17);
     const open = Math.min(1, k * 5),
@@ -601,9 +691,9 @@ export class ConquestView {
       const wob = Math.sin(this.t * 2.1 + i * 1.7) * 0.35,
         sd = (side + wob) * open;
       this.p.set(
-        a.x + ux * (ra + run * kk) - uz * sd,
+        from.x + ux * (ra + run * kk) - uz * sd,
         1.5 + Math.sin(arc) * lift + Math.sin(this.t * 1.7 + i) * 0.3,
-        a.z + uz * (ra + run * kk) + ux * sd,
+        from.z + uz * (ra + run * kk) + ux * sd,
       );
       this.d.set(ux, ((Math.cos(arc) * lift * Math.PI) / l) * 0.8, uz).normalize();
       if (shoot && i % 5 === Math.floor(this.t * 14) % 5 && (f.arrive - now) / TICK_HZ < 1.1 && b.owner !== f.side)
@@ -639,8 +729,9 @@ export class ConquestView {
 
   private volley(b: Planet, mine: THREE.Color, theirs: THREE.Color, kind: string) {
     const from = this.p.clone(),
-      hit = new THREE.Vector3(b.x, 0, b.z),
-      r = radiusOf(b) * (b.building === 'shield' ? 1.42 : 1.02);
+      to = this.spot(b),
+      hit = new THREE.Vector3(to.x, 0, to.z),
+      r = this.radius(b) * (b.building === 'shield' ? 1.42 : 1.02);
     const n = from
       .clone()
       .sub(hit)
