@@ -148,7 +148,21 @@ Reflector is a lilac plain with a lighthouse whose mirrors pass the light on:
 - **The oracle's prices.** BTC, ETH, SOL and XLM, read live from the [Reflector price contract on testnet](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63), with how long ago they were stored. No wallet needed.
 - **The vote of the nodes.** A simulation: choose how many of seven nodes lie and see which price is stored. More than half must sign the same one.
 
-The vault and the price contract belong to those projects, not to us. The other five worlds have their own landmark, which comes alive as you light the towers: a giant key for Varial, a cash counter for MoneyGram, a coin fountain for USDC, a bond press for Etherfuse and a fund hall for Benji.
+The vault and the price contract belong to those projects, not to us.
+
+Varial is a blue glacier under moving auroras, with a giant key at its heart:
+
+- **The key forge.** Your browser creates a real Stellar key pair and opens its account on testnet, with no wallet. The secret key is never shown or saved, and it's gone when you leave.
+- **The signature seal.** Sign a payment, then let someone change the amount: the gate checks the signature and closes. The signing and the check are real; no payment is sent.
+- **The guardian of the twelve words.** Five visitors ask for something. You decide who to trust, and learn to spot the usual scams.
+
+MoneyGram is a red harbour with flags, buoys and turquoise water:
+
+- **The there-and-back counter.** A simulation of cash turning into USDC and back into cash in another country, with no fees or personal data.
+- **The five-second boat.** The game sends a real XLM payment between two throwaway testnet accounts, and the boat arrives when Stellar confirms it. You see the seconds, the fee and the transaction. It doesn't go through MoneyGram.
+- **The memo sorter.** Three people share one account. Put each payment in the right locker by its memo.
+
+The other three worlds have their own landmark, which comes alive as you light the towers: a coin fountain for USDC, a bond press for Etherfuse and a fund hall for Benji.
 
 Every real move on Blend, Soroswap, Aquarius or DeFindex shows a link to its transaction on Stellar while it confirms, when it finishes and in a list of your latest ones.
 

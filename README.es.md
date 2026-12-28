@@ -89,7 +89,21 @@ Reflector es una llanura lila con un faro cuyos espejos se pasan la luz:
 - **Los precios del oráculo.** BTC, ETH, SOL y XLM, leídos en vivo del [contrato de precios de Reflector en testnet](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63), con hace cuánto se guardaron. No pide wallet.
 - **La votación de los nodos.** Una simulación: eliges cuántos de siete nodos mienten y ves qué precio se guarda. Más de la mitad tiene que firmar el mismo.
 
-La bóveda y el contrato de precios son de esos proyectos, no nuestros. Los otros cinco mundos tienen su propio monumento, que cobra vida al encender las torres: una llave gigante en Varial, una ventanilla en MoneyGram, una fuente de monedas en USDC, una imprenta de bonos en Etherfuse y la sede de un fondo en Benji.
+La bóveda y el contrato de precios son de esos proyectos, no nuestros.
+
+Varial es un glaciar azul bajo auroras que se mueven, con una llave gigante en el centro:
+
+- **La forja de llaves.** Tu navegador crea un par de llaves de Stellar de verdad y abre su cuenta en testnet, sin wallet. La llave secreta no se enseña ni se guarda, y desaparece al salir.
+- **El sello de la firma.** Firmas un pago y alguien cambia la cantidad: la puerta comprueba la firma y se cierra. La firma y la comprobación son reales; no se envía ningún pago.
+- **El guardián de las doce palabras.** Cinco visitantes te piden algo. Decides en quién confiar y aprendes a reconocer los engaños de siempre.
+
+MoneyGram es un puerto rojo con banderines, boyas y agua turquesa:
+
+- **La ventanilla de ida y vuelta.** Una simulación de cómo el efectivo se vuelve USDC y otra vez efectivo en otro país, sin comisiones ni datos personales.
+- **El barco de los cinco segundos.** El juego envía un pago real de XLM entre dos cuentas desechables de testnet y el barco llega cuando Stellar lo confirma. Ves los segundos, la comisión y la transacción. No pasa por MoneyGram.
+- **El clasificador de memos.** Tres personas comparten una cuenta. Pones cada pago en su casillero según su memo.
+
+Los otros tres mundos tienen su propio monumento, que cobra vida al encender las torres: una fuente de monedas en USDC, una imprenta de bonos en Etherfuse y la sede de un fondo en Benji.
 
 Cada movimiento real en Blend, Soroswap, Aquarius o DeFindex enseña el enlace a su transacción en Stellar mientras se confirma, al terminar y en una lista con los últimos.
 
