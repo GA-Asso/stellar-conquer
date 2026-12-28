@@ -102,7 +102,7 @@ order. The floating golden crystals hold facts about the project from the Raven 
 
 ![Six of the ten worlds: Blend, Aquarius, Varial (formerly Freighter), Soroswap, Etherfuse and Reflector](docs/img/worlds.jpg)
 
-Blend is the most complete one: a laboratory of giant flasks with three experiments. You gather deposits into a shared pool,
+Blend is the most complete one: a laboratory of giant flasks with four experiments. You gather deposits into a shared pool,
 break one of three isolated pools and watch its backstop cover the loss, and lower the price of a collateral until the loan
 goes to auction. The flasks are our own design, inspired by the project's brand; it isn't its logo.
 
@@ -116,6 +116,8 @@ goes to auction. The flasks are our own design, inspired by the project's brand;
   The amount is read from the pool; between reads it is estimated with the pool's own interest curve.
 - **Swap.** At the swap arch you trade XLM, USDC, CETES and TESOURO for each other, through Soroswap markets. Two jars show it: one empties while
   the other fills. The same signature covers trades that pass through a third coin.
+- **Time machine.** A giant clock next to the landing pad answers "how much would this earn?". Two sliders move the days and the share of the pool that is lent out, and the
+  jars fill using the pool's own interest formula and today's settings, read from the network. It is a simulation, says so, moves no money and works without a wallet.
 - **Borrow.** From the scale you lock XLM and borrow 10 test USDC in a single transaction. The scale then shows your real collateral and debt. Lowering the
   price of XLM and opening an auction are simulations and say so. When you repay, you get the collateral back; the interest is owed in USDC the player doesn't
   have, so a tiny debt stays, with a sliver of XLM behind it.
@@ -565,7 +567,7 @@ Passkeys work on `localhost`, not on `127.0.0.1`. To run the tests and build eve
 
 ```bash
 cd game
-pnpm test     # 198 tests
+pnpm test     # 199 tests
 pnpm build
 
 cd ../contracts

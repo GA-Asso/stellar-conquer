@@ -47,7 +47,7 @@ orden correcto. Los cristales dorados que flotan guardan datos del proyecto, tom
 
 ![Seis de los diez mundos: Blend, Aquarius, Varial (antes Freighter), Soroswap, Etherfuse y Reflector](docs/img/worlds.jpg)
 
-Blend es el más completo: un laboratorio de frascos gigantes con tres experimentos. Juntas depósitos en un pool común, provocas
+Blend es el más completo: un laboratorio de frascos gigantes con cuatro experimentos. Juntas depósitos en un pool común, provocas
 un problema en uno de tres pools aislados y ves cómo su respaldo cubre la pérdida, y bajas el precio de una garantía hasta que
 el préstamo se subasta. Los frascos son un diseño nuestro inspirado en la marca del proyecto; no son su logo.
 
@@ -59,6 +59,8 @@ el préstamo se subasta. Los frascos son un diseño nuestro inspirado en la marc
   grande. La cantidad se lee del pool; entre lecturas se estima con la curva de intereses del propio pool.
 - **Intercambiar.** En el arco de cambio pasas de unos activos a otros (XLM, USDC, CETES y TESOURO) por los mercados de Soroswap. Lo enseñan dos
   frascos: uno se vacía mientras el otro se llena. Una sola firma sirve aunque el cambio pase por otra moneda.
+- **Máquina del tiempo.** Un reloj gigante junto a la pista responde «¿cuánto ganaría?». Dos controles mueven los días y la parte del pool que está prestada, y los frascos
+  se llenan con la fórmula de intereses del propio pool y sus ajustes de hoy, leídos de la red. Es una simulación, lo dice, no mueve dinero y funciona sin wallet.
 - **Pedir prestado.** Desde la balanza dejas XLM de garantía y recibes 10 USDC de prueba en una sola transacción. La balanza enseña entonces tu garantía y tu deuda
   reales. Bajar el precio de XLM y abrir la subasta son simulaciones, y lo dicen. Al devolver recuperas la garantía; los intereses se deben en unos USDC que el
   jugador no tiene, así que queda una deuda mínima con una pizca de XLM detrás.
@@ -1057,7 +1059,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 198 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 199 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
