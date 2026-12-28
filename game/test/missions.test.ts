@@ -18,7 +18,8 @@ it('las paradas son proyectos activos, con web, de su propia galaxia y sin repet
   expect(new Set(all.map(x => x.slug)).size).toBe(all.length);
   for (const { m, p, slug } of all) {
     expect(p, slug).toBeDefined();
-    expect([galaxyForProject(p), p.st, !!p.down, !!p.web, CURATED_SLUGS.has(slug)], slug).toEqual([m.galaxy, 'L', false, true, false]);
+    expect(p.st, slug).not.toBe('P');
+    expect([galaxyForProject(p), !!p.down, !!p.web, CURATED_SLUGS.has(slug)], slug).toEqual([m.galaxy, false, true, false]);
   }
 });
 

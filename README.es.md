@@ -186,8 +186,9 @@ El universo y la Frontera comparten una misma economía:
 
 Lo que lo hace distinto:
 
-- **Ecosistema real.** Los 897 proyectos activos de Stellar, con su financiación del SCF, su TVL y sus
-  auditorías, vienen de Stellar Scout, la misma fuente que usa Raven. `pnpm snapshot` los refresca.
+- **Ecosistema real.** 897 proyectos de Stellar, con su financiación del SCF, su TVL y sus
+  auditorías, vienen de Stellar Scout, la misma fuente que usa Raven. `pnpm snapshot` los refresca
+  (última vez, el 28 de diciembre de 2026).
 - **La red hace el trabajo pesado.** STAR y los recursos son activos clásicos de Stellar: se negocian en el
   DEX y los pools AMM nativos y se ven en cualquier wallet. Hay nueve contratos Soroban propios.
 - **Resultados verificables.** En la conquista de planetas no hay árbitro: el contrato simula la batalla
@@ -246,7 +247,7 @@ calendario de entrega. Antes de usar dinero real harían falta varias firmas y r
 
 ![El universo desde detrás de la nave](docs/img/universo.jpg)
 
-Pilotas la nave o pulsas **Siguiente objetivo** y va sola. Hay tres vistas (tecla **V**): detrás de la nave, dentro de la cabina y el
+Pilotas la nave o pulsas **Siguiente objetivo** y va sola: primero a los ocho mundos gigantes y, ya explorados, al planeta más fácil de conquistar. Al llegar entra en órbita sin detenerse. Hay tres vistas (tecla **V**): detrás de la nave, dentro de la cabina y el
 mapa entero. La mira dice qué planeta tienes delante; con **Ir** vuelas hasta él. Los
 planetas giran en órbitas alrededor del centro de su galaxia, cada una con su inclinación, y la nave viaja con el que visitas. El piloto automático rodea lo que haya en medio por el lado más corto, sea arriba, abajo o de costado. El primer vuelo enseña un movimiento cada vez.
 
@@ -289,16 +290,17 @@ galaxia. Por las rutas circulan cargueros, y entre los nodos de cada galaxia via
 
 ### Las 11 galaxias
 
-Cifras de la instantánea del 27 de noviembre de 2026.
+Datos del 28 de diciembre de 2026. El mapa conserva los 897 proyectos con los que se grabó el contrato: 110 ya no están en el directorio y guardan
+sus últimos datos. El Observatorio enseña los totales de hoy (917 proyectos).
 
 | | Galaxia | Qué hay | Datos |
 |---|---|---|---|
-| <img src="docs/img/galaxia-nucleo.jpg" width="360"> | **Núcleo de Consenso**<br>_gigantes gaseosos_ | Validadores, ledgers, RPC, exploradores y el Observatorio Raven | 102 proyectos · SCF $6,1M · TVL $99,1M |
-| <img src="docs/img/galaxia-wallets.jpg" width="360"> | **Nebulosa de Wallets**<br>_mundos helados_ | Varial (antes Freighter), xBull, LOBSTR y cuentas con passkeys | 62 proyectos · SCF $5M · TVL $710K |
-| <img src="docs/img/galaxia-defi.jpg" width="360"> | **Galaxia DeFi**<br>_gigantes violeta_ | El DEX nativo, Aquarius, DeFindex, Soroswap, Blend y Reflector | 104 proyectos · SCF $8,4M · TVL $170,9M · 15 auditados |
-| <img src="docs/img/galaxia-pagos.jpg" width="360"> | **Cúmulo de Pagos**<br>_mundos oceánicos_ | USDC, MoneyGram, anclas y el Puerto Comercial | 239 proyectos · SCF $18,5M · 5 auditados |
+| <img src="docs/img/galaxia-nucleo.jpg" width="360"> | **Núcleo de Consenso**<br>_gigantes gaseosos_ | Validadores, ledgers, RPC, exploradores y el Observatorio Raven | 102 proyectos · SCF $6,1M · TVL $243,6M |
+| <img src="docs/img/galaxia-wallets.jpg" width="360"> | **Nebulosa de Wallets**<br>_mundos helados_ | Varial (antes Freighter), xBull, LOBSTR y cuentas con passkeys | 62 proyectos · SCF $5M |
+| <img src="docs/img/galaxia-defi.jpg" width="360"> | **Galaxia DeFi**<br>_gigantes violeta_ | El DEX nativo, Aquarius, DeFindex, Soroswap, Blend y Reflector | 104 proyectos · SCF $8,4M · TVL $153,8M · 15 auditados |
+| <img src="docs/img/galaxia-pagos.jpg" width="360"> | **Cúmulo de Pagos**<br>_mundos oceánicos_ | USDC, MoneyGram, anclas y el Puerto Comercial | 239 proyectos · SCF $18,5M · TVL $2,7M · 5 auditados |
 | <img src="docs/img/galaxia-soroban.jpg" width="360"> | **Forja Soroban**<br>_mundos volcánicos_ | SDKs, seguridad, OpenZeppelin, el Stellar Community Fund y el Mercado de la Armería | 167 proyectos · SCF $11M · 8 auditados |
-| <img src="docs/img/galaxia-rwa.jpg" width="360"> | **Bóveda de Activos**<br>_desiertos rojos_ | Activos del mundo real tokenizados y stablecoins | 116 proyectos · SCF $6,9M · TVL $81,7M · 8 auditados |
+| <img src="docs/img/galaxia-rwa.jpg" width="360"> | **Bóveda de Activos**<br>_desiertos rojos_ | Activos del mundo real tokenizados y stablecoins | 116 proyectos · SCF $6,9M · TVL $225,9M · 8 auditados |
 | <img src="docs/img/galaxia-ia.jpg" width="360"> | **Nebulosa IA**<br>_tormentas magenta_ | Agentes, pagos entre máquinas y herramientas de IA | 29 proyectos · SCF $1,8M |
 | <img src="docs/img/galaxia-juegos.jpg" width="360"> | **Arcade Estelar**<br>_selvas_ | Juegos, coleccionables y herramientas para crear juegos | 33 proyectos · SCF $2,2M |
 | <img src="docs/img/galaxia-comunidad.jpg" width="360"> | **Cúmulo Comunidad**<br>_lunas perladas_ | Educación, impacto social y comunidades | 45 proyectos · SCF $2,6M · 1 auditado |

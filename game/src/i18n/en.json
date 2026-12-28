@@ -2825,5 +2825,6 @@
  "Las galaxias ya te conocen. Ahora toca la Guerra total.": "The galaxies know your name. Now it's time for All-out war.",
  "Su insignia ya está en tu perfil.": "Its badge is now on your profile.",
  "Siguiente: {0}": "Next: {0}",
- "Explora {0}": "Explore {0}"
+ "Explora {0}": "Explore {0}",
+ "Ya no aparece en el directorio (consultado el {0}); estos son sus últimos datos.": "No longer listed in the directory (checked on {0}); these are its last known details."
 }

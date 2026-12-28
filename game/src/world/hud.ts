@@ -751,15 +751,16 @@ export class WorldHud {
 
   /** fuentes de un proyecto: su web (si responde), su código, su cuenta de X, el SCF y por último el directorio */
   private projectSources(p: RavenProject, curatedUrl?: string): string {
-    const web = p.web ?? curatedUrl ?? null;
+    const web = p.web ?? curatedUrl ?? null, day0 = this.atlas?.generatedAt;
     const checked = this.atlas?.sitesCheckedAt;
     return sources([
       { label: tr('Web oficial'), url: web, state: p.down ? 'down' : 'ok', note: p.down ? `${tr('sin respuesta{0}', checked ? ' · ' + day(checked) : '')}` : undefined },
       { label: tr('Código en GitHub'), url: p.gh },
       { label: tr('Cuenta en X'), url: p.x },
       { label: tr('Stellar Community Fund'), url: p.scfUrl },
-      { label: tr('Directorio Stellar Light'), url: projectUrl(p.s), note: tr('datos agregados') },
-    ], p.down ? tr('La web oficial no respondió al generar los datos. Puede ser temporal; el código y las redes suelen seguir activos.') : undefined);
+      { label: tr('Directorio Stellar Light'), url: p.gone ? null : projectUrl(p.s), note: tr('datos agregados') },
+    ], p.down ? tr('La web oficial no respondió al generar los datos. Puede ser temporal; el código y las redes suelen seguir activos.')
+      : p.gone && day0 ? tr('Ya no aparece en el directorio (consultado el {0}); estos son sus últimos datos.', day(day0)) : undefined);
   }
 
   private atlasBody(): string {

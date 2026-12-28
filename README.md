@@ -42,7 +42,7 @@ Soroban contract replays, move by move, before changing its owner on a map share
 
 | | |
 |---|---|
-| ![Universe](docs/img/universe-en.jpg) **The universe.** Fly it yourself or press **Next target** and the ship goes alone. Planets orbit the center of their galaxy, each orbit with its own tilt, so you fly above, below and between them, and the autopilot curves around whatever is in the way by the shortest side; the ship travels with the one you visit. Every planet is a Stellar project; the halo shows who controls it. Scouts find targets and your squadrons launch when you attack. | ![Battle](docs/img/battle-en.jpg) **A battle for a planet.** The contract replays it before changing the owner. |
+| ![Universe](docs/img/universe-en.jpg) **The universe.** Fly it yourself or press **Next target** and the ship goes alone: first to the eight giant worlds, then to the easiest planet to conquer. It slides into orbit without stopping. Planets orbit the center of their galaxy, each orbit with its own tilt, so you fly above, below and between them, and the autopilot curves around whatever is in the way by the shortest side; the ship travels with the one you visit. Every planet is a Stellar project; the halo shows who controls it. Scouts find targets and your squadrons launch when you attack. | ![Battle](docs/img/battle-en.jpg) **A battle for a planet.** The contract replays it before changing the owner. |
 | ![Victory](docs/img/victory-en.jpg) **Win or lose, you see it.** The Core falls, your commander speaks and the camera circles the planet. To continue, you open the website of the project whose planet you conquered. | ![Replay](docs/img/replay-en.jpg) **No blank wait.** While Stellar verifies a win, you watch the same battle in fast forward. |
 | ![Attack](docs/img/attack-en.jpg) **The attack.** While Stellar opens the battle, your mothership breaks the planet's shield. | ![Launch](docs/img/launch-en.jpg) **Launch.** You enter the universe from the Observatory's hangar: engines on, gates open. You can skip it. Then press **E** for scouts: they scan the nearest planets you don't hold and report their owner, defense and reward. |
 | ![Wallet](docs/img/wallet-en.jpg) **Your wallet.** One click creates it, funds it with test XLM and opens the day's session. No extension, no seed phrase. | ![Observatory](docs/img/observatory-en.jpg) **Observatory.** SCF funding, TVL and audits. |
@@ -214,7 +214,8 @@ Open **Explore**, then **Land** and pick one of the eight, or go straight to one
 
 At the center of the map stands the **Raven Observatory**, a giant dish that receives a signal from every galaxy. Tap its
 sign, or press **O**, to see the full picture: funding by category, TVL, stablecoins, real-world assets,
-audits, developer activity and hackathons. The data is a snapshot from Stellar Scout, the source Raven queries.
+audits, developer activity and hackathons. The data is a snapshot from Stellar Scout, the source Raven queries, taken on December 28, 2026. The map keeps the 897 projects
+recorded in the contract; 110 of them have since left the directory and show their last known details.
 
 ## Why it needs Stellar
 

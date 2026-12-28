@@ -14,6 +14,10 @@ export interface RavenProject {
   by?: string | null; act?: string | null;
   /** 1 si la web oficial no respondía cuando se generó la instantánea */
   down?: 1;
+  /** 1 si ya no está en el directorio: se conservan sus últimos datos, porque su planeta sigue en el contrato */
+  gone?: 1;
+  /** financiación, TVL y auditoría con las que se grabó el catálogo del contrato, si han cambiado: el planeta conserva su sitio y su defensa */
+  base?: { scf: number | null; tvl: number | null; au: boolean };
 }
 export interface RavenPartner { n: string; type: string; tag: string; url: string | null; regions: string[]; ramps: string[] }
 export interface RavenSnapshot {
@@ -83,8 +87,8 @@ export const STATUS_INFO = {
 } as const;
 
 /** radio del astro: crece con el logaritmo de la financiación del SCF y del TVL */
-export function starSize(p: Pick<RavenProject, 'scf' | 'tvl'>): number {
-  const weight = (p.scf ?? 0) / 25_000 + (p.tvl ?? 0) / 1_000_000;
+export function starSize(p: Pick<RavenProject, 'scf' | 'tvl' | 'base'>): number {
+  const { scf, tvl } = p.base ?? p, weight = (scf ?? 0) / 25_000 + (tvl ?? 0) / 1_000_000;
   return 1.4 + Math.min(5.2, Math.log10(1 + weight) * 2.4);
 }
 
@@ -113,7 +117,7 @@ export function layoutAtlas(
   snap.projects.forEach((p, index) => {
     if (exclude.has(p.s)) return;
     const g = galaxyForProject(p);
-    (groups[g] ??= []).push({ kind: 'project', index, size: starSize(p), weight: (p.scf ?? 0) + (p.tvl ?? 0) / 10 + (p.au ? 50_000 : 0) });
+    (groups[g] ??= []).push({ kind: 'project', index, size: starSize(p), weight: ((p.base ?? p).scf ?? 0) + ((p.base ?? p).tvl ?? 0) / 10 + ((p.base ?? p).au ? 50_000 : 0) });
   });
   snap.partners.forEach((_, index) => (groups.socios ??= []).push({ kind: 'partner', index, size: 2.2, weight: 0 }));
 

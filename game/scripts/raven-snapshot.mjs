@@ -7,9 +7,13 @@
 // funcione sin red; vuelve a ejecutarlo para refrescarla:
 //
 //   pnpm snapshot
-import { writeFile, mkdir } from 'node:fs/promises';
+//
+// La lista de planetas está grabada en el contrato Galaxy, así que no cambia al refrescar: cada uno conserva su sitio, su
+// galaxia y su defensa, y se actualiza todo lo demás. Los que ya no están en el directorio guardan sus últimos datos.
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createServer } from 'vite';
 
 const API = 'https://stellarlight.xyz/api';
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'world', 'data', 'raven.json');
@@ -99,8 +103,22 @@ async function checkSites(list) {
   return dead;
 }
 
+/** datos de hoy sobre los planetas de siempre, en el mismo orden */
+async function sameMap(old, today) {
+  const vite = await createServer({ server: { middlewareMode: true, watch: null, hmr: false, ws: false }, appType: 'custom', logLevel: 'error' });
+  const { galaxyForProject } = await vite.ssrLoadModule('/src/world/atlas.ts');
+  await vite.close();
+  const now = new Map(today.map(p => [p.s, p]));
+  return old.map(({ gone, down, base, ...was }) => {
+    const p = now.get(was.s);
+    if (!p) return { ...was, gone: 1, ...(base && { base }) };
+    const kept = base ?? { scf: was.scf, tvl: was.tvl, au: !!was.au };
+    return { ...p, ...(galaxyForProject(p) !== galaxyForProject(was) && { c: was.c, t: was.t }), ...((kept.scf !== p.scf || kept.tvl !== p.tvl || kept.au !== !!p.au) && { base: kept }) };
+  });
+}
+
 async function main() {
-  const [list, eco, stable, rwa, board, audits, hacks, partners] = await Promise.all([
+  const [today, eco, stable, rwa, board, audits, hacks, partners] = await Promise.all([
     projects(),
     get('analyze?dimension=all'),
     get('stablecoins?limit=50'),
@@ -111,6 +129,7 @@ async function main() {
     get('partners?limit=100'),
   ]);
 
+  const old = await readFile(OUT, 'utf8').then(JSON.parse, () => null), list = old ? await sameMap(old.projects, today) : today;
   const dead = await checkSites(list);
   const checkedAt = new Date().toISOString().slice(0, 10);
 
@@ -170,6 +189,7 @@ async function main() {
 
   await mkdir(dirname(OUT), { recursive: true });
   await writeFile(OUT, JSON.stringify(snapshot));
+  console.log(`directorio de hoy: ${today.length}; fuera de él: ${list.filter(p => p.gone).length}`);
   console.log(`raven.json: ${list.length} proyectos (${dead} con la web caída), ${snapshot.stablecoins.length} stablecoins, ${snapshot.hackathons.length} hackathons → ${OUT}`);
 }
 
