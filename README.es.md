@@ -317,13 +317,20 @@ Cada estación tiene su propia estructura. Son diseños nuestros, no los logos d
 | ![Mercado de la Armería](docs/img/panel-mercado.jpg) **Mercado de la Armería.** La tienda quema la mitad de cada pago; el mercado P2P cobra un 5 % de regalía. | ![Ficha de proyecto](docs/img/ficha-proyecto.jpg) **Ficha de proyecto.** Estado, tipos, SCF, TVL, auditorías y proyectos parecidos. |
 | ![Observatorio Raven](docs/img/observatorio.jpg) **Observatorio Raven (tecla O).** Indicadores y gráficos del ecosistema: SCF, TVL, stablecoins, RWA, auditorías, actividad y hackathons. | **Preguntas de descubrimiento.** Cada nodo tiene una pregunta sobre el proyecto real (por ejemplo, qué comisión cobran los pools del DEX). Acertar da STAR. |
 
-### Una misión en cada galaxia
+### Misiones: explora, conquista, gana la guerra
 
-Nueve misiones y 36 proyectos reales (tecla **J** o menú Explorar). Cada una te lleva a cuatro planetas, pregunta qué hace ese
-proyecto y termina con una batalla en la misma galaxia. Haces de luz señalan las paradas y una tarjeta dice siempre cuál sigue.
-Da una insignia y recursos para fabricar, nunca STAR: la cuenta la lleva tu navegador y Stellar no puede comprobarla.
+Doce misiones en tres capítulos (tecla **J** o menú Explorar):
 
-![La lista de misiones y una parada, con su pregunta sobre el proyecto](docs/img/misiones.jpg)
+1. **Explora los mundos.** Los ocho mundos que se recorren a pie son planetas gigantes, con sus colores y su logo en una estructura colosal que se ve desde el mapa. Dos misiones los visitan todos, sin batallas.
+2. **Conquista las galaxias.** Nueve misiones y 36 proyectos reales: cada una te lleva a cuatro planetas, pregunta qué hace ese proyecto y termina con una batalla en la misma galaxia.
+3. **Gana la Guerra total.** Los cinco sectores de la Frontera, del más fácil al más duro.
+
+Es el orden recomendado, no un candado: puedes empezar por donde quieras. Haces de luz señalan las paradas y una tarjeta dice siempre cuál sigue.
+Cada misión da una insignia y recursos para fabricar, nunca STAR: la cuenta la lleva tu navegador y Stellar no puede comprobarla.
+
+![La lista de misiones, con sus tres capítulos](docs/img/misiones.jpg)
+
+![Llegada a un mundo gigante, con su logo en una estructura colosal](docs/img/gigantes.jpg)
 
 ### Si no sueles jugar videojuegos
 

@@ -57,11 +57,15 @@ of the Frontier and protocols like Blend each have their own structure. They are
 
 ![Six stations: the native DEX, the Raven Observatory, the trading port, the Armory market, a Frontier stronghold and Blend](docs/img/stations.jpg)
 
-**A mission in every galaxy (J).** Nine missions, 36 real projects. Each one sends you to four planets, asks what that project
-does and ends with a battle in the same galaxy. Beams of light mark the stops and a card always shows the next one. It pays a badge
-and crafting resources, never STAR: your browser keeps the count and Stellar can't check it.
+**Missions: explore, conquer, win the war (J).** Twelve missions in three chapters. First, explore: the eight worlds you can walk
+on are giant planets in their own colors, each with its logo on a colossal structure you can spot from the map. Then conquer: nine
+missions and 36 real projects, with four planets, a question at each one and a battle in the same galaxy. Last, the five sectors of
+All-out war. That's the suggested order, not a lock: start anywhere. Beams of light mark the stops and a card always shows the next one.
+Each mission pays a badge and crafting resources, never STAR: your browser keeps the count and Stellar can't check it.
 
-![The list of missions and a stop, with its question about the project](docs/img/missions-en.jpg)
+![The mission list, with its three chapters](docs/img/missions-en.jpg)
+
+![Arriving at a giant world, with its logo on a colossal structure](docs/img/giants-en.jpg)
 
 **Four eras you can see.** In All-out war, advancing rebuilds your whole base: copper and scaffolding in Genesis, white hulls and
 beacons in Consensus, violet crystals in Soroban, ivory and gold in Galactic.
