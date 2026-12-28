@@ -8,7 +8,7 @@ export type Prop = 'rock' | 'crystal' | 'bulb' | 'pine' | 'basalt' | 'coral' | '
 export interface Land extends Terrain {
   /** suelo: bajo, medio, alto y ladera */
   ground: [string, string, string, string];
-  sky: { top: string; low: string; sun: string; moon: string; clouds: number };
+  sky: { top: string; low: string; sun: string; moon: string; clouds: number; /** luz fría: el sol bajo no tira a dorado */ cold?: boolean };
   /** color de las torres y del polvo del aire */
   accent: string;
   liquid?: { color: string; glow: number };
@@ -90,8 +90,9 @@ export const WORLDS: SurfaceWorld[] = [
       { name: tr('Revisas y firmas'), text: tr('Lees lo que la app propuso y decides. Si aceptas, tu llave firma dentro de la wallet: la app nunca la ve.') },
       { name: tr('La red lo confirma'), text: tr('La transacción firmada va a los validadores. En unos cinco segundos queda en el ledger.') },
     ],
-    land: { seed: 74, amp: 22, freq: 0.010, ridge: 14, step: 0, ground: ['#7fb8dc', '#cfeafc', '#ffffff', '#4a7fa8'], sky: { top: '#0a2c5a', low: '#a8e6ff', sun: '#fff4e0', moon: '#7fa8ff', clouds: 0.5 }, accent: '#4fe0ff',
-      props: [{ kind: 'pine', n: 200, size: 5.6, color: '#d8f0f8' }, { kind: 'crystal', n: 80, size: 2.8, color: '#6fe0ff', glow: 0.5 }, { kind: 'rock', n: 100, size: 1.8, color: '#6d8fae' }] } },
+    land: { seed: 74, amp: 16, freq: 0.010, ridge: 14, step: 0, sites: [{ x: 0, z: 49, r: 15, bare: 32 }, { x: -40, z: 62, r: 14, bare: 26 }, { x: 40, z: 62, r: 14, bare: 26 }, { x: 7, z: -52, r: 12, bare: 24 }],
+      ground: ['#4a7cf0', '#c8dcff', '#ffffff', '#2f55b8'], sky: { top: '#020a3c', low: '#4f86ff', sun: '#e4eeff', moon: '#9db8ff', clouds: 0.15, cold: true }, accent: '#3f8bff',
+      props: [{ kind: 'pine', n: 170, size: 5.6, color: '#7fb0ff' }, { kind: 'crystal', n: 110, size: 3, color: '#4f8fff', glow: 0.6 }, { kind: 'rock', n: 90, size: 1.8, color: '#5a78b8' }] } },
   { node: 'moneygram', place: tr('El Puerto del Efectivo'), goal: tr('Convierte billetes en dólares digitales, y al revés.'),
     steps: [
       { name: tr('Pides ingresar efectivo'), text: tr('Desde una wallet compatible eliges cuánto quieres ingresar y completas tus datos en la pantalla de MoneyGram.') },
@@ -99,8 +100,9 @@ export const WORLDS: SurfaceWorld[] = [
       { name: tr('Recibes USDC'), text: tr('Una vez entregado el efectivo, llega a tu wallet la misma cantidad en USDC, menos las comisiones. Ya puedes enviarlo por Stellar.') },
       { name: tr('Otra persona lo cobra'), text: tr('Quien recibe ese USDC puede hacer el camino contrario: pedir un retiro y recoger efectivo en una agencia de su país.') },
     ],
-    land: { seed: 86, amp: 15, freq: 0.013, ridge: 0, step: 3.5, sea: 0, ground: ['#e8d29a', '#6fbf6a', '#3d8f56', '#b0895a'], sky: { top: '#1a5fc0', low: '#ffe3b0', sun: '#fff0c8', moon: '#ffd07a', clouds: 0.9 }, accent: '#ff6a5a', liquid: { color: '#1fa6a0', glow: 0 },
-      props: [{ kind: 'tuft', n: 700, size: 1, color: '#5fa84f' }, { kind: 'pine', n: 130, size: 4.6, color: '#2f9e5a' }, { kind: 'coral', n: 70, size: 2, color: '#ffb05a' }, { kind: 'rock', n: 120, size: 1.6, color: '#a08a6a' }] } },
+    land: { seed: 86, amp: 15, freq: 0.013, ridge: 0, step: 3.5, sea: 0, sites: [{ x: 0, z: 49, r: 13, bare: 26 }, { x: -38, z: 62, r: 14, bare: 26 }, { x: 38, z: 62, r: 14, bare: 26 }, { x: -6, z: -58, r: 13, bare: 25 }],
+      ground: ['#ffd98a', '#ff9a78', '#f0403c', '#d8483f'], sky: { top: '#0f7fe6', low: '#6fdcf2', sun: '#fff4dc', moon: '#ffe08a', clouds: 0.5 }, accent: '#ff3b3f', liquid: { color: '#12b4bc', glow: 0.12 },
+      props: [{ kind: 'tuft', n: 700, size: 1, color: '#ff8f6a' }, { kind: 'bulb', n: 110, size: 4.6, color: '#f03a3a' }, { kind: 'pine', n: 70, size: 4.6, color: '#1f9f8f' }, { kind: 'coral', n: 80, size: 2.2, color: '#ffc24a' }, { kind: 'rock', n: 100, size: 1.6, color: '#c98f76' }] } },
   { node: 'usdc', place: tr('El Archipiélago del Dólar'), goal: tr('Sigue la vida de un dólar digital, desde que nace hasta que desaparece.'),
     steps: [
       { name: tr('Entra un dólar'), text: tr('Una empresa cliente de Circle entrega dólares. Circle los guarda como reserva.') },

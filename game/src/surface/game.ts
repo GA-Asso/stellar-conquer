@@ -240,6 +240,7 @@ export class SurfaceGame {
       if (act === 'again') this.restart();
       if (act === 'coach') this.teach(-1);
       if (act === 'poi') this.try(this.pois[Number(b.dataset.i)].p);
+      if (act === 'choose') { this.pois[this.at]?.p.choose?.(Number(b.dataset.i), this.fx); this.touched = this.clock; }
       if (act === 'lend') this.lend(Number(b.dataset.i));
       if (act === 'watch') { const { p } = this.pois[Number(b.dataset.i)]; this.film(p.shot!(), { title: tr('Tus intereses en vivo'), text: tr('El frasco grande es tu depósito. Cada segundo gana un poco más.'), live: true, hold: Infinity }); }
       if (act === 'cut') this.cut();
@@ -646,9 +647,9 @@ export class SurfaceGame {
     if (place >= 0) {
       const { p } = this.pois[place], c = p.card(), done = this.learned.has(place);
       if (p.busy?.() && this.clock - this.filmed > 5) { this.filmed = this.clock; this.film(p.shot!(), { hold: 3.6 }); return near; }
-      if (p.ask && !done && p.ready?.()) { this.show(`pask${place}`, `<h2>${esc(p.ask.q)}</h2><p>${esc(c.text)}</p>${this.options(`p${place}`, p.ask)}`); return near; }
+      if (p.ask && !done && p.ready?.()) { this.show(`pask${place}`, `<h2>${esc(p.ask.q)}</h2><p>${esc(c.text)}</p>${c.proof ?? ''}${this.options(`p${place}`, p.ask)}`); return near; }
       const live = !!this.own?.main.lent && p.lends === 'lend', offer = p.offer?.();
-      this.show(`p${place}:${p.id()}:${done}:${live}`, `<h2>${esc(p.name)}</h2><p>${esc(c.text)}</p>${c.extra ?? ''}${done ? `<p class="sf-lit">${tr('Experimento completado')}</p>` : ''}<div class="sf-row">${c.action ? `<button class="sf-main" data-key data-do="poi" data-i="${place}">${esc(c.action)} <kbd>E</kbd></button>` : ''}${live ? `<button class="sf-main" data-key data-do="watch" data-i="${place}">${tr('Ver cómo se llena')} <kbd>E</kbd></button>` : ''}${offer ? `<button class="${c.action || live ? 'sf-btn' : 'sf-main'}" ${c.action || live ? '' : 'data-key'} data-do="lend" data-i="${place}">${esc(offer)}${c.action || live ? '' : ' <kbd>E</kbd>'}</button>` : ''}</div>`);
+      this.show(`p${place}:${p.id()}:${done}:${live}`, `<h2>${esc(p.name)}</h2><p>${esc(c.text)}</p>${c.proof ?? ''}${c.extra ?? ''}${done ? `<p class="sf-lit">${tr('Experimento completado')}</p>` : ''}<div class="sf-row">${(c.choices ?? []).map((x, i) => `<button class="sf-btn" data-do="choose" data-i="${i}">${esc(x)}</button>`).join('')}${c.action ? `<button class="sf-main" data-key data-do="poi" data-i="${place}">${esc(c.action)} <kbd>E</kbd></button>` : ''}${live ? `<button class="sf-main" data-key data-do="watch" data-i="${place}">${tr('Ver cómo se llena')} <kbd>E</kbd></button>` : ''}${offer ? `<button class="${c.action || live ? 'sf-btn' : 'sf-main'}" ${c.action || live ? '' : 'data-key'} data-do="lend" data-i="${place}">${esc(offer)}${c.action || live ? '' : ' <kbd>E</kbd>'}</button>` : ''}</div>`);
       return near;
     }
     const middle = Math.hypot(me.x, me.z), q = this.o.world.quiz ?? this.o.node.quiz;

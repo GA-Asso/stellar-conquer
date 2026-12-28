@@ -11,7 +11,7 @@ import type { Land, Prop } from './worlds';
 /** sol bajo y casi de frente al salir de la nave: alarga las sombras, recorta los contornos y deja su camino en el agua */
 export const SUN = new THREE.Vector3(-0.36, 0.27, -0.9).normalize();
 /** la luz del sol bajo tira a dorado, sin perder el tono de cada mundo */
-const golden = (land: Land) => new THREE.Color(land.sky.sun).lerp(new THREE.Color('#ffae5c'), 0.45);
+const golden = (land: Land) => new THREE.Color(land.sky.sun).lerp(new THREE.Color(land.sky.cold ? '#8fb4ff' : '#ffae5c'), 0.45);
 const SEGMENTS = 176;
 
 /** ruido barato en el plano, para el grano del suelo y las olas */
@@ -147,7 +147,7 @@ function meadow(land: Land, relief: Relief, time: { value: number }, at: { value
 function paintSky(renderer: THREE.WebGLRenderer, land: Land): THREE.WebGLCubeRenderTarget {
   const cube = new THREE.WebGLCubeRenderTarget(1024, { type: THREE.HalfFloatType }), c = (hex: string) => ({ value: new THREE.Color(hex) }), r = dice(land.seed);
   const moon = new THREE.Vector3(0.5 + r() * 0.5, 0.42 + r() * 0.2, -0.9).normalize();
-  const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { uTop: c(land.sky.top), uLow: c(land.sky.low), uSunC: c(land.sky.sun), uGold: { value: golden(land).lerp(new THREE.Color('#ff8f3d'), 0.5) }, uMoonC: c(land.sky.moon), uSun: { value: SUN }, uMoon: { value: moon }, uClouds: { value: land.sky.clouds }, uSeed: { value: land.seed } },
+  const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { uTop: c(land.sky.top), uLow: c(land.sky.low), uSunC: c(land.sky.sun), uGold: { value: golden(land).lerp(new THREE.Color(land.sky.cold ? '#5f93ff' : '#ff8f3d'), 0.5) }, uMoonC: c(land.sky.moon), uSun: { value: SUN }, uMoon: { value: moon }, uClouds: { value: land.sky.clouds }, uSeed: { value: land.seed } },
     vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `varying vec3 vD; uniform vec3 uTop, uLow, uSunC, uGold, uMoonC, uSun, uMoon; uniform float uClouds, uSeed; ${NOISE}
       void main() { vec3 d = normalize(vD); float up = max(d.y, 0.0), s = max(dot(d, uSun), 0.0);

@@ -6,9 +6,11 @@ import type { MoveKind } from '../world/moves';
 import { buildAquarius } from './aquarius';
 import { buildBlend } from './blend';
 import { buildDefindex } from './defindex';
-import { buildCounter, buildHall, buildKeys, buildMint, buildPress } from './monuments';
+import { buildMoneygram } from './moneygram';
+import { buildHall, buildMint, buildPress } from './monuments';
 import { buildReflector } from './reflector';
 import { buildSoroswap } from './soroswap';
+import { buildVarial } from './varial';
 import type { Ask } from './worlds';
 
 /** un sitio donde se aprende tocando algo. `id` cambia cuando cambia lo que dice */
@@ -16,7 +18,8 @@ export interface Poi {
   name: string; at: THREE.Vector3; near: number;
   /** lo que no se atraviesa: un radio alrededor o varios círculos [x, z, radio] */
   wall?: number; walls?: [number, number, number][];
-  id(): string; card(): { text: string; extra?: string; action?: string };
+  id(): string; card(): { text: string; extra?: string; action?: string; /** respuestas para elegir sobre la marcha; las recibe `choose` */ choices?: string[]; /** comprobante de algo real: sigue a la vista mientras se responde la pregunta */ proof?: string };
+  choose?(i: number, fx: Effects): void;
   act?(fx: Effects): void;
   /** segundos que dura el plano de `act`, si no son los de siempre */ hold?: number;
   /** un control deslizante de la tarjeta (`data-dial`) cambió: devuelve los textos nuevos, por su `data-out` */
@@ -48,4 +51,4 @@ export interface Extra {
 }
 export interface ExtraContext { floor(x: number, z: number): number; /** lo que se ve desde arriba: el suelo o el agua */ surface(x: number, z: number): number; accent: THREE.Color }
 export const EXTRAS: Record<string, (c: ExtraContext) => Extra> = { blend: buildBlend, soroswap: buildSoroswap, aquarius: buildAquarius,
-  defindex: buildDefindex, reflector: buildReflector, freighter: buildKeys, moneygram: buildCounter, usdc: buildMint, etherfuse: buildPress, benji: buildHall };
+  defindex: buildDefindex, reflector: buildReflector, freighter: buildVarial, moneygram: buildMoneygram, usdc: buildMint, etherfuse: buildPress, benji: buildHall };
