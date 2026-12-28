@@ -79,3 +79,8 @@
 .sf-dials input { width: 100%; height: 34px; margin: 0; accent-color: #1d49d6; cursor: pointer; pointer-events: auto; touch-action: none; } .sf-dials input:focus-visible { outline: 2px solid #1d49d6; outline-offset: 2px; border-radius: 8px; }
 .sf-card .sf-gain { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-top: 8px; } .sf-gain b { font: 800 38px/1 var(--display); color: #08794b; } .sf-gain span { font-size: 16px; } .sf-card .sf-sim { margin-top: 4px; font-size: 14px; color: #50659a; }
 @media (max-width: 760px) { .sf-dials { gap: 4px 16px; margin-top: 10px; } .sf-dials label { font-size: 14px; } .sf-gain b { font-size: 31px; } }
+/* comprobante en los planos y rutas de Soroswap */
+.sf-show .sf-row { justify-content: center; align-items: center; } .sf-tx { padding: 12px 14px; margin-top: 12px; font-size: 16px; font-weight: 650; color: #fff; text-underline-offset: 4px; } .sf-tx small { font-size: 14px; font-weight: 500; color: #c3cde4; } .sf-show.live .sf-tx { margin-top: 7px; }
+.sf-mark.ship { border-color: var(--stellar); }
+.sf-ways { display: grid; gap: 6px; margin-top: 12px; } .sf-ways p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 8px 12px; border-radius: 12px; font-size: 15px; background: rgba(29, 73, 214, 0.07); } .sf-ways span { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; } .sf-ways i { font-style: normal; color: #50659a; } .sf-ways .best { background: #e6dbff; color: #2c1273; } .sf-ways .best b { font-weight: 800; }
+.sf-dials.one { grid-template-columns: 1fr; } .sf-gain b span { font: inherit; }

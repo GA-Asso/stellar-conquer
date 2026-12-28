@@ -7,7 +7,7 @@ export interface Terrain {
   /** nivel del agua, si la hay */
   sea?: number;
   /** claros llanos para lo propio de este mundo */
-  sites?: (Spot & { r: number })[];
+  sites?: (Spot & { r: number; /** hasta dónde no crecen árboles ni piedras, para que nada tape la vista */ bare?: number })[];
 }
 export interface Spot { x: number; z: number }
 /** hasta dónde se puede caminar; más allá suben las montañas que cierran el horizonte */
@@ -63,7 +63,7 @@ export function makeGround(t: Terrain, towers: number): Ground {
     return h + smooth(r, EDGE - 4, EDGE + 42) * (16 + 46 * fbm(x * 0.022, z * 0.022, t.seed + 80, 3));
   };
   // claros llanos: el centro, la pista y las torres
-  const flats = [{ ...CENTER, r: 17 }, { ...PAD, r: 15 }, ...spots.map(s => ({ ...s, r: 6 })), ...t.sites ?? []].map(f => ({ ...f, y: Math.max(raw(f.x, f.z), sea + 1.4) }));
+  const flats = [{ ...CENTER, r: 17 }, { ...PAD, r: 15 }, ...spots.map(s => ({ ...s, r: 6 })), ...t.sites ?? []].map((f: Spot & { r: number; bare?: number }) => ({ ...f, y: Math.max(raw(f.x, f.z), sea + 1.4) }));
   return {
     towers: spots,
     height(x, z) {
@@ -71,8 +71,17 @@ export function makeGround(t: Terrain, towers: number): Ground {
       for (const f of flats) { const d = Math.hypot(x - f.x, z - f.z); if (d < f.r + 16) h += (f.y - h) * (1 - smooth(d, f.r, f.r + 16)); }
       return h;
     },
-    busy: (x, z) => flats.some(f => Math.hypot(x - f.x, z - f.z) < f.r + 3),
+    busy: (x, z) => flats.some(f => Math.hypot(x - f.x, z - f.z) < (f.bare ?? f.r + 3)),
   };
+}
+
+/** cuánto levantan los tres escalones de ocho lados que rodean el centro (los dibuja `plinth` en game.ts). Cada borde sube en medio paso, para que el pie no dé un salto */
+export function stairs(x: number, z: number): number {
+  const r = Math.hypot(x, z); if (r > 14) return 0;
+  // distancia hasta el lado del octágono que toca, medida como radio de sus esquinas
+  const a = ((Math.atan2(x, z) % (Math.PI / 4)) + Math.PI / 4) % (Math.PI / 4) - Math.PI / 8, q = r * Math.cos(a) / Math.cos(Math.PI / 8);
+  const up = (edge: number) => Math.min(1, Math.max(0, (edge + 0.3 - q) / 0.5));
+  return 0.45 * up(13) + 0.6 * up(11.6) + 0.55 * up(10.2);
 }
 
 /** distancia hasta un cilindro situado en (x, z) avanzando en la dirección (dx, dz); infinito si no se cruza */

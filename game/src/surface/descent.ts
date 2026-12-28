@@ -31,6 +31,10 @@ export function ascent(t: number, out: THREE.Vector3): THREE.Vector3 {
 export const DOOR = { y: 2.5, z: -7.1 }, FOOT_Z = -9.65, INSIDE_Z = -6.4;
 /** altura del piso que pisa quien entra o sale: cubierta, rampa y suelo */
 export const deck = (z: number) => DOOR.y * clamp((z - FOOT_Z) / (DOOR.z - FOOT_Z), 0, 1);
+/** medio ancho de la rampa */
+export const RAMP_WIDE = 1.35;
+/** altura de la rampa abierta en un punto, visto desde la nave; 0 fuera de ella */
+export const rampAt = (x: number, z: number) => Math.abs(x) < RAMP_WIDE && z > FOOT_Z - 0.01 && z < INSIDE_Z ? deck(z) : 0;
 export interface Act { x: number; y: number; z: number; yaw: number; speed: number; air: number; jet: number; squat: number; seen: boolean }
 /** dónde queda cada robot al terminar de bajar */
 export const POST = [{ x: 0, z: -18.5 }, { x: 5, z: -17.5 }, { x: -5, z: -17.5 }];
@@ -49,6 +53,8 @@ export function disembark(t: number, i: number): Act {
     jet: u > 0 && u < 1 ? Math.max(1 - smooth(u, 0.3, 0.55), smooth(u, 0.66, 0.8) * 0.8) : 0, squat: u < 1 ? 0 : clamp(1 - after / 0.55, 0, 1), seen: t > at };
 }
 /** subida: los escoltas entran volando, el piloto corre por la rampa y se gira en la puerta para despedirse */
+/** el momento de `embark` en que el piloto pasa por esa altura de la rampa */
+export const boardingAt = (z: number) => clamp((z + 23) / (INSIDE_Z - 0.3 + 23), 0, 0.95) * 2.15;
 export function embark(t: number, i: number): Act {
   if (!i) {
     const k = clamp(t / 2.15, 0, 1), z = lerp(-23, INSIDE_Z - 0.3, k);

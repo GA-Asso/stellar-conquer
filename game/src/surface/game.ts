@@ -12,14 +12,15 @@ import { Stick } from '../ui/stick';
 import type { RavenProject } from '../world/atlas';
 import type { WorldNode } from '../world/ecosystem';
 import { buildStructure } from '../world/stations';
-import { ascent, BOARDED, descent, disembark, embark, GONE, HOVER, LANDED, RAMP, TOUCH, type Act } from './descent';
+import { ascent, BOARDED, boardingAt, descent, disembark, DOOR, embark, FOOT_Z, GONE, HOVER, LANDED, RAMP, RAMP_WIDE, rampAt, TOUCH, type Act } from './descent';
 import { EXTRAS, type Extra, type Poi, type Shot } from './extras';
 import { lendSheet } from '../world/lendSheet';
 import { digits } from '../world/blendCoins';
+import { shortTx, txUrl } from '../world/moves';
 import { fillJars, grownTo, jarSize } from '../world/yield';
 import type { BlendState } from '../chain/blend';
 import { loadWallet } from '../chain/session';
-import { clearance, dice, EDGE, makeGround, PAD, type Ground } from './ground';
+import { clearance, dice, EDGE, makeGround, PAD, stairs, type Ground } from './ground';
 import { buildLandscape, type Landscape } from './land';
 import { buildLander, buildRobot, buildTower, type Lander, type Robot, type Tower } from './models';
 import type { Ask, SurfaceWorld } from './worlds';
@@ -58,7 +59,7 @@ export function factsOf(p: RavenProject | null): string[] {
   ].filter((x): x is string => !!x).slice(0, 5);
 }
 
-interface Mate { robot: Robot; at: THREE.Vector3; yaw: number; speed: number; side: number; down?: boolean }
+interface Mate { robot: Robot; at: THREE.Vector3; yaw: number; speed: number; side: number; down?: boolean; /** adónde va mientras la cámara enseña algo */ goal?: THREE.Vector3; /** segundos que lleva celebrando */ leap?: number }
 interface Mark { el: HTMLDivElement; at: THREE.Vector3; seen: string }
 type Phase = 'land' | 'free' | 'leave';
 
@@ -76,7 +77,7 @@ export class SurfaceGame {
   private finaleAt = 0;
   /** resumen final: `closed` si el jugador lo cerró junto al centro; `pinned` si salió lejos y espera a que lo lea */
   private closed = false; private pinned = false;
-  private core: Mark; private coreAt: THREE.Vector3;
+  private core: Mark; private dock: Mark; private coreAt: THREE.Vector3;
   private el = document.createElement('div');
   private keys = new Set<string>(); private stick = { x: 0, y: 0 }; private jump = false;
   private phase: Phase = 'land'; private t = 0; private clock = 0;
@@ -109,7 +110,7 @@ export class SurfaceGame {
 
     const y = this.ground.height(0, 0), own = EXTRAS[o.world.node];
     this.root.add(this.plinth(y));
-    if (own) { this.extra = own({ floor: (x, z) => this.floor(x, z), accent: this.accent }); this.extra.power(0); this.root.add(this.extra.group); }
+    if (own) { this.extra = own({ floor: (x, z) => this.terrain(x, z), surface: (x, z) => Math.max(this.ground.height(x, z), land.sea ?? -Infinity), accent: this.accent }); this.extra.power(0); this.root.add(this.extra.group); }
     else {
     this.monument = buildStructure(o.node, land.accent);
     this.monument.obj.position.set(0, y + 7.6, 0); this.monument.obj.scale.setScalar(1.7);
@@ -132,7 +133,7 @@ export class SurfaceGame {
       t.group.position.copy(at); t.group.rotation.y = i * 1.3; this.root.add(t.group);
       this.towers.push({ t, at, lit: false, read: false, mark: mark(at.clone().setY(at.y + 9.4)) });
     });
-    this.core = mark(this.coreAt, 'core');
+    this.core = mark(this.coreAt, 'core'); this.dock = mark(new THREE.Vector3(PAD.x, this.ground.height(PAD.x, PAD.z) + 9, PAD.z), 'ship');
     for (const p of this.extra?.pois ?? []) this.pois.push({ p, mark: mark(p.at, 'poi') });
     const top = 1e3;
     this.walls = [[0, 0, this.extra?.wall ?? CORE_WALL, this.coreAt.y], [PAD.x, PAD.z, 6.5, top], ...this.towers.map(t => [t.at.x, t.at.z, 3.3, t.at.y + 7] as [number, number, number, number]),
@@ -259,16 +260,16 @@ export class SurfaceGame {
     const { p } = this.pois[i];
     if (this.sheet || !p.lends) return;
     this.still(); const was = this.own;
-    this.sheet = lendSheet(this.host, { pilot: this.o.pilot, tab: p.lends, onState: s => { if (!this.held) this.own = s; }, onClose: () => { this.sheet = null; this.card = ''; },
+    this.sheet = lendSheet(this.host, { pilot: this.o.pilot, tab: p.lends, only: this.o.world.node === 'soroswap' ? 'swap' : undefined, onState: s => { if (!this.held) this.own = s; }, onClose: () => { this.sheet = null; this.card = ''; },
       onMoved: (kind, r) => {
         const got = `${(r.got?.amount ?? 0).toLocaleString(LOCALE, { maximumFractionDigits: 7 })} ${r.got?.coin}`;
         const [title, text] = { in: [tr('Tu depósito está en Blend'), tr('Mira los frasquitos: se llenan con tus intereses.')], out: [tr('Tus {0} volvieron', r.coin), tr('El depósito y sus intereses ya están en tu wallet.')],
           loan: [tr('Tienes un préstamo real'), tr('Tu garantía pesa más que la deuda. Mientras siga así, nadie puede subastarla.')], back: [tr('Préstamo devuelto'), tr('Tu garantía volvió a tu wallet.')],
-          swap: [tr('De {0} a {1}', r.coin, r.got?.coin ?? ''), tr('Recibiste {0}. Ya puedes depositarlos en Blend.', got)] }[kind];
+          swap: [tr('De {0} a {1}', r.coin, r.got?.coin ?? ''), this.o.world.node === 'blend' ? tr('Recibiste {0}. Ya puedes depositarlos en Blend.', got) : tr('Recibiste {0}. Ya están en tu wallet.', got)] }[kind];
         // la cámara va al sitio donde pasa, aunque la hoja se abriera en otro
         const lends = kind === 'swap' ? 'swap' : kind === 'loan' || kind === 'back' ? 'loan' : 'lend', where = this.pois.find(x => x.p.lends === lends)?.p ?? p;
         this.own = was; this.held = true; this.sheet?.(); where.stage?.(kind);
-        this.film(where.shot!(), { title, text, live: kind === 'in', hold: kind === 'in' ? Infinity : 8, act: () => { this.held = false; where.cheer?.(this.fx, { kind, r }); chime(); void this.askBlend(); } });
+        this.film(where.shot!(), { title, text, live: kind === 'in', tx: r.hash, hold: Infinity, act: () => { this.held = false; where.cheer?.(this.fx, { kind, r }); chime(); void this.askBlend(); } });
       } });
   }
   /** lo que hay de verdad en Blend; `held`: se espera a que la cámara llegue para enseñar el cambio */
@@ -283,26 +284,61 @@ export class SurfaceGame {
   // ---------- planos: la cámara va a ver lo que acaba de pasar ----------
 
   private shot: { look: THREE.Vector3; far: number; up: number; turn: number; sway: boolean; eye0: THREE.Vector3; look0: THREE.Vector3; t: number; hold: number; act?: () => void } | null = null;
-  private film(s: Shot, o: { title?: string; text?: string; small?: string; live?: boolean; hold: number; act?: () => void }) {
+  private film(s: Shot, o: { title?: string; text?: string; small?: string; live?: boolean; /** comprobante de lo que se está viendo */ tx?: string; hold: number; act?: () => void }) {
     const box = this.$('.sf-show');
     this.still(); this.show('');
-    box.innerHTML = o.title ? `${o.small ? `<small>${esc(o.small)}</small>` : ''}<h2>${esc(o.title)}</h2>${o.text ? `<p>${esc(o.text)}</p>` : ''}${o.live ? `<div class="sf-grow"><b>…</b><span></span></div>` : ''}<button class="sf-main" data-do="cut" data-key>${tr('Seguir')}</button>` : '';
+    box.innerHTML = o.title ? `${o.small ? `<small>${esc(o.small)}</small>` : ''}<h2>${esc(o.title)}</h2>${o.text ? `<p>${esc(o.text)}</p>` : ''}${o.live ? `<div class="sf-grow"><b>…</b><span></span></div>` : ''}<div class="sf-row"><button class="sf-main" data-do="cut" data-key>${tr('Seguir')}</button>${o.tx ? `<a class="sf-tx" href="${txUrl(o.tx)}" target="_blank" rel="noopener">${tr('Ver la transacción en Stellar')} <small>${shortTx(o.tx)}</small></a>` : ''}</div>` : '';
     this.el.classList.add('film');
     const from = this.shot ? this.shot.turn : s.face ?? Math.atan2(this.eye.z - s.at.z, this.eye.x - s.at.x);
     this.shot?.act?.();
     // con los intereses en vivo y pantalla ancha, todo sube en el cuadro para que el rótulo no tape los frasquitos
     const wide = !!o.live && this.space.camera.aspect > 1;
     this.shot = { look: s.at.clone().setY(s.at.y + s.size * (wide ? -0.12 : 0.36)), far: s.size * (wide ? 2.9 : 2.5) * THREE.MathUtils.clamp(1.05 / this.space.camera.aspect, 1, 1.9), up: s.size * 0.55, turn: from, sway: s.face !== undefined, eye0: this.eye.clone(), look0: this.look.clone(), t: 0, hold: o.hold, act: o.act };
-    if (this.shot.sway) for (const m of this.mates) m.robot.group.visible = false;  // que no tapen los frascos
+    if (s.face !== undefined) this.crowd(s, !!o.title);
     if (calm()) this.shot.t = 0.9;
     box.classList.remove('on'); box.classList.toggle('live', !!o.live);
   }
   /** vuelve al robot */
   private cut() {
     if (!this.shot) return;
-    this.shot.act?.(); this.shot = null; for (const m of this.mates) m.robot.group.visible = true;
+    this.shot.act?.(); this.shot = null; for (const m of this.mates) { m.goal = undefined; m.leap = undefined; }
+    if (this.home) { const me = this.mates[0]; me.at.copy(this.home.at); me.yaw = this.home.yaw; this.home = null; }
     this.el.classList.remove('film'); this.$('.sf-show').classList.remove('on'); this.card = '';
     this.from = { eye: this.eye.clone(), look: this.look.clone(), t: 0 }; this.touched = this.clock;
+  }
+  /** donde estaba el piloto antes de apartarse: ahí vuelve, con la vista que tenía */
+  private home: { at: THREE.Vector3; yaw: number } | null = null;
+  /** los robots se apartan a los lados del plano para mirar lo que pasa sin taparlo; `glad`: lo celebran */
+  private crowd(s: Shot, glad: boolean) {
+    this.home ??= { at: this.mates[0].at.clone(), yaw: this.mates[0].yaw };
+    const { far, turn, up, look } = this.shot!, dx = Math.cos(turn), dz = Math.sin(turn);
+    // si hay rótulo, se colocan más atrás hasta que los pies queden por encima de él
+    const tan = Math.tan(THREE.MathUtils.degToRad(this.space.camera.fov / 2)), tilt = Math.atan2(up, far), low = glad ? this.space.camera.aspect > 1 ? -0.34 : -0.12 : -0.8;
+    const height = (ahead: number) => Math.tan(tilt - Math.atan2(look.y + up - this.terrain(s.at.x + dx * ahead, s.at.z + dz * ahead), far - ahead)) / tan;
+    let front = Math.min(s.size * 0.95, 9); while (front > -s.size && height(front) < low) front -= 0.5;
+    const wide = Math.min(9.5, tan * this.space.camera.aspect * (far - front) * 0.72);
+    // el piloto no se sale del sitio: al volver, su tarjeta sigue ahí
+    const near = Math.min(...this.pois.filter(({ p }) => Math.hypot(p.at.x - s.at.x, p.at.z - s.at.z) < 6).map(({ p }) => p.near), 14) - 0.6, k = Math.min(1, near / Math.hypot(front, wide));
+    this.mates.forEach((m, i) => {
+      const side = [-1, 1, 1.28][i] * wide * k, ahead = (front - (i === 2 ? 1.6 : 0)) * k;
+      m.goal = new THREE.Vector3(s.at.x + dx * ahead - dz * side, 0, s.at.z + dz * ahead + dx * side); this.block(m.goal, Infinity);
+      m.leap = glad ? -1.1 - i * 0.28 : undefined;
+      if (m.at.distanceTo(m.goal) > 26) { m.at.copy(m.goal); m.at.y = this.floor(m.at.x, m.at.z); }
+    });
+  }
+  /** un cuadro de los robots mientras la cámara mira otra cosa */
+  private watch(dt: number, look: THREE.Vector3) {
+    for (const m of this.mates) {
+      if (!m.goal) { m.speed += -m.speed * Math.min(1, dt * 7); m.robot.pose(dt, m.speed, 0, 0); continue; }
+      this.a.copy(m.goal).sub(m.at).setY(0); const d = this.a.length(), go = d > 0.3;
+      m.speed += ((go ? Math.min(1, 0.35 + d / 6) : 0) - m.speed) * Math.min(1, dt * 8);
+      if (go) { m.at.addScaledVector(this.a.divideScalar(d), Math.min(d, m.speed * RUN * dt)); this.block(m.at, m.at.y); }
+      const want = go ? Math.atan2(this.a.x, this.a.z) : Math.atan2(look.x - m.at.x, look.z - m.at.z);
+      m.yaw += Math.atan2(Math.sin(want - m.yaw), Math.cos(want - m.yaw)) * Math.min(1, dt * 8);
+      // dos saltos con los propulsores
+      let hop = 0; if (m.leap !== undefined) { m.leap += dt; const t = m.leap; if (t > 0 && t < 1.8) hop = Math.abs(Math.sin(t / 0.9 * Math.PI)) * 1.7; }
+      m.at.y = this.floor(m.at.x, m.at.z); m.robot.group.position.copy(m.at).y += hop; m.robot.group.rotation.y = m.yaw; m.robot.pose(dt, m.speed, Math.min(1, hop), hop > 0.3 ? 0.7 : 0);
+    }
   }
   private roll(dt: number) {
     const s = this.shot!, was = s.t; s.t += dt; const turn = s.turn + (s.sway ? Math.sin(s.t * 0.35) * 0.16 : s.t * 0.09);
@@ -310,6 +346,7 @@ export class SurfaceGame {
     this.a.set(s.look.x + Math.cos(turn) * s.far, s.look.y + s.up, s.look.z + Math.sin(turn) * s.far);
     this.a.y = Math.max(this.a.y, this.ground.height(this.a.x, this.a.z) + 1.5, (this.o.world.land.sea ?? -Infinity) + 1);
     this.eye.lerpVectors(s.eye0, this.a, k); this.look.lerpVectors(s.look0, s.look, k);
+    this.watch(dt, s.look);
     if (s.t >= 1 && s.act) { const f = s.act; s.act = undefined; f(); }
     if (was < 1.3 && s.t >= 1.3 && this.$('.sf-show').innerHTML) this.$('.sf-show').classList.add('on');
     if (s.t > s.hold) this.cut();
@@ -341,9 +378,11 @@ export class SurfaceGame {
     if (!known) this.teach(0);
   }
   /** vuelve a la nave y despega; `to`: el mundo al que se va después, o null para el universo */
+  /** en qué momento de la subida se empezó: quien ya está en la rampa sigue desde ahí */
+  private began = 0;
   leave(to: string | null) {
     if (this.phase === 'leave') return;
-    this.sheet?.(); this.cut(); this.from = null; this.goTo = to; this.phase = 'leave'; this.t = 0;
+    this.sheet?.(); this.cut(); this.from = null; this.goTo = to; this.phase = 'leave'; this.t = this.began = this.aboard() ? boardingAt(this.mates[0].at.z - PAD.z) : 0;
     this.show(''); this.el.classList.remove('landing', 'named'); this.el.classList.add('leaving');
     for (const m of this.mates) { m.robot.group.rotation.set(0, 0, 0); m.speed = 0; }
     for (const w of this.wings) w.visible = false;
@@ -405,7 +444,21 @@ export class SurfaceGame {
   // ---------- juego ----------
 
   /** donde se pisa: el suelo o, en lo hondo, con el agua por las rodillas */
-  private floor(x: number, z: number) { return Math.max(this.ground.height(x, z), (this.o.world.land.sea ?? -Infinity) - 0.75); }
+  private terrain(x: number, z: number) { return Math.max(this.ground.height(x, z), (this.o.world.land.sea ?? -Infinity) - 0.75); }
+  /** lo mismo, contando los escalones del centro y la rampa de la nave posada */
+  private floor(x: number, z: number) {
+    const ramp = this.phase === 'free' ? rampAt(x - PAD.x, z - PAD.z) : 0;
+    return Math.max(this.terrain(x, z) + stairs(x, z), ramp ? this.ground.height(PAD.x, PAD.z) + ramp : -Infinity);
+  }
+  /** al pie de la rampa o subiendo por ella */
+  private aboard() { const me = this.mates[0].at; return Math.hypot(me.x - PAD.x, me.z - (PAD.z + FOOT_Z - 1.5)) < 6; }
+  /** aparta a alguien de lo que no se atraviesa */
+  private block(at: THREE.Vector3, y: number) {
+    for (const [cx, cz, rad, top] of this.walls) { const ox = at.x - cx, oz = at.z - cz, d = Math.hypot(ox, oz); if (d < rad && (y < top || y === Infinity)) { at.x = cx + ox / (d || 1) * rad; at.z = cz + oz / (d || 1) * rad; } }
+    // por los costados de la rampa no se sube: hay que entrar por el pie
+    const x = at.x - PAD.x, z = at.z - PAD.z, wide = RAMP_WIDE + 0.45;
+    if (Math.abs(x) < wide && z > FOOT_Z && z < DOOR.z && y < this.ground.height(PAD.x, PAD.z) + rampAt(0, z) - 0.8) at.x = PAD.x + (x < 0 ? -wide : wide);
+  }
 
   /** enciende la tecla dibujada mientras se pulsa la de verdad */
   private press(k: string, on: boolean) {
@@ -450,7 +503,9 @@ export class SurfaceGame {
     me.at.x += Math.sin(me.yaw) * go * dt; me.at.z += Math.cos(me.yaw) * go * dt;
     // límites del mundo y cosas que no se atraviesan
     const r = Math.hypot(me.at.x, me.at.z); if (r > EDGE) { me.at.x *= EDGE / r; me.at.z *= EDGE / r; }
-    for (const [cx, cz, rad, top] of this.walls) { const ox = me.at.x - cx, oz = me.at.z - cz, d = Math.hypot(ox, oz); if (d < rad && me.at.y < top) { me.at.x = cx + ox / (d || 1) * rad; me.at.z = cz + oz / (d || 1) * rad; } }
+    // el pie de la rampa es estrecho: quien va hacia él entra centrado
+    const ox = me.at.x - PAD.x, oz = me.at.z - PAD.z - FOOT_Z; if (push && Math.cos(me.yaw) > 0.5 && Math.abs(ox) < 3 && oz > -5 && oz < 3) me.at.x -= ox * Math.min(1, dt * 7);
+    this.block(me.at, me.at.y);
 
     const floor = this.floor(me.at.x, me.at.z), fly = (k.has(' ') || this.jump) && this.fuel > 0;
     if (fly) { this.fuel -= dt; this.vy = Math.min(12, this.vy + (LIFT + GRAVITY) * dt); this.touched = this.clock; }
@@ -473,7 +528,7 @@ export class SurfaceGame {
       m.speed += ((d > 1.6 ? sp : 0) - m.speed) * Math.min(1, dt * 5);
       const want = m.speed > 0.08 ? Math.atan2(this.a.x, this.a.z) : me.yaw;
       m.yaw += Math.atan2(Math.sin(want - m.yaw), Math.cos(want - m.yaw)) * Math.min(1, dt * 6);
-      if (d > 0.01) m.at.addScaledVector(this.a.divideScalar(d), Math.min(d, m.speed * RUN * 1.1 * dt));
+      if (d > 0.01) m.at.addScaledVector(this.a.divideScalar(d), Math.min(d, m.speed * RUN * 1.1 * dt)); this.block(m.at, m.at.y);
       const y = this.floor(m.at.x, m.at.z), high = me.at.y - this.floor(me.at.x, me.at.z) > 3 && d < 14 ? 2.6 : 0;
       m.at.y += (Math.max(y, y + high) - m.at.y) * Math.min(1, dt * (high ? 3 : 9)); if (m.at.y < y) m.at.y = y;
       const up = smooth(m.at.y - y, 0.3, 1.4);
@@ -489,7 +544,7 @@ export class SurfaceGame {
     const block = (x: number, z: number, r: number) => { far = Math.min(far, Math.max(2.5, (clearance(x - me.x, z - me.z, dx, dz, r) - 0.6) / Math.max(cp, 0.2))); };
     for (const [x, z, r] of this.walls) block(x, z, r * 0.9);
     this.a.set(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp).multiplyScalar(far).add(this.b);
-    this.a.y = Math.max(this.a.y, this.ground.height(this.a.x, this.a.z) + 1, (this.o.world.land.sea ?? -Infinity) + 0.6);
+    this.a.y = Math.max(this.a.y, this.floor(this.a.x, this.a.z) + 1, (this.o.world.land.sea ?? -Infinity) + 0.6);
     if (this.from) { // del último plano de la película al hombro del robot
       this.from.t += dt / 1.3;
       const k = smooth(this.from.t, 0, 1); this.eye.lerpVectors(this.from.eye, this.a, k); this.look.lerpVectors(this.from.look, this.b, k);
@@ -582,6 +637,12 @@ export class SurfaceGame {
       this.show(`t${near}${t.lit}`, `<h2>${esc(s.name)}</h2><p>${esc(s.text)}</p>${t.lit ? `<p class="sf-lit">${tr('Paso {0}: encendido', near + 1)}</p>` : `<p class="sf-wrong" role="alert"></p><div class="sf-row"><button class="sf-main" data-key data-do="light" data-i="${near}">${tr('Encender')} <kbd>E</kbd></button></div>`}`);
       return near;
     }
+    if (this.aboard()) {
+      // arriba, en la puerta, entrar es seguir andando
+      if (me.z > PAD.z + DOOR.z - 0.25 && Math.abs(me.x - PAD.x) < RAMP_WIDE) { this.leave(null); return near; }
+      this.show('ship', `<h2>${tr('Tu nave')}</h2><p>${tr('Sube por la rampa y despega hacia el universo. Lo que lograste aquí queda guardado.')}</p><div class="sf-row"><button class="sf-main" data-key data-do="leave">${tr('Subir y despegar')} <kbd>E</kbd></button></div>`);
+      return near;
+    }
     const place = this.pois.findIndex(({ p }) => Math.hypot(p.at.x - me.x, p.at.z - me.z) < p.near);
     this.at = place;
     if (place >= 0) {
@@ -634,6 +695,7 @@ export class SurfaceGame {
     };
     this.towers.forEach((t, i) => { put(t.mark, t.read ? this.o.world.steps[i].name : tr('Torre sin leer'), free && i !== near && !t.lit); });
     this.pois.forEach(({ p, mark }) => { const d = Math.hypot(p.at.x - me.x, p.at.z - me.z); put(mark, p.name, free && d > p.near && d < 75); });
+    const home = Math.hypot(PAD.x - me.x, PAD.z - me.z); put(this.dock, tr('Tu nave'), free && !this.aboard() && (this.solved || home < 50) && home > 14);
     put(this.core, tr('Centro'), free && this.lit === this.towers.length && Math.hypot(me.x, me.z) > CORE_NEAR);
   }
 
@@ -656,7 +718,8 @@ export class SurfaceGame {
       const u = t - BOARDED;
       ascent(t, g.position); g.position.y += floor; g.rotation.x = -0.5 * smooth(u, 1.3, 2.7);
       this.lander.tick(smooth(u, -0.3, 0.4), 1 - smooth(u, -0.75, 0), 1 - smooth(u, 0.9, 1.7));
-      this.mates.forEach((m, i) => this.act(m, t < BOARDED ? embark(t, i) : { ...embark(t, i), seen: false }, floor, dt));
+      // la escolta sube a su ritmo, aunque el piloto ya estuviera arriba
+      this.mates.forEach((m, i) => { const a = embark(i ? (t - this.began) * (this.began ? 1.4 : 1) : t, i); this.act(m, t < BOARDED ? a : { ...a, seen: false }, floor, dt); });
       if (u > 0 && u < 1.8) this.dust(floor, 0.8);
       if (u < 0) { this.stand(8.5 - t * 0.9, PAD.z - 21 + t * 1.2, 1.9); this.look.set(0, floor + 3.4, PAD.z - 8.5); }
       else { this.stand(19, PAD.z - 21, 2.4); this.look.copy(g.position).y += 3; }

@@ -40,5 +40,5 @@ export interface Extra {
   live?(s: BlendState | null, now: number): void;
   tick(t: number, dt: number, me: THREE.Vector3, fx: Effects): void;
 }
-export interface ExtraContext { floor(x: number, z: number): number; accent: THREE.Color }
+export interface ExtraContext { floor(x: number, z: number): number; /** lo que se ve desde arriba: el suelo o el agua */ surface(x: number, z: number): number; accent: THREE.Color }
 export const EXTRAS: Record<string, (c: ExtraContext) => Extra> = { blend: buildBlend };
