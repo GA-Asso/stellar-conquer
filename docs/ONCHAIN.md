@@ -1,10 +1,10 @@
 # Everything we put on Stellar
 
-[Español](EN-LA-RED.md) · How each contract works and what our review found: [Contracts](CONTRACTS.md)
+[Español](EN-LA-RED.md) · How each contract works and what our review found: [Contracts](CONTRACTS.md) · What each part of the game uses: [Contract map by activity](CONTRACT-MAP.md)
 
-**11 contracts of our own · 8 tokens · 4 markets · USDC from 7 networks · a wallet that opens with a fingerprint.**
+**11 contracts of our own · 8 tokens · 5 markets · USDC from 7 networks · a wallet that opens with a fingerprint.**
 
-All of it is on Stellar **testnet** and has no real value. Every row links to the contract and to the transaction that created it, checked against the network on 25 December 2026. Dates are in UTC.
+All of it is on Stellar **testnet** and has no real value. Every row links to the contract and to the transaction that created it, checked against the network on 28 December 2026. Dates are in UTC.
 
 ```mermaid
 flowchart LR

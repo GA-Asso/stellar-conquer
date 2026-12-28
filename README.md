@@ -33,7 +33,7 @@ Soroban contract replays, move by move, before changing its owner on a map share
 | Check a verified win | [A planet conquered with a passkey wallet](https://stellar.expert/explorer/testnet/tx/4b5d5a7cdfe4a9b17801f26de5c1fbe37d0b955d97db9d280a8c0596ca6df6fc) |
 | Know what is real | [What is real and what is simulated](#what-is-real-and-what-is-simulated) · [Known limits](#known-limits) |
 | See who pays | [Business model](#business-model) |
-| Read the contracts | [Everything on Stellar](docs/ONCHAIN.md) · [Architecture and security review](docs/CONTRACTS.md) |
+| Read the contracts | [Contract map by activity](docs/CONTRACT-MAP.md) · [Everything on Stellar](docs/ONCHAIN.md) · [Architecture and security review](docs/CONTRACTS.md) |
 | Know what we built in the hackathon | [Before and during](#built-before-and-during-the-hackathon) |
 
 ![Your ship arriving at the station of Stellar's native DEX](docs/img/dex-station-en.jpg)
@@ -564,8 +564,10 @@ The game stays on testnet: moving real money first needs an independent audit an
 
 ## Contracts on testnet
 
-**10 contracts of our own (plus one retired), 8 tokens, 4 markets, USDC from 7 networks and a passkey wallet.** The full list, with the transaction that
+**10 contracts of our own (plus one retired), 8 tokens, 5 markets, USDC from 7 networks and a passkey wallet.** The full list, with the transaction that
 created each piece and the steps to deploy it again: **[Everything we put on Stellar](docs/ONCHAIN.md)**.
+
+Which contract each part of the game uses, with example transactions and what is simulated: **[Contract map by activity](docs/CONTRACT-MAP.md)**.
 
 How each one works, how they fit together and what our review found: **[Contracts: architecture and security review](docs/CONTRACTS.md)**.
 

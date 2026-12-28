@@ -38,7 +38,7 @@ que un contrato de Soroban vuelve a jugar antes de cambiar el dueño en un mapa 
 | Hacerlo todo en la red | [Ruta guiada](https://stellar-conquer.vercel.app/?ruta), unos 15 minutos: wallet, pronóstico, conquista y cobro |
 | Comprobar una victoria | [Un planeta conquistado con wallet de huella](https://stellar.expert/explorer/testnet/tx/4b5d5a7cdfe4a9b17801f26de5c1fbe37d0b955d97db9d280a8c0596ca6df6fc) |
 | Saber quién paga | [Modelo de negocio](#modelo-de-negocio) |
-| Leer los contratos | [Todo lo que hay en Stellar](docs/EN-LA-RED.md) · [Arquitectura y revisión de seguridad](docs/CONTRATOS.md) |
+| Leer los contratos | [Mapa de contratos por actividad](docs/MAPA-DE-CONTRATOS.md) · [Todo lo que hay en Stellar](docs/EN-LA-RED.md) · [Arquitectura y revisión de seguridad](docs/CONTRATOS.md) |
 
 ## Qué es
 
@@ -828,10 +828,12 @@ El juego sigue en testnet: mover dinero real exige antes una auditoría independ
 
 ## Contratos desplegados en testnet
 
-**10 contratos propios (y uno ya retirado), 8 monedas, 4 mercados, USDC desde 7 redes y una wallet con huella.** La lista completa, con la transacción que
+**10 contratos propios (y uno ya retirado), 8 monedas, 5 mercados, USDC desde 7 redes y una wallet con huella.** La lista completa, con la transacción que
 creó cada pieza y los pasos para volver a desplegarla: **[Todo lo que pusimos en Stellar](docs/EN-LA-RED.md)**.
 
-Nueve contratos Soroban escritos en Rust. Las direcciones están en
+Qué contrato usa cada parte del juego, con transacciones de ejemplo y lo que es simulado: **[Mapa de contratos por actividad](docs/MAPA-DE-CONTRATOS.md)**.
+
+Los contratos son de Soroban y están escritos en Rust. Las direcciones están en
 [`game/src/chain/deployment.testnet.json`](game/src/chain/deployment.testnet.json).
 
 | Contrato | Para qué sirve | Dirección |

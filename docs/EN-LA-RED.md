@@ -1,10 +1,10 @@
 # Todo lo que pusimos en Stellar
 
-[English](ONCHAIN.md) · Cómo funciona cada contrato y qué encontró nuestra revisión: [Contratos](CONTRATOS.md)
+[English](ONCHAIN.md) · Cómo funciona cada contrato y qué encontró nuestra revisión: [Contratos](CONTRATOS.md) · Qué usa cada parte del juego: [Mapa de contratos por actividad](MAPA-DE-CONTRATOS.md)
 
-**11 contratos propios · 8 monedas · 4 mercados · USDC desde 7 redes · una wallet que se abre con la huella.**
+**11 contratos propios · 8 monedas · 5 mercados · USDC desde 7 redes · una wallet que se abre con la huella.**
 
-Todo está en la **red de pruebas** de Stellar y no tiene valor real. Cada fila enlaza al contrato y a la transacción que lo creó, comprobadas en la red el 25 de diciembre de 2026. Fechas en UTC.
+Todo está en la **red de pruebas** de Stellar y no tiene valor real. Cada fila enlaza al contrato y a la transacción que lo creó, comprobadas en la red el 28 de diciembre de 2026. Fechas en UTC.
 
 ```mermaid
 flowchart LR
