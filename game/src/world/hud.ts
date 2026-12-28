@@ -194,7 +194,7 @@ export class WorldHud {
       <section class="u-scouts" id="u-scouts" aria-live="polite"></section>
       <div class="u-panel" id="u-panel"></div>
       <div class="u-mini" id="u-mini"></div>
-      <div class="dock" role="toolbar" aria-label="${tr('Qué hacer')}"><button class="u-peek" id="u-peek"></button><button id="u-next">${ICON.target}<span><b>${tr('Siguiente objetivo')}</b><small>${tr('Vuela al planeta más fácil')}</small></span></button>
+      <div class="dock" role="toolbar" aria-label="${tr('Qué hacer')}"><button class="u-peek" id="u-peek"></button><button id="u-next">${ICON.target}<span><b>${tr('Siguiente objetivo')}</b><small id="u-goal">${tr('Vuela al planeta más fácil')}</small></span></button>
         <div class="dk-more" id="u-more">
           <div class="dk-set"><button class="dk dk-open" aria-expanded="false" aria-haspopup="true">${ICON.world}<span>${tr('Explorar')}</span>${CHEVRON}</button><div class="dk-pop">
             ${item('u-missions', ICON.flag, tr('Misiones'), tr('Explora los mundos, conquista galaxias y gana la guerra'), 'J')}${item('u-ships', ICON.ship, tr('Astillero'), tr('Compra naves nuevas con lo que ganas'), 'N')}${item('u-worlds', ICON.world, tr('Aterrizar'), tr('Baja a un mundo y camina por él'))}</div></div>
@@ -231,7 +231,7 @@ export class WorldHud {
     this.showWallet();
     void this.readFunds();
     this.$('#u-war').addEventListener('click', () => this.ev.onWar());
-    this.$('#u-next').addEventListener('click', () => this.ev.onNextTarget());
+    this.$('#u-next').addEventListener('click', () => this.goNext());
     this.$('#u-menu').addEventListener('click', () => this.showMore(!this.root.classList.contains('more')));
     this.$('#u-more').addEventListener('click', e => { if (!(e.target as HTMLElement).closest('.dk-open')) this.showMore(false); });
     this.root.querySelectorAll<HTMLElement>('[data-go]').forEach(b => b.addEventListener('click', () => this.$(`#${b.dataset.go}`).click()));
@@ -899,6 +899,13 @@ export class WorldHud {
     });
   }
   private planetName(slug: string): string { return this.atlas?.projects.find(p => p.s === slug)?.n ?? slug; }
+  /** el mundo gigante que toca explorar; con el tutorial en marcha no, porque ahí el comandante enseña a conquistar */
+  private nextWorld(): string | null { return this.atlas && guideDone('universe') ? WORLD_PATH.find(id => !this.w.discovered.includes(id)) ?? null : null; }
+  /** «Siguiente objetivo»: primero los mundos gigantes, en el orden de las misiones; ya explorados, el planeta ajeno más fácil */
+  private goNext() {
+    const id = this.nextWorld(), t = id && this.ev.searchTargets().find(x => x.kind === 'node' && x.ref === id);
+    if (t) this.ev.onNavigate(t); else this.ev.onNextTarget();
+  }
   private flyTo(slug?: string) {
     const i = this.atlas?.projects.findIndex(p => p.s === slug) ?? -1;
     if (i < 0) this.ev.onNextTarget(); else this.ev.onFlyToStar('project', i);
@@ -985,6 +992,8 @@ export class WorldHud {
   }
   /** lo que toca ahora, siempre a la vista, y sus planetas señalados en el mapa */
   private drawMission() {
+    const world = this.nextWorld(), goal = this.$('#u-goal');
+    if (goal) goal.textContent = world ? tr('Explora {0}', NODES.find(n => n.id === world)?.name ?? '') : tr('Vuela al planeta más fácil');
     const el = this.$('#u-mission'), seen = this.atlas ? tourSeen() : null, m = this.atlas ? current(this.w) : null;
     el.classList.toggle('tour', !!seen);
     if (seen) {
