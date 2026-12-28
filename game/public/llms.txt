@@ -1,0 +1,17 @@
+# Stellar Conquer
+
+> A free browser strategy game where every planet is a real Stellar project. You conquer planets in 3 to 5 minute battles, and a Soroban contract verifies each win before the planet changes owner. It runs on Stellar testnet, with coins that have no value.
+
+The site is a 3D app that needs JavaScript and WebGL. These pages explain it in text:
+
+- [README](https://github.com/GA-Asso/stellar-conquer/blob/main/README.md): what it does, who it is for, how to run it, what is real and what is simulated
+- [Guide for reviewers and coding agents](https://github.com/GA-Asso/stellar-conquer/blob/main/AGENTS.md): commands to check it and where each claim lives in the code
+- [Contract map by activity](https://github.com/GA-Asso/stellar-conquer/blob/main/docs/CONTRACT-MAP.md): which contract each part of the game uses, with example transactions
+- [Everything on Stellar](https://github.com/GA-Asso/stellar-conquer/blob/main/docs/ONCHAIN.md): contracts, tokens, pools and the transaction that created each one
+- [Contracts and our own security review](https://github.com/GA-Asso/stellar-conquer/blob/main/docs/CONTRACTS.md): not an independent audit
+
+## Direct links
+
+- [Quick tour, no wallet](https://stellar-conquer.vercel.app/?tour)
+- [Blend's world](https://stellar-conquer.vercel.app/?mundo=blend)
+- [Guided on-chain route, about 15 minutes](https://stellar-conquer.vercel.app/?ruta)
