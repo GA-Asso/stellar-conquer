@@ -51,13 +51,13 @@ Un solo camino, de menos a más:
 
 ### Aterriza y aprende
 
-Diez de los proyectos grandes tienen un mundo que se recorre a pie: **Blend, Soroswap, Aquarius, DeFindex, Reflector, Freighter
-(ahora Varial), MoneyGram, USDC, Etherfuse y Benji**. La nave atraviesa la atmósfera, se abre la rampa y bajan los robots.
+Ocho de los proyectos grandes tienen un mundo que se recorre a pie: **Blend, Soroswap, Aquarius, DeFindex, Reflector, Freighter
+(ahora Varial), MoneyGram y Etherfuse**. La nave atraviesa la atmósfera, se abre la rampa y bajan los robots.
 Después exploras a tu aire. Cuatro torres cuentan los pasos de cómo funciona de verdad ese proyecto y solo se encienden en el
 orden correcto. Los cristales dorados que flotan guardan datos del proyecto, tomados del directorio de Raven. Un letrero junto a la
 pista enseña el logo oficial del proyecto, sin alterar, solo para decir de quién es el mundo.
 
-![Seis de los diez mundos: Blend, Aquarius, Varial (antes Freighter), Soroswap, Etherfuse y Reflector](docs/img/worlds.jpg)
+![Seis de los ocho mundos: Blend, Aquarius, Varial (antes Freighter), Soroswap, Etherfuse y Reflector](docs/img/worlds.jpg)
 
 Blend es el más completo: un laboratorio de frascos gigantes con cuatro experimentos. Juntas depósitos en un pool común, provocas
 un problema en uno de tres pools aislados y ves cómo su respaldo cubre la pérdida, y bajas el precio de una garantía hasta que
@@ -96,20 +96,30 @@ Varial es un glaciar azul bajo auroras que se mueven, con una llave gigante en e
 - **La forja de llaves.** Tu navegador crea un par de llaves de Stellar de verdad y abre su cuenta en testnet, sin wallet. La llave secreta no se enseña ni se guarda, y desaparece al salir.
 - **El sello de la firma.** Firmas un pago y alguien cambia la cantidad: la puerta comprueba la firma y se cierra. La firma y la comprobación son reales; no se envía ningún pago.
 - **El guardián de las doce palabras.** Cinco visitantes te piden algo. Decides en quién confiar y aprendes a reconocer los engaños de siempre.
+- **Los cristales de la frase.** Cuatro cristales se encienden en un orden que tienes que repetir. Las mismas palabras en otro orden no abren una wallet.
+- **El vuelo de la transacción.** Llevas tu transacción firmada por nueve aros, los validadores, antes de que se acabe el tiempo.
 
 MoneyGram es un puerto rojo con banderines, boyas y agua turquesa:
 
 - **La ventanilla de ida y vuelta.** Una simulación de cómo el efectivo se vuelve USDC y otra vez efectivo en otro país, sin comisiones ni datos personales.
 - **El barco de los cinco segundos.** El juego envía un pago real de XLM entre dos cuentas desechables de testnet y el barco llega cuando Stellar lo confirma. Ves los segundos, la comisión y la transacción. No pasa por MoneyGram.
-- **El clasificador de memos.** Tres personas comparten una cuenta. Pones cada pago en su casillero según su memo.
+- **Los buzones de los memos.** Tres personas cobran en una misma cuenta. Lees el número pintado en cada pago, el memo, y lo mandas al buzón con ese número.
+- **Las tres casetas.** ¿En cuál recibe más pesos tu familia? Las comisiones y los cambios son inventados, y con cada cantidad gana una distinta.
+- **El reparto a contrarreloj.** Llevas seis envíos a la casa con el mismo número de referencia, contra el reloj. Los números se parecen a propósito.
 
-Los otros tres mundos tienen su propio monumento, que cobra vida al encender las torres: una fuente de monedas en USDC, una imprenta de bonos en Etherfuse y la sede de un fondo en Benji.
+Etherfuse es un valle verde fosforescente con arcos de píxeles y una imprenta de bonos gigante en el centro. Los retratos son los logos oficiales de sus seis bonos, tomados sin alterar de [la ficha de Stellar de Etherfuse](https://etherfuse.com/.well-known/stellar.toml):
 
-Cada movimiento real en Blend, Soroswap, Aquarius o DeFindex enseña el enlace a su transacción en Stellar mientras se confirma, al terminar y en una lista con los últimos.
+- **El mostrador de los bonos.** Un cambio real de XLM por CETES (México) o TESOURO (Brasil) de prueba, por Soroswap en testnet y firmado con tu passkey ([ejemplo](https://stellar.expert/explorer/testnet/tx/5572eb710b488a9026de0d480259492c87b42915b130fc91121cce41477d5aa0)).
+- **El jardín de los bonos.** Una simulación con un interés inventado: pasa el tiempo, sigues teniendo los mismos tokens y [cada uno vale más](https://support.etherfuse.com/articles/9435502372-how-stablebond-yield-works).
+- **La balanza del respaldo.** Una simulación: lees cuatro noticias y mantienes un token en circulación por cada bono guardado.
+- **La galería de los bonos.** ¿Qué gobierno debe el dinero que hay detrás de cada retrato?
+- **La caza de los bonos.** Cualquiera puede crear un token llamado CETES. Atrapas los del emisor verificado y esquivas las copias.
+
+Cada movimiento real en Blend, Soroswap, Aquarius, DeFindex o Etherfuse enseña el enlace a su transacción en Stellar mientras se confirma, al terminar y en una lista con los últimos.
 
 ![Aterrizaje en Blend, en inglés](docs/img/landing-world-en.jpg)
 
-**Los tres mundos están conectados a los protocolos reales.** En Blend, los depósitos y préstamos ocurren en [el pool de Blend en testnet que acepta el USDC de Circle](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW):
+**En Blend, el dinero se mueve en el protocolo real.** Los depósitos y préstamos ocurren en [el pool de Blend en testnet que acepta el USDC de Circle](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW):
 
 - **Depositar.** Desde el frasco grande depositas USDC, XLM, CETES o TESOURO de prueba (versiones de prueba de bonos de México y Brasil, de Etherfuse). Cinco frasquitos se llenan con tus intereses, segundo a segundo, y se vuelcan en el
   grande. La cantidad se lee del pool; entre lecturas se estima con la curva de intereses del propio pool.
@@ -127,7 +137,7 @@ intereses son bajos (cerca de 0,003 % al año para USDC el 27 de diciembre), as�
 
 Cada torre y cada experimento acaban con una pregunta, y la cámara enseña lo que cambió.
 
-Se entra con **Explorar** y luego **Aterrizar**, que deja elegir entre los diez, o directo a uno: [Blend](https://stellar-conquer.vercel.app/?mundo=blend).
+Se entra con **Explorar** y luego **Aterrizar**, que deja elegir entre los ocho, o directo a uno: [Blend](https://stellar-conquer.vercel.app/?mundo=blend).
 
 ### Qué es real y qué es simulado
 

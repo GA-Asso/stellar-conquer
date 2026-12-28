@@ -110,13 +110,13 @@ them, or press **/** to search, and its card shows what it does, its SCF funding
 
 ### Land and learn
 
-Ten of the big projects have a world you can walk: **Blend, Soroswap, Aquarius, DeFindex, Reflector, Freighter (now Varial),
-MoneyGram, USDC, Etherfuse and Benji**. Your dropship crosses the atmosphere, the ramp opens and your robots step out. Then
+Eight of the big projects have a world you can walk: **Blend, Soroswap, Aquarius, DeFindex, Reflector, Freighter (now Varial),
+MoneyGram and Etherfuse**. Your dropship crosses the atmosphere, the ramp opens and your robots step out. Then
 you are free to explore. Four towers tell the steps of how that project really works, and they only light up in the right
 order. The floating golden crystals hold facts about the project from the Raven directory snapshot. A sign next to the landing
 pad shows the project's official logo, unaltered, only to say whose world it is.
 
-![Six of the ten worlds: Blend, Aquarius, Varial (formerly Freighter), Soroswap, Etherfuse and Reflector](docs/img/worlds.jpg)
+![Six of the eight worlds: Blend, Aquarius, Varial (formerly Freighter), Soroswap, Etherfuse and Reflector](docs/img/worlds.jpg)
 
 Blend is the most complete one: a laboratory of giant flasks with four experiments. You gather deposits into a shared pool,
 break one of three isolated pools and watch its backstop cover the loss, and lower the price of a collateral until the loan
@@ -155,22 +155,32 @@ Varial is a blue glacier under moving auroras, with a giant key at its heart:
 - **The key forge.** Your browser creates a real Stellar key pair and opens its account on testnet, with no wallet. The secret key is never shown or saved, and it's gone when you leave.
 - **The signature seal.** Sign a payment, then let someone change the amount: the gate checks the signature and closes. The signing and the check are real; no payment is sent.
 - **The guardian of the twelve words.** Five visitors ask for something. You decide who to trust, and learn to spot the usual scams.
+- **The phrase crystals.** Four crystals light up in an order you have to repeat. The same words in another order don't open a wallet.
+- **The transaction's flight.** Carry your signed transaction through nine rings, the validators, before time runs out.
 
 MoneyGram is a red harbour with flags, buoys and turquoise water:
 
 - **The there-and-back counter.** A simulation of cash turning into USDC and back into cash in another country, with no fees or personal data.
 - **The five-second boat.** The game sends a real XLM payment between two throwaway testnet accounts, and the boat arrives when Stellar confirms it. You see the seconds, the fee and the transaction. It doesn't go through MoneyGram.
-- **The memo sorter.** Three people share one account. Put each payment in the right locker by its memo.
+- **The memo mailboxes.** Three people get paid into one account. Read the number painted on each payment, the memo, and send it to the mailbox with that number.
+- **The three booths.** Which one gets your family the most pesos? Fees and exchange rates are made up, and a different booth wins for each amount.
+- **The delivery race.** Run six transfers to the house with the same reference number, against the clock. The numbers look alike on purpose.
 
-The other three worlds have their own landmark, which comes alive as you light the towers: a coin fountain for USDC, a bond press for Etherfuse and a fund hall for Benji.
+Etherfuse is a phosphorescent green valley of pixel arches, with a giant bond press at its heart. The portraits are the official logos of its six bonds, taken unaltered from [Etherfuse's own Stellar file](https://etherfuse.com/.well-known/stellar.toml):
 
-Every real move on Blend, Soroswap, Aquarius or DeFindex shows a link to its transaction on Stellar while it confirms, when it finishes and in a list of your latest ones.
+- **The bond counter.** A real swap of XLM for test CETES (Mexico) or TESOURO (Brazil) through Soroswap on testnet, signed with your passkey ([example](https://stellar.expert/explorer/testnet/tx/5572eb710b488a9026de0d480259492c87b42915b130fc91121cce41477d5aa0)).
+- **The bond garden.** A simulation with a made-up rate: time passes, you keep the same number of tokens and [each one is worth more](https://support.etherfuse.com/articles/9435502372-how-stablebond-yield-works).
+- **The backing scale.** A simulation: read four news items and keep one token in circulation for each bond in storage.
+- **The bond gallery.** Which government owes the money behind each portrait?
+- **The bond hunt.** Anyone can create a token called CETES. Catch the ones from the verified issuer and dodge the copies.
+
+Every real move on Blend, Soroswap, Aquarius, DeFindex or Etherfuse shows a link to its transaction on Stellar while it confirms, when it finishes and in a list of your latest ones.
 
 | | |
 |---|---|
 | ![Landing on Blend](docs/img/landing-world-en.jpg) | ![Three isolated pools on Blend: only the orange one has a loss](docs/img/world-en.jpg) |
 
-**The three worlds are connected to the real protocols.** On Blend, deposits and loans happen in [the Blend testnet pool that takes Circle's USDC](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW):
+**On Blend, the money moves in the real protocol.** Deposits and loans happen in [the Blend testnet pool that takes Circle's USDC](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW):
 
 - **Deposit.** From the big jar you deposit test USDC, XLM, CETES or TESOURO (test versions of Mexican and Brazilian government bonds, by Etherfuse). Five small jars fill with your interest, second by second, and pour into the big one.
   The amount is read from the pool; between reads it is estimated with the pool's own interest curve.
@@ -188,7 +198,7 @@ a different USDC. Its rates are low (about 0.003% a year for USDC on December 27
 
 Each tower and experiment ends with a question, and the camera shows what changed.
 
-Open **Explore**, then **Land** and pick one of the ten, or go straight to one: [Blend](https://stellar-conquer.vercel.app/?mundo=blend).
+Open **Explore**, then **Land** and pick one of the eight, or go straight to one: [Blend](https://stellar-conquer.vercel.app/?mundo=blend).
 
 ### The Raven Observatory
 
