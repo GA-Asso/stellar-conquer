@@ -64,18 +64,19 @@ Cuentas emisoras: [`GDEGPHV3…I2CC`](https://stellar.expert/explorer/testnet/ac
 
 ## 3. Mercados
 
-Abrimos cuatro en [Soroswap](https://soroswap.finance) el 23 de diciembre de 2026. El contrato del mercado es de Soroswap; la primera liquidez salió de nuestra tesorería y fijó el precio de salida.
+Abrimos cuatro en [Soroswap](https://soroswap.finance) el 23 de diciembre de 2026 y un quinto, STAR / USDC, el 27. El contrato del mercado es de Soroswap; la primera liquidez salió de nuestra tesorería y fijó el precio de salida.
 
 | Mercado | Lo que pusimos | Precio de salida | Dirección | Apertura |
 |---|---|---|---|---|
 | STAR / XLM | 2,000 STAR + 2,000 XLM | 1 XLM | [`CALAQ5WT…M45S`](https://stellar.expert/explorer/testnet/contract/CALAQ5WT46RRBS6KYRTBJJYLUGSCEZDIBV6KVGYLM6BABYUSUTQZM45S) | [414747d7](https://stellar.expert/explorer/testnet/tx/414747d7a6b004bb32bd34e7f5d6a0259e3f45e31fbc3ac15394cf1b5d24e6f0) |
+| STAR / USDC (27 dic) | 4.078 STAR + 1.560 USDC | 0,3825 USDC | [`CBXAM5NR…L77W`](https://stellar.expert/explorer/testnet/contract/CBXAM5NRVT7GROQPVZC73UIDNOOHWDMMTD2CCVVRSZROVUIBNFXXL77W) | [693b815a](https://stellar.expert/explorer/testnet/tx/693b815ab4c1ffa89fe7f5233c4a13ee5ac0aaf3bcd8cca49b60e0261ca104b3) |
 | LMN / XLM | 15,000 LMN + 1,500 XLM | 0.10 XLM | [`CAYGIJS6…O2B6`](https://stellar.expert/explorer/testnet/contract/CAYGIJS6XZ6YOGFC3B3Z3E2HNSALU4SIJ737O4KSDCHSWYLWPYVTO2B6) | [fe100db6](https://stellar.expert/explorer/testnet/tx/fe100db6d4fe8d03e9aa584eae50e4c0899577f9e35011a10528e2cd9c824d8e) |
 | MTL / XLM | 10,000 MTL + 1,500 XLM | 0.15 XLM | [`CDA44KJM…GKLY`](https://stellar.expert/explorer/testnet/contract/CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY) | [b04c77b4](https://stellar.expert/explorer/testnet/tx/b04c77b44c0220b73ee063bd37a7035c215fcdc884c3b6eec47f3044f9e04ea5) |
 | NRG / XLM | 6,000 NRG + 1,500 XLM | 0.25 XLM | [`CDJUBKLH…6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | [f32f9600](https://stellar.expert/explorer/testnet/tx/f32f9600e0114064dcfe84edc1b2d73e14921fea5691fad202dcd6a0c02ab0f8) |
 
 El juego usa también el mercado USDC / XLM ([`CCBX3NZT…7RQS`](https://stellar.expert/explorer/testnet/contract/CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS)), que ya existía. Si uno de los nuestros se aleja más de 2 % de su precio, Anchor lo devuelve mientras le dure la reserva.
 
-También se pueden depositar XLM de prueba en el pool 2.1 de Blend en testnet ([`CB3447A4…A52Q`](https://stellar.expert/explorer/testnet/contract/CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q)) y pedir USDC de prueba con XLM de garantía, con la passkey y sin contrato nuestro de por medio. El pool es de Blend; nosotros solo lo llamamos. Pruebas desde una cuenta desechable: [depósito](https://stellar.expert/explorer/testnet/tx/7c2c68bda232c6721eef60385a93842f071fe977bbe8543013259720066ee75e) · [garantía y préstamo](https://stellar.expert/explorer/testnet/tx/a1f100417d2e0d8ae6b125889b71a6f9e8adfd859dff277df1f68d9de58f99cc).
+También se pueden depositar XLM, USDC, wETH o wBTC de prueba en el pool 2.1 de Blend en testnet ([`CB3447A4…A52Q`](https://stellar.expert/explorer/testnet/contract/CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q)) y pedir USDC de prueba con XLM de garantía, con la passkey y sin contrato nuestro de por medio. El pool es de Blend; nosotros solo lo llamamos. Pruebas desde una cuenta desechable: [depósito](https://stellar.expert/explorer/testnet/tx/7c2c68bda232c6721eef60385a93842f071fe977bbe8543013259720066ee75e) · [garantía y préstamo](https://stellar.expert/explorer/testnet/tx/a1f100417d2e0d8ae6b125889b71a6f9e8adfd859dff277df1f68d9de58f99cc).
 
 ## 4. USDC desde otras redes
 
@@ -102,7 +103,7 @@ Con la CLI de Stellar y Rust, en la red de pruebas. Los scripts crean sus propia
 | 1 | `infra/deploy.sh` | STAR, LMN, MTL, NRG, Armory, Conquest, Vault y el bloqueo del emisor |
 | 2 | `stellar contract deploy` con `galaxy.wasm` (`--admin --catalog`), `duel.wasm` (`--galaxy --token --treasury`), `profile.wasm` | El mapa compartido, las apuestas y los perfiles |
 | 3 | `GALAXY=C… ISSUER=… infra/deploy-mine.sh` | Mine y sus cuatro recursos |
-| 4 | `SEND=1 infra/seed-dex.sh` | Los cuatro mercados |
+| 4 | `SEND=1 infra/seed-dex.sh` | Los cinco mercados. El de STAR / USDC necesita antes USDC en la tesorería |
 | 5 | `SEND=1 infra/deploy-rewards.sh` | Rewards y su fondo de premios |
 | 6 | `SEND=1 infra/deploy-anchor.sh` | Anchor y su reserva |
 | 7 | `SEND=1 infra/deploy-market.sh` | El mercado de planetas |

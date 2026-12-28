@@ -16,7 +16,7 @@ flowchart LR
   D <-->|XLM · USDC| W
   G -->|owner of the planet| M[Mine]
   M -->|4 resources| W
-  W <-->|swaps| S[(4 Soroswap markets)]
+  W <-->|swaps| S[(5 Soroswap markets)]
   W <-->|deposits| L[(Blend pool)]
   A[Anchor] <-->|keeps the price| S
 ```
@@ -64,18 +64,19 @@ Issuing accounts: [`GDEGPHV3…I2CC`](https://stellar.expert/explorer/testnet/ac
 
 ## 3. Markets
 
-We opened four on [Soroswap](https://soroswap.finance) on 23 December 2026. The market contract is Soroswap’s; the first liquidity came from our treasury and set the starting price.
+We opened four on [Soroswap](https://soroswap.finance) on 23 December 2026 and a fifth, STAR / USDC, on the 27th. The market contract is Soroswap’s; the first liquidity came from our treasury and set the starting price.
 
 | Market | What we put in | Starting price | Address | Opened |
 |---|---|---|---|---|
 | STAR / XLM | 2,000 STAR + 2,000 XLM | 1 XLM | [`CALAQ5WT…M45S`](https://stellar.expert/explorer/testnet/contract/CALAQ5WT46RRBS6KYRTBJJYLUGSCEZDIBV6KVGYLM6BABYUSUTQZM45S) | [414747d7](https://stellar.expert/explorer/testnet/tx/414747d7a6b004bb32bd34e7f5d6a0259e3f45e31fbc3ac15394cf1b5d24e6f0) |
+| STAR / USDC (27 Dec) | 4,078 STAR + 1,560 USDC | 0.3825 USDC | [`CBXAM5NR…L77W`](https://stellar.expert/explorer/testnet/contract/CBXAM5NRVT7GROQPVZC73UIDNOOHWDMMTD2CCVVRSZROVUIBNFXXL77W) | [693b815a](https://stellar.expert/explorer/testnet/tx/693b815ab4c1ffa89fe7f5233c4a13ee5ac0aaf3bcd8cca49b60e0261ca104b3) |
 | LMN / XLM | 15,000 LMN + 1,500 XLM | 0.10 XLM | [`CAYGIJS6…O2B6`](https://stellar.expert/explorer/testnet/contract/CAYGIJS6XZ6YOGFC3B3Z3E2HNSALU4SIJ737O4KSDCHSWYLWPYVTO2B6) | [fe100db6](https://stellar.expert/explorer/testnet/tx/fe100db6d4fe8d03e9aa584eae50e4c0899577f9e35011a10528e2cd9c824d8e) |
 | MTL / XLM | 10,000 MTL + 1,500 XLM | 0.15 XLM | [`CDA44KJM…GKLY`](https://stellar.expert/explorer/testnet/contract/CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY) | [b04c77b4](https://stellar.expert/explorer/testnet/tx/b04c77b44c0220b73ee063bd37a7035c215fcdc884c3b6eec47f3044f9e04ea5) |
 | NRG / XLM | 6,000 NRG + 1,500 XLM | 0.25 XLM | [`CDJUBKLH…6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | [f32f9600](https://stellar.expert/explorer/testnet/tx/f32f9600e0114064dcfe84edc1b2d73e14921fea5691fad202dcd6a0c02ab0f8) |
 
-The game also uses the USDC / XLM market ([`CCBX3NZT…7RQS`](https://stellar.expert/explorer/testnet/contract/CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS)), which already existed. When one of ours drifts more than 2% from its price, Anchor brings it back while its reserve lasts.
+The game also uses the USDC / XLM market ([`CCBX3NZT…7RQS`](https://stellar.expert/explorer/testnet/contract/CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS)), which already existed. When one of ours drifts more than 2% from its price, Anchor brings it back while its reserve lasts. Anchor only looks at the markets against XLM, so nobody corrects STAR / USDC but the traders.
 
-Players can also deposit test XLM in Blend's own 2.1 testnet pool ([`CB3447A4…A52Q`](https://stellar.expert/explorer/testnet/contract/CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q)) and borrow test USDC against XLM, with their passkey and no contract of ours in between. The pool is Blend's; we only call it. Tests from a throwaway account: [deposit](https://stellar.expert/explorer/testnet/tx/7c2c68bda232c6721eef60385a93842f071fe977bbe8543013259720066ee75e) · [collateral and loan](https://stellar.expert/explorer/testnet/tx/a1f100417d2e0d8ae6b125889b71a6f9e8adfd859dff277df1f68d9de58f99cc).
+Players can also deposit test XLM, USDC, wETH or wBTC in Blend's own 2.1 testnet pool ([`CB3447A4…A52Q`](https://stellar.expert/explorer/testnet/contract/CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q)) and borrow test USDC against XLM, with their passkey and no contract of ours in between. The pool is Blend's; we only call it. Tests from a throwaway account: [deposit](https://stellar.expert/explorer/testnet/tx/7c2c68bda232c6721eef60385a93842f071fe977bbe8543013259720066ee75e) · [collateral and loan](https://stellar.expert/explorer/testnet/tx/a1f100417d2e0d8ae6b125889b71a6f9e8adfd859dff277df1f68d9de58f99cc).
 
 ## 4. USDC from other networks
 
@@ -102,7 +103,7 @@ With the Stellar CLI and Rust, on testnet. The scripts create their own test ide
 | 1 | `infra/deploy.sh` | STAR, LMN, MTL, NRG, Armory, Conquest, Vault and the issuer lock |
 | 2 | `stellar contract deploy` with `galaxy.wasm` (`--admin --catalog`), `duel.wasm` (`--galaxy --token --treasury`), `profile.wasm` | The shared map, bets and profiles |
 | 3 | `GALAXY=C… ISSUER=… infra/deploy-mine.sh` | Mine and its four resources |
-| 4 | `SEND=1 infra/seed-dex.sh` | The four markets |
+| 4 | `SEND=1 infra/seed-dex.sh` | The five markets. STAR / USDC needs USDC in the treasury first |
 | 5 | `SEND=1 infra/deploy-rewards.sh` | Rewards and its prize pot |
 | 6 | `SEND=1 infra/deploy-anchor.sh` | Anchor and its reserve |
 | 7 | `SEND=1 infra/deploy-market.sh` | The planet market |

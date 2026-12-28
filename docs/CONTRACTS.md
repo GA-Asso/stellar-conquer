@@ -197,12 +197,13 @@ WASM hash: `a85038d4a09fc779881c883558d6b1a4b8b6fd83f182ddc21706d20d61f42756`.
 
 ## Liquidity pools
 
-The four markets the game treasury opened on Soroswap on 23 December 2026, with `infra/seed-dex.sh`. The code is Soroswap's, not
+The five markets the game treasury opened on Soroswap (four on 23 December 2026, STAR / USDC on the 27th), with `infra/seed-dex.sh`. The code is Soroswap's, not
 ours, and our review doesn't cover it. We supplied the first liquidity, which set the first price.
 
 | Pool | Address | What we put in |
 |---|---|---|
 | STAR / XLM | [`CALAQ5WT46RRBS6KYRTBJJYLUGSCEZDIBV6KVGYLM6BABYUSUTQZM45S`](https://stellar.expert/explorer/testnet/contract/CALAQ5WT46RRBS6KYRTBJJYLUGSCEZDIBV6KVGYLM6BABYUSUTQZM45S) | 2,000 STAR + 2,000 XLM |
+| STAR / USDC | [`CBXAM5NRVT7GROQPVZC73UIDNOOHWDMMTD2CCVVRSZROVUIBNFXXL77W`](https://stellar.expert/explorer/testnet/contract/CBXAM5NRVT7GROQPVZC73UIDNOOHWDMMTD2CCVVRSZROVUIBNFXXL77W) | 4,078 STAR + 1,560 USDC |
 | LMN / XLM | [`CAYGIJS6XZ6YOGFC3B3Z3E2HNSALU4SIJ737O4KSDCHSWYLWPYVTO2B6`](https://stellar.expert/explorer/testnet/contract/CAYGIJS6XZ6YOGFC3B3Z3E2HNSALU4SIJ737O4KSDCHSWYLWPYVTO2B6) | 15,000 LMN + 1,500 XLM |
 | MTL / XLM | [`CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY`](https://stellar.expert/explorer/testnet/contract/CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY) | 10,000 MTL + 1,500 XLM |
 | NRG / XLM | [`CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | 6,000 NRG + 1,500 XLM |

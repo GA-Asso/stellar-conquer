@@ -110,10 +110,12 @@ goes to auction. The flasks are our own design, inspired by the project's brand;
 |---|---|
 | ![Landing on Blend](docs/img/landing-world-en.jpg) | ![Three isolated pools on Blend: only the orange one has a loss](docs/img/world-en.jpg) |
 
-**Two of them are connected to the real protocol**, in [Blend's own 2.1 testnet pool](https://stellar.expert/explorer/testnet/contract/CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q):
+**Three of them are connected to real protocols**, Blend and Soroswap. Deposits and loans happen in [Blend's own 2.1 testnet pool](https://stellar.expert/explorer/testnet/contract/CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q):
 
-- **Deposit.** From the golden jar you deposit 10, 100 or 500 test XLM. Five small jars fill with your interest, second by second, and pour into the big one.
+- **Deposit.** From the big jar you deposit test XLM, USDC, wETH or wBTC. Five small jars fill with your interest, second by second, and pour into the big one.
   The amount is read from the pool; between reads it is estimated with the pool's own interest curve.
+- **Swap.** At the swap arch you trade XLM, Blend's USDC, wETH, wBTC and STAR for each other, through Soroswap markets. Two jars show it: one empties while
+  the other fills. The same signature covers trades that pass through a third coin.
 - **Borrow.** From the scale you lock XLM and borrow 10 test USDC in a single transaction. The scale then shows your real collateral and debt. Lowering the
   price of XLM and opening an auction are simulations and say so. When you repay, you get the collateral back; the interest is owed in USDC the player doesn't
   have, so a tiny debt stays, with a sliver of XLM behind it.
@@ -167,7 +169,7 @@ audits, developer activity and hackathons. The data is a snapshot from Stellar S
 | Walkable worlds | **They run in the browser**. The steps were written from each project's public documentation; the landscapes are invented. The STAR they pay goes to your in-game balance |
 | Initial owner of each planet | Simulated distribution |
 | DEX | **Real on testnet**: swaps on Soroswap, signed with the passkey. See [the markets](#a-real-dex) |
-| Deposit and loan in Blend | **Real on testnet**: in Blend's own 2.1 pool, signed with the passkey. Price drops and auctions in its world are simulated |
+| Swap, deposit and loan in Blend's world | **Real on testnet**: in Blend's own 2.1 pool, signed with the passkey. Price drops and auctions in its world are simulated |
 | Prizes for conquering | **Real on testnet**: 10 STAR, 20 LMN, 20 MTL and 10 NRG per win proven by Galaxy, paid by [`CAZFCGUV…WNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7) |
 | Other earnings (stations, orders, All-out war) | **They stay in the game.** The browser counts them, so they can't be proven: they buy and craft items, but never reach your wallet. All-out war pays no STAR; it gives a rank, badges and crafting resources, all kept in your browser |
 | Item shop, shipyard, orders, crafting, and the long All-out war mode | **They run in the browser**, items and ships included. When your in-game balance falls short, the rest is paid from your wallet with a real transaction. The Conquest, Armory and Vault contracts are deployed, but the game doesn't call them yet |
@@ -335,6 +337,7 @@ exchange already running on Stellar testnet, from the player's passkey wallet. P
 |---|---|---|
 | USDC / XLM | [`CCBX3NZT…7RQS`](https://stellar.expert/explorer/testnet/contract/CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS) | Already there, with Circle's test USDC |
 | STAR / XLM | [`CALAQ5WT…M45S`](https://stellar.expert/explorer/testnet/contract/CALAQ5WT46RRBS6KYRTBJJYLUGSCEZDIBV6KVGYLM6BABYUSUTQZM45S) | The game treasury: 2,000 STAR and 2,000 XLM |
+| STAR / USDC | [`CBXAM5NR…L77W`](https://stellar.expert/explorer/testnet/contract/CBXAM5NRVT7GROQPVZC73UIDNOOHWDMMTD2CCVVRSZROVUIBNFXXL77W) | The game treasury: 4,078 STAR and 1,560 of Circle's test USDC, on 27 December |
 | LMN / XLM | [`CAYGIJS6…O2B6`](https://stellar.expert/explorer/testnet/contract/CAYGIJS6XZ6YOGFC3B3Z3E2HNSALU4SIJ737O4KSDCHSWYLWPYVTO2B6) | The game treasury: 15,000 LMN and 1,500 XLM |
 | MTL / XLM | [`CDA44KJM…GKLY`](https://stellar.expert/explorer/testnet/contract/CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY) | The game treasury: 10,000 MTL and 1,500 XLM |
 | NRG / XLM | [`CDJUBKLH…6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | The game treasury: 6,000 NRG and 1,500 XLM |
@@ -344,7 +347,7 @@ network, with a link to each of the latest transactions. The public node keeps a
 LMN, MTL and NRG a dashed line marks the value the Anchor defends.
 
 **Where the prices come from.** Each pool holds two coins and the price is one reserve divided by the other. The amounts in
-the table set the first price of our four markets (1 STAR = 1 XLM, for example). Since then swaps move it, by the
+the table set the first price of our five markets (1 STAR = 1 XLM, for example). Since then swaps move it, by the
 usual x·y=k rule with a 0.30% fee, and the [Anchor contract](docs/CONTRACTS.md#anchor) brings it back when it drifts more than 2%. These are test coins: the prices say nothing about real value.
 
 Only the DEX needs these pools. Bets don't: the winners are paid with what the losing side staked.
@@ -502,12 +505,13 @@ How each one works, how they fit together and what our review found: **[Contract
 
 ### Liquidity pools
 
-The [real DEX](#a-real-dex) uses these Soroswap pools on testnet. The game treasury opened four of them:
+The [real DEX](#a-real-dex) uses these Soroswap pools on testnet. The game treasury opened five of them:
 
 | Pool | Address | Opened by us |
 |---|---|---|
 | USDC / XLM | [`CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS`](https://stellar.expert/explorer/testnet/contract/CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS) | No, it already existed |
 | STAR / XLM | [`CALAQ5WT46RRBS6KYRTBJJYLUGSCEZDIBV6KVGYLM6BABYUSUTQZM45S`](https://stellar.expert/explorer/testnet/contract/CALAQ5WT46RRBS6KYRTBJJYLUGSCEZDIBV6KVGYLM6BABYUSUTQZM45S) | Yes, 23 December 2026 |
+| STAR / USDC | [`CBXAM5NRVT7GROQPVZC73UIDNOOHWDMMTD2CCVVRSZROVUIBNFXXL77W`](https://stellar.expert/explorer/testnet/contract/CBXAM5NRVT7GROQPVZC73UIDNOOHWDMMTD2CCVVRSZROVUIBNFXXL77W) | Yes, 27 December 2026 |
 | LMN / XLM | [`CAYGIJS6XZ6YOGFC3B3Z3E2HNSALU4SIJ737O4KSDCHSWYLWPYVTO2B6`](https://stellar.expert/explorer/testnet/contract/CAYGIJS6XZ6YOGFC3B3Z3E2HNSALU4SIJ737O4KSDCHSWYLWPYVTO2B6) | Yes, 23 December 2026 |
 | MTL / XLM | [`CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY`](https://stellar.expert/explorer/testnet/contract/CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY) | Yes, 23 December 2026 |
 | NRG / XLM | [`CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | Yes, 23 December 2026 |
@@ -560,7 +564,7 @@ Passkeys work on `localhost`, not on `127.0.0.1`. To run the tests and build eve
 
 ```bash
 cd game
-pnpm test     # 196 tests
+pnpm test     # 198 tests
 pnpm build
 
 cd ../contracts
