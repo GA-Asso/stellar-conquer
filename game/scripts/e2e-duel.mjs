@@ -10,7 +10,7 @@ const [pilot, rival] = [Keypair.random(), Keypair.random()], addr = k => new Add
 const signer = k => async e => authorizeEntry(e, k, (await net.server.getLatestLedger()).sequence + 60, net.PASSPHRASE);
 const call = (k, contract, method, ...args) => net.submit(contract.call(method, ...args).body.invokeHostFunctionOp.hostFunction, [], signer(k));
 const held = async k => Number(await net.read(new Contract(token).call('balance', addr(k)))) / 1e7;
-const check = (name, ok) => { console.log(ok ? 'bien ' : 'MAL  ', name); if (!ok) process.exitCode = 1; };
+const check = (name, ok) => { console.log(ok ? 'ok  ' : 'BAD ', name); if (!ok) process.exitCode = 1; };
 
 for (const k of [pilot, rival]) await net.friendbot(k.publicKey());
 if (coin === 'USDC') for (const k of [pilot, rival]) {
@@ -24,10 +24,10 @@ if (coin === 'USDC') for (const k of [pilot, rival]) {
 const map = await galaxy.readMap(), slug = galaxy.PLANETS.find(p => p[1] === 0 && !map.has(p[0]))[0], [faction, ...planet] = await galaxy.battleArgs(slug, 0), before = [await held(pilot), await held(rival)];
 const open = await call(pilot, duel, 'open', addr(pilot), i128(5), faction, ...planet), id = open.value.id; console.log('open', slug, open.hash);
 const bet = await call(rival, duel, 'bet', addr(rival), addr(pilot), u32(id), nativeToScVal(false), i128(3)); console.log('bet', bet.hash);
-await call(rival, duel, 'claim', addr(rival), addr(pilot), u32(id)).then(() => check('nadie cobra antes del final', false), e => check(`nadie cobra antes del final (${e.code ?? e.message})`, true));
+await call(rival, duel, 'claim', addr(rival), addr(pilot), u32(id)).then(() => check('nobody collects before the end', false), e => check(`nobody collects before the end (${e.code ?? e.message})`, true));
 const resign = await call(pilot, new Contract(dep.contracts.galaxy), 'resign', addr(pilot)); console.log('resign', resign.hash);
 const paid = await call(rival, duel, 'claim', addr(rival), addr(pilot), u32(id)); console.log('claim', Number(paid.value) / 1e7, coin, paid.hash);
-const back = await call(pilot, duel, 'claim', addr(pilot), addr(pilot), u32(id)).then(r => Number(r.value) / 1e7, () => 0); console.log('el piloto recupera', back, coin);
-const after = [await held(pilot), await held(rival)]; console.log('piloto', (after[0] - before[0]).toFixed(4), 'rival', (after[1] - before[1]).toFixed(4));
-if (coin === 'USDC') { check('quien acertó gana', after[1] > before[1]); check('entre los dos solo falta la comisión', before[0] + before[1] - after[0] - after[1] < 0.2 && before[0] + before[1] >= after[0] + after[1]); }
+const back = await call(pilot, duel, 'claim', addr(pilot), addr(pilot), u32(id)).then(r => Number(r.value) / 1e7, () => 0); console.log('the pilot gets back', back, coin);
+const after = [await held(pilot), await held(rival)]; console.log('pilot', (after[0] - before[0]).toFixed(4), 'rival', (after[1] - before[1]).toFixed(4));
+check('whoever was right earns', after[1] > before[1]); check('between both, only the fee is missing', before[0] + before[1] - after[0] - after[1] < 0.2 && before[0] + before[1] >= after[0] + after[1]);
 await vite.close(); process.exit();

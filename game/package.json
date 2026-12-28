@@ -2,7 +2,7 @@
   "name": "stellar-conquer",
   "private": true,
   "version": "0.1.0",
-  "description": "Stellar Conquer: RTS espacial en 3D sobre el ecosistema Stellar",
+  "description": "Stellar Conquer: 3D strategy game where every planet is a real Stellar project and a Soroban contract verifies each win",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -10,6 +10,9 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "check:testnet": "node ../infra/check-contracts.mjs",
+    "e2e:duel": "node scripts/e2e-duel.mjs XLM",
+    "e2e:battle": "node scripts/e2e-testnet.mjs",
     "snapshot": "node scripts/raven-snapshot.mjs"
   },
   "dependencies": {
