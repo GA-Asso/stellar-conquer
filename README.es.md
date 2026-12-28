@@ -54,13 +54,14 @@ Un solo camino, de menos a más:
 Diez de los proyectos grandes tienen un mundo que se recorre a pie: **Blend, Soroswap, Aquarius, DeFindex, Reflector, Freighter
 (ahora Varial), MoneyGram, USDC, Etherfuse y Benji**. La nave atraviesa la atmósfera, se abre la rampa y bajan los robots.
 Después exploras a tu aire. Cuatro torres cuentan los pasos de cómo funciona de verdad ese proyecto y solo se encienden en el
-orden correcto. Los cristales dorados que flotan guardan datos del proyecto, tomados del directorio de Raven.
+orden correcto. Los cristales dorados que flotan guardan datos del proyecto, tomados del directorio de Raven. Un letrero junto a la
+pista enseña el logo oficial del proyecto, sin alterar, solo para decir de quién es el mundo.
 
 ![Seis de los diez mundos: Blend, Aquarius, Varial (antes Freighter), Soroswap, Etherfuse y Reflector](docs/img/worlds.jpg)
 
 Blend es el más completo: un laboratorio de frascos gigantes con cuatro experimentos. Juntas depósitos en un pool común, provocas
 un problema en uno de tres pools aislados y ves cómo su respaldo cubre la pérdida, y bajas el precio de una garantía hasta que
-el préstamo se subasta. Los frascos son un diseño nuestro inspirado en la marca del proyecto; no son su logo.
+el préstamo se subasta. Los frascos son un diseño nuestro inspirado en la marca del proyecto.
 
 Soroswap es un cruce morado donde las monedas viajan por caminos de luz, con cuatro sitios propios:
 
@@ -69,11 +70,20 @@ Soroswap es un cruce morado donde las monedas viajan por caminos de luz, con cua
 - **La mesa de rutas.** Compara todos los caminos entre dos monedas con los precios de ahora en testnet y enciende el que más entrega. No mueve dinero.
 - **El tren de todo o nada.** Una simulación de por qué un cambio con varios pasos se cumple completo o se deshace.
 
-Cada movimiento real en Blend o Soroswap enseña el enlace a su transacción en Stellar mientras se confirma, al terminar y en una lista con los últimos.
+Aquarius es una costa violeta de agua que brilla, donde una ánfora flotante mantiene llena una fuente. Tiene tres sitios:
+
+- **El manantial de AQUA.** El [pool real de XLM y AQUA de Aquarius en testnet](https://stellar.expert/explorer/testnet/contract/CCSXYUVLYALKJGIIYMGYLZI447VS6TDWFTVDL43B4IKK2WERHLWUVCRC). Cambias XLM por AQUA, aportas las dos
+  monedas, ves caer tus premios en AQUA segundo a segundo, los cobras y retiras. Entre lecturas, el contador se estima con el ritmo de premios del propio pool. Código: [`game/src/chain/aqua.ts`](game/src/chain/aqua.ts).
+- **La marea de los votos.** Una simulación de cómo los votos deciden a dónde van los premios, con el mínimo de 0,5 % y el tope de 10 % por mercado de Aquarius.
+- **El glaciar de ICE.** Una simulación de bloquear AQUA para tener poder de voto: hasta diez veces por tres años, y se derrite con el tiempo.
+
+El pool es de Aquarius, no nuestro, y ellos programan sus premios: si se pausan, el juego lo dice.
+
+Cada movimiento real en Blend, Soroswap o Aquarius enseña el enlace a su transacción en Stellar mientras se confirma, al terminar y en una lista con los últimos.
 
 ![Aterrizaje en Blend, en inglés](docs/img/landing-world-en.jpg)
 
-**Los dos mundos están conectados a los protocolos reales.** En Blend, los depósitos y préstamos ocurren en [el pool de Blend en testnet que acepta el USDC de Circle](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW):
+**Los tres mundos están conectados a los protocolos reales.** En Blend, los depósitos y préstamos ocurren en [el pool de Blend en testnet que acepta el USDC de Circle](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW):
 
 - **Depositar.** Desde el frasco grande depositas USDC, XLM, CETES o TESOURO de prueba (versiones de prueba de bonos de México y Brasil, de Etherfuse). Cinco frasquitos se llenan con tus intereses, segundo a segundo, y se vuelcan en el
   grande. La cantidad se lee del pool; entre lecturas se estima con la curva de intereses del propio pool.
@@ -809,6 +819,7 @@ El [DEX real](#un-dex-real) usa estos pools de Soroswap en testnet. La tesorerí
 | NRG / XLM | [`CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | Sí, 23 de diciembre de 2026 |
 | Router de Soroswap | [`CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD`](https://stellar.expert/explorer/testnet/contract/CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD) | No, ya existía |
 | Pool de Blend con el USDC de Circle | [`CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW`](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW) | No, no es nuestro |
+| Pool de XLM y AQUA de Aquarius | [`CCSXYUVLYALKJGIIYMGYLZI447VS6TDWFTVDL43B4IKK2WERHLWUVCRC`](https://stellar.expert/explorer/testnet/contract/CCSXYUVLYALKJGIIYMGYLZI447VS6TDWFTVDL43B4IKK2WERHLWUVCRC) | No, es de Aquarius |
 
 **Diseño de la economía** (desplegada en testnet; el servicio verificador aún no existe):
 

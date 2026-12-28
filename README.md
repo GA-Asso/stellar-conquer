@@ -113,13 +113,14 @@ them, or press **/** to search, and its card shows what it does, its SCF funding
 Ten of the big projects have a world you can walk: **Blend, Soroswap, Aquarius, DeFindex, Reflector, Freighter (now Varial),
 MoneyGram, USDC, Etherfuse and Benji**. Your dropship crosses the atmosphere, the ramp opens and your robots step out. Then
 you are free to explore. Four towers tell the steps of how that project really works, and they only light up in the right
-order. The floating golden crystals hold facts about the project from the Raven directory snapshot.
+order. The floating golden crystals hold facts about the project from the Raven directory snapshot. A sign next to the landing
+pad shows the project's official logo, unaltered, only to say whose world it is.
 
 ![Six of the ten worlds: Blend, Aquarius, Varial (formerly Freighter), Soroswap, Etherfuse and Reflector](docs/img/worlds.jpg)
 
 Blend is the most complete one: a laboratory of giant flasks with four experiments. You gather deposits into a shared pool,
 break one of three isolated pools and watch its backstop cover the loss, and lower the price of a collateral until the loan
-goes to auction. The flasks are our own design, inspired by the project's brand; it isn't its logo.
+goes to auction. The flasks are our own design, inspired by the project's brand.
 
 Soroswap is a purple crossroads where coins travel along paths of light, with four places of its own:
 
@@ -128,13 +129,22 @@ Soroswap is a purple crossroads where coins travel along paths of light, with fo
 - **The route table.** It compares every path between two coins at current testnet prices and lights up the one that delivers the most. No money moves.
 - **The all-or-nothing train.** A simulation of why a swap with several steps either completes in full or is undone.
 
-Every real move on Blend or Soroswap shows a link to its transaction on Stellar while it confirms, when it finishes and in a list of your latest ones.
+Aquarius is a violet shore with glowing water, where a floating jar keeps a fountain full. It has three places:
+
+- **The AQUA spring.** The real [Aquarius XLM / AQUA pool on testnet](https://stellar.expert/explorer/testnet/contract/CCSXYUVLYALKJGIIYMGYLZI447VS6TDWFTVDL43B4IKK2WERHLWUVCRC). You swap XLM for AQUA, add both coins, watch your
+  AQUA rewards drip second by second, claim them and withdraw. Between reads the counter is estimated with the pool's own reward rate. Code: [`game/src/chain/aqua.ts`](game/src/chain/aqua.ts).
+- **The tide of votes.** A simulation of how votes decide where rewards go, with Aquarius's minimum of 0.5% and cap of 10% per market.
+- **The ICE glacier.** A simulation of locking AQUA to get voting power: up to ten times for three years, and it melts as time passes.
+
+The pool belongs to Aquarius, not to us, and its rewards are scheduled by them: if they pause, the game says so.
+
+Every real move on Blend, Soroswap or Aquarius shows a link to its transaction on Stellar while it confirms, when it finishes and in a list of your latest ones.
 
 | | |
 |---|---|
 | ![Landing on Blend](docs/img/landing-world-en.jpg) | ![Three isolated pools on Blend: only the orange one has a loss](docs/img/world-en.jpg) |
 
-**Both worlds are connected to the real protocols.** On Blend, deposits and loans happen in [the Blend testnet pool that takes Circle's USDC](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW):
+**The three worlds are connected to the real protocols.** On Blend, deposits and loans happen in [the Blend testnet pool that takes Circle's USDC](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW):
 
 - **Deposit.** From the big jar you deposit test USDC, XLM, CETES or TESOURO (test versions of Mexican and Brazilian government bonds, by Etherfuse). Five small jars fill with your interest, second by second, and pour into the big one.
   The amount is read from the pool; between reads it is estimated with the pool's own interest curve.
@@ -544,6 +554,7 @@ The [real DEX](#a-real-dex) uses these Soroswap pools on testnet. The game treas
 | NRG / XLM | [`CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | Yes, 23 December 2026 |
 | Soroswap router | [`CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD`](https://stellar.expert/explorer/testnet/contract/CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD) | No, it already existed |
 | Blend pool with Circle's USDC | [`CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW`](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW) | No, it is not ours |
+| Aquarius XLM / AQUA pool | [`CCSXYUVLYALKJGIIYMGYLZI447VS6TDWFTVDL43B4IKK2WERHLWUVCRC`](https://stellar.expert/explorer/testnet/contract/CCSXYUVLYALKJGIIYMGYLZI447VS6TDWFTVDL43B4IKK2WERHLWUVCRC) | No, it is Aquarius's |
 
 ### Resources and main functions
 
