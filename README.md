@@ -142,11 +142,17 @@ DeFindex is a green valley of turning gears, with a giant vault door that opens 
 
 - **The XLM vault.** The real [DeFindex vault on testnet](https://stellar.expert/explorer/testnet/contract/CCLV4H7WTLJQ7ATLHBBQV2WW3OINF3FOY5XZ7VPHZO7NH3D2ZS4GFSF6). You deposit XLM, receive shares and withdraw them whenever you like. On 28 December 2026 its manager had none of it invested, so it was earning no interest, and the game says so.
 - **The strategy board.** A simulation: spread the money across three strategies, stop one and rescue its funds back to the vault.
+- **The two savers.** A simulation with made-up figures: Ana joins early, Leo joins late. Work out what each share is worth and why nobody takes the other's earnings.
+- **The four roles.** Who can move the money, who handles emergencies, who appoints the others and who can withdraw. The roles come from [DeFindex's published contract](https://github.com/paltalabs/defindex/blob/main/apps/contracts/vault/src/lib.rs).
+- **The strategy alarm.** Six strategies work around you. When one fails, reach it before it empties: eight rescues in a minute.
 
 Reflector is a lilac plain with a lighthouse whose mirrors pass the light on:
 
 - **The oracle's prices.** BTC, ETH, SOL and XLM, read live from the [Reflector price contract on testnet](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63), with how long ago they were stored. No wallet needed.
 - **The vote of the nodes.** A simulation: choose how many of seven nodes lie and see which price is stored. More than half must sign the same one.
+- **The last hour.** Thirteen crystals, one for each of the latest prices the oracle really stored on testnet, five minutes apart. Pick XLM, BTC, ETH or SOL and move through the hour.
+- **The mirror board.** Turn the mirrors to take a beam of light, a price from outside, to the oracle. Three boards.
+- **The fresh price.** Follow the lighthouse's light before your price gets old, and stay away from the red one.
 
 The vault and the price contract belong to those projects, not to us.
 

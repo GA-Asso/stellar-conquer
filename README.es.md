@@ -83,11 +83,17 @@ DeFindex es un valle verde de engranes que giran, con una puerta de bóveda giga
 
 - **La bóveda de XLM.** La [bóveda real de DeFindex en testnet](https://stellar.expert/explorer/testnet/contract/CCLV4H7WTLJQ7ATLHBBQV2WW3OINF3FOY5XZ7VPHZO7NH3D2ZS4GFSF6). Depositas XLM, recibes participaciones y las retiras cuando quieras. El 28 de diciembre de 2026 su encargado no tenía nada invertido, así que no ganaba intereses, y el juego lo dice.
 - **El tablero de estrategias.** Una simulación: repartes el dinero entre tres estrategias, detienes una y rescatas sus fondos a la bóveda.
+- **Los dos ahorradores.** Una simulación con cifras inventadas: Ana entra pronto y Leo, tarde. Calculas cuánto vale cada participación y por qué nadie se lleva lo que ganó el otro.
+- **Los cuatro puestos.** Quién puede mover el dinero, quién atiende emergencias, quién nombra a los demás y quién puede retirar. Los puestos salen del [contrato publicado de DeFindex](https://github.com/paltalabs/defindex/blob/main/apps/contracts/vault/src/lib.rs).
+- **La alarma de las estrategias.** Seis estrategias trabajan a tu alrededor. Cuando una falla, llegas antes de que se vacíe: ocho rescates en un minuto.
 
 Reflector es una llanura lila con un faro cuyos espejos se pasan la luz:
 
 - **Los precios del oráculo.** BTC, ETH, SOL y XLM, leídos en vivo del [contrato de precios de Reflector en testnet](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63), con hace cuánto se guardaron. No pide wallet.
 - **La votación de los nodos.** Una simulación: eliges cuántos de siete nodos mienten y ves qué precio se guarda. Más de la mitad tiene que firmar el mismo.
+- **La última hora.** Trece cristales, uno por cada uno de los últimos precios que el oráculo guardó de verdad en testnet, cada cinco minutos. Eliges XLM, BTC, ETH o SOL y te mueves por la hora.
+- **El tablero de espejos.** Giras los espejos para llevar un rayo de luz, un precio de fuera, hasta el oráculo. Tres tableros.
+- **El precio fresco.** Sigues la luz del faro antes de que tu precio se haga viejo y evitas la roja.
 
 La bóveda y el contrato de precios son de esos proyectos, no nuestros.
 
