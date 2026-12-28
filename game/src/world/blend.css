@@ -37,3 +37,9 @@
 /* comprobantes */
 .bl-tx { margin: 10px 0 0; text-align: center; font-size: 15px; } .bl-tx a, .bl-log a { font-weight: 650; color: #1d49d6; text-underline-offset: 3px; } .bl-tx small { font-size: 14px; color: #50659a; }
 .bl-log { margin-top: 20px; } .bl-log h3 { margin: 0 0 4px; font-size: 16px; } .bl-log ul { margin: 0; padding: 0; list-style: none; } .bl-log li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 9px 0; border-top: 1px solid rgba(29, 73, 214, 0.14); font-size: 15px; } .bl-log span { flex: 1; } .bl-log a { font-variant-numeric: tabular-nums; }
+/* Aquarius: dos pasos y los premios que van cayendo */
+.bl-mine.aq { grid-template-columns: 92px 1fr; background: #3b0a66; } .bl-mine.aq :is(small, p) { color: #ecd3ff; } .bl-mine.aq svg { width: 100%; height: auto; }
+.aq-do { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; } .aq-do .u-btn { flex: 1; min-width: 150px; }
+.aq-steps { display: grid; gap: 12px; margin: 16px 0; padding: 0; list-style: none; } .aq-steps li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding: 16px; border-radius: 18px; background: #fff; box-shadow: 0 4px 14px rgba(40, 84, 190, 0.09); }
+.aq-steps li > i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font: 700 19px/1 'Saira Extra Condensed', sans-serif; background: #e6ebf7; color: var(--ink); } .aq-steps li.on > i { background: #872ab0; color: #fff; }
+.aq-steps li > div { display: grid; gap: 10px; } .aq-steps h3 { margin: 5px 0 0; font-size: 18px; color: var(--ink); } .aq-steps p { margin: 0; font-size: 15px; color: var(--soft); } .aq-steps p b { color: var(--ink); } .aq-steps :is(.u-cta, .u-btn) { display: flex; align-items: center; justify-content: center; gap: 10px; }

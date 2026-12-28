@@ -9,13 +9,13 @@ import type { TradeMarket } from '../chain/trade';
 import { about, BLEND_COINS, digits, LIQUID, token, type BlendCoin } from './blendCoins';
 import { bestRoute, spotPrice } from './economy';
 import { dangerPrice, fillJars, grownTo, health, JARS, jarSize, level, type Loan } from './yield';
-import { keepMove, lastMoves, shortTx, txUrl } from './moves';
+import { keepMove, moveLog, onItsWay, some, type MoveKind } from './moves';
 import './blend.css';
 
 const AMOUNTS = [10, 100, 500], EVERY = 6000, ASK = 10, /** si el precio empeora más que esto al firmar, el cambio se cancela */ SLIP = 0.01, GREEN = '#46d873';
 export type BlendTab = 'lend' | 'swap' | 'loan';
-export type Move = 'in' | 'out' | 'loan' | 'back' | 'swap' | 'old';
-export interface BlendOptions { tab?: BlendTab; /** en el mundo de Soroswap solo se cambia */ only?: 'swap'; onWallet(): void; /** cada lectura de la red */ onState?(s: BlendState): void; /** la red confirmó un movimiento */ onMoved?(kind: Exclude<Move, 'old'>, r: Moved): void }
+type Move = 'in' | 'out' | 'loan' | 'back' | 'swap' | 'old';
+export interface BlendOptions { tab?: BlendTab; /** en el mundo de Soroswap solo se cambia */ only?: 'swap'; onWallet(): void; /** cada lectura de la red */ onState?(s: BlendState): void; /** la red confirmó un movimiento */ onMoved?(kind: MoveKind, r: Moved): void }
 
 let count = 0;
 const flask = 'M22 5H38V20C38 25 53 29 53 40V63Q53 70 46 70H14Q7 70 7 63V40C7 29 22 25 22 20Z';
@@ -35,8 +35,6 @@ export function blendPanel(root: HTMLElement, o: BlendOptions): () => void {
   chain.catch(() => { offline = true; if (open) draw(); });
   const n = (x: number, d = 2) => x.toLocaleString(LOCALE, { minimumFractionDigits: d, maximumFractionDigits: d }), big = (x: number) => x.toLocaleString(LOCALE, { notation: 'compact', maximumFractionDigits: 1 });
 
-  /** cantidades de cualquier activo: 0,0012 wBTC y 1.200 XLM */
-  const some = (x: number) => x.toLocaleString(LOCALE, { maximumFractionDigits: x >= 100 ? 2 : x >= 1 ? 4 : 7 });
   /** los intereses de este mercado son bajos: sin decimales, casi todos serían 0 */
   const pct = (yearly: number) => tr('{0} % al año', yearly < 0.1 ? (yearly * 100).toLocaleString(LOCALE, { maximumSignificantDigits: 2 }) : n(yearly * 100, 0));
   const look = () => { if (loadWallet()?.funded) void chain.then(c => c.leftBehind()).then(b => { behind = b; if (open && !busy) draw(); }, () => { /* se vuelve a mirar al abrir */ }); };
@@ -136,12 +134,8 @@ export function blendPanel(root: HTMLElement, o: BlendOptions): () => void {
     return `<div class="c-done" role="status"><i>✓</i><span>${text}<small>${tr('Confirmado en el ledger {0}.', r.ledger.toLocaleString(LOCALE))}</small>${kind === 'swap' && r.got && !o.only ? `<button class="u-btn" data-put="${r.got.coin}">${tr('Depositar {0} en Blend', r.got.coin)}</button>` : ''}</span><a href="https://stellar.expert/explorer/testnet/tx/${r.hash}" target="_blank" rel="noopener">${tr('Ver en Stellar')}</a></div>`;
   }
 
-  /** el enlace, en cuanto existe: la red tarda unos segundos en mostrarla */
-  const pending = () => busy && going ? `<p class="bl-tx" role="status"><a href="${txUrl(going)}" target="_blank" rel="noopener">${tr('Ver la transacción en Stellar')}</a> <small>${shortTx(going)} · ${tr('aparece en unos segundos')}</small></p>` : '';
-  function history() {
-    const all = lastMoves().filter(m => !o.only || m.kind === 'swap'), name = (m: string) => ({ in: tr('Depósito'), out: tr('Retiro'), old: tr('Retiro'), loan: tr('Préstamo'), back: tr('Devolución'), swap: tr('Cambio') } as Record<string, string>)[m] ?? '';
-    return all.length ? `<section class="bl-log"><h3>${tr('Tus últimos movimientos')}</h3><ul>${all.map(m => `<li><b>${name(m.kind)}</b><span>${some(m.amount)} ${esc(m.coin)}${m.got ? ` → ${some(m.got.amount)} ${esc(m.got.coin)}` : ''}</span><a href="${txUrl(m.hash)}" target="_blank" rel="noopener" aria-label="${tr('Ver la transacción en Stellar')}">${shortTx(m.hash)}</a></li>`).join('')}</ul></section>` : '';
-  }
+  const pending = () => busy && going ? onItsWay(going) : '';
+  const history = () => moveLog(o.only ? ['swap'] : ['in', 'out', 'old', 'loan', 'back', 'swap']);
 
   /** redibuja solo si cambió algo más que los intereses; lo demás lo mueve `tick` */
   function draw() {

@@ -115,7 +115,7 @@ export function buildBlend({ floor, accent }: ExtraContext): Extra {
     id: () => `banco${own?.main.lent ? 1 : 0}`, card: () => ({ text: own?.main.lent ? tr('Tu depósito está trabajando en Blend. Los frasquitos verdes se llenan con tus intereses, según pasan los segundos.') : tr('Este frasco está conectado al pool de Blend en Stellar. Deposita USDC o XLM de prueba, mira cómo se llenan los frasquitos con tus intereses y retíralos cuando quieras.') }),
     offer: () => own?.main.lent ? tr('Depositar más o retirar') : tr('Abrir el depósito'),
     shot: () => ({ at: bank.group.position, size: 7.6, face: 0 }), cheer(fx, m) {
-      const c = m?.r.coin ?? 'XLM', color = LIQUID[c], at = mouth(bank); ring(fx, bank, color); bank.open(m?.kind === 'out' ? 3 : 3.6, 'z'); if (m?.kind === 'in') soak = 1.3;
+      const c = (m?.r.coin ?? 'XLM') as BlendCoin, color = LIQUID[c], at = mouth(bank); ring(fx, bank, color); bank.open(m?.kind === 'out' ? 3 : 3.6, 'z'); if (m?.kind === 'in') soak = 1.3;
       // en vertical no cabe a un lado: se acerca al frasco
       const tall = innerHeight > innerWidth; bankTag.sprite.position.set(BANK_SITE.x, by + (tall ? 7.6 : 6.9), BANK_SITE.z - (tall ? 4.7 : 7));
       if (m) bankTag.show(`${m.kind === 'out' ? '−' : '+'}${amount(m.r.amount, c)}`, '', color, 5);
@@ -138,10 +138,10 @@ export function buildBlend({ floor, accent }: ExtraContext): Extra {
   pois.push({ name: tr('El arco de cambio'), at: new THREE.Vector3(wx, wy + 12, wz), near: 11, walls: [[wx - 5.4, wz, 3], [wx + 5.4, wz, 3]], lends: 'swap',
     id: () => 'cambio', card: () => ({ text: tr('Aquí cambias unos activos por otros en Soroswap: XLM, USDC, CETES y TESOURO. Lo que recibas lo puedes depositar en Blend.') }), offer: () => tr('Cambiar activos'),
     shot: () => ({ at: p.set(wx, wy + 2.6, wz).clone(), size: 9.4, face: Math.PI / 2 }), cheer(fx, m) {
-      const from = LIQUID[m?.r.coin ?? 'XLM'], to = LIQUID[m?.r.got?.coin ?? 'USDC'];
+      const from = LIQUID[(m?.r.coin ?? 'XLM') as BlendCoin], to = LIQUID[(m?.r.got?.coin ?? 'USDC') as BlendCoin];
       gives.tint(from); gets.tint(to); gives.fill = 0.1; gets.fill = 0.9; traded = 4.6; ring(fx, gives, from);
       drip.send(mouth(gives), mouth(gets), from, { n: 46, lift: 5.4, span: 1.25, gap: 0.075, to, size: 1.15 });
-      cash[m?.r.got?.coin ?? 'USDC'].send(mouth(gets), pilot.clone().setY(pilot.y + 2), WHITE, { n: 10, lift: 8, span: 1.6, gap: 0.12, wait: 4.4 });
+      cash[(m?.r.got?.coin ?? 'USDC') as BlendCoin].send(mouth(gets), pilot.clone().setY(pilot.y + 2), WHITE, { n: 10, lift: 8, span: 1.6, gap: 0.12, wait: 4.4 });
     } });
 
   // 2. tres pools que no se tocan y el respaldo del naranja

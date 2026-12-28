@@ -2,6 +2,8 @@
 import type * as THREE from 'three';
 import type { Effects } from '../conquest/fx';
 import type { BlendState, Moved } from '../chain/blend';
+import type { MoveKind } from '../world/moves';
+import { buildAquarius } from './aquarius';
 import { buildBlend } from './blend';
 import { buildSoroswap } from './soroswap';
 import type { Ask } from './worlds';
@@ -16,8 +18,8 @@ export interface Poi {
   /** segundos que dura el plano de `act`, si no son los de siempre */ hold?: number;
   /** un control deslizante de la tarjeta (`data-dial`) cambió: devuelve los textos nuevos, por su `data-out` */
   dial?(name: string, value: number): Record<string, string>;
-  /** abre la hoja de Blend: depósito, cambio o préstamo; `offer` es el texto de su botón */
-  lends?: 'lend' | 'swap' | 'loan'; offer?(): string;
+  /** abre la hoja del proyecto: depósito, cambio o préstamo en Blend, o el pool de Aquarius; `offer` es el texto de su botón */
+  lends?: 'lend' | 'swap' | 'loan' | 'aqua'; offer?(): string;
   /** lo que enfoca la cámara cuando aquí cambia algo: dónde, cuánto mide y desde qué lado se ve */
   shot?(): Shot;
   /** algo se está llenando ahora mismo y merece verse */
@@ -25,9 +27,9 @@ export interface Poi {
   /** pregunta que cierra el experimento, cuando `ready` dice que ya se vio todo */
   ask?: Ask; ready?(): boolean;
   /** prepara la escena antes de que llegue la cámara, para que se vea pasar desde el principio */
-  stage?(kind: 'in' | 'out' | 'loan' | 'back' | 'swap'): void;
+  stage?(kind: MoveKind): void;
   /** celebra lo que se acaba de ver; con un movimiento real, enseña qué activo se movió y hacia dónde */
-  cheer?(fx: Effects, move?: { kind: 'in' | 'out' | 'loan' | 'back' | 'swap'; r: Moved }): void;
+  cheer?(fx: Effects, move?: { kind: MoveKind; r: Moved }): void;
 }
 export interface Shot { at: THREE.Vector3; size: number; face?: number }
 export interface Extra {
@@ -42,4 +44,4 @@ export interface Extra {
   tick(t: number, dt: number, me: THREE.Vector3, fx: Effects): void;
 }
 export interface ExtraContext { floor(x: number, z: number): number; /** lo que se ve desde arriba: el suelo o el agua */ surface(x: number, z: number): number; accent: THREE.Color }
-export const EXTRAS: Record<string, (c: ExtraContext) => Extra> = { blend: buildBlend, soroswap: buildSoroswap };
+export const EXTRAS: Record<string, (c: ExtraContext) => Extra> = { blend: buildBlend, soroswap: buildSoroswap, aquarius: buildAquarius };

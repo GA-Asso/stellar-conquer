@@ -55,13 +55,14 @@ export const WORLDS: SurfaceWorld[] = [
       props: [{ kind: 'tuft', n: 800, size: 1.1, color: '#7c5ad6' }, { kind: 'crystal', n: 120, size: 3.4, color: '#b48cff', glow: 0.5 }, { kind: 'bulb', n: 110, size: 4.2, color: '#c65be0', glow: 0.12 }, { kind: 'pine', n: 80, size: 5, color: '#5b46b8' }, { kind: 'rock', n: 110, size: 1.6, color: '#4a3d78' }] } },
   { node: 'aquarius', place: tr('Las Mareas de AQUA'), goal: tr('Descubre cómo decide la comunidad a dónde van los premios.'),
     steps: [
-      { name: tr('Tienes AQUA'), text: tr('AQUA es la moneda de Aquarius. Quien la tiene puede opinar sobre qué mercados necesitan más liquidez.') },
-      { name: tr('Votas por un mercado'), text: tr('Usas tu AQUA para votar por un par de monedas. Los votos de todos se suman.') },
+      { name: tr('Bloqueas AQUA'), text: tr('AQUA es la moneda de Aquarius. Al bloquearla un tiempo recibes ICE, que es tu poder de voto.') },
+      { name: tr('Votas por un mercado'), text: tr('Usas tu ICE para votar por un par de monedas. Los votos de todos se suman.') },
       { name: tr('Los premios se reparten'), text: tr('Con los votos contados, los mercados elegidos reciben AQUA como premio para quien ponga liquidez en ellos.') },
       { name: tr('Llega la liquidez'), text: tr('Atraídas por esos premios, más personas aportan sus monedas al mercado. Con más liquidez, cambiar sale mejor para todos.') },
     ],
-    land: { seed: 39, amp: 13, freq: 0.012, ridge: 5, step: 0, sea: 0, ground: ['#d8c48a', '#4f9a5a', '#2d6e4e', '#8a7a58'], sky: { top: '#0b3d8c', low: '#9be3ff', sun: '#fff6d8', moon: '#c58bff', clouds: 0.8 }, accent: '#ffdf5e', liquid: { color: '#1390b8', glow: 0 },
-      props: [{ kind: 'tuft', n: 700, size: 1, color: '#6fae58' }, { kind: 'coral', n: 130, size: 2.6, color: '#ff7d9c', glow: 0.15 }, { kind: 'bulb', n: 90, size: 3.6, color: '#5fd08a' }, { kind: 'rock', n: 110, size: 1.5, color: '#7d7660' }] } },
+    land: { seed: 39, amp: 12, freq: 0.012, ridge: 4, step: 0, sea: 0.2, sites: [{ x: 0, z: 49, r: 15 }, { x: -36, z: 62, r: 14, bare: 26 }, { x: 38, z: 62, r: 14, bare: 26 }, { x: 0, z: -56, r: 12, bare: 24 }],
+      ground: ['#f6e3ff', '#b79af0', '#6a4fc4', '#5a2f9c'], sky: { top: '#1b0f6b', low: '#5fd6ee', sun: '#ffe3f6', moon: '#ff9be8', clouds: 0.7 }, accent: '#5fe6f5', liquid: { color: '#12bcd6', glow: 0.3 },
+      props: [{ kind: 'tuft', n: 800, size: 1.1, color: '#2fc4c9' }, { kind: 'coral', n: 150, size: 3.2, color: '#ff7fd8', glow: 0.35 }, { kind: 'coral', n: 80, size: 2.6, color: '#38e0e6', glow: 0.4 }, { kind: 'bulb', n: 90, size: 4.4, color: '#a63fe0', glow: 0.18 }, { kind: 'crystal', n: 46, size: 2.8, color: '#a8ecff', glow: 0.5 }, { kind: 'rock', n: 110, size: 1.6, color: '#5a3a86' }] } },
   { node: 'defindex', place: tr('La Colina de las Bóvedas'), goal: tr('Mira qué pasa con un ahorro desde que entra en la app.'),
     steps: [
       { name: tr('La app conecta'), text: tr('Una wallet o una app integra DeFindex. Sus usuarios ven un botón de ahorro y no necesitan saber qué hay detrás.') },

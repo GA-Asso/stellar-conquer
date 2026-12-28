@@ -4,6 +4,7 @@
 import { Address, Contract, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import { tr } from '../i18n';
 import { BLEND_COINS, type BlendCoin } from '../world/blendCoins';
+import type { MoveCoin } from '../world/moves';
 import { enough, perSecond, supplyRate, type Curve, type Growth, type Loan } from '../world/yield';
 import deployment from './deployment.testnet.json';
 import { balances, ChainError, read, submit } from './net';
@@ -96,7 +97,7 @@ async function request(list: [string, number, number][], signed?: (hash?: string
   }
 }
 
-export interface Moved { amount: number; hash: string; ledger: number; coin: BlendCoin; /** en un cambio, lo que se recibió */ got?: { coin: BlendCoin; amount: number } }
+export interface Moved { amount: number; hash: string; ledger: number; coin: MoveCoin; /** en un cambio, lo que se recibió */ got?: { coin: MoveCoin; amount: number } }
 const me = () => loadWallet()?.id ?? '';
 export async function lend(coin: BlendCoin, amount: number, signed?: (hash?: string) => void): Promise<Moved> {
   const id = me(), had = id ? (await readBlend(id)).vaults[coin] : null, { hash, ledger } = await request([[TRADE_TOKEN[coin], amount, SUPPLY]], signed);

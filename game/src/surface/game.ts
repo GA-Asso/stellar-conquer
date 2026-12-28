@@ -16,7 +16,7 @@ import { ascent, BOARDED, boardingAt, descent, disembark, DOOR, embark, FOOT_Z, 
 import { EXTRAS, type Extra, type Poi, type Shot } from './extras';
 import { lendSheet } from '../world/lendSheet';
 import { digits } from '../world/blendCoins';
-import { shortTx, txUrl } from '../world/moves';
+import { shortTx, some, txUrl } from '../world/moves';
 import { fillJars, grownTo, jarSize } from '../world/yield';
 import type { BlendState } from '../chain/blend';
 import { loadWallet } from '../chain/session';
@@ -262,16 +262,18 @@ export class SurfaceGame {
     const { p } = this.pois[i];
     if (this.sheet || !p.lends) return;
     this.still(); const was = this.own;
-    this.sheet = lendSheet(this.host, { pilot: this.o.pilot, tab: p.lends, only: this.o.world.node === 'soroswap' ? 'swap' : undefined, onState: s => { if (!this.held) this.own = s; }, onClose: () => { this.sheet = null; this.card = ''; },
+    this.sheet = lendSheet(this.host, { pilot: this.o.pilot, tab: p.lends, world: this.o.world.node, onState: s => { if (!this.held) this.own = s; }, onClose: () => { this.sheet = null; this.card = ''; },
       onMoved: (kind, r) => {
-        const got = `${(r.got?.amount ?? 0).toLocaleString(LOCALE, { maximumFractionDigits: 7 })} ${r.got?.coin}`;
+        const got = `${some(r.got?.amount ?? 0)} ${r.got?.coin}`;
         const [title, text] = { in: [tr('Tu depósito está en Blend'), tr('Mira los frasquitos: se llenan con tus intereses.')], out: [tr('Tus {0} volvieron', r.coin), tr('El depósito y sus intereses ya están en tu wallet.')],
           loan: [tr('Tienes un préstamo real'), tr('Tu garantía pesa más que la deuda. Mientras siga así, nadie puede subastarla.')], back: [tr('Préstamo devuelto'), tr('Tu garantía volvió a tu wallet.')],
-          swap: [tr('De {0} a {1}', r.coin, r.got?.coin ?? ''), this.o.world.node === 'blend' ? tr('Recibiste {0}. Ya puedes depositarlos en Blend.', got) : tr('Recibiste {0}. Ya están en tu wallet.', got)] }[kind];
+          swap: [tr('De {0} a {1}', r.coin, r.got?.coin ?? ''), this.o.world.node === 'blend' ? tr('Recibiste {0}. Ya puedes depositarlos en Blend.', got) : tr('Recibiste {0}. Ya están en tu wallet.', got)],
+          get: [tr('Ya tienes AQUA'), tr('Recibiste {0}. Ahora puedes aportarlos al manantial junto a tus XLM.', got)], join: [tr('Tu aporte ya está en Aquarius'), tr('Cada segundo caen premios en AQUA para quienes aportan. Mira cómo gotea tu parte.')],
+          leave: [tr('Tu aporte volvió'), tr('Tus XLM y tu AQUA ya están en tu wallet.')], claim: [tr('Premio cobrado'), tr('Recibiste {0}. Ya están en tu wallet.', `${some(r.amount)} ${r.coin}`)] }[kind];
         // la cámara va al sitio donde pasa, aunque la hoja se abriera en otro
-        const lends = kind === 'swap' ? 'swap' : kind === 'loan' || kind === 'back' ? 'loan' : 'lend', where = this.pois.find(x => x.p.lends === lends)?.p ?? p;
+        const lends = p.lends === 'aqua' ? 'aqua' : kind === 'swap' ? 'swap' : kind === 'loan' || kind === 'back' ? 'loan' : 'lend', where = this.pois.find(x => x.p.lends === lends)?.p ?? p;
         this.own = was; this.held = true; this.sheet?.(); where.stage?.(kind);
-        this.film(where.shot!(), { title, text, live: kind === 'in', tx: r.hash, hold: Infinity, act: () => { this.held = false; where.cheer?.(this.fx, { kind, r }); chime(); void this.askBlend(); } });
+        this.film(where.shot!(), { title, text, live: kind === 'in', tx: r.hash, hold: Infinity, act: () => { this.held = false; where.cheer?.(this.fx, { kind, r }); chime(); if (this.extra?.live) void this.askBlend(); } });
       } });
   }
   /** lo que hay de verdad en Blend; `held`: se espera a que la cámara llegue para enseñar el cambio */

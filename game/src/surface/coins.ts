@@ -2,11 +2,12 @@
 import * as THREE from 'three';
 import { coin } from '../world/coinsPanel';
 import { BLEND_COINS, LIQUID, token, type BlendCoin } from '../world/blendCoins';
+import { AQUA_TINT, drop } from '../world/tides';
 import { buildStream } from './stream';
 
-export type CoinName = BlendCoin | 'STAR';
-export const TINT: Record<CoinName, string> = { ...LIQUID, STAR: '#ff9f43' };
-export const face = (c: CoinName, size = 24) => c === 'STAR' ? coin(c, size) : token(c, size);
+export type CoinName = BlendCoin | 'STAR' | 'AQUA';
+export const TINT: Record<CoinName, string> = { ...LIQUID, STAR: '#ff9f43', AQUA: AQUA_TINT };
+export const face = (c: CoinName, size = 24) => c === 'STAR' ? coin(c, size) : c === 'AQUA' ? drop(size) : token(c, size);
 
 /** `metal`: canto y dos caras, para monedas quietas; `cash`: las que vuelan */
 export function buildCoins<T extends CoinName = BlendCoin>(group: THREE.Group, names = BLEND_COINS as T[]) {
