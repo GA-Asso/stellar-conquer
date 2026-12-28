@@ -6,6 +6,8 @@ import { ascent, BOARDED, boardingAt, deck, descent, disembark, DOOR, embark, FO
 import { CENTER, clearance, EDGE, makeGround, PAD, stairs } from '../src/surface/ground';
 import { priceAt, VAULT } from '../src/surface/etherfuse';
 import { AMOUNTS, bestBooth, received } from '../src/surface/moneygram';
+import { BOARDS, follow } from '../src/surface/mirror-games';
+import { sharesFor, TALE, worth } from '../src/surface/vault-games';
 import { surfaceOf, WORLDS } from '../src/surface/worlds';
 import { NODES } from '../src/world/ecosystem';
 
@@ -92,4 +94,18 @@ test('las casetas de envío: cada cantidad la gana una distinta', () => {
 test('el bono madura en su precio y la balanza cuadra con las noticias', () => {
   expect(priceAt(0)).toBe(10); expect(priceAt(12)).toBeCloseTo(10.9); expect(priceAt(24)).toBeGreaterThan(priceAt(12));
   expect(VAULT).toEqual([4, 4 + 5 - 2, 7 - 3, 4]);
+});
+
+test('las participaciones: quien llega tarde no se lleva lo que ya ganaron otros', () => {
+  const leo = sharesFor(TALE.leo, TALE.grown, TALE.ana), all = TALE.ana + leo, total = TALE.grown + TALE.leo;
+  expect(sharesFor(100, 0, 0)).toBe(100); expect(leo).toBe(80);
+  expect(worth(TALE.ana, total, all)).toBeCloseTo(125); expect(worth(leo, total, all)).toBeCloseTo(100);
+});
+
+test('cada tablero de espejos empieza sin resolver y tiene una sola solución', () => {
+  for (const b of BOARDS) {
+    const bits = (s: string) => [...s].map(c => c === '1'), n = b.start.length, wins: string[] = [];
+    for (let m = 0; m < 1 << n; m++) { const s = Array.from({ length: n }, (_, i) => m >> i & 1).join(''); if (follow(b, bits(s)).home) wins.push(s); }
+    expect(wins).toEqual([b.solve]); expect(follow(b, bits(b.start)).home).toBe(false);
+  }
 });

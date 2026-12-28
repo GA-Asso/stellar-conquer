@@ -16,6 +16,14 @@ export function plate(text: string, back: string, ink: string, wide = 1) {
   map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return new THREE.MeshStandardMaterial({ map, roughness: 0.6, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.35 });
 }
 
+/** una rueda dentada con su hueco en medio */
+export function gear(r: number, teeth: number, deep: number, hole = 0.35): THREE.BufferGeometry {
+  const s = new THREE.Shape(), step = Math.PI * 2 / teeth;
+  for (let i = 0; i < teeth; i++) for (const [k, at] of [[0.86, 0], [0.86, 0.3], [1, 0.4], [1, 0.7], [0.86, 0.8]] as const) { const a = (i + at) * step, x = Math.cos(a) * r * k, y = Math.sin(a) * r * k; if (i || at) s.lineTo(x, y); else s.moveTo(x, y); }
+  s.closePath(); s.holes.push(new THREE.Path().absarc(0, 0, r * hole, 0, Math.PI * 2, true));
+  return new THREE.ExtrudeGeometry(s, { depth: deep, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 1, curveSegments: 24 }).translate(0, 0, -deep / 2);
+}
+
 type Height = (x: number, z: number) => number;
 export function buildKit(group: THREE.Group, floor: Height, clock: { value: number }, stone: THREE.Material, metal: THREE.Material) {
   const p = new THREE.Vector3(), v = new THREE.Vector3(), tint = new THREE.Color();

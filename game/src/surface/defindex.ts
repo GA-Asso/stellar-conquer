@@ -8,20 +8,13 @@ import type { BlendCoin } from '../world/blendCoins';
 import { buildCoins, TINT } from './coins';
 import type { Extra, ExtraContext, Poi } from './extras';
 import { dice } from './ground';
-import { buildKit, ease } from './kit';
+import { buildKit, ease, gear } from './kit';
 import { buildStream } from './stream';
+import { buildVaultGames } from './vault-games';
 
 const TEAL = '#12806f', LIME = '#b9f25a', CORAL = '#ff7a59', MINT = '#7ff0d2', WHITE = '#ffffff', AGAIN = 20;
 export const BANK_SITE = { x: -40, z: 60 }, PLAN_SITE = { x: 40, z: 60 };
 const num = (x: number, d = 2) => x.toLocaleString(LOCALE, { maximumFractionDigits: d }), percent = (x: number) => tr('{0} %', num(x, 0));
-
-/** una rueda dentada con su hueco en medio */
-export function gear(r: number, teeth: number, deep: number, hole = 0.35): THREE.BufferGeometry {
-  const s = new THREE.Shape(), step = Math.PI * 2 / teeth;
-  for (let i = 0; i < teeth; i++) for (const [k, at] of [[0.86, 0], [0.86, 0.3], [1, 0.4], [1, 0.7], [0.86, 0.8]] as const) { const a = (i + at) * step, x = Math.cos(a) * r * k, y = Math.sin(a) * r * k; if (i || at) s.lineTo(x, y); else s.moveTo(x, y); }
-  s.closePath(); s.holes.push(new THREE.Path().absarc(0, 0, r * hole, 0, Math.PI * 2, true));
-  return new THREE.ExtrudeGeometry(s, { depth: deep, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 1, curveSegments: 24 }).translate(0, 0, -deep / 2);
-}
 
 export function buildDefindex({ floor, surface }: ExtraContext): Extra {
   const group = new THREE.Group(), pois: Poi[] = [], clock = { value: 0 };
@@ -108,9 +101,12 @@ export function buildDefindex({ floor, surface }: ExtraContext): Extra {
     if (board.state === 3 && late) chest.fill = 0.06 + share[0] / 100 * 0.88;
   }
 
+  // ---------- 3, 4 y 5: los dos ahorradores, los cuatro puestos y la alarma ----------
+  const games = buildVaultGames({ group, floor, kit, stone, metal, teal, lime, coin: metalOf.XLM, cash: cash.XLM, slips }); pois.push(...games.pois);
+
   const close = (me: THREE.Vector3, s: { x: number; z: number }) => Math.hypot(me.x - s.x, me.z - s.z) < 45;
   return {
-    group, pois, wall: 9.4,
+    group, pois, wall: 9.4, racing: games.racing,
     power(x) { power = x; }, solved() { party = 7; },
     tick(t, dt, me, fx) {
       clock.value = t; pilot.copy(me); tickCash(dt); slips.tick(dt); kit.tick(dt); k += (power - k) * Math.min(1, dt * 1.6); turn += dt * (0.12 + k * 0.4 + (party > 0 ? 1 : 0));
@@ -118,7 +114,7 @@ export function buildDefindex({ floor, surface }: ExtraContext): Extra {
       for (const { m, a } of bolts) { const d = 6.4 - Math.min(1, k * 3) * 0.9; m.position.set(Math.cos(a) * d, Math.sin(a) * d, 0.2); } lights.forEach((m, i) => { const on = Math.max(0, Math.min(1, k * 4 - i)); m.color.setRGB(0.15 + on * 1, 0.2 + on * 1.4, 0.15 + on * 0.4); });
       cogs.forEach((m, i) => { m.rotation.z = turn * (i % 2 ? -1.6 : 1.6); });
       if (!asking && t - asked > AGAIN && close(me, BANK_SITE)) void read(t);
-      tickBank(dt, close(me, BANK_SITE)); tickPlan(t, dt, close(me, PLAN_SITE));
+      tickBank(dt, close(me, BANK_SITE)); tickPlan(t, dt, close(me, PLAN_SITE)); games.tick(t, dt, me, fx);
       if (party > 0) { const was = Math.floor(party * 3); party -= dt; if (Math.floor(party * 3) !== was) { const a = Math.random() * Math.PI; cash.XLM.send(new THREE.Vector3(0, MID - 3, 1), new THREE.Vector3(Math.cos(a) * 20, base, 4 + Math.sin(a) * 18), WHITE, { n: 5, lift: 9, span: 1.9, gap: 0.08, size: 1.4 }); burst(fx, new THREE.Vector3(0, MID, 2), [LIME, MINT, CORAL][was % 3], 10); } }
     },
   };

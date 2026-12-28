@@ -5,6 +5,7 @@ import { LOCALE, tr } from '../i18n';
 import type { Feed, Price } from '../chain/prices';
 import type { Extra, ExtraContext, Poi } from './extras';
 import { buildKit, glows } from './kit';
+import { buildMirrorGames } from './mirror-games';
 import { buildStream } from './stream';
 
 const SKY = '#7fd6ff', ROSE = '#ff9fd8', GOLD = '#ffe08a', BAD = '#ff6a5a', GOOD = '#8dffc8', AGAIN = 45, EVERY = 300;
@@ -80,9 +81,12 @@ export function buildReflector({ floor, surface }: ExtraContext): Extra {
     if (near && end && vote.t < TIME + 6) gemTag.show(`$${(ok ? REAL : FAKE).toLocaleString(LOCALE, { minimumFractionDigits: 2 })}`, tr('guardado en el oráculo'), ok ? '#c4ffe2' : '#ffb0a4', 0.6);
   }
 
+  // ---------- 3, 4 y 5: la última hora de precios, el tablero de espejos y el precio fresco ----------
+  const games = buildMirrorGames({ group, floor, kit, stone, metal, ink, mirror, ray, lamp: new THREE.Vector3(0, LAMP + 0.4, 0) }); pois.push(...games.pois);
+
   const close = (me: THREE.Vector3, s: { x: number; z: number }) => Math.hypot(me.x - s.x, me.z - s.z) < 45;
   return {
-    group, pois, wall: 8.4,
+    group, pois, wall: 8.4, racing: games.racing,
     power(x) { power = x; }, solved() { party = 7; },
     tick(t, dt, me, fx) {
       clock.value = t; motes.tick(dt); kit.tick(dt); k += (power - k) * Math.min(1, dt * 1.8); turn += dt * (0.16 + k * 0.25 + (party > 0 ? 1.2 : 0));
@@ -91,7 +95,7 @@ export function buildReflector({ floor, surface }: ExtraContext): Extra {
       // al pasar el haz, cada espejito devuelve un destello
       for (const { m, a } of small) { const d = Math.abs(Math.sin(a + turn)); m.emissiveIntensity = 0.2 + Math.max(0, 1 - d * 5) * 2.2 * lit; }
       if (!asking && t - asked > AGAIN && close(me, PRICE_SITE)) void read(t);
-      tickPrices(dt, close(me, PRICE_SITE)); tickNodes(t, dt, close(me, NODE_SITE));
+      tickPrices(dt, close(me, PRICE_SITE)); tickNodes(t, dt, close(me, NODE_SITE)); games.tick(t, dt, me, fx);
       if (party > 0) { const was = Math.floor(party * 3); party -= dt; if (Math.floor(party * 3) !== was) burst(fx, new THREE.Vector3(0, LAMP + 1, 0), [SKY, ROSE, GOLD][was % 3], 16); }
     },
   };
