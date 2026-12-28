@@ -11,7 +11,8 @@
 .qz { margin: 14px 0 18px; } .qz header { display: flex; align-items: center; gap: 11px; margin-bottom: 12px; font-size: 15.5px; font-weight: 700; } .qz header .sig { width: 38px; height: 38px; } .qz header .sig svg { width: 23px; height: 23px; } .qz header small { margin-left: auto; font-size: 14px; font-weight: 500; color: var(--soft); white-space: nowrap; }
 .u-hud .qz .u-desc { margin: 0; font-size: 15px; line-height: 1.5; } .u-hud .qz h3 { margin: 16px 0 10px; font: 800 31px/0.95 var(--display); letter-spacing: 0; text-transform: uppercase; text-wrap: balance; color: var(--hi); }
 .u-hud .u-card:has(.ms-panel) { width: min(1040px, calc(100vw - 32px)); }
-.ms-list { margin-top: 14px; }
+.ms-list { margin-top: 26px; }
+.ms-list > header { display: flex; align-items: center; gap: 16px; padding-bottom: 16px; } .ms-list > header > i { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 14px; background: #0b1a44; color: #fdda24; font: 800 32px/1 var(--display); } .ms-list > header h3 { font-size: 36px; margin: 0 0 2px; }
 .ms-list article { display: grid; grid-template-columns: 78px minmax(0, 1fr) 150px; gap: 4px 22px; align-items: start; padding: 22px 0; border-top: 1px solid var(--edge); }
 .ms-list .sig { width: 78px; height: 78px; clip-path: polygon(0 0, 78% 0, 100% 22%, 100% 100%, 0 100%); } .ms-list .sig svg { width: 44px; height: 44px; }
 .ms-list .now { margin: 0 -20px 10px; padding: 20px; border: 0; border-radius: 18px; background: color-mix(in srgb, var(--e) 20%, #fff); } .ms-list .now + article { border-top: 0; } .ms-list .over .sig { filter: saturate(0.4); }

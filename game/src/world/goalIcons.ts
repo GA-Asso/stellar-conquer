@@ -1,4 +1,7 @@
 // Íconos del menú inferior del Universo: trazos de 24 × 24 que toman el color del texto.
+import { galaxyOf } from './ecosystem';
+import type { Mission } from './missions';
+
 const draw = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 export const ICON = {
   target: draw('<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>'),
@@ -46,4 +49,7 @@ const SIGIL: Record<string, string> = {
   socios: draw('<path d="M12 7v14M12 21c-5 0-8-3-8.500-7.500M12 21c5 0 8-3 8.500-7.500M8 11h8"/><circle cx="12" cy="4.500" r="2.500"/>'),
   frontera: draw('<path d="m2 20 7-12 4 6 2.500-3.500L22 20zM9 8V2l5 2-5 2"/>'),
 };
+/** emblema de una misión: el de su galaxia o el de su capítulo */
+export const missionHue = (m: Mission) => m.chapter === 'conquista' ? galaxyOf(m.galaxy).color : m.chapter === 'explora' ? '#4fd8ff' : '#ff8a5c';
+export const emblem = (m: Mission) => m.chapter === 'conquista' ? sigil(m.galaxy, missionHue(m)) : `<span class="sig" style="--e:${missionHue(m)}">${m.chapter === 'explora' ? ICON.world : ICON.war}</span>`;
 export const sigil = (galaxy: string, color: string) => `<span class="sig" style="--e:${color}">${SIGIL[galaxy] ?? ICON.target}</span>`;

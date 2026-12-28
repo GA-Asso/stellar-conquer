@@ -21,7 +21,7 @@ import { Input } from './ui/input';
 import { kindOf, RESOURCES } from './world/resources';
 import { consumeLoadout, discover, loadWorld, savedWorld, saveWorld, settleMatch, tickLedger, type MatchLoadout, type Sector, type WorldState } from './world/economy';
 import { WorldHud } from './world/hud';
-import { wonIn } from './world/missions';
+import { WORLD_PATH, wonIn } from './world/missions';
 import { galaxyForProject, starSize, type RavenSnapshot } from './world/atlas';
 import { showMenu } from './world/menu';
 import { Universe } from './world/universe';
@@ -286,7 +286,7 @@ async function landOn(id: string) {
   if (from !== cosmos?.universe) return;
   leaveLobby(); leaveUniverse(); surface?.dispose();
   setMusic('universe');
-  const world = loadWorld(), slug = nodeSlug(id), open = SURFACES.find(w => w.node !== id && !world.discovered.includes(w.node));
+  const world = loadWorld(), slug = nodeSlug(id), open = WORLD_PATH.map(p => SURFACES.find(w => w.node === p)!).find(w => w.node !== id && !world.discovered.includes(w.node));
   const next = open && NODES.find(n => n.id === open.node);
   surface = new SurfaceGame(app, space, {
     world: spot, node, project: atlas?.projects.find(p => p.s === slug) ?? null, color: (factionOf(world.faction) ?? FACTIONS[0]).color, pilot: tr('Piloto de {0}', factionOf(world.faction)?.name ?? 'Stellar'),

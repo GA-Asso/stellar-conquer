@@ -1,14 +1,36 @@
-// Misiones: cada galaxia con planetas tiene la suya. Cuatro planetas concretos por visitar, una pregunta en cada uno y, al
-// final, una batalla en esa galaxia. Pagan recursos para fabricar y una insignia, nunca STAR: lo que cuenta el navegador no
-// se puede comprobar. Lo que se dice de cada proyecto sale de su descripción en el directorio de Raven.
+// Misiones, en tres capítulos: explorar a pie los ocho mundos gigantes, conquistar en cada galaxia (cuatro planetas por visitar,
+// una pregunta en cada uno y una batalla allí) y ganar los sectores de la Guerra total. Es el orden recomendado, no un candado:
+// se puede hacer cualquiera. Pagan recursos para fabricar y una insignia, nunca STAR: lo que cuenta el navegador no se puede
+// comprobar. Lo que se dice de cada proyecto sale de su descripción en el directorio de Raven.
 import { tr } from '../i18n';
 import type { WorldState } from './economy';
 
 export interface Stop { /** slug del proyecto */ slug: string; /** qué hace: la respuesta correcta en su planeta, y una falsa en los demás */ does: string }
-export interface Mission { galaxy: string; name: string; story: string; stops: Stop[] }
+export type Chapter = 'explora' | 'conquista' | 'guerra';
+/** `galaxy` es la clave con la que se guarda: la galaxia en las de conquista, un nombre propio en las demás */
+export interface Mission { galaxy: string; chapter: Chapter; name: string; story: string; stops: Stop[] }
 export interface MissionLog { /** paradas resueltas (slugs) */ seen: string[]; won?: boolean; paid?: boolean }
 
-export const MISSIONS: Mission[] = [
+/** capítulo 1: cada parada es un mundo (el id de su nodo, que es también su slug) y se cumple al completarlo a pie */
+const EXPLORE: Mission[] = [
+  { galaxy: 'mundos-1', chapter: 'explora', name: tr('Del bolsillo a la red'),
+    story: tr('Empieza por lo básico: guarda tu llave, convierte efectivo, cambia monedas y compra un bono. Aterriza en cuatro mundos gigantes.'),
+    stops: ['freighter', 'moneygram', 'soroswap', 'etherfuse'].map(slug => ({ slug, does: '' })) },
+  { galaxy: 'mundos-2', chapter: 'explora', name: tr('El dinero que trabaja'),
+    story: tr('De dónde sale un precio, cómo se presta, cómo se ahorra y quién reparte los premios. Otros cuatro mundos para recorrer a pie.'),
+    stops: ['reflector', 'blend', 'defindex', 'aquarius'].map(slug => ({ slug, does: '' })) },
+];
+/** capítulo 3: cada parada es un sector de la Frontera */
+const WAR: Mission[] = [
+  { galaxy: 'guerra', chapter: 'guerra', name: tr('La toma de la Frontera'),
+    story: tr('Ya conoces la red y sabes pelear. Levanta tu base y gana los cinco sectores de la Guerra total, del más fácil al más duro.'),
+    stops: ['umbral', 'cinturon', 'voragine', 'bastion', 'abismo'].map(slug => ({ slug, does: '' })) },
+];
+/** los mundos en el orden en que se exploran */
+export const WORLD_PATH = EXPLORE.flatMap(m => m.stops.map(s => s.slug));
+
+/** capítulo 2 */
+const CONQUER: Mission[] = ([
   { galaxy: 'nucleo', name: tr('El pulso de la red'),
     story: tr('Una app no puede leer Stellar a ciegas. Sigue el camino de un dato, desde la red hasta la pantalla.'),
     stops: [
@@ -72,25 +94,32 @@ export const MISSIONS: Mission[] = [
       { slug: 'rahat', does: tr('Hace llegar ayuda humanitaria') }, 
       { slug: 'tellus-cooperative', does: tr('Promueve finanzas sostenibles en Latinoamérica') }, 
       { slug: 'pigfi', does: tr('Ayuda a las familias a ahorrar en dólares') }] },
-];
+] satisfies Omit<Mission, 'chapter'>[]).map(m => ({ ...m, chapter: 'conquista' as const }));
+export const MISSIONS: Mission[] = [...EXPLORE, ...CONQUER, ...WAR];
 export const PRIZE = { LMN: 60, MTL: 40, NRG: 25 } as const;
 
 export const missionOf = (galaxy: string | null | undefined): Mission | undefined => MISSIONS.find(m => m.galaxy === galaxy);
 const log = (w: WorldState, galaxy: string): MissionLog => ((w.missions ??= {})[galaxy] ??= { seen: [] });
 
+/** si una parada está hecha: un mundo completado a pie, una pregunta acertada o un sector ganado */
+export function stopDone(w: WorldState, m: Mission, slug: string): boolean {
+  if (m.chapter === 'explora') return w.discovered.includes(slug);
+  if (m.chapter === 'guerra') return w.sectors.some(s => s.id === slug && s.owner === 'player');
+  return !!w.missions?.[m.galaxy]?.seen.includes(slug);
+}
 export interface Progress { /** pasos hechos, de `total` */ done: number; total: number; next: Stop | null; /** solo falta ganar una batalla */ fight: boolean; over: boolean; started: boolean }
 export function progress(w: WorldState, m: Mission): Progress {
-  const l = w.missions?.[m.galaxy], next = m.stops.find(s => !l?.seen.includes(s.slug)) ?? null, seen = m.stops.filter(s => l?.seen.includes(s.slug)).length;
-  return { done: seen + (l?.won ? 1 : 0), total: m.stops.length + 1, next, fight: !next && !l?.won, over: !next && !!l?.won, started: w.mission === m.galaxy || seen > 0 };
+  const battle = m.chapter === 'conquista', won = !battle || !!w.missions?.[m.galaxy]?.won, next = m.stops.find(s => !stopDone(w, m, s.slug)) ?? null, seen = m.stops.filter(s => stopDone(w, m, s.slug)).length;
+  return { done: seen + (battle && won ? 1 : 0), total: m.stops.length + (battle ? 1 : 0), next, fight: !next && !won, over: !next && won, started: w.mission === m.galaxy || seen > 0 };
 }
-/** misión en curso, si no se ha terminado */
+/** misión en curso: la que se eligió o, si no hay, la primera que falte en el orden de los capítulos */
 export function current(w: WorldState): Mission | null {
   const m = missionOf(w.mission);
-  return m && !w.missions?.[m.galaxy]?.paid ? m : null;
+  return m && !w.missions?.[m.galaxy]?.paid ? m : MISSIONS.find(x => !w.missions?.[x.galaxy]?.paid) ?? null;
 }
 /** la parada pendiente que hay en este planeta */
 export function stopAt(w: WorldState, slug: string): { mission: Mission; stop: Stop } | null {
-  for (const mission of MISSIONS) { const stop = mission.stops.find(s => s.slug === slug); if (stop) return w.missions?.[mission.galaxy]?.seen.includes(slug) ? null : { mission, stop }; }
+  for (const mission of CONQUER) { const stop = mission.stops.find(s => s.slug === slug); if (stop) return w.missions?.[mission.galaxy]?.seen.includes(slug) ? null : { mission, stop }; }
   return null;
 }
 /** tres respuestas posibles, siempre en el mismo orden; la correcta cambia de sitio de una parada a otra */
@@ -109,11 +138,11 @@ export function answer(w: WorldState, slug: string, pick: string): boolean {
 /** ganaste un planeta en esta galaxia: cuenta para su misión si ya la habías empezado */
 export function wonIn(w: WorldState, galaxy: string): void {
   const m = missionOf(galaxy);
-  if (m && progress(w, m).started) log(w, galaxy).won = true;
+  if (m?.chapter === 'conquista' && progress(w, m).started) log(w, galaxy).won = true;
 }
 /** paga una misión recién terminada, una sola vez */
 export function collect(w: WorldState): Mission | null {
-  const m = MISSIONS.find(x => progress(w, x).over && !w.missions![x.galaxy].paid);
+  const m = MISSIONS.find(x => progress(w, x).over && !w.missions?.[x.galaxy]?.paid);
   if (!m) return null;
   log(w, m.galaxy).paid = true;
   for (const [a, n] of Object.entries(PRIZE) as [keyof typeof PRIZE, number][]) w.wallet[a] += n;

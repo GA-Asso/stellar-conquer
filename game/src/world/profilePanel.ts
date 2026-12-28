@@ -11,8 +11,7 @@ import { GAME_ASSETS, itemDef, warRecord, type WorldState } from './economy';
 import { FACTIONS, factionOf } from './factions';
 import { BIO_MAX, loadProfile, NAME_MAX, rankOf, saveProfile, standings, warRankOf, type Row } from './profile';
 import { gem, RESOURCES } from './resources';
-import { galaxyOf } from './ecosystem';
-import { sigil } from './goalIcons';
+import { emblem } from './goalIcons';
 import { MISSIONS } from './missions';
 import nova from './img/nova.webp';
 import pulsar from './img/pulsar.webp';
@@ -111,8 +110,8 @@ export function profilePanel(root: HTMLElement, w: WorldState, o: ProfileOptions
     return `<div class="pf-data"><section><h3>${tr('En Stellar')}</h3><p>${tr('Registrado en el contrato Galaxy, red de pruebas')}</p>${chain}
         ${planets.length ? `<div class="pf-chips">${planets.slice(0, PLANETS_SHOWN).map(s => `<button data-planet="${esc(s)}">${esc(o.planet(s))}</button>`).join('')}${planets.length > PLANETS_SHOWN ? `<span>${tr('y {0} más', planets.length - PLANETS_SHOWN)}</span>` : ''}</div>` : ''}</section>
       ${funds ? `<section><h3>${tr('Tu wallet')}</h3><p>${tr('Dinero y activos de prueba')}</p><div class="pf-coins">${(['XLM', 'USDC', ...GAME_ASSETS] as const).map(a => money(coin(a, 32), funds.coins[a], a)).join('')}${RESOURCES.map((r, i) => money(gem(i, 28), funds.resources[i], r.name)).join('')}</div></section>` : ''}
-      <section><h3>${tr('Insignias')}</h3><p>${tr('Una por cada misión de galaxia que completes')}</p>
-        <ul class="pf-badges">${MISSIONS.map(m => `<li class="${w.missions?.[m.galaxy]?.paid ? 'on' : ''}">${sigil(m.galaxy, galaxyOf(m.galaxy).color)}${m.name}</li>`).join('')}</ul></section>
+      <section><h3>${tr('Insignias')}</h3><p>${tr('Una por cada misión que completes')}</p>
+        <ul class="pf-badges">${MISSIONS.map(m => `<li class="${w.missions?.[m.galaxy]?.paid ? 'on' : ''}">${emblem(m)}${m.name}</li>`).join('')}</ul></section>
       <section><h3>${tr('Guerra total')}</h3><p>${tr('Se guarda solo en este navegador')}</p><div class="pf-rank"><b>${warRank.name}</b></div>
         ${warRank.next ? climb(warRank.next.k, warRank.next.left === 1 ? tr('Falta 1 punto para {0}', warRank.next.name) : tr('Faltan {0} puntos para {1}', warRank.next.left, warRank.next.name)) : ''}
         <p class="pf-facts">${tr('{0} victorias y {1} derrotas. Sectores ganados: {2} de {3}.', n(war.wins), n(w.stats.losses), w.sectors.filter(s => s.owner === 'player').length, w.sectors.length)} ${tr('Has visitado {0} proyectos y descubierto {1} nodos.', n(w.visited?.length ?? 0), n(w.discovered.length))}</p></section>

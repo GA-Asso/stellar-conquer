@@ -3,8 +3,10 @@ import raven from '../src/world/data/raven.json';
 import { galaxyForProject, type RavenSnapshot } from '../src/world/atlas';
 import { createWorld } from '../src/world/economy';
 import { CURATED_SLUGS, GALAXIES } from '../src/world/ecosystem';
-import { answer, choices, collect, current, MISSIONS, PRIZE, progress, stopAt, wonIn } from '../src/world/missions';
+import { answer, choices, collect, current, MISSIONS as ALL, PRIZE, progress, stopAt, WORLD_PATH, wonIn } from '../src/world/missions';
+import { WORLDS } from '../src/surface/worlds';
 
+const MISSIONS = ALL.filter(m => m.chapter === 'conquista');
 const projects = new Map((raven as unknown as RavenSnapshot).projects.map(p => [p.s, p]));
 
 it('cada galaxia con planetas tiene su misión', () => {
@@ -42,6 +44,24 @@ it('una misión avanza al acertar, exige ganar una batalla y paga una sola vez, 
   wonIn(w, m.galaxy);
   expect(collect(w)).toBe(m);
   expect(collect(w)).toBeNull();
-  expect(current(w)).toBeNull();
+  expect(current(w)).not.toBe(m);
   expect(w.wallet).toEqual({ ...before, LMN: before.LMN + PRIZE.LMN, MTL: before.MTL + PRIZE.MTL, NRG: before.NRG + PRIZE.NRG });
+});
+
+it('el camino va en orden: primero los ocho mundos, luego las galaxias y al final la guerra', () => {
+  expect([...new Set(ALL.map(m => m.chapter))]).toEqual(['explora', 'conquista', 'guerra']);
+  expect([...WORLD_PATH].sort()).toEqual(WORLDS.map(w => w.node).sort());
+  expect(new Set(ALL.map(m => m.galaxy)).size).toBe(ALL.length);
+  const w = createWorld(1);
+  expect(current(w)).toBe(ALL[0]);
+  // completar un mundo a pie hace avanzar su misión, y al acabar los cuatro toca la siguiente
+  WORLD_PATH.slice(0, 4).forEach((id, i) => { w.discovered.push(id); expect(progress(w, ALL[0]).done).toBe(i + 1); });
+  expect(collect(w)).toBe(ALL[0]); expect(current(w)).toBe(ALL[1]);
+  w.discovered.push(...WORLD_PATH.slice(4)); expect(collect(w)).toBe(ALL[1]);
+  expect(current(w)?.chapter).toBe('conquista');
+  // se puede saltar el orden
+  w.mission = 'guerra'; expect(current(w)?.chapter).toBe('guerra');
+  const war = current(w)!; expect(war.stops.map(s => s.slug)).toEqual(w.sectors.map(s => s.id));
+  w.sectors.forEach(s => { s.owner = 'player'; }); expect(progress(w, war)).toMatchObject({ done: 5, total: 5, over: true });
+  expect(collect(w)).toBe(war); expect(collect(w)).toBeNull();
 });

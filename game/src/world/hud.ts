@@ -19,7 +19,7 @@ import { Stick } from '../ui/stick';
 import type { Seat } from './helm';
 import './dock.css';
 import './missions.css';
-import { answer, choices, collect, current, MISSIONS, PRIZE, progress, stopAt, wonIn } from './missions';
+import { answer, choices, collect, current, MISSIONS, PRIZE, progress, stopAt, stopDone, WORLD_PATH, wonIn, type Chapter, type Mission } from './missions';
 import { profilePanel, type ProfileTab } from './profilePanel';
 import { gem, kindOf, RESOURCES } from './resources';
 import { payout } from './payout';
@@ -40,7 +40,7 @@ import './sheet.css';
 import { buyShip, flyShip, shipDef } from './shipyard';
 import { GALAXIES, NODES, DISCOVERABLE, galaxyOf, nodeSlug, type Galaxy, type WorldNode } from './ecosystem';
 import { surfaceOf, WORLDS } from '../surface/worlds';
-import { ICON, sigil, WORLD_ICON } from './goalIcons';
+import { emblem, ICON, missionHue, sigil, WORLD_ICON } from './goalIcons';
 import { STATUS_INFO, galaxyForProject, galaxyStats, projectUrl, usd, type RavenProject, type RavenSnapshot, type Star } from './atlas';
 import { observatoryHtml, wireObservatory } from './observatory';
 import { searchTargets, type SearchTarget } from './search';
@@ -197,7 +197,7 @@ export class WorldHud {
       <div class="dock" role="toolbar" aria-label="${tr('Qué hacer')}"><button class="u-peek" id="u-peek"></button><button id="u-next">${ICON.target}<span><b>${tr('Siguiente objetivo')}</b><small>${tr('Vuela al planeta más fácil')}</small></span></button>
         <div class="dk-more" id="u-more">
           <div class="dk-set"><button class="dk dk-open" aria-expanded="false" aria-haspopup="true">${ICON.world}<span>${tr('Explorar')}</span>${CHEVRON}</button><div class="dk-pop">
-            ${item('u-missions', ICON.flag, tr('Misiones'), tr('Cuatro planetas por visitar en cada galaxia'), 'J')}${item('u-ships', ICON.ship, tr('Astillero'), tr('Compra naves nuevas con lo que ganas'), 'N')}${item('u-worlds', ICON.world, tr('Aterrizar'), tr('Baja a un mundo y camina por él'))}</div></div>
+            ${item('u-missions', ICON.flag, tr('Misiones'), tr('Explora los mundos, conquista galaxias y gana la guerra'), 'J')}${item('u-ships', ICON.ship, tr('Astillero'), tr('Compra naves nuevas con lo que ganas'), 'N')}${item('u-worlds', ICON.world, tr('Aterrizar'), tr('Baja a un mundo y camina por él'))}</div></div>
           <div class="dk-set"><button class="dk dk-open" aria-expanded="false" aria-haspopup="true">${ICON.war}<span>${tr('Jugar')}</span>${CHEVRON}</button><div class="dk-pop">
             ${item('u-war', ICON.war, tr('Guerra total'), tr('Partida larga: base, ejército y Núcleo rival'))}${item('u-market', ICON.market, tr('Pronósticos'), tr('Acierta quién gana un planeta o una batalla'))}</div></div>
           <button class="dk" id="u-mine" title="${tr('Recoge lo que producen los planetas que conquistaste')}">${ICON.mine}<span>${tr('Mis planetas')}</span></button>
@@ -651,7 +651,8 @@ export class WorldHud {
   }
 
   private infoBody(n: WorldNode): string {
-    if (!n.quiz) return '';
+    // los mundos gigantes se descubren a pie, no con una pregunta en la ficha
+    if (!n.quiz || (surfaceOf(n.id) && !this.w.discovered.includes(n.id))) return '';
     if (this.w.discovered.includes(n.id)) return `<div class="u-done">${tr('✓ Nodo descubierto')}</div>`;
     return `<div class="qz"><h3>${esc(n.quiz.q)}</h3><div class="qz-opts">${n.quiz.options.map((o, i) => `<button data-quiz="${i}">${esc(o)}</button>`).join('')}</div>
       <p class="qz-pay">${tr('Recompensa: {0} {1}', n.reward!.amount, n.reward!.asset)}</p></div>`;
@@ -934,8 +935,8 @@ export class WorldHud {
     });
   }
   private openWorlds() {
-    const done = (id: string) => this.w.discovered.includes(id), won = WORLDS.filter(w => done(w.node)).length;
-    const card = this.openModal(`<div class="wd-panel"><h2>${tr('Explorar mundos')}</h2><p class="u-lead">${tr('Aterriza y descubre cómo funciona cada proyecto. Completados: {0} de {1}.', won, WORLDS.length)}</p><div class="wd-grid">${WORLDS.map(w => {
+    const done = (id: string) => this.w.discovered.includes(id), won = WORLDS.filter(w => done(w.node)).length, list = WORLD_PATH.map(id => WORLDS.find(w => w.node === id)!);
+    const card = this.openModal(`<div class="wd-panel"><h2>${tr('Explorar mundos')}</h2><p class="u-lead">${tr('Aterriza y descubre cómo funciona cada proyecto. Completados: {0} de {1}.', won, WORLDS.length)}</p><div class="wd-grid">${list.map(w => {
       const n = NODES.find(x => x.id === w.node)!;
       return `<button data-world="${w.node}" style="--e:${w.land.accent}"><img src="${WORLD_SHOTS[`../surface/shots/${w.node}.webp`]}" alt="" width="440" height="275"><i>${WORLD_ICON[w.node]}</i><b>${esc(n.name)}</b><span>${esc(w.place)}</span>${done(w.node) ? `<em>${tr('Completado')}</em>` : ''}</button>`;
     }).join('')}</div></div>`);
@@ -944,17 +945,25 @@ export class WorldHud {
   // ---------- misiones ----------
 
   private projectName = (slug: string) => this.atlas?.projects.find(p => p.s === slug)?.n ?? slug;
+  private stopName = (m: Mission, slug: string) => m.chapter === 'guerra' ? this.w.sectors.find(s => s.id === slug)?.name ?? slug : m.chapter === 'explora' ? NODES.find(n => n.id === slug)?.name ?? slug : this.projectName(slug);
   private openMissions() {
     if (!this.atlas) return;
     const now = current(this.w), over = MISSIONS.filter(m => progress(this.w, m).over).length;
-    const list = [...MISSIONS].sort((a, b) => Number(b === now) - Number(a === now));
-    const card = this.openModal(`<div class="ms-panel"><h2>${tr('Misiones de cada galaxia')}</h2><p class="u-lead">${tr('Visita cuatro planetas, descubre qué hace cada proyecto y gana una batalla allí. Completadas: {0} de {1}.', over, MISSIONS.length)}</p><div class="ms-list">${list.map(m => {
-      const g = galaxyOf(m.galaxy), p = progress(this.w, m), log = this.w.missions?.[m.galaxy];
-      const route = [...m.stops.map(s => [this.projectName(s.slug), log?.seen.includes(s.slug)] as const), [tr('Batalla'), log?.won] as const];
-      return `<article class="${p.over ? 'over' : m === now ? 'now' : ''}" style="--e:${g.color}">${sigil(m.galaxy, g.color)}
+    const chapters: [Chapter, string, string][] = [
+      ['explora', tr('Explora los mundos'), tr('Aterriza en los ocho planetas gigantes y enciende sus torres. Sin batallas.')],
+      ['conquista', tr('Conquista las galaxias'), tr('En cada galaxia, visita cuatro planetas, descubre qué hacen y gana una batalla.')],
+      ['guerra', tr('Gana la Guerra total'), tr('La partida larga: base, ejército y el Núcleo rival.')]];
+    const row = (m: Mission) => {
+      const p = progress(this.w, m), log = this.w.missions?.[m.galaxy];
+      const route = [...m.stops.map(s => [this.stopName(m, s.slug), stopDone(this.w, m, s.slug)] as const), ...(m.chapter === 'conquista' ? [[tr('Batalla'), log?.won] as const] : [])];
+      return `<article class="${p.over ? 'over' : m === now ? 'now' : ''}" style="--e:${missionHue(m)}">${emblem(m)}
         <div><h3>${m.name}</h3><p>${m.story}</p><ol>${route.map(([name, ok]) => `<li class="${ok ? 'ok' : ''}">${esc(name)}</li>`).join('')}</ol></div>
         <footer>${p.over ? `<b>${tr('Cumplida')}</b>` : `<button class="${m === now ? 'u-cta' : 'u-btn'}" data-mission="${m.galaxy}">${p.started ? tr('Continuar') : tr('Empezar')}</button>${p.started ? `<span>${tr('{0} de {1} pasos', p.done, p.total)}</span>` : ''}`}</footer></article>`;
-    }).join('')}</div><p class="ms-scout">${tr('¿Solo buscas un planeta fácil de conquistar?')} <button class="u-btn" data-scout>${tr('Enviar exploradores')}</button></p></div>`);
+    };
+    const card = this.openModal(`<div class="ms-panel"><h2>${tr('Misiones')}</h2><p class="u-lead">${tr('Primero explora, luego conquista y al final ve a la guerra. Es el mejor orden, pero puedes empezar por donde quieras. Completadas: {0} de {1}.', over, MISSIONS.length)}</p>${chapters.map(([id, name, text], i) => {
+      const own = MISSIONS.filter(m => m.chapter === id).sort((a, b) => Number(b === now) - Number(a === now));
+      return `<section class="ms-list"><header><i>${i + 1}</i><div><h3>${name}</h3><p>${text}</p></div></header>${own.map(row).join('')}</section>`;
+    }).join('')}<p class="ms-scout">${tr('¿Solo buscas un planeta fácil de conquistar?')} <button class="u-btn" data-scout>${tr('Enviar exploradores')}</button></p></div>`);
     card.querySelector('[data-scout]')!.addEventListener('click', () => { this.closeModal(); this.sendScouts(); });
     card.querySelectorAll<HTMLElement>('[data-mission]').forEach(b => b.addEventListener('click', () => {
       this.closeModal();
@@ -965,7 +974,10 @@ export class WorldHud {
   private followMission() {
     const m = current(this.w);
     if (!m) return;
-    const { next } = progress(this.w, m), i = next ? this.atlas!.projects.findIndex(p => p.s === next.slug) : -1;
+    const { next } = progress(this.w, m);
+    if (!next && m.chapter !== 'conquista') { this.settleMissions(); return; }
+    if (m.chapter === 'guerra') { const t = this.ev.searchTargets().find(x => x.kind === 'node' && x.ref === `f-${next?.slug}`); if (t) this.ev.onNavigate(t); return; }
+    const i = next ? this.atlas!.projects.findIndex(p => p.s === next.slug) : -1;
     if (next) { if (i >= 0) this.ev.onFlyToStar('project', i); return; }
     if (this.ev.onHunt(m.galaxy)) return;
     // tu bando ya lo tiene todo: no se puede pedir una batalla imposible
@@ -984,12 +996,12 @@ export class WorldHud {
     }
     el.classList.toggle('on', !!m);
     if (!m) { el.innerHTML = ''; this.ev.onMarks([], ''); return; }
-    const g = galaxyOf(m.galaxy), p = progress(this.w, m), left = m.stops.filter(s => !this.w.missions?.[m.galaxy]?.seen.includes(s.slug));
-    el.style.setProperty('--e', g.color);
-    el.innerHTML = `${sigil(m.galaxy, g.color)}<button class="ms-what" title="${tr('Ver misiones')}"><small>${tr('Misión')} · ${m.name}</small><b>${p.next ? tr('Visita {0}', esc(this.projectName(p.next.slug))) : tr('Gana una batalla en {0}', g.name)}</b><i>${Array.from({ length: p.total }, (_, i) => `<u class="${i < p.done ? 'ok' : ''}"></u>`).join('')}</i></button><button class="u-cta" data-go>${tr('Ir')}</button>`;
+    const hue = missionHue(m), p = progress(this.w, m), left = m.stops.filter(s => !stopDone(this.w, m, s.slug)), name = p.next ? esc(this.stopName(m, p.next.slug)) : '';
+    el.style.setProperty('--e', hue);
+    el.innerHTML = `${emblem(m)}<button class="ms-what" title="${tr('Ver misiones')}"><small>${tr('Misión')} · ${m.name}</small><b>${p.next ? m.chapter === 'explora' ? tr('Aterriza en {0}', name) : m.chapter === 'guerra' ? tr('Gana {0}', name) : tr('Visita {0}', name) : tr('Gana una batalla en {0}', galaxyOf(m.galaxy)?.name ?? '')}</b><i>${Array.from({ length: p.total }, (_, i) => `<u class="${i < p.done ? 'ok' : ''}"></u>`).join('')}</i></button><button class="u-cta" data-go>${tr('Ir')}</button>`;
     el.querySelector('.ms-what')!.addEventListener('click', () => this.openMissions());
     el.querySelector('[data-go]')!.addEventListener('click', e => { (e.currentTarget as HTMLElement).blur(); this.followMission(); });
-    this.ev.onMarks(left.map(s => this.atlas!.projects.findIndex(q => q.s === s.slug)).filter(i => i >= 0), g.color);
+    this.ev.onMarks(left.map(s => this.atlas!.projects.findIndex(q => q.s === s.slug)).filter(i => i >= 0), hue);
   }
   /** al completar una: premio, insignia y a elegir la siguiente */
   private settleMissions(): boolean {
@@ -997,10 +1009,11 @@ export class WorldHud {
     this.drawMission();
     if (!m) return false;
     this.ev.onChange();
-    const g = galaxyOf(m.galaxy);
-    const card = this.openModal(`<div class="ms-done" style="--e:${g.color}"><i>${ICON.flag}</i><small>${tr('Misión cumplida')}</small><h2>${m.name}</h2><p class="u-lead">${tr('Completaste {0}: su insignia ya está en tu perfil.', g.name)}</p>
+    const next = current(this.w), turn = next && next.chapter !== m.chapter ? next.chapter === 'conquista' ? tr('Ya conoces los mundos. Ahora toca conquistar.') : next.chapter === 'guerra' ? tr('Las galaxias ya te conocen. Ahora toca la Guerra total.') : '' : '';
+    const card = this.openModal(`<div class="ms-done" style="--e:${missionHue(m)}"><i>${ICON.flag}</i><small>${tr('Misión cumplida')}</small><h2>${m.name}</h2><p class="u-lead">${tr('Su insignia ya está en tu perfil.')} ${turn}</p>
       <p class="ms-prize">${Object.entries(PRIZE).map(([a, n]) => `<b><i style="background:${ASSET_INFO[a as Asset].color}"></i>+${n} ${a}</b>`).join('')}</p><p class="u-note">${tr('Para fabricar en Monedas. No llega a tu wallet: lo cuenta tu navegador.')}</p>
-      <div class="u-foot"><button class="u-cta" data-more>${tr('Elegir otra misión')}</button><button class="u-btn" data-stay>${tr('Seguir explorando')}</button></div></div>`);
+      <div class="u-foot">${next ? `<button class="u-cta" data-next>${tr('Siguiente: {0}', next.name)}</button>` : ''}<button class="u-btn" data-more>${tr('Ver misiones')}</button><button class="u-btn" data-stay>${tr('Seguir explorando')}</button></div></div>`);
+    card.querySelector('[data-next]')?.addEventListener('click', () => { this.closeModal(); this.w.mission = next!.galaxy; this.ev.onChange(); this.drawMission(); this.followMission(); });
     card.querySelector('[data-more]')!.addEventListener('click', () => { this.closeModal(); this.openMissions(); });
     card.querySelector('[data-stay]')!.addEventListener('click', () => this.closeModal());
     return true;
@@ -1010,7 +1023,7 @@ export class WorldHud {
     const at = stopAt(this.w, p.s);
     if (!at) {
       const m = current(this.w);
-      if (!m?.stops.some(s => s.slug === p.s)) return '';
+      if (m?.chapter !== 'conquista' || !m.stops.some(s => s.slug === p.s)) return '';
       const { next } = progress(this.w, m);
       // si este mismo planeta se puede conquistar, el botón que cierra la misión es el de abajo
       if (!next && ownerOf(this.w, p.s, catalogEntry(p.s)!.initial) !== this.w.faction) return `<div class="ms-box qz" style="--e:${galaxyOf(m.galaxy).color}"><header>${sigil(m.galaxy, galaxyOf(m.galaxy).color)}<span>${m.name}</span></header><b>${tr('Último paso: gana una batalla aquí o en otro planeta de la galaxia')}</b></div>`;
