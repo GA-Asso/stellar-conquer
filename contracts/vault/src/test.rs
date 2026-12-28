@@ -23,11 +23,25 @@ fn setup() -> T {
     let env = Env::default();
     env.mock_all_auths();
     let issuer = Address::generate(&env);
-    let star = env.register_stellar_asset_contract_v2(issuer.clone()).address();
-    let assets: std::vec::Vec<Address> =
-        (0..3).map(|_| env.register_stellar_asset_contract_v2(issuer.clone()).address()).collect();
+    let star = env
+        .register_stellar_asset_contract_v2(issuer.clone())
+        .address();
+    let assets: std::vec::Vec<Address> = (0..3)
+        .map(|_| {
+            env.register_stellar_asset_contract_v2(issuer.clone())
+                .address()
+        })
+        .collect();
     let admin = Address::generate(&env);
-    let armory = env.register(Armory, (ArmoryConfig { admin: admin.clone(), token: star, treasury: admin.clone(), royalty_bps: 500 },));
+    let armory = env.register(
+        Armory,
+        (ArmoryConfig {
+            admin: admin.clone(),
+            token: star,
+            treasury: admin.clone(),
+            royalty_bps: 500,
+        },),
+    );
     let key = SigningKey::from_bytes(&[9u8; 32]);
     let cfg = Config {
         admin,
@@ -45,8 +59,21 @@ fn setup() -> T {
     }
     let items = Items::new(&env, &armory);
     items.set_vault(&vault_id);
-    items.define_item(&101, &String::from_str(&env, "Escuadra de interceptores"), &Category::Squadron, &0, &0, &0);
-    T { vault: VaultClient::new(&env, &vault_id), items, assets, key, env }
+    items.define_item(
+        &101,
+        &String::from_str(&env, "Escuadra de interceptores"),
+        &Category::Squadron,
+        &0,
+        &0,
+        &0,
+    );
+    T {
+        vault: VaultClient::new(&env, &vault_id),
+        items,
+        assets,
+        key,
+        env,
+    }
 }
 
 fn sign(t: &T, s: &Settlement) -> BytesN<64> {
@@ -55,7 +82,13 @@ fn sign(t: &T, s: &Settlement) -> BytesN<64> {
     BytesN::from_array(&t.env, &t.key.sign(&bytes).to_bytes())
 }
 
-fn settlement(t: &T, session: &BytesN<32>, player: &Address, sold: [i128; 3], left: [i128; 3]) -> Settlement {
+fn settlement(
+    t: &T,
+    session: &BytesN<32>,
+    player: &Address,
+    sold: [i128; 3],
+    left: [i128; 3],
+) -> Settlement {
     Settlement {
         session: session.clone(),
         player: player.clone(),
@@ -72,7 +105,10 @@ fn open_consumes_items() {
     let id = t.vault.open(&p, &42, &vec![&t.env, 101], &vec![&t.env, 1]);
     assert_eq!(t.items.balance(&p, &101), 1);
     assert_eq!(t.vault.session_id(&p, &42), id);
-    assert_eq!(t.vault.try_open(&p, &42, &vec![&t.env], &vec![&t.env]), Err(Ok(Error::SessionExists)));
+    assert_eq!(
+        t.vault.try_open(&p, &42, &vec![&t.env], &vec![&t.env]),
+        Err(Ok(Error::SessionExists))
+    );
 }
 
 #[test]
@@ -92,7 +128,10 @@ fn deposit_burns_and_settle_mints() {
     assert_eq!(minted, Vec::from_array(&t.env, [500 * U, 30 * U, 5 * U]));
     assert_eq!(lmn.balance(&p), 540 * U);
     assert_eq!(TokenClient::new(&t.env, &t.assets[1]).balance(&p), 30 * U);
-    assert_eq!(t.vault.try_settle(&s, &sign(&t, &s)), Err(Ok(Error::AlreadySettled)));
+    assert_eq!(
+        t.vault.try_settle(&s, &sign(&t, &s)),
+        Err(Ok(Error::AlreadySettled))
+    );
 }
 
 #[test]
@@ -102,7 +141,10 @@ fn sold_must_match_registry() {
     let id = t.vault.open(&p, &1, &vec![&t.env], &vec![&t.env]);
     t.vault.sell(&p, &id, &2, &(10 * U));
     let s = settlement(&t, &id, &p, [0, 0, 99 * U], [0, 0, 0]);
-    assert_eq!(t.vault.try_settle(&s, &sign(&t, &s)), Err(Ok(Error::SoldMismatch)));
+    assert_eq!(
+        t.vault.try_settle(&s, &sign(&t, &s)),
+        Err(Ok(Error::SoldMismatch))
+    );
 }
 
 #[test]
@@ -125,7 +167,11 @@ fn settles_per_day_capped() {
         let id = t.vault.open(&p, &seed, &vec![&t.env], &vec![&t.env]);
         let s = settlement(&t, &id, &p, [0, 0, 0], [U, 0, 0]);
         let r = t.vault.try_settle(&s, &sign(&t, &s));
-        if seed < 5 { assert!(r.is_ok()) } else { assert_eq!(r, Err(Ok(Error::TooManySettles))) }
+        if seed < 5 {
+            assert!(r.is_ok())
+        } else {
+            assert_eq!(r, Err(Ok(Error::TooManySettles)))
+        }
     }
 }
 
@@ -133,18 +179,27 @@ fn settles_per_day_capped() {
 fn changes_wait_a_day() {
     let t = setup();
     let wait = |s: u64| t.env.ledger().with_mut(|l| l.timestamp += s);
-    let (old, new) = (t.vault.config().verifier, BytesN::from_array(&t.env, &[7; 32]));
+    let (old, new) = (
+        t.vault.config().verifier,
+        BytesN::from_array(&t.env, &[7; 32]),
+    );
     assert_eq!(t.vault.try_apply(), Err(Ok(Error::NoChange)));
     t.vault.announce(&Change::Verifier(new.clone()));
     wait(NOTICE - 1);
-    assert_eq!((t.vault.try_apply(), t.vault.config().verifier), (Err(Ok(Error::TooSoon)), old.clone()));
+    assert_eq!(
+        (t.vault.try_apply(), t.vault.config().verifier),
+        (Err(Ok(Error::TooSoon)), old.clone())
+    );
     // anunciar otra cosa no hereda la espera ya cumplida
     t.vault.announce(&Change::Verifier(new.clone()));
     wait(1);
     assert_eq!(t.vault.try_apply(), Err(Ok(Error::TooSoon)));
     t.vault.cancel();
     wait(NOTICE);
-    assert_eq!((t.vault.try_apply(), t.vault.config().verifier), (Err(Ok(Error::NoChange)), old));
+    assert_eq!(
+        (t.vault.try_apply(), t.vault.config().verifier),
+        (Err(Ok(Error::NoChange)), old)
+    );
     t.vault.announce(&Change::Verifier(new.clone()));
     wait(NOTICE);
     t.vault.apply();
@@ -159,7 +214,12 @@ fn only_the_admin_changes_things() {
     t.env.ledger().with_mut(|l| l.timestamp += NOTICE);
     t.vault.apply();
     assert_eq!(t.vault.config().admin, next);
-    t.vault.announce(&Change::Code(BytesN::from_array(&t.env, &[1; 32])));
+    t.vault
+        .announce(&Change::Code(BytesN::from_array(&t.env, &[1; 32])));
     t.env.set_auths(&[]);
-    assert!(t.vault.try_announce(&Change::Admin(next)).is_err() && t.vault.try_apply().is_err() && t.vault.try_cancel().is_err());
+    assert!(
+        t.vault.try_announce(&Change::Admin(next)).is_err()
+            && t.vault.try_apply().is_err()
+            && t.vault.try_cancel().is_err()
+    );
 }

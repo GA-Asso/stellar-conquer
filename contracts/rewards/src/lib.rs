@@ -8,7 +8,10 @@
 //! - Un tope diario para todos impide que muchas cuentas vacíen el fondo de golpe.
 #![no_std]
 
-use soroban_sdk::{contract, contractclient, contracterror, contractevent, contractimpl, contracttype, token, Address, Env, String, Vec};
+use soroban_sdk::{
+    contract, contractclient, contracterror, contractevent, contractimpl, contracttype, token,
+    Address, Env, String, Vec,
+};
 
 const DAY: u32 = 17_280; // ledgers
 const TTL: u32 = DAY * 90;
@@ -27,11 +30,18 @@ const MAX_ITEM: u32 = 64;
 /// lo que se usa de Galaxy
 #[contracttype]
 #[derive(Clone, Debug, PartialEq)]
-pub struct Pilot { pub faction: u32, pub wins: u32 }
+pub struct Pilot {
+    pub faction: u32,
+    pub wins: u32,
+}
 #[contracttype]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 #[repr(u32)]
-pub enum Outcome { Open = 0, Won = 1, Lost = 2 }
+pub enum Outcome {
+    Open = 0,
+    Won = 1,
+    Lost = 2,
+}
 #[contractclient(name = "GalaxyClient")]
 pub trait GalaxyInterface {
     fn outcome(env: Env, player: Address, seed: u32) -> Outcome;
@@ -40,13 +50,16 @@ pub trait GalaxyInterface {
 
 #[contracttype]
 #[derive(Clone)]
-pub enum Key { Galaxy, Coins,
+pub enum Key {
+    Galaxy,
+    Coins,
     /// victoria ya pagada: jugador y semilla
     Paid(Address, u32),
     /// lo cobrado con `cash` por un jugador en un día
     Player(Address, u64),
     /// lo que salió del fondo en un día
-    Pot(u64) }
+    Pot(u64),
+}
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -64,40 +77,79 @@ pub enum Error {
 
 #[contractevent]
 #[derive(Clone, Debug, PartialEq)]
-pub struct Won { #[topic] pub player: Address, pub seed: u32, pub amounts: Vec<i128> }
+pub struct Won {
+    #[topic]
+    pub player: Address,
+    pub seed: u32,
+    pub amounts: Vec<i128>,
+}
 #[contractevent]
 #[derive(Clone, Debug, PartialEq)]
-pub struct Cashed { #[topic] pub player: Address, pub amounts: Vec<i128> }
+pub struct Cashed {
+    #[topic]
+    pub player: Address,
+    pub amounts: Vec<i128>,
+}
 #[contractevent]
 #[derive(Clone, Debug, PartialEq)]
-pub struct Spent { #[topic] pub player: Address, pub item: String, pub amounts: Vec<i128>, pub burned: i128 }
+pub struct Spent {
+    #[topic]
+    pub player: Address,
+    pub item: String,
+    pub amounts: Vec<i128>,
+    pub burned: i128,
+}
 
 #[contract]
 pub struct Rewards;
 
-fn galaxy(env: &Env) -> GalaxyClient<'_> { GalaxyClient::new(env, &env.storage().instance().get(&Key::Galaxy).unwrap()) }
-fn coins(env: &Env) -> Vec<Address> { env.storage().instance().get(&Key::Coins).unwrap() }
-fn today(env: &Env) -> u64 { env.ledger().timestamp() / 86_400 }
+fn galaxy(env: &Env) -> GalaxyClient<'_> {
+    GalaxyClient::new(env, &env.storage().instance().get(&Key::Galaxy).unwrap())
+}
+fn coins(env: &Env) -> Vec<Address> {
+    env.storage().instance().get(&Key::Coins).unwrap()
+}
+fn today(env: &Env) -> u64 {
+    env.ledger().timestamp() / 86_400
+}
 /// los contadores del día se borran solos
 fn used(env: &Env, key: &Key) -> [i128; COINS] {
-    env.storage().temporary().get::<_, Vec<i128>>(key).map_or([0; COINS], |v| core::array::from_fn(|i| v.get(i as u32).unwrap_or(0)))
+    env.storage()
+        .temporary()
+        .get::<_, Vec<i128>>(key)
+        .map_or([0; COINS], |v| {
+            core::array::from_fn(|i| v.get(i as u32).unwrap_or(0))
+        })
 }
 fn note(env: &Env, key: &Key, add: &[i128; COINS]) {
     let before = used(env, key);
-    env.storage().temporary().set(key, &Vec::from_array(env, core::array::from_fn::<_, COINS, _>(|i| before[i] + add[i])));
+    env.storage().temporary().set(
+        key,
+        &Vec::from_array(
+            env,
+            core::array::from_fn::<_, COINS, _>(|i| before[i] + add[i]),
+        ),
+    );
     env.storage().temporary().extend_ttl(key, DAY * 2, DAY * 2);
 }
 fn amounts(v: &Vec<i128>) -> Result<[i128; COINS], Error> {
-    if v.len() as usize != COINS || v.iter().any(|n| n < 0) || v.iter().all(|n| n == 0) { return Err(Error::BadAmount); }
+    if v.len() as usize != COINS || v.iter().any(|n| n < 0) || v.iter().all(|n| n == 0) {
+        return Err(Error::BadAmount);
+    }
     Ok(core::array::from_fn(|i| v.get(i as u32).unwrap_or(0)))
 }
 /// envía del fondo al jugador y lo suma a la cuenta del día
 fn pay(env: &Env, to: &Address, amount: &[i128; COINS]) {
     let me = env.current_contract_address();
-    for (coin, n) in coins(env).iter().zip(amount) { if *n > 0 { token::TokenClient::new(env, &coin).transfer(&me, to, n); } }
+    for (coin, n) in coins(env).iter().zip(amount) {
+        if *n > 0 {
+            token::TokenClient::new(env, &coin).transfer(&me, to, n);
+        }
+    }
     note(env, &Key::Pot(today(env)), amount);
     // solo la instancia: el código lo mantiene vivo `infra/keep-alive.mjs`
-    env.deployer().extend_ttl_for_contract_instance(me, TTL / 2, TTL);
+    env.deployer()
+        .extend_ttl_for_contract_instance(me, TTL / 2, TTL);
 }
 
 #[contractimpl]
@@ -112,15 +164,26 @@ impl Rewards {
     /// Paga una victoria. No pide firma: el premio solo puede ir a quien la ganó.
     pub fn win(env: Env, player: Address, seed: u32) -> Result<Vec<i128>, Error> {
         let key = Key::Paid(player.clone(), seed);
-        if env.storage().persistent().has(&key) { return Err(Error::AlreadyPaid); }
-        if galaxy(&env).outcome(&player, &seed) != Outcome::Won { return Err(Error::NotWon); }
+        if env.storage().persistent().has(&key) {
+            return Err(Error::AlreadyPaid);
+        }
+        if galaxy(&env).outcome(&player, &seed) != Outcome::Won {
+            return Err(Error::NotWon);
+        }
         let pot = used(&env, &Key::Pot(today(&env)));
-        if (0..COINS).any(|i| pot[i] + WIN[i] > POT_DAY[i]) { return Err(Error::DayFull); }
+        if (0..COINS).any(|i| pot[i] + WIN[i] > POT_DAY[i]) {
+            return Err(Error::DayFull);
+        }
         env.storage().persistent().set(&key, &true);
         env.storage().persistent().extend_ttl(&key, TTL / 2, TTL);
         pay(&env, &player, &WIN);
         let amounts = Vec::from_array(&env, WIN);
-        Won { player, seed, amounts: amounts.clone() }.publish(&env);
+        Won {
+            player,
+            seed,
+            amounts: amounts.clone(),
+        }
+        .publish(&env);
         Ok(amounts)
     }
 
@@ -128,15 +191,28 @@ impl Rewards {
     pub fn cash(env: Env, player: Address, want: Vec<i128>) -> Result<Vec<i128>, Error> {
         player.require_auth();
         let want = amounts(&want)?;
-        if galaxy(&env).pilot(&player).is_none_or(|p| p.wins == 0) { return Err(Error::NoVictory); }
+        if galaxy(&env).pilot(&player).is_none_or(|p| p.wins == 0) {
+            return Err(Error::NoVictory);
+        }
         let mine = Key::Player(player.clone(), today(&env));
         let (had, pot) = (used(&env, &mine), used(&env, &Key::Pot(today(&env))));
-        let give: [i128; COINS] = core::array::from_fn(|i| want[i].min(PLAYER_DAY[i] - had[i]).min(POT_DAY[i] - pot[i]).max(0));
-        if give.iter().all(|n| *n == 0) { return Err(Error::DayFull); }
+        let give: [i128; COINS] = core::array::from_fn(|i| {
+            want[i]
+                .min(PLAYER_DAY[i] - had[i])
+                .min(POT_DAY[i] - pot[i])
+                .max(0)
+        });
+        if give.iter().all(|n| *n == 0) {
+            return Err(Error::DayFull);
+        }
         note(&env, &mine, &give);
         pay(&env, &player, &give);
         let amounts = Vec::from_array(&env, give);
-        Cashed { player, amounts: amounts.clone() }.publish(&env);
+        Cashed {
+            player,
+            amounts: amounts.clone(),
+        }
+        .publish(&env);
         Ok(amounts)
     }
 
@@ -144,24 +220,46 @@ impl Rewards {
     pub fn spend(env: Env, player: Address, item: String, cost: Vec<i128>) -> Result<(), Error> {
         player.require_auth();
         let cost = amounts(&cost)?;
-        if item.len() > MAX_ITEM { return Err(Error::BadAmount); }
+        if item.len() > MAX_ITEM {
+            return Err(Error::BadAmount);
+        }
         let (me, burned) = (env.current_contract_address(), cost[0] / 2);
         for (i, coin) in coins(&env).iter().enumerate() {
             let t = token::TokenClient::new(&env, &coin);
             let back = if i == 0 { cost[0] - burned } else { cost[i] };
-            if back > 0 { t.transfer(&player, &me, &back); }
-            if i == 0 && burned > 0 { t.burn(&player, &burned); }
+            if back > 0 {
+                t.transfer(&player, &me, &back);
+            }
+            if i == 0 && burned > 0 {
+                t.burn(&player, &burned);
+            }
         }
-        Spent { player, item, amounts: Vec::from_array(&env, cost), burned }.publish(&env);
+        Spent {
+            player,
+            item,
+            amounts: Vec::from_array(&env, cost),
+            burned,
+        }
+        .publish(&env);
         Ok(())
     }
 
     /// lo que un jugador puede cobrar todavía hoy con `cash`
     pub fn left(env: Env, player: Address) -> Vec<i128> {
-        let (had, pot) = (used(&env, &Key::Player(player, today(&env))), used(&env, &Key::Pot(today(&env))));
-        Vec::from_array(&env, core::array::from_fn::<_, COINS, _>(|i| (PLAYER_DAY[i] - had[i]).min(POT_DAY[i] - pot[i]).max(0)))
+        let (had, pot) = (
+            used(&env, &Key::Player(player, today(&env))),
+            used(&env, &Key::Pot(today(&env))),
+        );
+        Vec::from_array(
+            &env,
+            core::array::from_fn::<_, COINS, _>(|i| {
+                (PLAYER_DAY[i] - had[i]).min(POT_DAY[i] - pot[i]).max(0)
+            }),
+        )
     }
-    pub fn paid(env: Env, player: Address, seed: u32) -> bool { env.storage().persistent().has(&Key::Paid(player, seed)) }
+    pub fn paid(env: Env, player: Address, seed: u32) -> bool {
+        env.storage().persistent().has(&Key::Paid(player, seed))
+    }
 }
 
 #[cfg(test)]

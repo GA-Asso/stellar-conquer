@@ -9,11 +9,21 @@ use soroban_sdk::{vec, IntoVal};
 pub struct Fake;
 #[contractimpl]
 impl Fake {
-    pub fn planet(env: Env, planet: String) -> Option<Planet> { env.storage().instance().get(&planet) }
-    pub fn give(env: Env, planet: String, p: Planet) { env.storage().instance().set(&planet, &p); }
+    pub fn planet(env: Env, planet: String) -> Option<Planet> {
+        env.storage().instance().get(&planet)
+    }
+    pub fn give(env: Env, planet: String, p: Planet) {
+        env.storage().instance().set(&planet, &p);
+    }
 }
 
-struct T { env: Env, m: MineClient<'static>, g: FakeClient<'static>, coins: std::vec::Vec<token::TokenClient<'static>>, planet: String }
+struct T {
+    env: Env,
+    m: MineClient<'static>,
+    g: FakeClient<'static>,
+    coins: std::vec::Vec<token::TokenClient<'static>>,
+    planet: String,
+}
 fn setup() -> T {
     let env = Env::default();
     env.mock_all_auths();
@@ -21,30 +31,65 @@ fn setup() -> T {
     let mut list = Vec::new(&env);
     let mut sacs = std::vec::Vec::new();
     for _ in 0..KINDS {
-        let sac = env.register_stellar_asset_contract_v2(Address::generate(&env)).address();
+        let sac = env
+            .register_stellar_asset_contract_v2(Address::generate(&env))
+            .address();
         list.push_back(sac.clone());
         sacs.push(sac);
     }
     let g = env.register(Fake, ());
     let m = env.register(Mine, (&g, &list));
-    for s in &sacs { token::StellarAssetClient::new(&env, s).set_admin(&m); }
-    let coins = sacs.iter().map(|s| token::TokenClient::new(&env, s)).collect();
+    for s in &sacs {
+        token::StellarAssetClient::new(&env, s).set_admin(&m);
+    }
+    let coins = sacs
+        .iter()
+        .map(|s| token::TokenClient::new(&env, s))
+        .collect();
     // sin firmas simuladas: solo vale lo que el propio contrato puede autorizar
     env.set_auths(&[]);
-    T { m: MineClient::new(&env, &m), g: FakeClient::new(&env, &g), coins, planet: String::from_str(&env, "blend-capital"), env }
+    T {
+        m: MineClient::new(&env, &m),
+        g: FakeClient::new(&env, &g),
+        coins,
+        planet: String::from_str(&env, "blend-capital"),
+        env,
+    }
 }
 impl T {
     fn conquer(&self, who: &Address, conquests: u32) {
-        self.g.give(&self.planet, &Planet { faction: 0, player: who.clone(), since: self.env.ledger().timestamp(), conquests });
+        self.g.give(
+            &self.planet,
+            &Planet {
+                faction: 0,
+                player: who.clone(),
+                since: self.env.ledger().timestamp(),
+                conquests,
+            },
+        );
     }
-    fn wait(&self, s: u64) { self.env.ledger().set_timestamp(self.env.ledger().timestamp() + s); }
-    fn has(&self, who: &Address, extra: u32) -> i128 { self.coins[((self.m.kind(&self.planet) + extra) % KINDS) as usize].balance(who) }
+    fn wait(&self, s: u64) {
+        self.env
+            .ledger()
+            .set_timestamp(self.env.ledger().timestamp() + s);
+    }
+    fn has(&self, who: &Address, extra: u32) -> i128 {
+        self.coins[((self.m.kind(&self.planet) + extra) % KINDS) as usize].balance(who)
+    }
     fn fund(&self, who: &Address) {
         self.env.mock_all_auths();
-        for c in &self.coins { token::StellarAssetClient::new(&self.env, &c.address).mint(who, &(100 * ONE)); }
+        for c in &self.coins {
+            token::StellarAssetClient::new(&self.env, &c.address).mint(who, &(100 * ONE));
+        }
         self.env.set_auths(&[]);
     }
-    fn view(&self) -> Yield { self.m.yields(&vec![&self.env, self.planet.clone()]).get(0).unwrap().1 }
+    fn view(&self) -> Yield {
+        self.m
+            .yields(&vec![&self.env, self.planet.clone()])
+            .get(0)
+            .unwrap()
+            .1
+    }
 }
 
 #[test]
@@ -93,8 +138,14 @@ fn crafts_burn_resources_and_stay_with_the_planet() {
     t.fund(&a);
     t.env.mock_all_auths();
     t.m.build(&a, &t.planet, &Craft::Satellite);
-    assert_eq!((t.has(&a, 0), t.has(&a, 1), t.has(&a, 2)), (85 * ONE, 80 * ONE, 100 * ONE));
-    assert_eq!(t.m.try_build(&a, &t.planet, &Craft::Satellite), Err(Ok(Error::AlreadyBuilt)));
+    assert_eq!(
+        (t.has(&a, 0), t.has(&a, 1), t.has(&a, 2)),
+        (85 * ONE, 80 * ONE, 100 * ONE)
+    );
+    assert_eq!(
+        t.m.try_build(&a, &t.planet, &Craft::Satellite),
+        Err(Ok(Error::AlreadyBuilt))
+    );
     t.m.build(&a, &t.planet, &Craft::Robot);
     assert_eq!((t.has(&a, 0), t.has(&a, 1)), (65 * ONE, 80 * ONE));
     t.env.set_auths(&[]);
@@ -112,7 +163,10 @@ fn building_late_does_not_double_past_production() {
     t.wait(HOUR * 10);
     t.env.mock_all_auths();
     t.m.build(&a, &t.planet, &Craft::Robot);
-    assert_eq!(t.has(&a, 0), 100 * ONE + LOOT + 10 * RATE - cost(Craft::Robot).0);
+    assert_eq!(
+        t.has(&a, 0),
+        100 * ONE + LOOT + 10 * RATE - cost(Craft::Robot).0
+    );
     assert_eq!(t.view().ready, 0);
 }
 
@@ -124,7 +178,10 @@ fn only_the_owner_builds_and_only_with_enough_resources() {
     // sin firma
     assert!(t.m.try_build(&a, &t.planet, &Craft::Robot).is_err());
     t.env.mock_all_auths();
-    assert_eq!(t.m.try_build(&b, &t.planet, &Craft::Robot), Err(Ok(Error::NotOwner)));
+    assert_eq!(
+        t.m.try_build(&b, &t.planet, &Craft::Robot),
+        Err(Ok(Error::NotOwner))
+    );
     // el botín no alcanza para el satélite: se deshace todo, también el cobro
     assert!(t.m.try_build(&a, &t.planet, &Craft::Satellite).is_err());
     assert_eq!(t.has(&a, 0), 0);
@@ -139,6 +196,14 @@ fn nobody_else_can_print_resources() {
     let t = setup();
     let thief = Address::generate(&t.env);
     let sac = token::StellarAssetClient::new(&t.env, &t.coins[0].address);
-    let auth = MockAuth { address: &thief, invoke: &MockAuthInvoke { contract: &sac.address, fn_name: "mint", args: (&thief, ONE).into_val(&t.env), sub_invokes: &[] } };
+    let auth = MockAuth {
+        address: &thief,
+        invoke: &MockAuthInvoke {
+            contract: &sac.address,
+            fn_name: "mint",
+            args: (&thief, ONE).into_val(&t.env),
+            sub_invokes: &[],
+        },
+    };
     assert!(sac.mock_auths(&[auth]).try_mint(&thief, &ONE).is_err());
 }

@@ -127,11 +127,17 @@ fn cfg(env: &Env) -> Config {
 }
 
 fn item(env: &Env, id: u32) -> Result<Item, Error> {
-    env.storage().persistent().get(&Key::Item(id)).ok_or(Error::UnknownItem)
+    env.storage()
+        .persistent()
+        .get(&Key::Item(id))
+        .ok_or(Error::UnknownItem)
 }
 
 fn bal(env: &Env, who: &Address, id: u32) -> u32 {
-    env.storage().persistent().get(&Key::Bal(who.clone(), id)).unwrap_or(0)
+    env.storage()
+        .persistent()
+        .get(&Key::Bal(who.clone(), id))
+        .unwrap_or(0)
 }
 
 fn set_bal(env: &Env, who: &Address, id: u32, v: u32) {
@@ -174,18 +180,39 @@ impl Armory {
         env.storage().instance().set(&Key::Vault, &vault);
     }
 
-    pub fn define_item(env: Env, id: u32, name: String, category: Category, rarity: u32, max_supply: u32, price: i128) -> Result<(), Error> {
+    pub fn define_item(
+        env: Env,
+        id: u32,
+        name: String,
+        category: Category,
+        rarity: u32,
+        max_supply: u32,
+        price: i128,
+    ) -> Result<(), Error> {
         cfg(&env).admin.require_auth();
         if price < 0 {
             return Err(Error::BadPrice);
         }
         let old = item(&env, id).ok();
-        if old.as_ref().is_some_and(|i| i.max_supply > 0 && (max_supply == 0 || max_supply > i.max_supply)) {
+        if old
+            .as_ref()
+            .is_some_and(|i| i.max_supply > 0 && (max_supply == 0 || max_supply > i.max_supply))
+        {
             return Err(Error::BadSupply);
         }
         let minted = old.map_or(0, |i| i.minted);
         let k = Key::Item(id);
-        env.storage().persistent().set(&k, &Item { name, category, rarity, max_supply, minted, price });
+        env.storage().persistent().set(
+            &k,
+            &Item {
+                name,
+                category,
+                rarity,
+                max_supply,
+                minted,
+                price,
+            },
+        );
         env.storage().persistent().extend_ttl(&k, TTL / 2, TTL);
         Ok(())
     }
@@ -210,11 +237,23 @@ impl Armory {
         t.burn(&buyer, &burn);
         t.transfer(&buyer, &c.treasury, &(total - burn));
         Self::issue(&env, &buyer, id, amount)?;
-        Bought { buyer, item: id, amount, paid: total }.publish(&env);
+        Bought {
+            buyer,
+            item: id,
+            amount,
+            paid: total,
+        }
+        .publish(&env);
         Ok(total)
     }
 
-    pub fn transfer(env: Env, from: Address, to: Address, id: u32, amount: u32) -> Result<(), Error> {
+    pub fn transfer(
+        env: Env,
+        from: Address,
+        to: Address,
+        id: u32,
+        amount: u32,
+    ) -> Result<(), Error> {
         from.require_auth();
         take(&env, &from, id, amount)?;
         give(&env, &to, id, amount);
@@ -223,14 +262,24 @@ impl Armory {
 
     /// La bóveda quema ítems de un jugador al abrir una partida (escuadrones, planos).
     pub fn consume(env: Env, owner: Address, id: u32, amount: u32) -> Result<(), Error> {
-        let vault: Address = env.storage().instance().get(&Key::Vault).ok_or(Error::NoVault)?;
+        let vault: Address = env
+            .storage()
+            .instance()
+            .get(&Key::Vault)
+            .ok_or(Error::NoVault)?;
         vault.require_auth();
         owner.require_auth();
         take(&env, &owner, id, amount)
     }
 
     /// Pone ítems a la venta; quedan en custodia del contrato hasta venderse o cancelar.
-    pub fn list(env: Env, seller: Address, id: u32, amount: u32, price: i128) -> Result<u64, Error> {
+    pub fn list(
+        env: Env,
+        seller: Address,
+        id: u32,
+        amount: u32,
+        price: i128,
+    ) -> Result<u64, Error> {
         seller.require_auth();
         if price <= 0 {
             return Err(Error::BadPrice);
@@ -239,9 +288,24 @@ impl Armory {
         let n: u64 = env.storage().instance().get(&Key::NextListing).unwrap();
         env.storage().instance().set(&Key::NextListing, &(n + 1));
         let k = Key::Listing(n);
-        env.storage().persistent().set(&k, &Listing { seller: seller.clone(), item: id, amount, price });
+        env.storage().persistent().set(
+            &k,
+            &Listing {
+                seller: seller.clone(),
+                item: id,
+                amount,
+                price,
+            },
+        );
         env.storage().persistent().extend_ttl(&k, TTL / 2, TTL);
-        Listed { listing: n, seller, item: id, amount, price }.publish(&env);
+        Listed {
+            listing: n,
+            seller,
+            item: id,
+            amount,
+            price,
+        }
+        .publish(&env);
         Ok(n)
     }
 
@@ -271,7 +335,12 @@ impl Armory {
         } else {
             env.storage().persistent().set(&k, &l);
         }
-        Sold { listing, buyer, amount }.publish(&env);
+        Sold {
+            listing,
+            buyer,
+            amount,
+        }
+        .publish(&env);
         Ok(total)
     }
 

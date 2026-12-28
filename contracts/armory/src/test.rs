@@ -12,13 +12,34 @@ const STAR: i128 = 10_000_000;
 fn setup() -> (Env, ArmoryClient<'static>, Address, Address) {
     let env = Env::default();
     env.mock_all_auths();
-    let star = env.register_stellar_asset_contract_v2(Address::generate(&env)).address();
+    let star = env
+        .register_stellar_asset_contract_v2(Address::generate(&env))
+        .address();
     let treasury = Address::generate(&env);
-    let cfg = Config { admin: Address::generate(&env), token: star.clone(), treasury: treasury.clone(), royalty_bps: 500 };
+    let cfg = Config {
+        admin: Address::generate(&env),
+        token: star.clone(),
+        treasury: treasury.clone(),
+        royalty_bps: 500,
+    };
     let id = env.register(Armory, (cfg,));
     let c = ArmoryClient::new(&env, &id);
-    c.define_item(&1, &String::from_str(&env, "Casco Aurora"), &Category::Skin, &0, &0, &(100 * STAR));
-    c.define_item(&2, &String::from_str(&env, "Escuadra Nova"), &Category::Squadron, &2, &3, &(40 * STAR));
+    c.define_item(
+        &1,
+        &String::from_str(&env, "Casco Aurora"),
+        &Category::Skin,
+        &0,
+        &0,
+        &(100 * STAR),
+    );
+    c.define_item(
+        &2,
+        &String::from_str(&env, "Escuadra Nova"),
+        &Category::Squadron,
+        &2,
+        &3,
+        &(40 * STAR),
+    );
     (env, c, star, treasury)
 }
 
@@ -77,14 +98,29 @@ fn consume_needs_vault() {
     c.set_vault(&Address::generate(&env));
     c.consume(&a, &2, &1);
     assert_eq!(c.balance(&a, &2), 0);
-    assert_eq!(c.try_transfer(&a, &Address::generate(&env), &2, &1), Err(Ok(Error::Insufficient)));
+    assert_eq!(
+        c.try_transfer(&a, &Address::generate(&env), &2, &1),
+        Err(Ok(Error::Insufficient))
+    );
 }
 
 /// quien compró una pieza de 3 no puede ver cómo salen 300
 #[test]
 fn a_limited_edition_stays_limited() {
     let (env, c, ..) = setup();
-    let set = |max: u32| c.try_define_item(&2, &String::from_str(&env, "Escuadra Nova"), &Category::Squadron, &2, &max, &(10 * STAR));
-    assert_eq!((set(300), set(0)), (Err(Ok(Error::BadSupply)), Err(Ok(Error::BadSupply))));
+    let set = |max: u32| {
+        c.try_define_item(
+            &2,
+            &String::from_str(&env, "Escuadra Nova"),
+            &Category::Squadron,
+            &2,
+            &max,
+            &(10 * STAR),
+        )
+    };
+    assert_eq!(
+        (set(300), set(0)),
+        (Err(Ok(Error::BadSupply)), Err(Ok(Error::BadSupply)))
+    );
     assert!(set(3).is_ok() && set(2).is_ok()); // cambiar el precio o recortarla sí
 }

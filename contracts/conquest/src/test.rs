@@ -102,7 +102,10 @@ fn rejects_duplicates_and_self_match() {
     let a = Address::generate(&t.env);
     let r = result(&t, 1, &a, None);
     c.report(&r, &sign(&t, &r));
-    assert_eq!(c.try_report(&r, &sign(&t, &r)), Err(Ok(Error::AlreadyReported)));
+    assert_eq!(
+        c.try_report(&r, &sign(&t, &r)),
+        Err(Ok(Error::AlreadyReported))
+    );
     let s = result(&t, 2, &a, Some(a.clone()));
     assert_eq!(c.try_report(&s, &sign(&t, &s)), Err(Ok(Error::SelfMatch)));
 }
@@ -136,7 +139,9 @@ fn failed_dispute_forfeits_bond_and_needs_funds() {
     let r = result(&t, 1, &a, Some(b));
     c.report(&r, &sign(&t, &r));
     // sin fianza no se puede impugnar
-    assert!(c.try_dispute(&Address::generate(&t.env), &r.match_id).is_err());
+    assert!(c
+        .try_dispute(&Address::generate(&t.env), &r.match_id)
+        .is_err());
     let ch = Address::generate(&t.env);
     fund(&t, &ch, 100 * STAR);
     c.dispute(&ch, &r.match_id);
@@ -227,10 +232,17 @@ fn rewards_never_spend_the_bonds() {
     let t = setup();
     let c = ConquestClient::new(&t.env, &t.id);
     let star = TokenClient::new(&t.env, &t.star);
-    let (a, b, ch) = (Address::generate(&t.env), Address::generate(&t.env), Address::generate(&t.env));
+    let (a, b, ch) = (
+        Address::generate(&t.env),
+        Address::generate(&t.env),
+        Address::generate(&t.env),
+    );
     star.transfer(&t.id, &b, &star.balance(&t.id)); // fondo vacío
     fund(&t, &ch, 100 * STAR);
-    let (bad, good) = (result(&t, 1, &a, Some(b.clone())), result(&t, 2, &b, Some(a.clone())));
+    let (bad, good) = (
+        result(&t, 1, &a, Some(b.clone())),
+        result(&t, 2, &b, Some(a.clone())),
+    );
     c.report(&bad, &sign(&t, &bad));
     c.report(&good, &sign(&t, &good));
     c.dispute(&ch, &bad.match_id);
@@ -249,14 +261,20 @@ fn changes_wait_a_day() {
     assert_eq!(c.try_apply(), Err(Ok(Error::NoChange)));
     c.announce(&Change::Verifier(new.clone()));
     wait(NOTICE - 1);
-    assert_eq!((c.try_apply(), c.config().verifier), (Err(Ok(Error::TooSoon)), old.clone()));
+    assert_eq!(
+        (c.try_apply(), c.config().verifier),
+        (Err(Ok(Error::TooSoon)), old.clone())
+    );
     // anunciar otra cosa no hereda la espera ya cumplida
     c.announce(&Change::Verifier(new.clone()));
     wait(1);
     assert_eq!(c.try_apply(), Err(Ok(Error::TooSoon)));
     c.cancel();
     wait(NOTICE);
-    assert_eq!((c.try_apply(), c.config().verifier), (Err(Ok(Error::NoChange)), old));
+    assert_eq!(
+        (c.try_apply(), c.config().verifier),
+        (Err(Ok(Error::NoChange)), old)
+    );
     c.announce(&Change::Verifier(new.clone()));
     wait(NOTICE);
     c.apply();
@@ -274,5 +292,9 @@ fn only_the_admin_changes_things() {
     assert_eq!(c.config().admin, next);
     c.announce(&Change::Code(BytesN::from_array(&t.env, &[1; 32])));
     t.env.set_auths(&[]);
-    assert!(c.try_announce(&Change::Admin(next)).is_err() && c.try_apply().is_err() && c.try_cancel().is_err());
+    assert!(
+        c.try_announce(&Change::Admin(next)).is_err()
+            && c.try_apply().is_err()
+            && c.try_cancel().is_err()
+    );
 }

@@ -181,23 +181,32 @@ pub struct Applied {
 pub struct Conquest;
 
 fn cfg(env: &Env) -> Config {
-    env.storage().instance().extend_ttl(INSTANCE_TTL / 2, INSTANCE_TTL);
+    env.storage()
+        .instance()
+        .extend_ttl(INSTANCE_TTL / 2, INSTANCE_TTL);
     env.storage().instance().get(&Key::Config).unwrap()
 }
 
 fn load(env: &Env, id: &BytesN<32>) -> Result<Match, Error> {
-    env.storage().persistent().get(&Key::Match(id.clone())).ok_or(Error::NotFound)
+    env.storage()
+        .persistent()
+        .get(&Key::Match(id.clone()))
+        .ok_or(Error::NotFound)
 }
 
 fn save(env: &Env, m: &Match) {
     let k = Key::Match(m.result.match_id.clone());
     env.storage().persistent().set(&k, m);
-    env.storage().persistent().extend_ttl(&k, MATCH_TTL / 2, MATCH_TTL);
+    env.storage()
+        .persistent()
+        .extend_ttl(&k, MATCH_TTL / 2, MATCH_TTL);
 }
 
 fn temp_set<V: soroban_sdk::IntoVal<Env, soroban_sdk::Val>>(env: &Env, k: &Key, v: &V) {
     env.storage().temporary().set(k, v);
-    env.storage().temporary().extend_ttl(k, DAY_LEDGERS * 2, DAY_LEDGERS * 2);
+    env.storage()
+        .temporary()
+        .extend_ttl(k, DAY_LEDGERS * 2, DAY_LEDGERS * 2);
 }
 
 /// rendimientos decrecientes por número de recompensa del día: 1–3 100 %, 4–6 50 %, 7–10 25 %, luego 0
@@ -210,24 +219,45 @@ pub fn factor_bps(n: u32) -> i128 {
     }
 }
 
-fn bonds(env: &Env) -> i128 { env.storage().instance().get(&Key::Bonds).unwrap_or(0) }
+fn bonds(env: &Env) -> i128 {
+    env.storage().instance().get(&Key::Bonds).unwrap_or(0)
+}
 
 fn budget_for(env: &Env, c: &Config, day: u64) -> i128 {
     let genesis: u64 = env.storage().instance().get(&Key::Genesis).unwrap_or(day);
     let year = day.saturating_sub(genesis) / 365;
-    if year >= 100 { 0 } else { c.daily_budget >> year }
+    if year >= 100 {
+        0
+    } else {
+        c.daily_budget >> year
+    }
 }
 
 /// cuánto cobraría `player` hoy con una recompensa base `base`, y su contador del día
-fn quote_inner(env: &Env, c: &Config, player: &Address, base: i128, vs_ai: bool) -> (i128, u32, i128, u64) {
+fn quote_inner(
+    env: &Env,
+    c: &Config,
+    player: &Address,
+    base: i128,
+    vs_ai: bool,
+) -> (i128, u32, i128, u64) {
     let day = env.ledger().timestamp() / DAY;
-    let (count, paid): (u32, i128) =
-        env.storage().temporary().get(&Key::PlayerDay(player.clone(), day)).unwrap_or((0, 0));
+    let (count, paid): (u32, i128) = env
+        .storage()
+        .temporary()
+        .get(&Key::PlayerDay(player.clone(), day))
+        .unwrap_or((0, 0));
     let spent: i128 = env.storage().temporary().get(&Key::Spent(day)).unwrap_or(0);
     let mut amt = base * factor_bps(count) / 10_000;
-    amt = amt.min(c.player_cap - paid).min(budget_for(env, c, day) - spent);
+    amt = amt
+        .min(c.player_cap - paid)
+        .min(budget_for(env, c, day) - spent);
     if vs_ai {
-        let spent_ai: i128 = env.storage().temporary().get(&Key::SpentAi(day)).unwrap_or(0);
+        let spent_ai: i128 = env
+            .storage()
+            .temporary()
+            .get(&Key::SpentAi(day))
+            .unwrap_or(0);
         amt = amt.min(c.ai_daily_budget - spent_ai);
     }
     let bal = token::TokenClient::new(env, &c.token).balance(&env.current_contract_address());
@@ -238,7 +268,9 @@ fn quote_inner(env: &Env, c: &Config, player: &Address, base: i128, vs_ai: bool)
 impl Conquest {
     pub fn __constructor(env: Env, config: Config) {
         env.storage().instance().set(&Key::Config, &config);
-        env.storage().instance().set(&Key::Genesis, &(env.ledger().timestamp() / DAY));
+        env.storage()
+            .instance()
+            .set(&Key::Genesis, &(env.ledger().timestamp() / DAY));
     }
 
     /// Publica un resultado firmado por el verificador. Lo puede llamar cualquiera (relayer).
@@ -247,16 +279,34 @@ impl Conquest {
         if Some(&result.winner) == result.loser.as_ref() {
             return Err(Error::SelfMatch);
         }
-        if env.storage().persistent().has(&Key::Match(result.match_id.clone())) {
+        if env
+            .storage()
+            .persistent()
+            .has(&Key::Match(result.match_id.clone()))
+        {
             return Err(Error::AlreadyReported);
         }
         // la firma cubre la dirección de este contrato: no se puede reutilizar en otro despliegue
         let payload = (env.current_contract_address(), result.clone()).to_xdr(&env);
-        env.crypto().ed25519_verify(&c.verifier, &payload, &signature);
+        env.crypto()
+            .ed25519_verify(&c.verifier, &payload, &signature);
 
         let ready_at = env.ledger().timestamp() + c.window;
-        Reported { match_id: result.match_id.clone(), winner: result.winner.clone(), ready_at }.publish(&env);
-        save(&env, &Match { result, ready_at, status: Status::Pending, challenger: None });
+        Reported {
+            match_id: result.match_id.clone(),
+            winner: result.winner.clone(),
+            ready_at,
+        }
+        .publish(&env);
+        save(
+            &env,
+            &Match {
+                result,
+                ready_at,
+                status: Status::Pending,
+                challenger: None,
+            },
+        );
         Ok(ready_at)
     }
 
@@ -273,13 +323,23 @@ impl Conquest {
             return Err(Error::WindowClosed);
         }
         if c.dispute_bond > 0 {
-            token::TokenClient::new(&env, &c.token).transfer(&challenger, &env.current_contract_address(), &c.dispute_bond);
-            env.storage().instance().set(&Key::Bonds, &(bonds(&env) + c.dispute_bond));
+            token::TokenClient::new(&env, &c.token).transfer(
+                &challenger,
+                &env.current_contract_address(),
+                &c.dispute_bond,
+            );
+            env.storage()
+                .instance()
+                .set(&Key::Bonds, &(bonds(&env) + c.dispute_bond));
         }
         m.status = Status::Disputed;
         m.challenger = Some(challenger.clone());
         save(&env, &m);
-        Disputed { match_id, challenger }.publish(&env);
+        Disputed {
+            match_id,
+            challenger,
+        }
+        .publish(&env);
         Ok(())
     }
 
@@ -292,14 +352,20 @@ impl Conquest {
         if m.status != Status::Disputed {
             return Err(Error::BadStatus);
         }
-        env.storage().instance().set(&Key::Bonds, &(bonds(&env) - c.dispute_bond));
+        env.storage()
+            .instance()
+            .set(&Key::Bonds, &(bonds(&env) - c.dispute_bond));
         if valid {
             m.status = Status::Pending;
             m.ready_at = env.ledger().timestamp();
         } else {
             m.status = Status::Rejected;
             if let (Some(ch), true) = (&m.challenger, c.dispute_bond > 0) {
-                token::TokenClient::new(&env, &c.token).transfer(&env.current_contract_address(), ch, &c.dispute_bond);
+                token::TokenClient::new(&env, &c.token).transfer(
+                    &env.current_contract_address(),
+                    ch,
+                    &c.dispute_bond,
+                );
             }
         }
         save(&env, &m);
@@ -319,12 +385,20 @@ impl Conquest {
         }
         let r = &m.result;
         r.winner.require_auth();
-        let mut base = if r.loser.is_some() { c.base_pvp } else { c.base_ai };
+        let mut base = if r.loser.is_some() {
+            c.base_pvp
+        } else {
+            c.base_ai
+        };
 
         // en 1 contra 1, una sola recompensa al día por pareja de rivales (evita granjear con una cuenta propia)
         if let Some(loser) = &r.loser {
             let day = env.ledger().timestamp() / DAY;
-            let (a, b) = if r.winner < *loser { (r.winner.clone(), loser.clone()) } else { (loser.clone(), r.winner.clone()) };
+            let (a, b) = if r.winner < *loser {
+                (r.winner.clone(), loser.clone())
+            } else {
+                (loser.clone(), r.winner.clone())
+            };
             let pk = Key::Pair(a, b, day);
             if env.storage().temporary().has(&pk) {
                 base = 0;
@@ -335,20 +409,34 @@ impl Conquest {
             let mut ls: Stats = env.storage().persistent().get(&lk).unwrap_or_default();
             ls.losses += 1;
             env.storage().persistent().set(&lk, &ls);
-            env.storage().persistent().extend_ttl(&lk, MATCH_TTL / 2, MATCH_TTL);
+            env.storage()
+                .persistent()
+                .extend_ttl(&lk, MATCH_TTL / 2, MATCH_TTL);
         }
 
         let vs_ai = r.loser.is_none();
         let (amount, count, paid, day) = quote_inner(&env, &c, &r.winner, base, vs_ai);
-        temp_set(&env, &Key::PlayerDay(r.winner.clone(), day), &(count + 1, paid + amount));
+        temp_set(
+            &env,
+            &Key::PlayerDay(r.winner.clone(), day),
+            &(count + 1, paid + amount),
+        );
         if amount > 0 {
             let spent: i128 = env.storage().temporary().get(&Key::Spent(day)).unwrap_or(0);
             temp_set(&env, &Key::Spent(day), &(spent + amount));
             if vs_ai {
-                let spent_ai: i128 = env.storage().temporary().get(&Key::SpentAi(day)).unwrap_or(0);
+                let spent_ai: i128 = env
+                    .storage()
+                    .temporary()
+                    .get(&Key::SpentAi(day))
+                    .unwrap_or(0);
                 temp_set(&env, &Key::SpentAi(day), &(spent_ai + amount));
             }
-            token::TokenClient::new(&env, &c.token).transfer(&env.current_contract_address(), &r.winner, &amount);
+            token::TokenClient::new(&env, &c.token).transfer(
+                &env.current_contract_address(),
+                &r.winner,
+                &amount,
+            );
         }
 
         let wk = Key::Stats(r.winner.clone());
@@ -356,9 +444,16 @@ impl Conquest {
         ws.wins += 1;
         ws.earned += amount;
         env.storage().persistent().set(&wk, &ws);
-        env.storage().persistent().extend_ttl(&wk, MATCH_TTL / 2, MATCH_TTL);
+        env.storage()
+            .persistent()
+            .extend_ttl(&wk, MATCH_TTL / 2, MATCH_TTL);
 
-        Claimed { match_id, winner: r.winner.clone(), amount }.publish(&env);
+        Claimed {
+            match_id,
+            winner: r.winner.clone(),
+            amount,
+        }
+        .publish(&env);
         m.status = Status::Claimed;
         save(&env, &m);
         Ok(amount)
@@ -380,7 +475,10 @@ impl Conquest {
     }
 
     pub fn stats(env: Env, player: Address) -> Stats {
-        env.storage().persistent().get(&Key::Stats(player)).unwrap_or_default()
+        env.storage()
+            .persistent()
+            .get(&Key::Stats(player))
+            .unwrap_or_default()
     }
 
     pub fn config(env: Env) -> Config {
@@ -391,7 +489,13 @@ impl Conquest {
     pub fn announce(env: Env, change: Change) -> u64 {
         cfg(&env).admin.require_auth();
         let ready_at = env.ledger().timestamp() + NOTICE;
-        env.storage().instance().set(&Key::Next, &Notice { change: change.clone(), ready_at });
+        env.storage().instance().set(
+            &Key::Next,
+            &Notice {
+                change: change.clone(),
+                ready_at,
+            },
+        );
         Announced { change, ready_at }.publish(&env);
         ready_at
     }
@@ -400,7 +504,11 @@ impl Conquest {
     pub fn apply(env: Env) -> Result<(), Error> {
         let mut c = cfg(&env);
         c.admin.require_auth();
-        let n: Notice = env.storage().instance().get(&Key::Next).ok_or(Error::NoChange)?;
+        let n: Notice = env
+            .storage()
+            .instance()
+            .get(&Key::Next)
+            .ok_or(Error::NoChange)?;
         if env.ledger().timestamp() < n.ready_at {
             return Err(Error::TooSoon);
         }

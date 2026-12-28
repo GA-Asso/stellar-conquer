@@ -166,7 +166,10 @@ fn cfg(env: &Env) -> Config {
 }
 
 fn session(env: &Env, id: &BytesN<32>) -> Result<Session, Error> {
-    env.storage().persistent().get(&Key::Session(id.clone())).ok_or(Error::NoSession)
+    env.storage()
+        .persistent()
+        .get(&Key::Session(id.clone()))
+        .ok_or(Error::NoSession)
 }
 
 fn save(env: &Env, id: &BytesN<32>, s: &Session) {
@@ -177,7 +180,9 @@ fn save(env: &Env, id: &BytesN<32>, s: &Session) {
 
 fn temp_set<V: soroban_sdk::IntoVal<Env, soroban_sdk::Val>>(env: &Env, k: &Key, v: &V) {
     env.storage().temporary().set(k, v);
-    env.storage().temporary().extend_ttl(k, DAY_LEDGERS * 2, DAY_LEDGERS * 2);
+    env.storage()
+        .temporary()
+        .extend_ttl(k, DAY_LEDGERS * 2, DAY_LEDGERS * 2);
 }
 
 fn zeros(env: &Env) -> Vec<i128> {
@@ -206,7 +211,13 @@ impl Vault {
         env.crypto().sha256(&(player, seed).to_xdr(&env)).to_bytes()
     }
 
-    pub fn open(env: Env, player: Address, seed: u64, ids: Vec<u32>, amounts: Vec<u32>) -> Result<BytesN<32>, Error> {
+    pub fn open(
+        env: Env,
+        player: Address,
+        seed: u64,
+        ids: Vec<u32>,
+        amounts: Vec<u32>,
+    ) -> Result<BytesN<32>, Error> {
         player.require_auth();
         let c = cfg(&env);
         if ids.len() > MAX_ITEMS || ids.len() != amounts.len() {
@@ -220,13 +231,34 @@ impl Vault {
         for (item, n) in ids.iter().zip(amounts.iter()) {
             armory.consume(&player, &item, &n);
         }
-        save(&env, &id, &Session { player: player.clone(), seed, deposited: zeros(&env), sold: zeros(&env), settled: false });
-        Opened { session: id.clone(), player, seed }.publish(&env);
+        save(
+            &env,
+            &id,
+            &Session {
+                player: player.clone(),
+                seed,
+                deposited: zeros(&env),
+                sold: zeros(&env),
+                settled: false,
+            },
+        );
+        Opened {
+            session: id.clone(),
+            player,
+            seed,
+        }
+        .publish(&env);
         Ok(id)
     }
 
     /// Quema recursos que el jugador tiene en su wallet (p. ej. comprados en el DEX) y los mete a la partida.
-    pub fn deposit(env: Env, player: Address, session: BytesN<32>, resource: u32, amount: i128) -> Result<(), Error> {
+    pub fn deposit(
+        env: Env,
+        player: Address,
+        session: BytesN<32>,
+        resource: u32,
+        amount: i128,
+    ) -> Result<(), Error> {
         player.require_auth();
         let c = cfg(&env);
         let mut s = owned(&env, &session, &player)?;
@@ -237,14 +269,26 @@ impl Vault {
             return Err(Error::BadAmount);
         }
         token::TokenClient::new(&env, &c.assets.get_unchecked(resource)).burn(&player, &amount);
-        s.deposited.set(resource, s.deposited.get_unchecked(resource) + amount);
+        s.deposited
+            .set(resource, s.deposited.get_unchecked(resource) + amount);
         save(&env, &session, &s);
-        Deposited { session, resource, amount }.publish(&env);
+        Deposited {
+            session,
+            resource,
+            amount,
+        }
+        .publish(&env);
         Ok(())
     }
 
     /// Registra una venta hecha desde la partida; se paga al liquidar si el verificador la confirma.
-    pub fn sell(env: Env, player: Address, session: BytesN<32>, resource: u32, amount: i128) -> Result<(), Error> {
+    pub fn sell(
+        env: Env,
+        player: Address,
+        session: BytesN<32>,
+        resource: u32,
+        amount: i128,
+    ) -> Result<(), Error> {
         player.require_auth();
         let mut s = owned(&env, &session, &player)?;
         if resource >= RESOURCES {
@@ -253,16 +297,22 @@ impl Vault {
         if amount <= 0 {
             return Err(Error::BadAmount);
         }
-        s.sold.set(resource, s.sold.get_unchecked(resource) + amount);
+        s.sold
+            .set(resource, s.sold.get_unchecked(resource) + amount);
         save(&env, &session, &s);
         Ok(())
     }
 
     /// Liquida la sesión con la firma del verificador. La puede enviar cualquiera (relayer).
-    pub fn settle(env: Env, settlement: Settlement, signature: BytesN<64>) -> Result<Vec<i128>, Error> {
+    pub fn settle(
+        env: Env,
+        settlement: Settlement,
+        signature: BytesN<64>,
+    ) -> Result<Vec<i128>, Error> {
         let c = cfg(&env);
         let payload = (env.current_contract_address(), settlement.clone()).to_xdr(&env);
-        env.crypto().ed25519_verify(&c.verifier, &payload, &signature);
+        env.crypto()
+            .ed25519_verify(&c.verifier, &payload, &signature);
 
         let mut s = owned(&env, &settlement.session, &settlement.player)?;
         if settlement.sold.len() != RESOURCES || settlement.leftover.len() != RESOURCES {
@@ -296,13 +346,19 @@ impl Vault {
                 return Err(Error::DailyMintCap);
             }
             temp_set(&env, &mk, &(today + amt));
-            token::StellarAssetClient::new(&env, &c.assets.get_unchecked(r)).mint(&settlement.player, &amt);
+            token::StellarAssetClient::new(&env, &c.assets.get_unchecked(r))
+                .mint(&settlement.player, &amt);
             minted.set(r, amt);
         }
 
         s.settled = true;
         save(&env, &settlement.session, &s);
-        Settled { session: settlement.session, player: settlement.player, minted: minted.clone() }.publish(&env);
+        Settled {
+            session: settlement.session,
+            player: settlement.player,
+            minted: minted.clone(),
+        }
+        .publish(&env);
         Ok(minted)
     }
 
@@ -318,7 +374,13 @@ impl Vault {
     pub fn announce(env: Env, change: Change) -> u64 {
         cfg(&env).admin.require_auth();
         let ready_at = env.ledger().timestamp() + NOTICE;
-        env.storage().instance().set(&Key::Next, &Notice { change: change.clone(), ready_at });
+        env.storage().instance().set(
+            &Key::Next,
+            &Notice {
+                change: change.clone(),
+                ready_at,
+            },
+        );
         Announced { change, ready_at }.publish(&env);
         ready_at
     }
@@ -327,7 +389,11 @@ impl Vault {
     pub fn apply(env: Env) -> Result<(), Error> {
         let mut c = cfg(&env);
         c.admin.require_auth();
-        let n: Notice = env.storage().instance().get(&Key::Next).ok_or(Error::NoChange)?;
+        let n: Notice = env
+            .storage()
+            .instance()
+            .get(&Key::Next)
+            .ok_or(Error::NoChange)?;
         if env.ledger().timestamp() < n.ready_at {
             return Err(Error::TooSoon);
         }
