@@ -1,20 +1,19 @@
-// Los activos con los que se juega en Blend: los cuatro que acepta su pool de pruebas y STAR, que se puede cambiar por ellos.
+// Los activos con los que se juega en Blend: los cuatro que acepta el mercado de pruebas que usa el USDC de Circle.
+import { tr } from '../i18n';
 import { coin } from './coinsPanel';
 
-export type BlendCoin = 'XLM' | 'USDC' | 'wETH' | 'wBTC';
-/** lo que se puede cambiar en Soroswap sin salir de Blend. Aquí USDC es el de Blend, que no es el de Circle */
-export type TradeCoin = BlendCoin | 'STAR';
-export const BLEND_COINS: BlendCoin[] = ['XLM', 'USDC', 'wETH', 'wBTC'];
-export const TRADE_COINS: TradeCoin[] = [...BLEND_COINS, 'STAR'];
+export type BlendCoin = 'XLM' | 'USDC' | 'CETES' | 'TESOURO';
+export const BLEND_COINS: BlendCoin[] = ['XLM', 'USDC', 'CETES', 'TESOURO'];
 /** el color del líquido en los frascos */
-export const LIQUID: Record<TradeCoin, string> = { XLM: '#f3c83c', USDC: '#3a8df0', wETH: '#9a84f5', wBTC: '#f7931a', STAR: '#ffe98a' };
+export const LIQUID: Record<BlendCoin, string> = { XLM: '#f3c83c', USDC: '#3a8df0', CETES: '#e0559a', TESOURO: '#2fc2b4' };
+/** qué son los que casi nadie conoce */
+export const about = (c: BlendCoin) => c === 'CETES' ? tr('CETES: bonos del gobierno de México, en una versión de prueba de Etherfuse.') : c === 'TESOURO' ? tr('TESOURO: bonos del gobierno de Brasil, en una versión de prueba de Etherfuse.') : '';
 
-const MARK = {
-  wETH: '<path d="M12 3.600 17.300 12.300 12 15.500 6.700 12.300z M12 20.400 6.900 13.700 12 16.800 17.100 13.700z" fill="#10131f" stroke="none"/>',
-  wBTC: '<path d="M8.300 6.500h4.700a2.700 2.700 0 0 1 0 5.400H9.800h3.800a2.800 2.800 0 0 1 0 5.600H8.300M9.800 6.500v11M11 4.600v1.900M13.400 4.600v1.900M11 17.500v1.900M13.400 17.500v1.900" stroke-width="1.600"/>',
-};
+// un bono: papel con esquina doblada, renglones y sello. El de Brasil lleva el sello en rombo
+const PAPER = '<path d="M7.200 5.200h6.600l3 3v10.600H7.200z M13.800 5.200v3h3 M9.300 9.800h3.200 M9.300 12.200h5.400" fill="none" stroke-width="1.350"/>';
+const MARK = { CETES: `${PAPER}<circle cx="13.700" cy="15.600" r="1.500" fill="#10131f" stroke="none"/>`, TESOURO: `${PAPER}<path d="M13.700 13.700 15.600 15.600 13.700 17.500 11.800 15.600z" fill="#10131f" stroke="none"/>` };
 /** el dibujo de una moneda */
-export const token = (c: TradeCoin, size = 24): string => c !== 'wETH' && c !== 'wBTC' ? coin(c, size)
+export const token = (c: BlendCoin, size = 24): string => c !== 'CETES' && c !== 'TESOURO' ? coin(c, size)
   : `<svg class="coin" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#10131f" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="${LIQUID[c]}" stroke="none"/><circle cx="12" cy="12" r="10.200" stroke-opacity="0.280" stroke-width="0.900"/>${MARK[c]}</svg>`;
 /** decimales con los que se ve moverse algo que crece a este ritmo por segundo */
 export const digits = (rate: number) => rate > 0 ? Math.min(12, Math.max(4, Math.ceil(-Math.log10(rate)))) : 4;

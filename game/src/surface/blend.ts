@@ -2,13 +2,13 @@
 // tres experimentos: juntar depósitos, ver que los pools están aislados y ver cuándo se liquida un préstamo.
 // Frascos y colores se inspiran en su marca, pero son nuestros: su kit no permite alterar el logo.
 import * as THREE from 'three';
-import { tr } from '../i18n';
+import { LOCALE, tr } from '../i18n';
 import type { Effects } from '../conquest/fx';
 import { fillJars, grownTo, health, JARS, jarSize, level } from '../world/yield';
 import type { Extra, ExtraContext, Poi } from './extras';
 import type { BlendState } from '../chain/blend';
-import { LIQUID, token, TRADE_COINS } from '../world/blendCoins';
-import { buildStream } from './stream';
+import { BLEND_COINS, LIQUID, token, type BlendCoin } from '../world/blendCoins';
+import { buildStream, buildTag } from './stream';
 import { dice } from './ground';
 
 const GREEN = '#36c95a', BLUE = '#3aa7e8', PURPLE = '#a765ea', ORANGE = '#f0913a', GOLD = '#f3c83c';
@@ -19,7 +19,7 @@ const DROPS = 8;
 
 const body = [[0, 0], [0.4, 0], [0.49, 0.05], [0.52, 0.13], [0.52, 0.56], [0.47, 0.69], [0.32, 0.78], [0.27, 0.82], [0.27, 0.93]];
 const v2 = (p: number[][], k = 1) => p.map(([r, y]) => new THREE.Vector2(r * k, y));
-interface Jar { group: THREE.Group; cork: THREE.Mesh; /** 0..1 de lleno; llega poco a poco */ fill: number; /** cuánto le falta: por encima de cero, está subiendo */ rising(): number; tint(color: string): void; tick(t: number, dt: number): void }
+interface Jar { group: THREE.Group; cork: THREE.Mesh; /** 0..1 de lleno; llega poco a poco */ fill: number; /** cuánto le falta: por encima de cero, está subiendo */ rising(): number; /** lo deja en ese nivel sin esperar */ set(level: number): void; /** aparta el corcho unos segundos, hacia un lado que no tape el frasco */ open(seconds: number, side: 'x' | 'z'): void; tint(color: string): void; tick(t: number, dt: number): void }
 let parts: { glass: THREE.BufferGeometry; liquid: THREE.BufferGeometry; lip: THREE.BufferGeometry; cork: THREE.BufferGeometry } | null = null;
 
 /** un frasco de altura 1 más el corcho; se agranda con la escala del grupo */
@@ -49,12 +49,13 @@ function buildJar(color: string, fill: number, size: number): Jar {
   const lip = new THREE.Mesh(parts.lip, new THREE.MeshStandardMaterial({ color: '#e9f7fa', roughness: 0.15, metalness: 0.2 }));
   const cork = new THREE.Mesh(parts.cork, new THREE.MeshStandardMaterial({ color: '#b5773a', roughness: 0.95 })); cork.castShadow = lip.castShadow = true;
   group.add(liquid, glass, lip, cork); group.scale.setScalar(size);
-  let now = fill;
-  const jar: Jar = { group, cork, fill, rising: () => jar.fill - now, tint: c => { uniforms.uC.value.set(c); }, tick(t, dt) {
+  let now = fill, ajar = 0, aside = 0, way: 'x' | 'z' = 'x';
+  const jar: Jar = { group, cork, fill, rising: () => jar.fill - now, set: l => { jar.fill = now = l; }, open: (s, side) => { ajar = s; way = side; }, tint: c => { uniforms.uC.value.set(c); }, tick(t, dt) {
     // sube despacio, para que se vea llenarse
     const gap = jar.fill - now; now += Math.sign(gap) * Math.min(Math.abs(gap) * Math.min(1, dt * 2.4), 0.26 * dt);
     uniforms.uLevel.value = now; uniforms.uT.value = t; uniforms.uSlosh.value += (Math.min(1, Math.abs(gap) * 5) - uniforms.uSlosh.value) * Math.min(1, dt * 3);
     liquid.visible = now > 0.01;
+    if (ajar > 0 || aside) { ajar -= dt; aside += ((ajar > 0 ? 1 : 0) - aside) * Math.min(1, dt * 7); if (ajar <= 0 && aside < 0.004) aside = 0; const a = aside * 0.55, dx = aside * 0.66 + Math.sin(a) * 0.99; cork.position.set(way === 'x' ? dx : 0, aside * 0.1 + 0.99 * (1 - Math.cos(a)), way === 'z' ? dx : 0); cork.rotation.set(way === 'z' ? a * -1 : 0, 0, way === 'x' ? -a : 0); }
   } };
   return jar;
 }
@@ -89,7 +90,16 @@ export function buildBlend({ floor, accent }: ExtraContext): Extra {
     home.y = floor(home.x, home.z); group.add(g); drops.push({ group: g, at: home.clone(), home, phase: r() * 6, state: 'idle', k: 0, from: new THREE.Vector3(), yaw: r() * 6 });
   }
   // lo que viaja por el aire: gotas de intereses y monedas
-  const drip = buildStream(new THREE.SphereGeometry(0.34, 10, 8), 90, false), cash = buildStream(new THREE.CylinderGeometry(0.62, 0.62, 0.15, 22), 48, true); group.add(drip.mesh, cash.mesh);
+  const drip = buildStream(new THREE.SphereGeometry(0.26, 12, 10), 90, false); group.add(drip.mesh);
+  // las monedas llevan su dibujo y luz propia: de noche, el azul del USDC no se veía
+  const images = new THREE.TextureLoader(), coinGeo = new THREE.CylinderGeometry(0.74, 0.74, 0.16, 28);
+  const metalOf = Object.fromEntries(BLEND_COINS.map(c => {
+    const map = images.load(`data:image/svg+xml,${encodeURIComponent(token(c, 160).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'))}`); map.colorSpace = THREE.SRGBColorSpace; map.center.set(0.5, 0.5); map.rotation = Math.PI / 2;
+    const face = new THREE.MeshStandardMaterial({ map, roughness: 0.35, metalness: 0.2, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.55 });
+    return [c, [new THREE.MeshStandardMaterial({ color: LIQUID[c], roughness: 0.3, metalness: 0.5, emissive: LIQUID[c], emissiveIntensity: 0.4 }), face, face]];
+  })) as Record<BlendCoin, THREE.MeshStandardMaterial[]>;
+  const cash = Object.fromEntries(BLEND_COINS.map(c => { const s = buildStream(coinGeo, 24, true, metalOf[c]); group.add(s.mesh); return [c, s]; })) as Record<BlendCoin, ReturnType<typeof buildStream>>;
+  const WHITE = '#ffffff', amount = (x: number, c: BlendCoin) => `${x.toLocaleString(LOCALE, { maximumFractionDigits: x >= 1 ? 2 : 5 })} ${c}`;
   const mouth = (j: Jar) => { const at = j.group.getWorldPosition(new THREE.Vector3()); at.y += j.group.getWorldScale(v).y * 0.95; return at; };
   /** donde está el piloto: de ahí salen y ahí vuelven las monedas */
   const pilot = new THREE.Vector3();
@@ -102,18 +112,22 @@ export function buildBlend({ floor, accent }: ExtraContext): Extra {
 
   // el frasco de verdad: aquí se depositan XLM de prueba en el pool de Blend que vive en Stellar
   const bank = put(buildJar(GOLD, 0.2, 6), BANK_SITE.x, BANK_SITE.z, 4.2), by = floor(BANK_SITE.x, BANK_SITE.z);
-  for (const i of [0, 1]) { const m = new THREE.Mesh(new THREE.TorusGeometry(4.3 + i * 0.5, 0.07, 8, 72), new THREE.MeshBasicMaterial({ color: new THREE.Color(GOLD).multiplyScalar(1.3) })); m.rotation.x = Math.PI / 2; m.position.set(BANK_SITE.x, by + 0.5 + i * 0.25, BANK_SITE.z); group.add(m); }
+  const halo = new THREE.MeshBasicMaterial({ color: GOLD }), bankTag = buildTag(7); group.add(bankTag.sprite);
+  for (const i of [0, 1]) { const m = new THREE.Mesh(new THREE.TorusGeometry(4.3 + i * 0.5, 0.07, 8, 72), halo); m.rotation.x = Math.PI / 2; m.position.set(BANK_SITE.x, by + 0.5 + i * 0.25, BANK_SITE.z); group.add(m); }
   // cinco frasquitos que se llenan con sus intereses, cuadro a cuadro; al completar la tanda caen en el grande
   const small = Array.from({ length: JARS }, (_, i) => { const a = ((JARS - 1) / 2 - i) * 0.36, x = BANK_SITE.x + Math.cos(a) * 7.4, z = BANK_SITE.z + Math.sin(a) * 7.4, jar = put(buildJar(GREEN, 0, 2.3), x, z, 1.35, 0.5); jar.cork.visible = false; return { jar, x, z }; });
-  let own: BlendState | null = null, had = 0, seen = -1, flow = 0, rain = 0, /** color del depósito */ shade = GOLD;
+  let own: BlendState | null = null, had = 0, seen = -1, flow = 0, rain = 0, /** color del depósito */ shade = GOLD, /** segundos hasta que cae la primera moneda: el líquido la espera */ soak = 0;
   pois.push({ name: tr('Deposita de verdad'), at: new THREE.Vector3(BANK_SITE.x, by + 8.5, BANK_SITE.z), near: 13, walls: [[BANK_SITE.x, BANK_SITE.z, 4.4], ...small.map(({ x, z }) => [x, z, 1.4] as [number, number, number])], lends: 'lend',
-    id: () => `banco${own?.main.lent ? 1 : 0}`, card: () => ({ text: own?.main.lent ? tr('Tu depósito está trabajando en Blend. Los frasquitos verdes se llenan con tus intereses, según pasan los segundos.') : tr('Este frasco está conectado al pool de Blend en Stellar. Deposita XLM de prueba, mira cómo se llenan los frasquitos con tus intereses y retíralos cuando quieras.') }),
+    id: () => `banco${own?.main.lent ? 1 : 0}`, card: () => ({ text: own?.main.lent ? tr('Tu depósito está trabajando en Blend. Los frasquitos verdes se llenan con tus intereses, según pasan los segundos.') : tr('Este frasco está conectado al pool de Blend en Stellar. Deposita USDC o XLM de prueba, mira cómo se llenan los frasquitos con tus intereses y retíralos cuando quieras.') }),
     offer: () => own?.main.lent ? tr('Depositar más o retirar') : tr('Abrir el depósito'),
     shot: () => ({ at: bank.group.position, size: 7.6, face: 0 }), cheer(fx, m) {
-      const color = m ? LIQUID[m.r.coin] : GOLD, at = mouth(bank); ring(fx, bank, color);
-      if (m?.kind === 'out') { splash(fx, bank, color, 20); cash.send(at, pilot.clone().setY(pilot.y + 2), color, { n: 14, lift: 7, span: 1.5, gap: 0.11 }); return; }
+      const c = m?.r.coin ?? 'XLM', color = LIQUID[c], at = mouth(bank); ring(fx, bank, color); bank.open(m?.kind === 'out' ? 3 : 3.6, 'z'); if (m?.kind === 'in') soak = 1.3;
+      // en vertical no cabe a un lado: se acerca al frasco
+      const tall = innerHeight > innerWidth; bankTag.sprite.position.set(BANK_SITE.x, by + (tall ? 7.6 : 6.9), BANK_SITE.z - (tall ? 4.7 : 7));
+      if (m) bankTag.show(`${m.kind === 'out' ? '−' : '+'}${amount(m.r.amount, c)}`, '', color, 5);
+      if (m?.kind === 'out') { splash(fx, bank, color, 20); cash[c].send(at, pilot.clone().setY(pilot.y + 2), WHITE, { n: 14, lift: 7, span: 1.5, gap: 0.11, wait: 0.35 }); return; }
       // las monedas caen del cielo en espiral y cada una levanta el líquido
-      for (let i = 0; i < 16; i++) { const a = i * 0.9; cash.send(p.set(at.x + Math.cos(a) * 5, at.y + 11, at.z + Math.sin(a) * 5).clone(), at, color, { n: 1, lift: 1.5, span: 1.15, wait: i * 0.12, land: i % 3 ? undefined : () => splash(fx, bank, color, 9) }); }
+      for (let i = 0; i < 16; i++) { const a = i * 0.9; cash[c].send(p.set(at.x + Math.cos(a) * 4, at.y + 7, at.z + Math.sin(a) * 4).clone(), at, WHITE, { n: 1, lift: 1.5, span: 1.15, wait: 0.2 + i * 0.13, land: i % 3 ? undefined : () => splash(fx, bank, color, 9) }); }
     } });
 
   // el cambio: dos frascos unidos por un arco. Lo que sale de uno llega al otro convertido
@@ -121,21 +135,19 @@ export function buildBlend({ floor, accent }: ExtraContext): Extra {
   gives.cork.visible = gets.cork.visible = false;
   const arch = new THREE.Mesh(new THREE.TorusGeometry(5.4, 0.42, 12, 60, Math.PI), new THREE.MeshStandardMaterial({ color: '#dff5ff', roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.22, depthWrite: false, envMapIntensity: 3 })); arch.position.set(wx, wy + 5.7, wz); arch.renderOrder = 2; group.add(arch);
   for (const s of [-1, 1]) { const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.16, 8, 24), metal); cuff.rotation.x = Math.PI / 2; cuff.position.set(wx + s * 5.4, wy + 5.8, wz); group.add(cuff); }
-  const wheel = new THREE.Group(), faces = new THREE.TextureLoader(); wheel.position.set(wx, wy + 14.4, wz); group.add(wheel);
-  TRADE_COINS.forEach((c, i) => {
-    const map = faces.load(`data:image/svg+xml,${encodeURIComponent(token(c, 160).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'))}`), a = i / TRADE_COINS.length * Math.PI * 2; map.colorSpace = THREE.SRGBColorSpace; map.center.set(0.5, 0.5); map.rotation = Math.PI / 2;
-    const face = new THREE.MeshStandardMaterial({ map, roughness: 0.35, metalness: 0.25, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.25 }), edge = new THREE.MeshStandardMaterial({ color: LIQUID[c], roughness: 0.3, metalness: 0.7 });
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 0.26, 36), [edge, face, face]); disc.rotation.set(Math.PI / 2, 0, 0); disc.castShadow = true;
+  const wheel = new THREE.Group(); wheel.position.set(wx, wy + 14.4, wz); group.add(wheel);
+  BLEND_COINS.forEach((c, i) => {
+    const a = i / BLEND_COINS.length * Math.PI * 2, disc = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 0.26, 36), metalOf[c]); disc.rotation.set(Math.PI / 2, 0, 0); disc.castShadow = true;
     const arm = new THREE.Group(); arm.position.set(Math.cos(a) * 4.4, 0, Math.sin(a) * 4.4); arm.add(disc); wheel.add(arm);
   });
   let traded = 0, idle = 0;
   pois.push({ name: tr('El arco de cambio'), at: new THREE.Vector3(wx, wy + 12, wz), near: 11, walls: [[wx - 5.4, wz, 3], [wx + 5.4, wz, 3]], lends: 'swap',
-    id: () => 'cambio', card: () => ({ text: tr('Aquí cambias unos activos por otros en Soroswap: XLM, USDC, wETH, wBTC y STAR. Lo que recibas lo puedes depositar en Blend.') }), offer: () => tr('Cambiar activos'),
+    id: () => 'cambio', card: () => ({ text: tr('Aquí cambias unos activos por otros en Soroswap: XLM, USDC, CETES y TESOURO. Lo que recibas lo puedes depositar en Blend.') }), offer: () => tr('Cambiar activos'),
     shot: () => ({ at: p.set(wx, wy + 2.6, wz).clone(), size: 9.4, face: Math.PI / 2 }), cheer(fx, m) {
       const from = LIQUID[m?.r.coin ?? 'XLM'], to = LIQUID[m?.r.got?.coin ?? 'USDC'];
       gives.tint(from); gets.tint(to); gives.fill = 0.1; gets.fill = 0.9; traded = 4.6; ring(fx, gives, from);
       drip.send(mouth(gives), mouth(gets), from, { n: 46, lift: 5.4, span: 1.25, gap: 0.075, to, size: 1.15 });
-      cash.send(mouth(gets), pilot.clone().setY(pilot.y + 2), to, { n: 10, lift: 8, span: 1.6, gap: 0.12, wait: 4.4 });
+      cash[m?.r.got?.coin ?? 'USDC'].send(mouth(gets), pilot.clone().setY(pilot.y + 2), WHITE, { n: 10, lift: 8, span: 1.6, gap: 0.12, wait: 4.4 });
     } });
 
   // 2. tres pools que no se tocan y el respaldo del naranja
@@ -166,28 +178,37 @@ export function buildBlend({ floor, accent }: ExtraContext): Extra {
     const p = new THREE.Group(); p.position.x = s * 6.2; beam.add(p);
     for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2, rope = add(p, new THREE.CylinderGeometry(0.05, 0.05, 3.7, 5), metal, Math.cos(a) * 0.95, -1.75, Math.sin(a) * 0.95); rope.rotation.set(-Math.sin(a) * 0.5, 0, Math.cos(a) * 0.5); }
     add(p, new THREE.CylinderGeometry(2, 1.6, 0.3, 24), metal, 0, -3.5);
-    const jar = buildJar(s < 0 ? BLUE : ORANGE, s < 0 ? 0.92 : 0.5, 2.8); jar.group.position.y = -3.35; p.add(jar.group); jars.push(jar); return { p, jar };
+    const jar = buildJar(s < 0 ? LIQUID.XLM : LIQUID.USDC, s < 0 ? 0.92 : 0.5, 2.8), tag = buildTag(5.6); jar.group.position.y = -3.35; tag.sprite.position.y = 1.7; p.add(jar.group, tag.sprite); jars.push(jar); return { p, jar, tag };
   });
+  /** desde dónde se filma: hacia el centro del mundo, con el cielo de fondo en vez del monte en sombra */
+  const FACE = Math.atan2(sz, sx);
   // garantía de ejemplo por cada 100 de deuda
-  const LINE = 117; let base = 170, price = 0, tilt = 0.2;
+  const LINE = 117; let base = 170, price = 0, tilt = 0.2, /** segundos que faltan de un préstamo o una devolución que se está viendo */ moving = 0;
   /** garantía por cada 100 de deuda en cada paso: la del préstamo real, si hay uno, y de ahí hacia abajo */
   const weigh = (i: number) => [base, Math.round((base + LINE) / 2), LINE - 5, 0][i];
   pois.push({ name: tr('La balanza del préstamo'), at: new THREE.Vector3(sx, sy + 12, sz), near: 13, wall: 4, lends: 'loan',
     id: () => `${price}${own?.owes ? 'real' : ''}`,
     card: () => ({
-      text: [own?.owes ? tr('Este es tu préstamo real en Blend: a la izquierda, tu garantía en XLM; a la derecha, los dólares que debes. Prueba qué pasaría si XLM baja de precio.') : tr('En el frasco azul está la garantía y en el naranja, la deuda. Mientras la garantía pese bastante más, el préstamo está sano.'), tr('La garantía bajó de precio. Quien pidió prestado aún puede añadir más o devolver una parte.'),
+      text: [own?.owes ? tr('Este es tu préstamo real en Blend: en el frasco dorado, tu garantía en XLM; en el azul, los dólares que debes. Prueba qué pasaría si XLM baja de precio.') : tr('En el frasco dorado está la garantía, en XLM; en el azul, la deuda, en USDC. Mientras la garantía pese bastante más, el préstamo está sano.'), tr('La garantía bajó de precio. Quien pidió prestado aún puede añadir más o devolver una parte.'),
         tr('Ya no llega al margen que exige el pool. Ahora se puede abrir una subasta.'), tr('Otra persona se queda con la garantía y asume la deuda. Si pasa a tiempo, quienes depositaron no pierden.')][price],
-      extra: price < 3 ? `<div class="sf-weigh"><span style="--w:${weigh(price) / Math.max(1.8, base / 95)}%;--c:${BLUE}">${tr('Garantía: {0}', weigh(price))}</span><span style="--w:${100 / Math.max(1.8, base / 95)}%;--c:${ORANGE}">${tr('Deuda: {0}', 100)}</span><small>${!own?.owes ? tr('Números de ejemplo') : price ? tr('Simulación a partir de tu préstamo: aquí no se mueve nada') : tr('Tu garantía por cada 100 de deuda, leída de Blend')}</small></div>` : '',
+      extra: price < 3 ? `<div class="sf-weigh"><span style="--w:${weigh(price) / Math.max(1.8, base / 95)}%;--c:${LIQUID.XLM}">${tr('Garantía: {0}', weigh(price))}</span><span style="--w:${100 / Math.max(1.8, base / 95)}%;--c:${LIQUID.USDC}">${tr('Deuda: {0}', 100)}</span><small>${!own?.owes ? tr('Números de ejemplo') : price ? tr('Simulación a partir de tu préstamo: aquí no se mueve nada') : tr('Tu garantía por cada 100 de deuda, leída de Blend')}</small></div>` : '',
       action: [tr('Bajar el precio'), tr('Bajarlo otra vez'), tr('Abrir la subasta'), tr('Volver a empezar')][price] }),
     act(fx) {
-      price = (price + 1) % 4; pans[0].jar.fill = [0.92, 0.72, 0.52, 0][price]; pans[1].jar.fill = price === 3 ? 0 : 0.5;
+      price = (price + 1) % 4; moving = 0; pans[0].jar.fill = [0.92, 0.72, 0.52, 0][price]; pans[1].jar.fill = price === 3 ? 0 : 0.5;
       if (price === 3) for (const { jar } of pans) splash(fx, jar, GOLD);
     },
     offer: () => own?.owes ? tr('Ver mi préstamo') : tr('Pedir un préstamo real'),
-    shot: () => ({ at: p.set(sx, sy + 2.5, sz).clone(), size: 9.5 }), ready: () => price === 3, cheer(fx, m) {
-      for (const { jar } of pans) splash(fx, jar, GOLD, 30);
+    shot: () => ({ at: p.set(sx, sy + 2.5, sz).clone(), size: 9.5, face: FACE }), ready: () => price === 3,
+    // un préstamo empieza con la balanza vacía; una devolución, con lo que había
+    stage(kind) { price = 0; moving = 11; const full = kind === 'back'; pans[0].jar.set(full ? 0.92 : 0); pans[1].jar.set(full ? 0.5 : 0); for (const { tag } of pans) tag.show('', '', '', 0); },
+    cheer(fx, m) {
+      if (!m) for (const { jar } of pans) splash(fx, jar, GOLD, 30);
       // la garantía entra por un lado y los dólares salen por el otro; al devolver, al revés
-      if (m) { const you = pilot.clone().setY(pilot.y + 2), [c, d] = pans.map(({ jar }) => mouth(jar)), lent = m.kind === 'loan'; cash.send(lent ? you : c, lent ? c : you, LIQUID.XLM, { n: 14, lift: 6, span: 1.4, gap: 0.1 }); cash.send(lent ? d : you, lent ? you : d, LIQUID.USDC, { n: 10, lift: 6, span: 1.4, gap: 0.12, wait: lent ? 1.6 : 0 }); }
+      if (m) { const you = pilot.clone().setY(pilot.y + 2), [c, d] = pans.map(({ jar }) => mouth(jar)), lent = m.kind === 'loan'; const [left, right] = pans.map(({ jar }) => jar), N = 14, K = 10;
+        left.open(lent ? 3.4 : 5.4, 'x'); right.open(lent ? 5.6 : 3, 'x');
+        // cada moneda que entra o sale mueve su frasco, y la balanza se inclina con ellos
+        cash.XLM.send(lent ? you : c, lent ? c : you, WHITE, { n: N, lift: 6, span: 1.4, gap: 0.12, wait: lent ? 0.3 : 2.2, land: () => { left.fill = Math.max(0, Math.min(0.92, left.fill + (lent ? 1 : -1) * 0.92 / N)); if (lent) splash(fx, left, LIQUID.XLM, 5); } });
+        cash.USDC.send(lent ? d : you, lent ? you : d, WHITE, { n: K, lift: 6, span: 1.4, gap: 0.14, wait: lent ? 2.6 : 0.3, land: () => { right.fill = Math.max(0, Math.min(0.5, right.fill + (lent ? 1 : -1) * 0.5 / K)); if (!lent) splash(fx, right, LIQUID.USDC, 5); } }); }
       tint.set(GOLD); fx.wave(p.set(sx, sy + 1, sz), tint, 24, 1.2); },
     ask: { q: tr('¿Cómo podía evitar la subasta quien pidió prestado?'), options: [tr('Cambiando de wallet'), tr('Esperando sin hacer nada'), tr('Añadiendo garantía o devolviendo una parte')], answer: 2, why: tr('Con más garantía o menos deuda, la balanza vuelve a inclinarse a su favor y nadie puede subastar.') } });
 
@@ -220,14 +241,18 @@ export function buildBlend({ floor, accent }: ExtraContext): Extra {
     live(s, now) {
       own = s; const own1 = s?.main, g = own1?.lent ? grownTo(own1, now) : null;
       // la altura compara activos distintos por su valor en XLM
-      bank.fill = level(g ? g.lent * own1!.price / s!.vaults.XLM.price : 0); flow = g ? own1!.rate : 0; shade = LIQUID[own1?.lent ? own1.coin : 'XLM']; bank.tint(shade);
+      if (soak <= 0) bank.fill = level(g ? g.lent * own1!.price / s!.vaults.XLM.price : 0); flow = g ? own1!.rate : 0; if (soak <= 0) { if (own1?.lent) shade = LIQUID[own1.coin]; else if (bank.rising() > -0.01) shade = GOLD; }  // al retirar, se vacía con su color
+      bank.tint(shade); halo.color.set(shade).multiplyScalar(1.3);
       const j = fillJars(g?.earned ?? 0, jarSize(flow));
       small.forEach(({ jar }, i) => { jar.fill = j.levels[i] * 0.94; }); had = g ? j.full : 0;
       base = s?.owes ? Math.min(400, Math.round(health(s.loan) * LINE)) : 170;
+      const [c, d] = pans, on = s?.owes && !price ? 1 : 0;
+      c.tag.show(on ? amount(s!.loan.collateral, 'XLM') : '', tr('Tu garantía'), LIQUID.XLM, on); d.tag.show(on ? amount(s!.loan.debt, 'USDC') : '', tr('Tu deuda'), '#8fc1ff', on);
     },
     tick(t, dt, me, fx) {
       for (const j of jars) j.tick(t, dt);
-      pilot.copy(me); drip.tick(dt); cash.tick(dt);
+      if (soak > 0) soak -= dt;
+      pilot.copy(me); drip.tick(dt); for (const c of BLEND_COINS) cash[c].tick(dt); bankTag.tick(dt); for (const { tag } of pans) tag.tick(dt);
       wheel.rotation.y = t * 0.45; wheel.position.y = wy + 14.4 + Math.sin(t * 1.1) * 0.3; for (const arm of wheel.children) arm.rotation.y = -wheel.rotation.y + Math.sin(t * 0.8 + arm.position.x) * 0.35;
       // sin cambios, una gota de vez en cuando recuerda para qué sirve el arco
       if (traded > 0) { traded -= dt; if (traded <= 0) idle = 6; } else if ((idle -= dt) < 0 && Math.hypot(me.x - wx, me.z - wz) < 45) { idle = 1.6; drip.send(mouth(gives), mouth(gets), LIQUID.XLM, { n: 3, lift: 5.4, span: 1.5, gap: 0.16, to: LIQUID.USDC }); }
@@ -236,13 +261,16 @@ export function buildBlend({ floor, accent }: ExtraContext): Extra {
       if (flow) {
         const i = had % JARS;
         // los intereses llegan volando desde el gran frasco del pool
-        if ((rain -= dt) < 0 && Math.hypot(me.x - BANK_SITE.x, me.z - BANK_SITE.z) < 60) { rain = 0.55; drip.send(p.set(0, main.group.position.y + 16, 0).clone(), mouth(small[i].jar), GREEN, { n: 1, lift: 10, span: 2.2, size: 1.3 }); }
+        if ((rain -= dt) < 0 && Math.hypot(me.x - BANK_SITE.x, me.z - BANK_SITE.z) < 60) { rain = 0.55; const from = p.set(0, main.group.position.y + 16, 0).clone(), to = mouth(small[i].jar); [0.7, 0.48, 0.3].forEach((size, j) => drip.send(from, to, GREEN, { n: 1, lift: 10, span: 2.2, size, wait: j * 0.045 })); }
         if (Math.random() < dt * 9) pour(fx, small[i].jar, GREEN);
         if (seen >= 0 && had > seen) { const last = small[(had - 1) % JARS].jar; splash(fx, last, GREEN, 14); ring(fx, last, GREEN); if (!(had % JARS)) { splash(fx, bank, shade, 34); for (const { jar } of small) { splash(fx, jar, GREEN, 6); drip.send(mouth(jar), mouth(bank), GREEN, { n: 7, lift: 3.4, span: 0.9, gap: 0.07, to: shade }); } } }
         seen = had;
       } else seen = -1;
       bubbles.material.uniforms.uT.value = t;
-      tilt += ((price === 3 ? 0 : (weigh(price) - 100) / 100 * 0.32) - tilt) * Math.min(1, dt * 2); beam.rotation.z = tilt + Math.sin(t * 1.3) * 0.012; for (const { p: pan } of pans) pan.rotation.z = -beam.rotation.z;
+      // mientras se mueve dinero, pesa lo que hay en cada frasco; al terminar una devolución vuelve el ejemplo
+      const live = moving > 0; if (live && (moving -= dt) <= 0 && !own?.owes) { pans[0].jar.fill = 0.92; pans[1].jar.fill = 0.5; }
+      const heavy = live ? Math.max(-1, Math.min(1.25, pans[0].jar.fill / 0.92 * base / 100 - pans[1].jar.fill / 0.5)) : price === 3 ? 0 : (weigh(price) - 100) / 100;
+      tilt += (heavy * 0.32 - tilt) * Math.min(1, dt * 2); beam.rotation.z = tilt + Math.sin(t * 1.3) * 0.012; for (const { p: pan } of pans) pan.rotation.z = -beam.rotation.z;
       // el corcho salta y el frasco hace de fuente
       if (popped) {
         popped += dt; main.cork.position.y = corkHome + popped * 2.2 - popped * popped * 0.35; main.cork.rotation.set(popped * 3, 0, popped * 2); main.cork.visible = popped < 5;

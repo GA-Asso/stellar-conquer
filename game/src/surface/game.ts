@@ -258,10 +258,10 @@ export class SurfaceGame {
         const got = `${(r.got?.amount ?? 0).toLocaleString(LOCALE, { maximumFractionDigits: 7 })} ${r.got?.coin}`;
         const [title, text] = { in: [tr('Tu depósito está en Blend'), tr('Mira los frasquitos: se llenan con tus intereses.')], out: [tr('Tus {0} volvieron', r.coin), tr('El depósito y sus intereses ya están en tu wallet.')],
           loan: [tr('Tienes un préstamo real'), tr('Tu garantía pesa más que la deuda. Mientras siga así, nadie puede subastarla.')], back: [tr('Préstamo devuelto'), tr('Tu garantía volvió a tu wallet.')],
-          swap: [tr('De {0} a {1}', r.coin, r.got?.coin ?? ''), (r.got?.coin === 'STAR' ? tr('Recibiste {0}. Ya están en tu wallet.', got) : tr('Recibiste {0}. Ya puedes depositarlos en Blend.', got))] }[kind];
+          swap: [tr('De {0} a {1}', r.coin, r.got?.coin ?? ''), tr('Recibiste {0}. Ya puedes depositarlos en Blend.', got)] }[kind];
         // la cámara va al sitio donde pasa, aunque la hoja se abriera en otro
         const lends = kind === 'swap' ? 'swap' : kind === 'loan' || kind === 'back' ? 'loan' : 'lend', where = this.pois.find(x => x.p.lends === lends)?.p ?? p;
-        this.own = was; this.held = true; this.sheet?.();
+        this.own = was; this.held = true; this.sheet?.(); where.stage?.(kind);
         this.film(where.shot!(), { title, text, live: kind === 'in', hold: kind === 'in' ? Infinity : 8, act: () => { this.held = false; where.cheer?.(this.fx, { kind, r }); chime(); void this.askBlend(); } });
       } });
   }
@@ -317,7 +317,7 @@ export class SurfaceGame {
     this.grown = n;
     const s = this.own?.main; if (!s?.lent) { box.children[1].textContent = tr('Leyendo tu depósito en Stellar…'); return; }
     const g = grownTo(s, Date.now()), size = jarSize(s.rate), f = (x: number, d: number) => x.toLocaleString(LOCALE, { minimumFractionDigits: d, maximumFractionDigits: d });
-    box.children[0].textContent = `+${f(g.earned, digits(s.rate))} ${s.coin}`; box.children[1].textContent = tr('Frasquitos llenos: {0}. En cada uno caben {1}', fillJars(g.earned, size).full, `${size.toLocaleString(LOCALE, { maximumFractionDigits: 14 })} ${s.coin}`);
+    box.children[0].textContent = `+${f(g.earned, digits(s.rate))} ${s.coin}`; box.children[1].textContent = tr('Frasquitos llenos: {0}. Con tu depósito, cada uno se llena en unos {1} segundos', fillJars(g.earned, size).full, Math.round(size / s.rate));
   }
 
   // ---------- llegada y salida ----------

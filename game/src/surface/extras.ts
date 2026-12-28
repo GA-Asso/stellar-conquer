@@ -20,6 +20,8 @@ export interface Poi {
   busy?(): boolean;
   /** pregunta que cierra el experimento, cuando `ready` dice que ya se vio todo */
   ask?: Ask; ready?(): boolean;
+  /** prepara la escena antes de que llegue la cámara, para que se vea pasar desde el principio */
+  stage?(kind: 'in' | 'out' | 'loan' | 'back' | 'swap'): void;
   /** celebra lo que se acaba de ver; con un movimiento real, enseña qué activo se movió y hacia dónde */
   cheer?(fx: Effects, move?: { kind: 'in' | 'out' | 'loan' | 'back' | 'swap'; r: Moved }): void;
 }

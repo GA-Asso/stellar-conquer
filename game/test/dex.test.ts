@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { poolOf, TOKEN } from '../src/chain/dex';
 import { astray } from '../src/chain/anchor';
 import { TRADE_TOKEN } from '../src/chain/trade';
-import { digits, TRADE_COINS, type TradeCoin } from '../src/world/blendCoins';
+import { BLEND_COINS, digits, type BlendCoin } from '../src/world/blendCoins';
 import { ASSETS, bestRoute, hopOut, type Market } from '../src/world/economy';
 
 const e7 = (n: number) => BigInt(n) * 10_000_000n;
@@ -34,10 +34,11 @@ test('STAR contra USDC: se usa el mercado directo si da más, y el que corrige p
 });
 
 test('los activos de Blend se cambian entre sí por el mejor camino', () => {
-  expect(new Set(TRADE_COINS.map(c => TRADE_TOKEN[c])).size).toBe(TRADE_COINS.length);
-  expect(TRADE_TOKEN.USDC).not.toBe(TOKEN.USDC);
-  const m: Market<TradeCoin> = { wallet: { XLM: 0, USDC: 0, wETH: 0, wBTC: 0, STAR: 0 }, pools: [{ a: 'USDC', b: 'XLM', ra: 10_509, rb: 98_794 }, { a: 'STAR', b: 'XLM', ra: 2_002, rb: 2_007 }] };
-  expect(bestRoute(m, 'STAR', 'USDC', 10)!.path).toEqual(['STAR', 'XLM', 'USDC']);
-  expect(bestRoute(m, 'STAR', 'wBTC', 10)).toBeNull();
+  expect(new Set(BLEND_COINS.map(c => TRADE_TOKEN[c])).size).toBe(BLEND_COINS.length);
+  // un solo USDC en todo el juego: el de Circle
+  expect(TRADE_TOKEN.USDC).toBe(TOKEN.USDC);
+  const m: Market<BlendCoin> = { wallet: { XLM: 0, USDC: 0, CETES: 0, TESOURO: 0 }, pools: [{ a: 'USDC', b: 'XLM', ra: 794_155, rb: 2_085_672 }, { a: 'CETES', b: 'USDC', ra: 22_059, rb: 1_576 }] };
+  expect(bestRoute(m, 'XLM', 'CETES', 10)!.path).toEqual(['XLM', 'USDC', 'CETES']);
+  expect(bestRoute(m, 'XLM', 'TESOURO', 10)).toBeNull();
   expect([digits(5e-6), digits(3e-11), digits(0)]).toEqual([6, 11, 4]);
 });
