@@ -65,6 +65,7 @@ Addresses: [`deployment.testnet.json`](game/src/chain/deployment.testnet.json). 
 
 - The battle simulation exists twice, in `game/src/conquest/sim.ts` and `contracts/galaxy/src/sim.rs`. Both must give the same result, so change them together.
 - Visible text goes through `tr('texto en español')` with its English in `game/src/i18n/en.json`. A test fails if one is missing.
+- Format before committing: `pnpm format` in `game/` and `cargo fmt --all` in `contracts/`. GitHub checks both.
 - A new server must be added to `connect-src` in `game/vercel.json`.
 - A badly encoded CCTP recipient loses the funds. Don't touch `cctp.ts` without running its test.
 - Transactions share the account that pays the fee, so they go through the queue in `game/src/chain/net.ts`, never in parallel.
