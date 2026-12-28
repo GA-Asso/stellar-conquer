@@ -90,8 +90,8 @@ export function buildSoroswap({ floor, surface, accent }: ExtraContext): Extra {
       vec3 c = mix(vec3(0.1, 0.03, 0.3), vec3(0.5, 0.27, 0.98), s * s * r) + vec3(0.95, 0.4, 0.85) * f * f * (1.0 - r) * 0.55; c += vec3(1.0, 0.9, 1.0) * uHot * smoothstep(0.9, 0.0, r) * 1.2; gl_FragColor = vec4(c, 0.92 * smoothstep(1.0, 0.9, r)); }` })); veil.position.y = HUB; gate.g.add(veil);
   const pile = new THREE.CylinderGeometry(0.95, 0.95, 0.26, 28);
   /** los dos montones: a la izquierda lo que se entrega y a la derecha lo que se recibe */
-  const stacks = ([['XLM', -1], ['USDC', 1]] as [RoadCoin, number][]).map(([c, s]) => { const discs: THREE.Mesh[] = []; add(gate.g, new THREE.CylinderGeometry(2, 2.3, 1.3, 8), stone, s * 8.4, 0.5, 1); for (let i = 0; i < 13; i++) { const col = i < 6 ? 0 : i < 10 ? 1 : 2, h = i < 6 ? i : i < 10 ? i - 6 : i - 10, d = add(gate.g, pile, metalOf[c], s * 8.4 + [0, 0.95, -0.95][col] + (r() - 0.5) * 0.12, 1.3 + h * 0.28, 1 + [-0.5, 0.65, 0.65][col] + (r() - 0.5) * 0.12); d.rotation.y = r() * 6; discs.push(d); } return { c, top: gate.world(s * 8.4, 3.4, 1), wear(to: RoadCoin) { this.c = to; for (const d of discs) d.material = metalOf[to]; } }; });
-  const gotTag = tag(gate.g, 8, 0, 15.6, 1), eye = gate.world(0, HUB, 0.4); let calm = 0, hot = 0;
+  const stacks = ([['XLM', -1], ['USDC', 1]] as [RoadCoin, number][]).map(([c, s]) => { const discs: THREE.Mesh[] = []; add(gate.g, new THREE.CylinderGeometry(2, 2.3, 1.3, 8), stone, s * 8.4, 0.5, 1); for (let i = 0; i < 13; i++) { const col = i < 6 ? 0 : i < 10 ? 1 : 2, h = i < 6 ? i : i < 10 ? i - 6 : i - 10, d = add(gate.g, pile, metalOf[c], s * 8.4 + [0, 0.95, -0.95][col] + (r() - 0.5) * 0.12, 1.3 + h * 0.28, 1 + [-0.5, 0.65, 0.65][col] + (r() - 0.5) * 0.12); d.rotation.y = r() * 6; discs.push(d); } return { c, top: gate.fix(s * 8.4, 3.4, 1), wear(to: RoadCoin) { this.c = to; for (const d of discs) d.material = metalOf[to]; } }; });
+  const gotTag = tag(gate.g, 8, 0, 15.6, 1), eye = gate.fix(0, HUB, 0.4); let calm = 0, hot = 0;
   pois.push({ name: tr('El portal de cambio'), at: gate.world(0, 14.6), near: 13, walls: [[PORTAL_SITE.x, PORTAL_SITE.z, 5.6], [PORTAL_SITE.x - 8.4, PORTAL_SITE.z + 1, 2.4], [PORTAL_SITE.x + 8.4, PORTAL_SITE.z + 1, 2.4]], lends: 'swap',
     id: () => 'portal', card: () => ({ text: tr('Aquí el cambio es real: entregas una moneda, Soroswap la cambia en Stellar y la otra llega a tu wallet. Usa dinero de prueba.') }), offer: () => tr('Hacer un cambio real'),
     shot: () => ({ at: gate.world(0, 3), size: 9.6, face: gate.side }), stage() { calm = 12; },
@@ -209,7 +209,7 @@ export function buildSoroswap({ floor, surface, accent }: ExtraContext): Extra {
   void accent; traffic(0);
   const close = (me: THREE.Vector3, s: { x: number; z: number }, d: number) => Math.hypot(me.x - s.x, me.z - s.z) < d;
   return {
-    group, pois, wall: 4.4,
+    group, pois, stands: kit.stands, wall: 4.4,
     power(k) { power = k; quarters.forEach((m, i) => { const on = k * 4 > i + 0.5; (m.material as THREE.MeshBasicMaterial).color.set(on ? GOLD : '#5a4a94').multiplyScalar(on ? 1.6 : 1); }); road.uniforms.uK.value = k; },
     solved() { party = 7; },
     tick(t, dt, me, fx) {

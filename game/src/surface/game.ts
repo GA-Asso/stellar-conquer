@@ -23,6 +23,7 @@ import { clearance, dice, EDGE, makeGround, PAD, stairs, type Ground } from './g
 import { buildLandscape, type Landscape } from './land';
 import { buildLander, buildRobot, buildTower, type Lander, type Robot, type Tower } from './models';
 import { buildSign, logoOf, signSpot } from './sign';
+import type { Stand } from './stand';
 import type { Ask, SurfaceWorld } from './worlds';
 
 export interface SurfaceOptions {
@@ -72,6 +73,8 @@ export class SurfaceGame {
   private orbs: { mesh: THREE.Mesh; at: THREE.Vector3; got: boolean }[] = [];
   private extra: Extra | null = null; private pois: { p: Poi; mark: Mark }[] = [];
   private walls: [number, number, number, number][] = [];
+  /** los muros de cada puesto que gira, con su sitio de origen */
+  private turning: { s: Stand; walls: { w: [number, number, number, number]; x: number; z: number }[] }[] = [];
   /** lección de controles: paso actual (-1 = terminada), y cuánto se ha andado, girado y volado en él */
   private lesson = -1; private done = 0; private seenAt = new THREE.Vector3(); private turned = 0;
   private finaleAt = 0;
@@ -133,6 +136,8 @@ export class SurfaceGame {
     if (logo) { const sign = buildSign(logo, this.accent); sign.position.set(post.x, post.y, post.z); sign.rotation.y = post.turn; this.root.add(sign); }
     this.walls = [[0, 0, this.extra?.wall ?? CORE_WALL, this.coreAt.y], [PAD.x, PAD.z, 6.5, top], ...(logo ? post.walls : []), ...this.towers.map(t => [t.at.x, t.at.z, 3.3, t.at.y + 7] as [number, number, number, number]),
       ...this.pois.flatMap(({ p }) => (p.walls ?? [[p.at.x, p.at.z, p.wall ?? 0]]).map(([x, z, r]) => [x, z, r, p.at.y] as [number, number, number, number]))];
+    // un muro es del puesto si está a su lado; los de más allá son del paisaje y no se mueven
+    this.turning = (this.extra?.stands ?? []).map(s => ({ s, walls: this.walls.filter(w => Math.hypot(w[0] - s.x, w[1] - s.z) < 14).map(w => ({ w, x: w[0] - s.x, z: w[1] - s.z })) }));
     this.pips();
     this.scatterFacts();
     this.bind();
@@ -192,7 +197,7 @@ export class SurfaceGame {
     if (this.card === id) return;
     this.card = id;
     const c = this.$('.sf-card'); c.classList.toggle('on', !!id);
-    if (id) c.innerHTML = html;
+    if (id) { c.innerHTML = html; this.covered = c.offsetHeight / Math.max(1, this.el.offsetHeight); }
   }
 
   private bind() {
@@ -545,15 +550,29 @@ export class SurfaceGame {
     }
   }
 
+  /** cuánto se abre el plano por estar junto a una actividad, y qué parte del alto ocupa su tarjeta */
+  private open = 0; private covered = 0;
+  /** los adornos que quedan detrás del piloto, por donde mira la cámara, se pliegan mientras usa una actividad */
+  private fold(dt: number) {
+    const me = this.mates[0].at, s = this.at >= 0 ? this.pois[this.at].p.at : null;
+    for (const o of this.extra?.props ?? []) {
+      const x = s ? o.position.x - s.x : 0, z = s ? o.position.z - s.z : 0, hide = !!s && Math.hypot(x, z) < 34 && x * (me.x - s.x) + z * (me.z - s.z) > 0, k = o.scale.x + ((hide ? 0 : 1) - o.scale.x) * Math.min(1, dt * 7);
+      o.scale.setScalar(Math.max(0.001, k)); o.visible = k > 0.02;
+    }
+  }
   private camera(dt: number) {
-    const me = this.mates[0].at, cp = Math.cos(this.pitch); let far = this.zoom * THREE.MathUtils.clamp(1.15 / this.space.camera.aspect, 1, 1.5);
-    this.b.set(me.x, me.y + 3.5, me.z);
+    const me = this.mates[0].at, cp = Math.cos(this.pitch); // junto a una actividad se abre el plano: caben enteras con sus letreros, por encima de la tarjeta
+    this.open += ((this.at >= 0 && !this.extra?.racing?.() ? 1 : 0) - this.open) * Math.min(1, dt * 2.5);
+    const tall = this.space.camera.aspect < 1; let far = this.zoom * THREE.MathUtils.clamp(1.15 / this.space.camera.aspect, 1, 1.5) * (1 + this.open * (tall ? 0.75 : 0.35));
+    this.b.set(me.x, me.y + 3.5 + this.open * 0.9, me.z);
     // si una torre o el monumento quedan en medio, la cámara se pone por delante de ellos
     const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw);
     const block = (x: number, z: number, r: number) => { far = Math.min(far, Math.max(2.5, (clearance(x - me.x, z - me.z, dx, dz, r) - 0.6) / Math.max(cp, 0.2))); };
     for (const [x, z, r] of this.walls) block(x, z, r * 0.9);
     this.a.set(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp).multiplyScalar(far).add(this.b);
     this.a.y = Math.max(this.a.y, this.floor(this.a.x, this.a.z) + 1, (this.o.world.land.sea ?? -Infinity) + 0.6); this.clear(this.a, this.b);
+    // en el teléfono la tarjeta ocupa media pantalla: se mira más abajo para que la actividad quede por encima de ella
+    if (tall) this.b.y -= this.open * far * Math.min(0.28, this.covered * 0.56);
     if (this.from) { // del último plano de la película al hombro del robot
       this.from.t += dt / 1.3;
       const k = smooth(this.from.t, 0, 1); this.eye.lerpVectors(this.from.eye, this.a, k); this.look.lerpVectors(this.from.look, this.b, k);
@@ -743,7 +762,8 @@ export class SurfaceGame {
       if (this.clock - this.askedAt > (!this.own || loadWallet()?.funded ? 9 : 60) && !this.sheet && !this.held && this.pois.some(({ p }) => p.lends && Math.hypot(p.at.x - this.mates[0].at.x, p.at.z - this.mates[0].at.z) < 60)) void this.askBlend();
       this.extra.live(this.own, Date.now());
     }
-    this.extra?.tick(time, dt, this.mates[0].at, this.fx);
+    if (this.phase === 'free') for (const { s, walls } of this.turning) if (s.face(this.mates[0].at, dt, !!this.shot || this.held || !!this.sheet || !!this.extra?.racing?.(), calm())) { const c = Math.cos(s.turned), n = Math.sin(s.turned); for (const { w, x, z } of walls) { w[0] = s.x + x * c - z * n; w[1] = s.z + x * n + z * c; } }
+    this.fold(dt); this.extra?.tick(time, dt, this.mates[0].at, this.fx);
     this.towers.forEach((t, i) => t.t.tick(time + i, dt, i === near));
     for (const l of this.lines) { l.k = Math.min(1, l.k + dt * 0.8); l.mesh.material.uniforms.uT.value = time; l.mesh.material.uniforms.uK.value = l.k; }
     this.orbs.forEach((o, i) => { if (!o.got) { o.mesh.position.y = o.at.y + Math.sin(time * 1.4 + i) * 0.35; o.mesh.rotation.set(time * 0.7, time + i, 0); } });

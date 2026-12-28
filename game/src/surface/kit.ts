@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Effects } from '../conquest/fx';
 import type { Spot } from './ground';
+import { buildStand, type Stand } from './stand';
 import { buildTag } from './stream';
 
 export const flat = { vertexShader: 'varying vec2 vU; varying vec3 vP; void main() { vU = uv; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }' };
@@ -13,7 +14,7 @@ export function plate(text: string, back: string, ink: string, wide = 1) {
   const c = document.createElement('canvas'); c.width = 256 * wide; c.height = 256; const x = c.getContext('2d')!, font = "800 170px 'Saira Extra Condensed', sans-serif", map = new THREE.CanvasTexture(c);
   const draw = () => { x.fillStyle = back; x.fillRect(0, 0, c.width, 256); x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = font; x.fillText(text, c.width / 2, 138, c.width - 24); map.needsUpdate = true; };
   draw(); void document.fonts?.load(font).then(draw).catch(() => { /* se queda con la letra del sistema */ });
-  map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return new THREE.MeshStandardMaterial({ map, roughness: 0.6, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.35 });
+  map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return new THREE.MeshStandardMaterial({ map, /* de cara al sol un panel blanco se quema y no se lee: refleja menos y pone más luz propia */ color: '#6e6e6e', roughness: 0.9, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.5 });
 }
 
 /** una rueda dentada con su hueco en medio */
@@ -28,8 +29,8 @@ type Height = (x: number, z: number) => number;
 export function buildKit(group: THREE.Group, floor: Height, clock: { value: number }, stone: THREE.Material, metal: THREE.Material) {
   const p = new THREE.Vector3(), v = new THREE.Vector3(), tint = new THREE.Color();
   const add = (to: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; to.add(m); return m; };
-  /** un sitio girado: su lado +z mira hacia `face`, que es desde donde se ve y se filma */
-  const site = (at: Spot, side: number) => { const g = new THREE.Group(), y = floor(at.x, at.z); g.position.set(at.x, y, at.z); g.rotation.y = Math.PI / 2 - side; group.add(g); g.updateMatrixWorld(true); return { g, y, side, world: (x: number, h: number, z = 0) => g.localToWorld(new THREE.Vector3(x, h, z)) }; };
+  /** un sitio que mira hacia `side` y gira para dar la cara a quien llega */
+  const stands: Stand[] = [], site = (at: Spot, side: number) => { const s = buildStand(at, floor(at.x, at.z), side); group.add(s.g); stands.push(s); return s; };
   const tag = (to: THREE.Object3D, size: number, x: number, y: number, z = 0) => { const t = buildTag(size); t.sprite.position.set(x, y, z); to.add(t.sprite); tags.push(t); return t; }, tags: ReturnType<typeof buildTag>[] = [];
   const ring = (fx: Effects, at: THREE.Vector3, color: string, size = 12) => { tint.set(color).multiplyScalar(0.5); fx.wave(p.copy(at), tint, size, 1); };
   const burst = (fx: Effects, at: THREE.Vector3, color: string, n: number) => { tint.set(color); for (let i = 0; i < n; i++) fx.spark(at, v.randomDirection().multiplyScalar(3 + Math.random() * 7).setY(3 + Math.random() * 7), tint, 0.9, 0.9); };
@@ -48,5 +49,5 @@ export function buildKit(group: THREE.Group, floor: Height, clock: { value: numb
     let now = 0.4; const it = { fill: 0.4, set(k: number) { it.fill = now = k; }, mouth: () => g.localToWorld(new THREE.Vector3(0, y + h, 0)), tick(dt: number) { now += (it.fill - now) * Math.min(1, dt * 3); level.value = Math.max(0.004, now); body.scale.y = Math.max(0.004, now) * h; body.visible = now > 0.01; } };
     tanks.push(it); return it;
   }, tanks: { tick(dt: number): void }[] = [];
-  return { add, site, tag, tank, ring, burst, tick(dt: number) { for (const x of tanks) x.tick(dt); for (const x of tags) x.tick(dt); } };
+  return { add, site, stands, tag, tank, ring, burst, tick(dt: number) { for (const x of tanks) x.tick(dt); for (const x of tags) x.tick(dt); } };
 }

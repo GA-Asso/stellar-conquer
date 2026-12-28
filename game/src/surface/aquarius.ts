@@ -78,7 +78,7 @@ export function buildAquarius({ floor, surface }: ExtraContext): Extra {
   const bead = new THREE.Mesh(new THREE.LatheGeometry(Array.from({ length: 25 }, (_, i) => { const a = i / 24 * Math.PI, s = Math.sin(a); return new THREE.Vector2(1.55 * s * Math.pow(Math.sin(a / 2), 1.6), Math.cos(a) * 2.1); }), 36), new THREE.MeshStandardMaterial({ color: AQUA_TINT, roughness: 0.08, metalness: 0.15, emissive: AQUA_TINT, emissiveIntensity: 0.55 })); bead.position.set(0, 10.4, 0); bead.castShadow = true; spring.g.add(bead);
   const feeds = [-1, 1].map(s => { const mat = flowing(s < 0 ? TINT.XLM : AQUA_TINT, 0.8); hose(spring.g, [new THREE.Vector3(s * 7, TALL + 0.9, 0), new THREE.Vector3(s * 6.2, TALL + 4, 0), new THREE.Vector3(s * 3.4, TALL + 5, 0), new THREE.Vector3(s * 1, 10.9, 0)], 0.24, mat); return mat; });
   const prizeTag = tag(spring.g, 6.4, 0, 6.9, 2.6), sideTags = [tag(spring.g, 5, -7, TALL + 3), tag(spring.g, 5, 7, TALL + 3)];
-  const cupMouth = spring.world(0, 4.6), beadAt = spring.world(0, 8.6);
+  const cupMouth = spring.fix(0, 4.6), beadAt = spring.fix(0, 8.6);
   pois.push({ name: tr('El manantial de AQUA'), at: spring.world(0, 13.4), near: 13.5, walls: [[SPRING_SITE.x - 7, SPRING_SITE.z, 3.3], [SPRING_SITE.x + 7, SPRING_SITE.z, 3.3], [SPRING_SITE.x, SPRING_SITE.z, 2.7]], lends: 'aqua',
     id: () => `manantial${own?.mine.shares ? 1 : 0}`, card: () => ({ text: own?.mine.shares ? tr('Tu aporte está trabajando en Aquarius. De la gota cae tu parte de los premios, segundo a segundo. Cóbrala cuando quieras.') : tr('Este pool es real y vive en la red de pruebas de Stellar. Pon XLM y AQUA para que otros puedan cambiarlos y te caerán premios en AQUA.') }),
     offer: () => own?.mine.shares ? tr('Cobrar premios o retirar') : tr('Aportar al manantial'),
@@ -172,7 +172,7 @@ export function buildAquarius({ floor, surface }: ExtraContext): Extra {
   const close = (me: THREE.Vector3, s: { x: number; z: number }, d: number) => Math.hypot(me.x - s.x, me.z - s.z) < d;
   glide(0);
   return {
-    group, pois, wall: BOWL + 1.6,
+    group, pois, stands: kit.stands, wall: BOWL + 1.6,
     power(k) { power = k; puddle.uniforms.uK.value = k; },
     solved() { party = 7; },
     tick(t, dt, me, fx) {

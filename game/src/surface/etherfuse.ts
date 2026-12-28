@@ -48,8 +48,8 @@ export function buildEtherfuse(ctx: ExtraContext): Extra {
   };
   const legs = [...arch(0, 36, 18, 0), ...arch(-62, 32, 11, 0.9), ...arch(60, 34, 11, -0.8)];
   /** una pantalla con el retrato de un bono y el borde dentado de su logo */
-  const screen = (to: THREE.Object3D, code: string, size: number) => { const g = new THREE.Group(); to.add(g); add(g, new THREE.BoxGeometry(size + 0.5, size + 0.5, 0.5), iron, 0, 0, -0.3); for (const [a, b] of [[-1, 1], [1, -1]]) for (const [dx, dy, k] of [[0, 0, 0.7], [0.65, 0.1, 0.45], [0.05, 0.7, 0.4]]) add(g, PIXEL, glows(LIME, 1.1), a * (size / 2 + dx), b * (size / 2 + dy), -0.1).scale.setScalar(size * 0.11 * k * 1.6); const face = add(g, new THREE.PlaneGeometry(size, size), portraits[code]); face.castShadow = false; return g; };
-  ([[22, 61], [21, 47], [-23, 77], [-21, 47], [-20, 17], [20, 17]] as const).forEach(([x, z], i) => { const s = Math.sign(x), code = bonds6()[i].code, g = screen(group, code, 5.6), y = surface(x, z); g.position.set(x, y + 4.6, z); g.rotation.y = -s * 0.95; add(group, new THREE.BoxGeometry(0.8, 3, 0.8), iron, x, y + 0.9, z); });
+  const screen = (to: THREE.Object3D, code: string, size: number) => { const g = new THREE.Group(); to.add(g); add(g, new THREE.BoxGeometry(size + 0.5, size + 0.5, 0.5), iron, 0, 0, -0.3); for (const [a, b] of [[-1, 1], [1, -1]]) for (const [dx, dy, k] of [[0, 0, 0.7], [0.65, 0.1, 0.45], [0.05, 0.7, 0.4]]) add(g, PIXEL, glows(LIME, 1.1), a * (size / 2 + dx), b * (size / 2 + dy), -0.1).scale.setScalar(size * 0.11 * k * 1.6); for (const back of [0, 1]) { const face = add(g, new THREE.PlaneGeometry(size, size), portraits[code], 0, 0, back * -0.6); face.rotation.y = back * Math.PI; face.castShadow = false; } return g; };
+  const props = ([[22, 61], [21, 47], [-23, 77], [-21, 47], [-20, 17], [20, 17]] as const).map(([x, z], i) => { const s = Math.sign(x), code = bonds6()[i].code, all = new THREE.Group(), g = screen(all, code, 5.6); all.position.set(x, surface(x, z), z); group.add(all); g.position.y = 4.6; g.rotation.y = -s * 0.95; add(all, new THREE.BoxGeometry(0.8, 3, 0.8), iron, 0, 0.9); return all; });
   const loose = Array.from({ length: 34 }, () => ({ x: (r() - 0.5) * 170, y: 2 + r() * 15, z: (r() - 0.5) * 170, v: 2 + r() * 2.6, o: r() * 9 })), sheets = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1.35, 1, 4), paper, loose.length), o3 = new THREE.Object3D(); sheets.frustumCulled = false; group.add(sheets);
   { const g = sheets.geometry, p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getY(i) * 2.6) * 0.16); g.computeVertexNormals(); }
   /** un agave: rosetas de hojas puntiagudas, con las puntas claras */
@@ -59,7 +59,7 @@ export function buildEtherfuse(ctx: ExtraContext): Extra {
   for (const [x, z, s] of [[-13, 74, 0.9], [14, 72, 1.1], [-24, 30, 1.3], [26, 27, 1.1], [-58, 50, 1.2], [58, 52, 1.2], [-14, -34, 1.1], [22, -32, 1.2], [-52, 78, 1], [54, 78, 1]]) { const g = agave(group, z % 4 ? '#7fc81a' : '#c8ff3a'); g.position.set(x, surface(x, z) - 0.1, z); g.scale.setScalar(s); }
 
   // ---------- 1. el mostrador: comprar bonos de prueba de verdad ----------
-  const desk = site(DESK_SITE, Math.PI / 2), feed = desk.world(0, 5.4, 1.2); let hold = 0;
+  const desk = site(DESK_SITE, Math.PI / 2), feed = desk.fix(0, 5.4, 1.2); let hold = 0;
   add(desk.g, new THREE.BoxGeometry(20, 0.8, 6), stone, 0, 0.3); add(desk.g, new THREE.BoxGeometry(7, 6.4, 3), iron, 0, 3.8); add(desk.g, new THREE.BoxGeometry(7.8, 0.7, 3.8), metal, 0, 7.2); add(desk.g, new THREE.BoxGeometry(4.6, 0.7, 0.4), glows(LIME, 1.1), 0, 5.4, 1.5).castShadow = false; for (const s of [-1, 1]) add(desk.g, new THREE.CylinderGeometry(0.3, 0.3, 6, 10), metal, s * 3.3, 3.8, 1.5); const roll = add(desk.g, new THREE.PlaneGeometry(3.8, 4.6), paper, 0, 2.7, 1.62);
   // un retrato por bono: el de México a la izquierda y el de Brasil a la derecha
   const medals = (['CETES', 'TESOURO'] as const).map((c, i) => { const x = i ? 7.2 : -7.2, g = screen(desk.g, c, 5); add(desk.g, new THREE.CylinderGeometry(1.7, 2.2, 1.6, 8), iron, x, 1.4); g.position.set(x, 5.4, 0); return { c, g, x, k: 0, tag: tag(desk.g, 6, x, 10.4) }; }), hands = () => pilot.clone().setY(pilot.y + 2);
@@ -96,7 +96,7 @@ export function buildEtherfuse(ctx: ExtraContext): Extra {
   function tickYard(t: number, dt: number, near: boolean) {
     grow.t += dt; const k = grow.state ? ease(Math.min(1, grow.t / SPAN)) : 0; grow.now += ((grow.state ? k * grow.months : 0) - grow.now) * Math.min(1, dt * 8); const tall = grow.now / 48, moving = grow.state && grow.t < SPAN;
     plants.forEach((p, i) => { p.a.scale.setScalar(0.42 + Math.min(1, tall * 1.15) * 0.75); p.a.rotation.z = Math.sin(t * 1.3 + p.o) * 0.035; const s = THREE.MathUtils.smoothstep(tall, 0.42 + (i % 4) * 0.05, 0.75 + (i % 4) * 0.05); p.stalk.visible = s > 0.02; p.stalk.scale.setScalar(Math.max(0.02, s)); p.stalk.rotation.z = Math.sin(t * 1.1 + p.o) * 0.05; });
-    const a = moving ? Math.PI * (0.08 + (grow.now / 6 % 1) * 0.84) : Math.PI * 0.62; sun.position.set(-Math.cos(a) * 11, 3 + Math.sin(a) * 9, -5);
+    const a = moving ? Math.PI * (0.08 + (grow.now / 6 % 1) * 0.84) : Math.PI * (grow.state ? 0.93 : 0.07); sun.position.set(-Math.cos(a) * 11, 3 + Math.sin(a) * 9, -5);
     if (!near) return; countTag.show(`${HELD} CETES`, tr('siempre los mismos'), '#e6ff80', 0.6); worthTag.show(pesos(grow.now), tr('valen todos'), '#ffffff', 0.6); if (grow.state) monthTag.show(tr('Mes {0}', Math.round(grow.now)), '', '#ffffff', 0.4);
   }
 
@@ -173,7 +173,7 @@ export function buildEtherfuse(ctx: ExtraContext): Extra {
   }
 
   const close = (me: THREE.Vector3, s: { x: number; z: number }) => Math.hypot(me.x - s.x, me.z - s.z) < 45;
-  return { ...core, pois, racing: () => race.on,
+  return { ...core, pois, props, stands: kit.stands, racing: () => race.on,
     tick(t, dt, me, fx) {
       core.tick(t, dt, me, fx); clock.value = t; pilot.copy(me); kit.tick(dt); tickCash(dt);
       loose.forEach((p, i) => { const x = THREE.MathUtils.euclideanModulo(p.x + t * p.v + 85, 170) - 85, z = p.z + Math.sin(t * 0.3 + p.o) * 6; o3.position.set(x, p.y + 4 + Math.sin(t * 0.8 + p.o) * 1.6, z); o3.rotation.set(Math.sin(t * 1.1 + p.o) * 0.9, t * 0.5 + p.o, Math.sin(t * 0.7 + p.o * 2) * 0.6); o3.scale.setScalar(Math.min(1, (85 - Math.abs(x)) / 8)); o3.updateMatrix(); sheets.setMatrixAt(i, o3.matrix); }); sheets.instanceMatrix.needsUpdate = true;

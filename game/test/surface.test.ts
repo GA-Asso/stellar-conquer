@@ -8,6 +8,7 @@ import { priceAt, VAULT } from '../src/surface/etherfuse';
 import { AMOUNTS, bestBooth, received } from '../src/surface/moneygram';
 import { BOARDS, follow } from '../src/surface/mirror-games';
 import { sharesFor, TALE, worth } from '../src/surface/vault-games';
+import { buildStand, FAR, slack } from '../src/surface/stand';
 import { surfaceOf, WORLDS } from '../src/surface/worlds';
 import { NODES } from '../src/world/ecosystem';
 
@@ -108,4 +109,16 @@ test('cada tablero de espejos empieza sin resolver y tiene una sola solución', 
     for (let m = 0; m < 1 << n; m++) { const s = Array.from({ length: n }, (_, i) => m >> i & 1).join(''); if (follow(b, bits(s)).home) wins.push(s); }
     expect(wins).toEqual([b.solve]); expect(follow(b, bits(b.start)).home).toBe(false);
   }
+});
+
+test('cada puesto da la cara a quien llega, y no se mueve en medio de un plano', () => {
+  const run = (s: ReturnType<typeof buildStand>, me: { x: number; z: number }, held = false) => { for (let i = 0; i < 40; i++) s.face(me, 0.05, held, false); }, off = (s: ReturnType<typeof buildStand>, a: number) => Math.abs(Math.atan2(Math.sin(s.side - a), Math.cos(s.side - a)));
+  for (let a = 0; a < 6.28; a += 0.3) {
+    const s = buildStand({ x: 10, z: -4 }, 2, Math.PI / 2), corner = s.fix(6, 1, 0); run(s, { x: 10 + Math.cos(a) * 20, z: -4 + Math.sin(a) * 20 });
+    expect(off(s, a)).toBeLessThan(slack(20)); expect(s.moving).toBe(false); expect(s.g.position.y).toBeCloseTo(2);
+    // lo que está fijo al puesto gira con él
+    expect(corner.distanceTo(s.world(6, 1, 0))).toBeLessThan(1e-6); expect(Math.hypot(corner.x - 10, corner.z + 4)).toBeCloseTo(6);
+  }
+  const s = buildStand({ x: 0, z: 0 }, 0, Math.PI / 2); run(s, { x: 0, z: -(FAR + 5) }); expect(s.side).toBeCloseTo(Math.PI / 2); run(s, { x: 0, z: -12 }, true); expect(s.side).toBeCloseTo(Math.PI / 2);
+  run(s, { x: 0, z: -12 }); expect(off(s, -Math.PI / 2)).toBeLessThan(1e-6);
 });

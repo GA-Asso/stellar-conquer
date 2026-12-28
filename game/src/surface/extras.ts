@@ -10,6 +10,7 @@ import { buildEtherfuse } from './etherfuse';
 import { buildMoneygram } from './moneygram';
 import { buildReflector } from './reflector';
 import { buildSoroswap } from './soroswap';
+import type { Stand } from './stand';
 import { buildVarial } from './varial';
 import type { Ask } from './worlds';
 
@@ -40,6 +41,8 @@ export interface Poi {
 export interface Shot { at: THREE.Vector3; size: number; face?: number }
 export interface Extra {
   group: THREE.Group; pois: Poi[];
+  /** adornos que se pliegan si quedan entre la cámara y la actividad que se usa */ props?: THREE.Object3D[];
+  /** los puestos que giran para dar la cara a quien llega */ stands?: Stand[];
   /** radio del monumento, que sustituye al de serie */
   wall: number;
   /** torres encendidas, de 0 a 1 */

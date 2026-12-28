@@ -171,7 +171,7 @@ export function buildMoneygram(ctx: ExtraContext): Extra {
   }
 
   const close = (me: THREE.Vector3, s: { x: number; z: number }) => Math.hypot(me.x - s.x, me.z - s.z) < 45;
-  return { ...core, pois, racing: () => race.on,
+  return { ...core, pois, stands: kit.stands, racing: () => race.on,
     tick(t, dt, me, fx) {
       core.tick(t, dt, me, fx); clock.value = t; kit.tick(dt); tickCash(dt); notes.tick(dt);
       spots.forEach(({ p, a, o }, i) => { o3.position.copy(p); o3.rotation.set(Math.sin(t * 2.6 + o) * 0.35 + 0.15, a, 0, 'YXZ'); o3.updateMatrix(); flags.setMatrixAt(i, o3.matrix); }); flags.instanceMatrix.needsUpdate = true;

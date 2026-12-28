@@ -106,7 +106,7 @@ export function buildDefindex({ floor, surface }: ExtraContext): Extra {
 
   const close = (me: THREE.Vector3, s: { x: number; z: number }) => Math.hypot(me.x - s.x, me.z - s.z) < 45;
   return {
-    group, pois, wall: 9.4, racing: games.racing,
+    group, pois, props: cogs, stands: kit.stands, wall: 9.4, racing: games.racing,
     power(x) { power = x; }, solved() { party = 7; },
     tick(t, dt, me, fx) {
       clock.value = t; pilot.copy(me); tickCash(dt); slips.tick(dt); kit.tick(dt); k += (power - k) * Math.min(1, dt * 1.6); turn += dt * (0.12 + k * 0.4 + (party > 0 ? 1 : 0));

@@ -79,7 +79,7 @@ export function buildVarial(ctx: ExtraContext): Extra {
 
   // ---------- 2. el sello: una firma vale para una sola transacción ----------
   const seal = site(SEAL_SITE, Math.PI / 2), pact = { state: 0, xlm: 20, t: 99, sign: null as Uint8Array | null, ok: false, seen: false, pen: null as Pen | null, busy: false, wrong: '' };
-  add(seal.g, new THREE.BoxGeometry(17, 0.9, 5), stone, 0, 0.3); const slab = add(seal.g, new THREE.BoxGeometry(6.6, 7, 0.9), new THREE.MeshStandardMaterial({ color: '#dcecff', roughness: 0.35 }), -4.4, 4.4); slab.rotation.x = -0.06; add(seal.g, new THREE.BoxGeometry(7.2, 0.5, 1.4), blue, -4.4, 8.1); for (let i = 0; i < 3; i++) add(seal.g, new THREE.BoxGeometry(4.6 - i * 1.1, 0.24, 0.1), dark, -4.9 + (i ? -0.55 * i : 0) + 0.5, 3.6 - i * 0.62, 0.62).castShadow = false;
+  add(seal.g, new THREE.BoxGeometry(17, 0.9, 5), stone, 0, 0.3); const slab = add(seal.g, new THREE.BoxGeometry(6.6, 7, 0.9), new THREE.MeshStandardMaterial({ color: '#5f7da6', roughness: 0.8 }), -4.4, 4.4); slab.rotation.x = -0.06; add(seal.g, new THREE.BoxGeometry(7.2, 0.5, 1.4), blue, -4.4, 8.1); for (let i = 0; i < 3; i++) add(seal.g, new THREE.BoxGeometry(4.6 - i * 1.1, 0.24, 0.1), dark, -4.9 + (i ? -0.55 * i : 0) + 0.5, 3.6 - i * 0.62, 0.62).castShadow = false;
   const stampGeo = new THREE.CylinderGeometry(1.15, 1.15, 0.36, 8).rotateX(Math.PI / 2), wax = add(seal.g, stampGeo, new THREE.MeshStandardMaterial({ color: BLUE, roughness: 0.3, emissive: BLUE, emissiveIntensity: 0.7 }), -2.3, 2.3, 0.75), waxMat = wax.material as THREE.MeshStandardMaterial, pen = keyOf(seal.g, gold);
   // la puerta de la red: se abre solo si la firma corresponde
   for (const s of [-1, 1]) add(seal.g, new THREE.BoxGeometry(0.8, 8, 1.6), metal, 5 + s * 2.9, 4.4); add(seal.g, new THREE.BoxGeometry(7.6, 0.9, 1.9), metal, 5, 8.6); const doors = [-1, 1].map(s => { const m = add(seal.g, new THREE.BoxGeometry(2.45, 7.4, 0.5), ice(0.6), 5 + s * 1.24, 4.4); m.renderOrder = 2; return m; }), glow = add(seal.g, new THREE.PlaneGeometry(5, 7.4), new THREE.MeshBasicMaterial(), 5, 4.4, -0.5), glowMat = glow.material as THREE.MeshBasicMaterial; glow.castShadow = false;
@@ -161,7 +161,7 @@ export function buildVarial(ctx: ExtraContext): Extra {
 
   // ---------- 5. el vuelo: la transacción firmada va de validador en validador ----------
   const port = site(FLIGHT_SITE, Math.PI / 2), race = buildRace(kit, group, 9, 60), waiting = new THREE.MeshStandardMaterial({ color: '#7fb0ff', transparent: true, opacity: 0.4, roughness: 0.2 }), nextMat = glows(GOLD, 1.5), doneMat = glows(GOOD, 1.1);
-  add(port.g, new THREE.CylinderGeometry(3.2, 3.8, 0.9, 8), stone, 0, 0.3); const letter = add(port.g, new THREE.BoxGeometry(2.4, 1.6, 0.16), new THREE.MeshStandardMaterial({ color: '#eef6ff', roughness: 0.4, emissive: '#4fa8ff', emissiveIntensity: 0.25 }), 0, 3.4); add(letter, new THREE.CylinderGeometry(0.32, 0.32, 0.24, 8).rotateX(Math.PI / 2), blue, 0.7, -0.35);
+  add(port.g, new THREE.CylinderGeometry(3.2, 3.8, 0.9, 8), stone, 0, 0.3); const letter = add(port.g, new THREE.BoxGeometry(2.4, 1.6, 0.16), new THREE.MeshStandardMaterial({ color: '#7f96b8', roughness: 0.8, emissive: '#4fa8ff', emissiveIntensity: 0.25 }), 0, 3.4); add(letter, new THREE.CylinderGeometry(0.32, 0.32, 0.24, 8).rotateX(Math.PI / 2), blue, 0.7, -0.35);
   const hoops = Array.from({ length: race.goal }, (_, i) => { const a = Math.PI / 2 + 0.55 + i / (race.goal - 1) * (Math.PI * 2 - 1.1), d = 17 + Math.sin(i * 2.1) * 3, x = FLIGHT_SITE.x + Math.cos(a) * d, z = FLIGHT_SITE.z + Math.sin(a) * d, y = floor(x, z) + (i % 2 ? 6.6 : 3), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = -a; group.add(g); const m = add(g, new THREE.TorusGeometry(2.7, 0.24, 10, 40), waiting); m.castShadow = false; const pole = add(g, new THREE.CylinderGeometry(0.12, 0.2, y - floor(x, z) - 2.4, 8), dark, 0, -(y - floor(x, z)) / 2 - 1.2); pole.castShadow = false; const core = add(g, new THREE.OctahedronGeometry(0.55), waiting, 0, 3.5); core.castShadow = false; return { g, m, core, at: new THREE.Vector3(x, y, z) }; });
   pois.push({ name: tr('El vuelo de la transacción'), at: port.world(0, 5), near: 8.5, walls: [[FLIGHT_SITE.x, FLIGHT_SITE.z, 2.6]],
     id: () => `vuelo${race.state}`,
@@ -178,7 +178,7 @@ export function buildVarial(ctx: ExtraContext): Extra {
   }
 
   const close = (me: THREE.Vector3, s: { x: number; z: number }) => Math.hypot(me.x - s.x, me.z - s.z) < 45; let power = 0, k = 0, party = 0;
-  return { ...core, pois, racing: () => race.on, power(x) { power = x; core.power(x); }, solved() { party = 8; core.solved(); },
+  return { ...core, pois, stands: kit.stands, racing: () => race.on, power(x) { power = x; core.power(x); }, solved() { party = 8; core.solved(); },
     tick(t, dt, me, fx) {
       core.tick(t, dt, me, fx); clock.value = t; me0.copy(me); kit.tick(dt); sparks.tick(dt); k += (power - k) * Math.min(1, dt); party = Math.max(0, party - dt); veil.uniforms.uK.value = 0.95 + k * 0.5 + Math.min(1, party) * 0.5;
       for (const l of lamps) { l.k += ((Math.hypot(me.x - l.x, me.z - l.z) < 15 ? 1 : 0.12) - l.k) * Math.min(1, dt * 3); l.m.color.setRGB(0.25 + l.k * 0.5, 0.45 + l.k * 1.1, 0.8 + l.k * 1.3); l.f.rotation.y = t; }

@@ -9,6 +9,7 @@ import type { Extra, ExtraContext, Poi } from './extras';
 import type { BlendState } from '../chain/blend';
 import { BLEND_COINS, LIQUID, type BlendCoin } from '../world/blendCoins';
 import { buildCoins } from './coins';
+import { buildStand } from './stand';
 import { buildStream, buildTag } from './stream';
 import { dice } from './ground';
 
@@ -207,7 +208,7 @@ export function buildBlend({ floor, accent }: ExtraContext): Extra {
     ask: { q: tr('¿Cómo podía evitar la subasta quien pidió prestado?'), options: [tr('Cambiando de wallet'), tr('Esperando sin hacer nada'), tr('Añadiendo garantía o devolviendo una parte')], answer: 2, why: tr('Con más garantía o menos deuda, la balanza vuelve a inclinarse a su favor y nadie puede subastar.') } });
 
   // 4. la máquina del tiempo: cuánto daría un depósito con la fórmula de este mercado, según los días y el dinero prestado
-  const { x: mx, z: mz } = TIME_SITE, my = floor(mx, mz), clock = new THREE.Group(); clock.position.set(mx, my, mz); clock.rotation.y = Math.PI / 2; group.add(clock);
+  const { x: mx, z: mz } = TIME_SITE, my = floor(mx, mz), dial = buildStand(TIME_SITE, my, 0), clock = dial.g; group.add(clock);
   const HUB = 8.6, RIM = 6.3, glow = (color: string, k = 1.5) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) }), gold = new THREE.MeshStandardMaterial({ color: GOLD, metalness: 0.8, roughness: 0.28 });
   add(clock, new THREE.CylinderGeometry(5.6, 6.2, 0.9, 8), stone, 0, 0.1); add(clock, new THREE.CylinderGeometry(3.6, 4.2, 0.7, 8), stone, 0, 0.8);
   add(clock, new THREE.TorusGeometry(RIM, 0.46, 14, 72), metal, 0, HUB); add(clock, new THREE.TorusGeometry(RIM - 0.62, 0.1, 8, 72), glow('#5ad7ff'), 0, HUB); add(clock, new THREE.TorusGeometry(RIM + 0.62, 0.12, 8, 72), gold, 0, HUB);
@@ -243,7 +244,7 @@ export function buildBlend({ floor, accent }: ExtraContext): Extra {
     },
     dial(name, value) { if (name === 'days') time.days = value; else if (name === 'use') time.use = value / 100; time.play = 0; time.far = false; return said(); },
     act(fx) { time.play = YEAR_IN; time.days = 0; time.far = (future()?.u ?? 0) >= 0.6; won.set(0); tint.set('#5ad7ff'); fx.wave(p.set(mx, my + 0.6, mz), tint, 22, 1.2); },
-    shot: () => ({ at: new THREE.Vector3(mx, my + 3.4, mz), size: 11, face: 0 }), ready: () => time.far && !time.play,
+    shot: () => ({ at: new THREE.Vector3(mx, my + 3.4, mz), size: 11, face: dial.side }), ready: () => time.far && !time.play,
     cheer(fx) { const at = mouth(won); tint.set(GREEN); fx.wave(p.set(mx, my + 0.6, mz), tint, 24, 1.2); for (let i = 0; i < 30; i++) fx.spark(at, v.randomDirection().multiplyScalar(3 + Math.random() * 5).setY(5 + Math.random() * 7), tint, 0.9, 0.9); },
     ask: { q: tr('¿Qué hace crecer más tus intereses?'), options: [tr('Mirar los frascos'), tr('Que suba el precio de XLM'), tr('Que más gente pida prestado')], answer: 2, why: tr('Los intereses los pagan quienes piden prestado. Cuanta más gente pide, más cobra el mercado y más te toca.') } });
   /** mueve la máquina: agujas, luces, frascos y letreros */
@@ -287,7 +288,7 @@ export function buildBlend({ floor, accent }: ExtraContext): Extra {
   }
   const corkHome = 0;
   return {
-    group, pois, wall: 10,
+    group, pois, stands: [dial], wall: 10,
     power(k) { main.fill = 0.12 + k * 0.8; popped = 0; main.cork.position.y = corkHome; main.cork.rotation.set(0, 0, 0); main.cork.visible = true; },
     solved() { popped = 0.001; },
     live(s, now) {
