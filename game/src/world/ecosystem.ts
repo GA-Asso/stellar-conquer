@@ -5,6 +5,7 @@
 import { tr } from '../i18n';
 import type { Asset } from './economy';
 import { ATLAS_GALAXIES } from './atlas';
+import { surfaceOf } from '../surface/worlds';
 
 export type NodeKind = 'info' | 'dex' | 'market' | 'trade' | 'frontier' | 'atlas';
 
@@ -17,6 +18,8 @@ export interface WorldNode {
   kind: NodeKind;
   /** posición relativa al centro de su galaxia */
   at: [number, number];
+  /** cuánto sube o baja respecto al centro de su galaxia */
+  up?: number;
   desc: string;
   url?: string;
   quiz?: Quiz;
@@ -46,6 +49,8 @@ export const GALAXIES: Galaxy[] = [
 
 /** radio libre en el centro de cada galaxia curada, reservado a sus nodos */
 export const CURATED_INNER: Record<string, number> = { nucleo: 165, wallets: 165, defi: 175, pagos: 170, soroban: 165 };
+/** donde hay mundos gigantes, las órbitas empiezan más lejos. Aparte de lo anterior, del que sale el dueño inicial de cada planeta */
+export const CLEARING: Record<string, number> = { defi: 350, pagos: 330 };
 
 
 export const NODES: WorldNode[] = [
@@ -84,22 +89,22 @@ export const NODES: WorldNode[] = [
     url: 'https://freighter.app',
     quiz: { q: tr('¿Qué significa que Varial sea "no custodial"?'), options: [tr('Que la SDF guarda tus claves'), tr('Que tú controlas tus claves y firmas tus transacciones'), tr('Que no puede firmar transacciones')], answer: 1 },
     reward: { asset: 'STAR', amount: 1 } },
-  { id: 'lobstr', galaxy: 'wallets', name: 'LOBSTR', kind: 'info', at: [-90, 50],
+  { id: 'lobstr', galaxy: 'wallets', name: 'LOBSTR', kind: 'info', at: [-110, 60],
     desc: tr('Wallet web y móvil para interactuar con la red Stellar y su exchange descentralizado, con libros de órdenes y gestión de activos.'),
     url: 'https://lobstr.co',
     quiz: { q: tr('¿Qué ofrece LOBSTR además de guardar activos?'), options: [tr('Acceso al DEX de Stellar'), tr('Minería en la nube'), tr('Correo electrónico')], answer: 0 },
     reward: { asset: 'STAR', amount: 1 } },
-  { id: 'xbull', galaxy: 'wallets', name: 'xBull', kind: 'info', at: [85, 55],
+  { id: 'xbull', galaxy: 'wallets', name: 'xBull', kind: 'info', at: [105, 68],
     desc: tr('Wallet de código abierto y no custodial para gestionar activos de Stellar.'),
     url: 'https://xbull.app',
     quiz: { q: tr('xBull es una wallet…'), options: [tr('Custodial y cerrada'), tr('De código abierto y no custodial'), tr('Solo para Bitcoin')], answer: 1 },
     reward: { asset: 'STAR', amount: 1 } },
-  { id: 'beans', galaxy: 'wallets', name: tr('Beans'), kind: 'info', at: [-40, -90],
+  { id: 'beans', galaxy: 'wallets', name: tr('Beans'), kind: 'info', at: [-50, -112],
     desc: tr('App no custodial de pagos y ahorro sobre Stellar, pensada para que cualquiera tenga una experiencia tipo banco.'),
     url: 'https://beansapp.com',
     quiz: { q: tr('¿En qué se centra Beans?'), options: [tr('Pagos y ahorro para el público general'), tr('Validar ledgers'), tr('Emitir bonos del gobierno')], answer: 0 },
     reward: { asset: 'STAR', amount: 1 } },
-  { id: 'passkeys', galaxy: 'wallets', name: tr('Cuentas con passkeys'), kind: 'info', at: [75, -75],
+  { id: 'passkeys', galaxy: 'wallets', name: tr('Cuentas con passkeys'), kind: 'info', at: [90, -90],
     desc: tr('Las smart wallets son cuentas de contrato: guardan activos y deciden quién autoriza en su propio código. Lo más común es usar passkeys (WebAuthn), así que se entra con la huella o FaceID, sin frase semilla. Es el camino para que un jugador empiece sin instalar nada.'),
     url: 'https://developers.stellar.org/docs/build/guides/contract-accounts/smart-wallets',
     quiz: { q: tr('¿Qué permite entrar con huella o FaceID en Stellar?'), options: [tr('Smart wallets: cuentas de contrato que aceptan passkeys (WebAuthn)'), tr('Una contraseña guardada en el validador'), tr('Nada, siempre hace falta la frase semilla')], answer: 0 },
@@ -111,12 +116,12 @@ export const NODES: WorldNode[] = [
     url: 'https://developers.stellar.org/docs/learn/fundamentals/liquidity-on-stellar-sdex-liquidity-pools',
     quiz: { q: tr('¿Qué comisión cobran los pools de liquidez nativos de Stellar?'), options: [tr('0,30 %'), '3 %', tr('No cobran nada')], answer: 0 },
     reward: { asset: 'STAR', amount: 5 } },
-  { id: 'soroswap', galaxy: 'defi', name: tr('Soroswap'), kind: 'info', at: [-100, 60],
+  { id: 'soroswap', galaxy: 'defi', name: tr('Soroswap'), kind: 'info', at: [-226, 65], up: 40,
     desc: tr('Protocolo AMM de código abierto y agregador de rutas sobre Soroban para aportar liquidez y cambiar activos de Stellar.'),
     url: 'https://soroswap.finance',
     quiz: { q: tr('¿Qué hace un agregador como el de Soroswap?'), options: [tr('Busca la mejor ruta entre varios mercados'), tr('Mina bloques'), tr('Guarda tus claves')], answer: 0 },
     reward: { asset: 'STAR', amount: 1 } },
-  { id: 'aquarius', galaxy: 'defi', name: tr('Aquarius'), kind: 'info', at: [100, 70],
+  { id: 'aquarius', galaxy: 'defi', name: tr('Aquarius'), kind: 'info', at: [221, 80], up: -45,
     desc: tr('Capa de liquidez que incentiva a quien provee liquidez y hace mercado en el DEX nativo y en los AMM de Stellar.'),
     url: 'https://aqua.network',
     quiz: { q: tr('¿Qué incentiva Aquarius?'), options: [tr('La provisión de liquidez'), tr('La minería'), tr('El spam de transacciones')], answer: 0 },
@@ -126,17 +131,17 @@ export const NODES: WorldNode[] = [
     url: 'https://phoenix-hub.io',
     quiz: { q: tr('Phoenix empezó como…'), options: [tr('Un AMM'), tr('Una wallet de hardware'), tr('Un ancla de efectivo')], answer: 0 },
     reward: { asset: 'STAR', amount: 1 } },
-  { id: 'blend', galaxy: 'defi', name: tr('Blend'), kind: 'info', at: [40, -110],
+  { id: 'blend', galaxy: 'defi', name: tr('Blend'), kind: 'info', at: [-131, -195], up: -30,
     desc: tr('Protocolo de préstamos sobre Soroban con el que usuarios, DAOs e instituciones crean pools de préstamo.'),
     url: 'https://blend.capital',
     quiz: { q: tr('¿Qué tipo de protocolo es Blend?'), options: [tr('Préstamos'), tr('Juegos'), tr('Mensajería')], answer: 0 },
     reward: { asset: 'STAR', amount: 1 } },
-  { id: 'defindex', galaxy: 'defi', name: tr('DeFindex'), kind: 'info', at: [130, -40],
+  { id: 'defindex', galaxy: 'defi', name: tr('DeFindex'), kind: 'info', at: [145, -185], up: 55,
     desc: tr('Ayuda a las wallets a ofrecer cuentas de ahorro con una cartera DeFi diversificada.'),
     url: 'https://defindex.io',
     quiz: { q: tr('¿A quién ayuda DeFindex a ofrecer ahorro?'), options: [tr('A las wallets'), tr('A los validadores'), tr('A los mineros')], answer: 0 },
     reward: { asset: 'STAR', amount: 1 } },
-  { id: 'reflector', galaxy: 'defi', name: tr('Reflector'), kind: 'info', at: [-40, 120],
+  { id: 'reflector', galaxy: 'defi', name: tr('Reflector'), kind: 'info', at: [-8, 235], up: 15,
     desc: tr('Oráculo descentralizado de precios para contratos DeFi de Stellar: derivados, préstamos y gestión de activos.'),
     url: 'https://reflector.network',
     quiz: { q: tr('¿Qué le da un oráculo como Reflector a un contrato?'), options: [tr('Precios del mundo exterior'), tr('Más espacio en disco'), tr('Claves privadas')], answer: 0 },
@@ -150,7 +155,7 @@ export const NODES: WorldNode[] = [
     url: 'https://www.circle.com/usdc',
     quiz: { q: tr('¿Quién emite USDC?'), options: [tr('Circle'), tr('Los validadores de Stellar'), tr('Cualquier wallet')], answer: 0 },
     reward: { asset: 'STAR', amount: 1 } },
-  { id: 'moneygram', galaxy: 'pagos', name: tr('MoneyGram'), kind: 'info', at: [95, 60],
+  { id: 'moneygram', galaxy: 'pagos', name: tr('MoneyGram'), kind: 'info', at: [176, 123], up: -35,
     desc: tr('Red global de envíos de dinero en más de 200 países. Gracias a su integración con Stellar se puede convertir efectivo en USDC y viceversa desde una wallet.'),
     url: 'https://www.moneygram.com',
     quiz: { q: tr('¿Qué permite la integración de MoneyGram con Stellar?'), options: [tr('Convertir efectivo a USDC y viceversa'), tr('Minar XLM en sus oficinas'), tr('Votar en el consenso')], answer: 0 },
@@ -160,7 +165,7 @@ export const NODES: WorldNode[] = [
     url: 'https://developers.stellar.org/docs/learn/fundamentals/anchors',
     quiz: { q: tr('¿Qué estándar define depósitos y retiros interactivos con un ancla?'), options: [tr('SEP-24'), tr('SEP-1'), tr('ERC-20')], answer: 0 },
     reward: { asset: 'STAR', amount: 1 } },
-  { id: 'etherfuse', galaxy: 'pagos', name: tr('Etherfuse'), kind: 'info', at: [70, -90],
+  { id: 'etherfuse', galaxy: 'pagos', name: tr('Etherfuse'), kind: 'info', at: [138, -165], up: 45,
     desc: tr('Stablebonds: bonos del gobierno tokenizados con rendimiento, transparentes y accesibles para inversores minoristas.'),
     url: 'https://etherfuse.com',
     quiz: { q: tr('¿Qué son los Stablebonds de Etherfuse?'), options: [tr('Bonos del gobierno tokenizados'), tr('Cascos para naves'), tr('Tarifas de red')], answer: 0 },
@@ -228,7 +233,10 @@ export const nodeWorldPos = (n: WorldNode): [number, number] => {
   const g = galaxyOf(n.galaxy);
   return [g.center[0] + n.at[0], g.center[1] + n.at[1]];
 };
-/** altura de una estación: la de su galaxia */
-export const nodeY = (n: WorldNode): number => galaxyOf(n.galaxy).y;
+/** altura de una estación */
+export const nodeY = (n: WorldNode): number => galaxyOf(n.galaxy).y + (n.up ?? 0);
+/** los mundos que se recorren a pie son planetas gigantes: este es su radio (el mayor de los demás no llega a 14) */
+export const COLOSSUS = 42;
+export const colossal = (n: WorldNode) => !!surfaceOf(n.id);
 /** nodos que cuentan para el progreso de descubrimiento */
 export const DISCOVERABLE = NODES.filter(n => n.quiz);

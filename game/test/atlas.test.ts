@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { galaxyForProject, HIGHEST, layoutAtlas, LOWEST, starSize, usd, type RavenProject } from '../src/world/atlas';
 import raven from '../src/world/data/raven.json';
-import { GALAXIES, CURATED_INNER, CURATED_SLUGS, NODES, nodeWorldPos } from '../src/world/ecosystem';
+import { GALAXIES, CLEARING, CURATED_INNER, CURATED_SLUGS, NODES, nodeWorldPos } from '../src/world/ecosystem';
 
 const P = (t: string[], c = 'User-Facing App', extra: Partial<RavenProject> = {}): RavenProject =>
   ({ s: t.join('-') || 'x', n: 'X', c, t, d: '', st: 'L', scf: null, tvl: null, au: null, r: 0, ...extra });
@@ -38,6 +38,7 @@ describe('atlas', () => {
     expect(curated).toBe(CURATED_SLUGS.size);
     expect(a.stars).toHaveLength(snap.projects.length - curated + snap.partners.length);
     for (const n of NODES.filter(n => n.galaxy !== 'frontera')) {
+      if (CLEARING[n.galaxy]) continue; // ahí las órbitas empiezan más lejos: lo mira orbits.test.ts
       const [x, z] = nodeWorldPos(n);
       const closest = Math.min(...a.stars.map(s => Math.hypot(s.x - x, s.z - z)));
       expect(closest, n.id).toBeGreaterThan(14);

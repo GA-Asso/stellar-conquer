@@ -7,7 +7,8 @@ import type { Spiral, Star } from './atlas';
 export const GAP = 48;
 /** la corona de planetas ocupa este ancho, en veces el del reparto original */
 export const WIDE = 5.4;
-export const widen = (s: Spiral): Spiral => ({ ...s, R: s.r0 + (s.R - s.r0) * WIDE });
+/** `clear`: radio libre que hace falta en el centro, si es mayor que el original */
+export const widen = (s: Spiral, clear = 0): Spiral => { const r0 = Math.max(s.r0, clear); return { ...s, r0, R: r0 + (s.R - s.r0) * WIDE }; };
 const MOST = 9;
 /** velocidad de una órbita de radio 150, y la mayor que se permite (unidades por segundo) */
 const PACE = 7, FASTEST = 8;

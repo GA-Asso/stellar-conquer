@@ -231,6 +231,8 @@ button.ut-cell { cursor: pointer; } :is(button, a).ut-cell:hover small { color: 
 .gt-grid button { display: grid; align-content: start; gap: 4px; min-height: 92px; padding: 14px 16px; font: inherit; text-align: left; color: var(--hi, #fff); border: 0; border-radius: 3px; cursor: pointer; background: radial-gradient(120% 160% at 100% 0, color-mix(in srgb, var(--e) 34%, transparent), transparent 62%), rgb(var(--tint, 150 175 230) / 0.09); transition: background-color 0.2s; } .gt-grid button:is(:hover, :focus-visible) { outline: 2px solid var(--e); background-color: rgb(var(--tint, 150 175 230) / 0.18); }
 .gt-grid b { font: 800 24px/1 var(--display); text-transform: uppercase; } .gt-grid span { font-size: 15px; line-height: 1.35; color: var(--soft); }
 .u-label.k-gate { pointer-events: auto; cursor: pointer; }
+/* los mundos por explorar, en su color */
+.u-label.k-world { pointer-events: auto; cursor: pointer; padding: 4px 11px; border: 0; border-radius: 9px; background: var(--c); color: #0b1020; font-size: 14px; font-weight: 800; }
 .u-label.k-ship { padding: 3px 9px; border: 0; border-radius: 9px; background: #fdda24; color: #10131f; font-weight: 800; z-index: 2; }
 .u-galaxy-label.go { pointer-events: auto; cursor: pointer; }
 /* destello del salto: tapa la pantalla justo cuando la nave cambia de galaxia (0,7 s de 1,6) */
