@@ -68,9 +68,9 @@ type Sign = (entry: xdr.SorobanAuthorizationEntry) => Promise<xdr.SorobanAuthori
  * Envía una llamada pagada por la cuenta de gas. Con `sign`, primero simula para saber qué hay que autorizar, firma
  * cada autorización y vuelve a simular con las firmas: así la red cobra también lo que cuesta comprobarlas.
  */
-export function submit(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[] = [], sign?: Sign, /** cuánto más de lo simulado se reserva, para contratos cuyo costo cambia de un ledger a otro */ slack = 1): Promise<Sent> {
+export function submit(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[] = [], sign?: Sign, /** cuánto más de lo simulado se reserva, para contratos cuyo costo cambia de un ledger a otro */ slack = 1, /** ya va camino de la red: su comprobante, antes de confirmarse */ onSent?: (hash: string) => void): Promise<Sent> {
   // de una en una: comparten la cuenta que paga, y Stellar rechaza dos transacciones suyas a la vez
-  const turn = line.then(() => deliver(func, auth, sign, slack));
+  const turn = line.then(() => deliver(func, auth, sign, slack, onSent));
   line = turn.catch(() => { /* lo recibe quien la pidió; las demás siguen */ });
   return turn;
 }
@@ -83,7 +83,7 @@ export function widen(sim: rpc.Api.SimulateTransactionSuccessResponse, k: number
   sim.transactionData.setResources(up(r.instructions), up(r.diskReadBytes), up(r.writeBytes, 200)).setResourceFee(sim.minResourceFee);
 }
 
-async function deliver(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], sign?: Sign, slack = 1): Promise<Sent> {
+async function deliver(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], sign?: Sign, slack = 1, onSent?: (hash: string) => void): Promise<Sent> {
   const kp = await gasStation();
   let source = await retry(() => server.getAccount(kp.publicKey()));
   const build = (entries: xdr.SorobanAuthorizationEntry[]) => {
@@ -118,6 +118,7 @@ async function deliver(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEnt
       sent = await send();
     }
     if (sent.status === 'ERROR' || sent.status === 'TRY_AGAIN_LATER') throw new ChainError(tr('Stellar no aceptó la transacción'));
+    onSent?.(sent.hash);
     return retry(() => server.pollTransaction(sent.hash, { attempts: 30, sleepStrategy: () => 1000 }), 5);
   };
   let done = await attempt();

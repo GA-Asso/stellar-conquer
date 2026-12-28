@@ -164,13 +164,13 @@ export function hopOut<T extends string>(p: Pool<T>, from: T, amountIn: number):
 
 export interface Route<T extends string = Asset> { path: T[]; out: number }
 
-/** mejor ruta de `from` a `to` (hasta MAX_HOPS saltos), como el path finding de Horizon */
-export function bestRoute<T extends string = Asset>(w: Market<T>, from: T, to: T, amountIn: number): Route<T> | null {
-  if (from === to || amountIn <= 0) return null;
-  let best: Route<T> | null = null;
+/** todas las rutas de `from` a `to` (hasta MAX_HOPS saltos), de la que más entrega a la que menos */
+export function routes<T extends string = Asset>(w: Pick<Market<T>, 'pools'>, from: T, to: T, amountIn: number): Route<T>[] {
+  if (from === to || amountIn <= 0) return [];
+  const all: Route<T>[] = [];
   const walk = (at: T, amount: number, path: T[]) => {
     if (at === to) {
-      if (!best || amount > best.out) best = { path: [...path], out: amount };
+      all.push({ path: [...path], out: amount });
       return;
     }
     if (path.length > MAX_HOPS) return;
@@ -184,8 +184,10 @@ export function bestRoute<T extends string = Asset>(w: Market<T>, from: T, to: T
     }
   };
   walk(from, amountIn, [from]);
-  return best;
+  return all.sort((a, b) => b.out - a.out);
 }
+/** la mejor, como el path finding de Horizon */
+export const bestRoute = <T extends string = Asset>(w: Market<T>, from: T, to: T, amountIn: number): Route<T> | null => routes(w, from, to, amountIn)[0] ?? null;
 
 /** cuánto `from` hace falta para recibir exactamente `amountOut` de `to` (path payment strict-receive) */
 export function quoteReceive(w: Market, from: Asset, to: Asset, amountOut: number): Route & { in: number } | null {

@@ -3,7 +3,7 @@
 import { BLEND_COINS as COINS, type BlendCoin } from '../world/blendCoins';
 import type { Market, Pool } from '../world/economy';
 import deployment from './deployment.testnet.json';
-import { exchange, reserves } from './dex';
+import { exchange, reserves, TOKEN } from './dex';
 import { balances } from './net';
 
 const { blend, dex, cctp } = deployment;
@@ -16,4 +16,11 @@ export async function readTrade(id: string | null): Promise<TradeMarket> {
     ...PAIRS.map(async ([a, b, pair]): Promise<Pool<BlendCoin>> => { const [ra, rb] = await reserves(pair, TRADE_TOKEN[a], TRADE_TOKEN[b]); return { a, b, ra, rb }; })] as const);
   return { wallet: Object.fromEntries(COINS.map((c, i) => [c, held[i]])) as Record<BlendCoin, number>, pools };
 }
-export const trade = (path: BlendCoin[], amount: number, min: number, signed?: () => void) => exchange(path.map(c => TRADE_TOKEN[c]), amount, min, signed);
+export const trade = (path: BlendCoin[], amount: number, min: number, signed?: (hash?: string) => void) => exchange(path.map(c => TRADE_TOKEN[c]), amount, min, signed);
+
+/** los mismos mercados más los dos de STAR: con ellos hay más de un camino entre dos monedas, y se pueden comparar */
+export type RoadCoin = BlendCoin | 'STAR';
+export async function readRoads(): Promise<{ pools: Pool<RoadCoin>[] }> {
+  const address = { ...TRADE_TOKEN, STAR: TOKEN.STAR }, pairs: [RoadCoin, RoadCoin, string][] = [...PAIRS, ['STAR', 'XLM', dex.pairs.STAR], ['STAR', 'USDC', dex.usdcPairs.STAR]];
+  return { pools: await Promise.all(pairs.map(async ([a, b, pair]) => { const [ra, rb] = await reserves(pair, address[a], address[b]); return { a, b, ra, rb }; })) };
+}

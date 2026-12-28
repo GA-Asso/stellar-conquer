@@ -9,12 +9,13 @@ import type { TradeMarket } from '../chain/trade';
 import { about, BLEND_COINS, digits, LIQUID, token, type BlendCoin } from './blendCoins';
 import { bestRoute, spotPrice } from './economy';
 import { dangerPrice, fillJars, grownTo, health, JARS, jarSize, level, type Loan } from './yield';
+import { keepMove, lastMoves, shortTx, txUrl } from './moves';
 import './blend.css';
 
 const AMOUNTS = [10, 100, 500], EVERY = 6000, ASK = 10, /** si el precio empeora más que esto al firmar, el cambio se cancela */ SLIP = 0.01, GREEN = '#46d873';
 export type BlendTab = 'lend' | 'swap' | 'loan';
 export type Move = 'in' | 'out' | 'loan' | 'back' | 'swap' | 'old';
-export interface BlendOptions { tab?: BlendTab; onWallet(): void; /** cada lectura de la red */ onState?(s: BlendState): void; /** la red confirmó un movimiento */ onMoved?(kind: Exclude<Move, 'old'>, r: Moved): void }
+export interface BlendOptions { tab?: BlendTab; /** en el mundo de Soroswap solo se cambia */ only?: 'swap'; onWallet(): void; /** cada lectura de la red */ onState?(s: BlendState): void; /** la red confirmó un movimiento */ onMoved?(kind: Exclude<Move, 'old'>, r: Moved): void }
 
 let count = 0;
 const flask = 'M22 5H38V20C38 25 53 29 53 40V63Q53 70 46 70H14Q7 70 7 63V40C7 29 22 25 22 20Z';
@@ -25,7 +26,7 @@ function jar(color: string, name = ''): string {
 }
 
 export function blendPanel(root: HTMLElement, o: BlendOptions): () => void {
-  let tab: BlendTab = o.tab ?? 'lend', now: BlendState | null = null, busy: Move | null = null, signed = false, amount = 100, error = '', done: { kind: Move; r: Moved } | null = null, open = true, offline = false, drawn = '', full = -1, drop = 100, pick: BlendCoin | null = null, market: TradeMarket | null = null, /** quedó algo en el mercado que usábamos antes */ behind = false;
+  let tab: BlendTab = o.tab ?? 'lend', now: BlendState | null = null, busy: Move | null = null, signed = false, /** comprobante de lo que se está confirmando */ going = '', amount = 100, error = '', done: { kind: Move; r: Moved } | null = null, open = true, offline = false, drawn = '', full = -1, drop = 100, pick: BlendCoin | null = null, market: TradeMarket | null = null, /** quedó algo en el mercado que usábamos antes */ behind = false;
   /** lo que se va a cambiar; `quote` es lo último que vio el jugador y lo que se le garantiza */
   const form: { from: BlendCoin; to: BlendCoin; amount: string } = { from: 'XLM', to: 'USDC', amount: '50' };
   let quote: { path: BlendCoin[]; out: number } | null = null;
@@ -49,10 +50,11 @@ export function blendPanel(root: HTMLElement, o: BlendOptions): () => void {
   };
   const move = async (kind: Move) => {
     if (busy) return;
-    busy = kind; signed = false; error = ''; done = null; draw();
+    busy = kind; signed = false; going = ''; error = ''; done = null; draw();
     try {
-      const c = await chain, tell = () => { signed = true; if (open) draw(); };
+      const c = await chain, tell = (hash?: string) => { signed = true; going = hash ?? going; if (open) draw(); };
       done = { kind, r: await (kind === 'in' ? c.lend(pick ?? 'XLM', amount, tell) : kind === 'out' ? c.takeBack(pick ?? 'XLM', tell) : kind === 'swap' ? c.swap(quote!.path, Number(form.amount), quote!.out * (1 - SLIP), tell) : kind === 'loan' ? c.borrow(tell) : kind === 'old' ? c.bringBack(tell) : c.repay(tell)) };
+      keepMove({ kind, coin: done.r.coin, amount: done.r.amount, got: done.r.got, hash: done.r.hash, at: Date.now() });
       if (kind === 'old') look();
       if (kind === 'swap') form.amount = '';
       if (pick !== 'XLM') amount = 0;
@@ -88,7 +90,7 @@ export function blendPanel(root: HTMLElement, o: BlendOptions): () => void {
     if (!market || !s) return `<p class="u-note">${reading()}</p>`;
     const side = (k: 'from' | 'to') => `<div class="bl-side">${jar(LIQUID[form[k]], `data-jar="${k}"`)}<label>${k === 'from' ? tr('Das') : tr('Recibes')}<select data-${k} ${busy ? 'disabled' : ''}>${BLEND_COINS.map(c => `<option ${c === form[k] ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
       ${k === 'from' ? `<input data-amount type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="${esc(form.amount)}" aria-label="${tr('Cuánto das')}" ${busy ? 'disabled' : ''}>` : '<output data-gets></output>'}<small data-have="${k}"></small></div>`;
-    return `<p class="u-lead">${tr('Cambia unos activos por otros en Soroswap y luego deposítalos en Blend.')}</p>
+    return `<p class="u-lead">${o.only ? tr('Elige qué entregas y qué quieres recibir. El cambio es real, en los mercados de Soroswap en testnet.') : tr('Cambia unos activos por otros en Soroswap y luego deposítalos en Blend.')}</p>
       <div class="bl-trade ${busy === 'swap' ? 'going' : ''}" style="--a:${LIQUID[form.from]};--b:${LIQUID[form.to]}">${side('from')}<button class="bl-flip" data-flip aria-label="${tr('Invertir')}" ${busy ? 'disabled' : ''}><i></i><i></i><i></i><span>⇄</span></button>${side('to')}</div>
       <p class="bl-path" data-path aria-live="polite"></p>
       ${ready ? `<div class="bl-sum"><button class="u-cta" data-swap></button></div>` : needWallet()}`;
@@ -131,18 +133,25 @@ export function blendPanel(root: HTMLElement, o: BlendOptions): () => void {
     if (!done) return '';
     const { kind, r } = done, text = { in: tr('Depositaste {0} en Blend', `<b>${some(r.amount)}</b> ${r.coin}`), out: tr('Volvieron {0} a tu wallet', `<b>${some(r.amount)}</b> ${r.coin}`), old: tr('Tus fondos del mercado anterior volvieron a tu wallet'),
       swap: tr('Cambiaste {0} por {1}', `<b>${some(r.amount)}</b> ${r.coin}`, `<b>${some(r.got?.amount ?? 0)}</b> ${r.got?.coin}`), loan: tr('Recibiste {0} USDC prestados', `<b>${n(r.amount)}</b>`), back: tr('Recuperaste {0} XLM de garantía', `<b>${n(r.amount)}</b>`) }[kind];
-    return `<div class="c-done" role="status"><i>✓</i><span>${text}<small>${tr('Confirmado en el ledger {0}.', r.ledger.toLocaleString(LOCALE))}</small>${kind === 'swap' && r.got ? `<button class="u-btn" data-put="${r.got.coin}">${tr('Depositar {0} en Blend', r.got.coin)}</button>` : ''}</span><a href="https://stellar.expert/explorer/testnet/tx/${r.hash}" target="_blank" rel="noopener">${tr('Ver en Stellar')}</a></div>`;
+    return `<div class="c-done" role="status"><i>✓</i><span>${text}<small>${tr('Confirmado en el ledger {0}.', r.ledger.toLocaleString(LOCALE))}</small>${kind === 'swap' && r.got && !o.only ? `<button class="u-btn" data-put="${r.got.coin}">${tr('Depositar {0} en Blend', r.got.coin)}</button>` : ''}</span><a href="https://stellar.expert/explorer/testnet/tx/${r.hash}" target="_blank" rel="noopener">${tr('Ver en Stellar')}</a></div>`;
+  }
+
+  /** el enlace, en cuanto existe: la red tarda unos segundos en mostrarla */
+  const pending = () => busy && going ? `<p class="bl-tx" role="status"><a href="${txUrl(going)}" target="_blank" rel="noopener">${tr('Ver la transacción en Stellar')}</a> <small>${shortTx(going)} · ${tr('aparece en unos segundos')}</small></p>` : '';
+  function history() {
+    const all = lastMoves().filter(m => !o.only || m.kind === 'swap'), name = (m: string) => ({ in: tr('Depósito'), out: tr('Retiro'), old: tr('Retiro'), loan: tr('Préstamo'), back: tr('Devolución'), swap: tr('Cambio') } as Record<string, string>)[m] ?? '';
+    return all.length ? `<section class="bl-log"><h3>${tr('Tus últimos movimientos')}</h3><ul>${all.map(m => `<li><b>${name(m.kind)}</b><span>${some(m.amount)} ${esc(m.coin)}${m.got ? ` → ${some(m.got.amount)} ${esc(m.got.coin)}` : ''}</span><a href="${txUrl(m.hash)}" target="_blank" rel="noopener" aria-label="${tr('Ver la transacción en Stellar')}">${shortTx(m.hash)}</a></li>`).join('')}</ul></section>` : '';
   }
 
   /** redibuja solo si cambió algo más que los intereses; lo demás lo mueve `tick` */
   function draw() {
     const w = loadWallet(), ready = !!w?.funded, s = now;
-    const sign = JSON.stringify([tab, busy, signed, amount, error, done?.r.hash, ready, offline, pick, behind, form.from, form.to, !!market, s && [s.owes, s.lock, s.loan.collateral.toFixed(1), s.loan.debt.toFixed(3), BLEND_COINS.map(c => { const v = s.vaults[c]; return [v.lent.toPrecision(3), v.since, v.wallet.toPrecision(4), big(v.supplied), big(v.borrowed), v.yearly.toFixed(2)]; })]]);
+    const sign = JSON.stringify([tab, busy, signed, going, amount, error, done?.r.hash, ready, offline, pick, behind, form.from, form.to, !!market, s && [s.owes, s.lock, s.loan.collateral.toFixed(1), s.loan.debt.toFixed(3), BLEND_COINS.map(c => { const v = s.vaults[c]; return [v.lent.toPrecision(3), v.since, v.wallet.toPrecision(4), big(v.supplied), big(v.borrowed), v.yearly.toFixed(2)]; })]]);
     if (sign === drawn) { price(); return; }
     drawn = sign;
     const at = document.activeElement as HTMLElement | null, had = root.contains(at) ? ['data-in', 'data-out', 'data-loan', 'data-back', 'data-drop', 'data-n', 'data-tab', 'data-coin', 'data-from', 'data-to', 'data-amount', 'data-flip', 'data-swap', 'data-old'].find(k => at!.hasAttribute(k)) : null, which = had && at!.getAttribute(had);
-    root.innerHTML = `<h2>Blend</h2><div class="pf-tabs" role="tablist">${([['lend', tr('Depositar')], ['swap', tr('Intercambiar')], ['loan', tr('Préstamo')]] as const).map(([id, name]) => `<button role="tab" data-tab="${id}" aria-selected="${tab === id}" ${busy ? 'disabled' : ''}>${name}</button>`).join('')}</div>
-      ${receipt()}${error ? `<p class="u-warn" role="alert">${esc(error)}</p>` : ''}${tab === 'lend' ? lendTab(ready, s) : tab === 'swap' ? swapTab(ready, s) : loanTab(ready, s)}
+    root.innerHTML = `<h2>${o.only ? 'Soroswap' : 'Blend'}</h2>${o.only ? '' : `<div class="pf-tabs" role="tablist">${([['lend', tr('Depositar')], ['swap', tr('Intercambiar')], ['loan', tr('Préstamo')]] as const).map(([id, name]) => `<button role="tab" data-tab="${id}" aria-selected="${tab === id}" ${busy ? 'disabled' : ''}>${name}</button>`).join('')}</div>`}
+      ${receipt()}${error ? `<p class="u-warn" role="alert">${esc(error)}</p>` : ''}${tab === 'lend' ? lendTab(ready, s) : tab === 'swap' ? swapTab(ready, s) : loanTab(ready, s)}${pending()}${history()}
       <p class="u-note">${tab === 'swap' ? tr('Los mercados son de Soroswap y el USDC es el de Circle, el mismo que llega por el puente. Todo es dinero de prueba y sus precios no son los reales.') : `${tr('Es un mercado de pruebas de Blend con el USDC de Circle, no uno nuestro. Son monedas de prueba y sus intereses no reflejan los de la red real.')} <a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/contract/${deployment.blend.pool}">${tr('Ver el pool en Stellar')}</a>`}</p>`;
     root.querySelectorAll<HTMLElement>('[data-n]').forEach(b => b.addEventListener('click', () => { amount = Number(b.dataset.n); draw(); }));
     root.querySelectorAll<HTMLElement>('[data-tab]').forEach(b => b.addEventListener('click', () => go(b.dataset.tab as BlendTab)));

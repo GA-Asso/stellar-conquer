@@ -43,9 +43,9 @@ export async function readMarket(id: string | null): Promise<Market> {
 }
 
 /** cambia de verdad, firmado con la passkey; devuelve lo recibido y el comprobante */
-export const swapOnChain = (path: Asset[], amount: number, min: number, signed?: () => void) => exchange(path.map(a => TOKEN[a]), amount, min, signed);
+export const swapOnChain = (path: Asset[], amount: number, min: number, signed?: (hash?: string) => void) => exchange(path.map(a => TOKEN[a]), amount, min, signed);
 /** lo mismo con las direcciones de los tokens: sirve para cualquier mercado de Soroswap */
-export async function exchange(path: string[], amount: number, min: number, /** ya firmado: falta que la red lo confirme */ signed?: () => void): Promise<{ received: number; hash: string; ledger: number }> {
+export async function exchange(path: string[], amount: number, min: number, /** ya firmado: falta que la red lo confirme */ signed?: (hash?: string) => void): Promise<{ received: number; hash: string; ledger: number }> {
   const w = loadWallet();
   if (!w) throw new ChainError(tr('Primero crea tu wallet'));
   const { explain, passkeySign } = await import('./wallet');
@@ -54,7 +54,7 @@ export async function exchange(path: string[], amount: number, min: number, /** 
   if (op.body.type !== 'invokeHostFunction') throw new Error('invoke');
   try {
     const sign = await passkeySign();
-    const r = await submit(op.body.invokeHostFunctionOp.hostFunction, [], async e => { const done = await sign(e); signed?.(); return done; });
+    const r = await submit(op.body.invokeHostFunctionOp.hostFunction, [], async e => { const done = await sign(e); signed?.(); return done; }, 1, signed);
     return { received: Number((r.value as bigint[]).at(-1)) / ONE, hash: r.hash, ledger: r.ledger };
   } catch (e) {
     // el router no llegó al mínimo, o el token rechazó el pago
