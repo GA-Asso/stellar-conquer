@@ -138,7 +138,19 @@ Aquarius is a violet shore with glowing water, where a floating jar keeps a foun
 
 The pool belongs to Aquarius, not to us, and its rewards are scheduled by them: if they pause, the game says so.
 
-Every real move on Blend, Soroswap or Aquarius shows a link to its transaction on Stellar while it confirms, when it finishes and in a list of your latest ones.
+DeFindex is a green valley of turning gears, with a giant vault door that opens as you light the towers:
+
+- **The XLM vault.** The real [DeFindex vault on testnet](https://stellar.expert/explorer/testnet/contract/CCLV4H7WTLJQ7ATLHBBQV2WW3OINF3FOY5XZ7VPHZO7NH3D2ZS4GFSF6). You deposit XLM, receive shares and withdraw them whenever you like. On 28 December 2026 its manager had none of it invested, so it was earning no interest, and the game says so.
+- **The strategy board.** A simulation: spread the money across three strategies, stop one and rescue its funds back to the vault.
+
+Reflector is a lilac plain with a lighthouse whose mirrors pass the light on:
+
+- **The oracle's prices.** BTC, ETH, SOL and XLM, read live from the [Reflector price contract on testnet](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63), with how long ago they were stored. No wallet needed.
+- **The vote of the nodes.** A simulation: choose how many of seven nodes lie and see which price is stored. More than half must sign the same one.
+
+The vault and the price contract belong to those projects, not to us. The other five worlds have their own landmark, which comes alive as you light the towers: a giant key for Varial, a cash counter for MoneyGram, a coin fountain for USDC, a bond press for Etherfuse and a fund hall for Benji.
+
+Every real move on Blend, Soroswap, Aquarius or DeFindex shows a link to its transaction on Stellar while it confirms, when it finishes and in a list of your latest ones.
 
 | | |
 |---|---|
@@ -555,6 +567,8 @@ The [real DEX](#a-real-dex) uses these Soroswap pools on testnet. The game treas
 | Soroswap router | [`CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD`](https://stellar.expert/explorer/testnet/contract/CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD) | No, it already existed |
 | Blend pool with Circle's USDC | [`CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW`](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW) | No, it is not ours |
 | Aquarius XLM / AQUA pool | [`CCSXYUVLYALKJGIIYMGYLZI447VS6TDWFTVDL43B4IKK2WERHLWUVCRC`](https://stellar.expert/explorer/testnet/contract/CCSXYUVLYALKJGIIYMGYLZI447VS6TDWFTVDL43B4IKK2WERHLWUVCRC) | No, it is Aquarius's |
+| DeFindex XLM vault | [`CCLV4H7WTLJQ7ATLHBBQV2WW3OINF3FOY5XZ7VPHZO7NH3D2ZS4GFSF6`](https://stellar.expert/explorer/testnet/contract/CCLV4H7WTLJQ7ATLHBBQV2WW3OINF3FOY5XZ7VPHZO7NH3D2ZS4GFSF6) | No, it is DeFindex's |
+| Reflector prices | [`CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) | No, it is Reflector's |
 
 ### Resources and main functions
 

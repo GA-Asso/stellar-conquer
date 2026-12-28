@@ -19,6 +19,7 @@ flowchart LR
   W <-->|cambios| S[(5 mercados en Soroswap)]
   W <-->|depósitos| L[(Pool de Blend)]
   W <-->|liquidez y premios| Q[(Pool de Aquarius)]
+  W <-->|depósitos| F[(Bóveda de DeFindex)]
   A[Anchor] <-->|mantiene el precio| S
 ```
 
@@ -80,6 +81,8 @@ El juego usa también el mercado USDC / XLM ([`CCBX3NZT…7RQS`](https://stellar
 También se pueden depositar USDC, XLM, CETES o TESOURO de prueba en un pool de Blend en testnet que acepta el USDC de Circle ([`CAPBMXIQ…5PRW`](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW)) y pedir USDC de prueba con XLM de garantía, con la passkey y sin contrato nuestro de por medio. El pool no es nuestro; cuelga del respaldo 2.0 de Blend. Hasta el 27 de diciembre el juego usaba el pool 2.1 ([`CB3447A4…A52Q`](https://stellar.expert/explorer/testnet/contract/CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q)), y la ventana de Blend ofrece traer de vuelta lo que quedara allí. Pruebas desde cuentas desechables: [cambio de XLM a CETES](https://stellar.expert/explorer/testnet/tx/f85c2eb880f32d15481b373edf786f3d3d41f10da1541859580ab46f786dc5ab) · [depósito de USDC](https://stellar.expert/explorer/testnet/tx/f30bcbdc4343d36a830bdc5756f37b3f2157ed901373646bca6efc10b6fdf48d) · [garantía y préstamo](https://stellar.expert/explorer/testnet/tx/af0cb15d806e0daedfa72634688e5275c6b949c1395c6b324e8453972bb8ccd0) · [devolución](https://stellar.expert/explorer/testnet/tx/d88ead68a70711f6b1aae87d380caac6967372bbcd8df7bc7d788ec79fb9a21c).
 
 En el mundo de Aquarius se usa su propio pool de XLM y AQUA en testnet ([`CCSXYUVL…VCRC`](https://stellar.expert/explorer/testnet/contract/CCSXYUVLYALKJGIIYMGYLZI447VS6TDWFTVDL43B4IKK2WERHLWUVCRC)), que cobra 0,30 % y reparte premios en AQUA mientras Aquarius los tenga programados. Pruebas desde una cuenta desechable el 28 de diciembre de 2026: [cambio de XLM a AQUA](https://stellar.expert/explorer/testnet/tx/e7d4085fcf70f6887577448f787a081d83ca5234f24cfc9af1f1bc74e46550d1) · [aporte](https://stellar.expert/explorer/testnet/tx/d7b71122446e2d22bb48841fac797848091de62b81ae7ba9904f0fa85afeab8a) · [cobro del premio](https://stellar.expert/explorer/testnet/tx/f8e40217b78db7e9a694cb96befc5c9fb5e3fe10d1c0f79c02e7d39ce84e8dd8) · [retiro](https://stellar.expert/explorer/testnet/tx/45c4570479f46525cee005cc7bce789ce4a11c8f3dcb69e98c3fbd6bc33e36c9).
+
+En el mundo de DeFindex se usa su propia bóveda de XLM en testnet ([`CCLV4H7W…GFSF6`](https://stellar.expert/explorer/testnet/contract/CCLV4H7WTLJQ7ATLHBBQV2WW3OINF3FOY5XZ7VPHZO7NH3D2ZS4GFSF6)). Pruebas desde una cuenta desechable el 28 de diciembre de 2026: [depósito](https://stellar.expert/explorer/testnet/tx/4421ba48a041bad9c69a2a140821e08a70b97896474cfca6578bb16619056217) y [retiro](https://stellar.expert/explorer/testnet/tx/8a229bcabf142610f60c8840409d3fb1a5aadbca28f617d1ddd9212f371710b0). El mundo de Reflector solo lee precios de [`CCYOZJCO…JRN63`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) y no envía transacciones.
 
 ## 4. USDC desde otras redes
 

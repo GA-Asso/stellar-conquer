@@ -79,7 +79,19 @@ Aquarius es una costa violeta de agua que brilla, donde una ánfora flotante man
 
 El pool es de Aquarius, no nuestro, y ellos programan sus premios: si se pausan, el juego lo dice.
 
-Cada movimiento real en Blend, Soroswap o Aquarius enseña el enlace a su transacción en Stellar mientras se confirma, al terminar y en una lista con los últimos.
+DeFindex es un valle verde de engranes que giran, con una puerta de bóveda gigante que se abre al encender las torres:
+
+- **La bóveda de XLM.** La [bóveda real de DeFindex en testnet](https://stellar.expert/explorer/testnet/contract/CCLV4H7WTLJQ7ATLHBBQV2WW3OINF3FOY5XZ7VPHZO7NH3D2ZS4GFSF6). Depositas XLM, recibes participaciones y las retiras cuando quieras. El 28 de diciembre de 2026 su encargado no tenía nada invertido, así que no ganaba intereses, y el juego lo dice.
+- **El tablero de estrategias.** Una simulación: repartes el dinero entre tres estrategias, detienes una y rescatas sus fondos a la bóveda.
+
+Reflector es una llanura lila con un faro cuyos espejos se pasan la luz:
+
+- **Los precios del oráculo.** BTC, ETH, SOL y XLM, leídos en vivo del [contrato de precios de Reflector en testnet](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63), con hace cuánto se guardaron. No pide wallet.
+- **La votación de los nodos.** Una simulación: eliges cuántos de siete nodos mienten y ves qué precio se guarda. Más de la mitad tiene que firmar el mismo.
+
+La bóveda y el contrato de precios son de esos proyectos, no nuestros. Los otros cinco mundos tienen su propio monumento, que cobra vida al encender las torres: una llave gigante en Varial, una ventanilla en MoneyGram, una fuente de monedas en USDC, una imprenta de bonos en Etherfuse y la sede de un fondo en Benji.
+
+Cada movimiento real en Blend, Soroswap, Aquarius o DeFindex enseña el enlace a su transacción en Stellar mientras se confirma, al terminar y en una lista con los últimos.
 
 ![Aterrizaje en Blend, en inglés](docs/img/landing-world-en.jpg)
 
@@ -820,6 +832,8 @@ El [DEX real](#un-dex-real) usa estos pools de Soroswap en testnet. La tesorerí
 | Router de Soroswap | [`CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD`](https://stellar.expert/explorer/testnet/contract/CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD) | No, ya existía |
 | Pool de Blend con el USDC de Circle | [`CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW`](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW) | No, no es nuestro |
 | Pool de XLM y AQUA de Aquarius | [`CCSXYUVLYALKJGIIYMGYLZI447VS6TDWFTVDL43B4IKK2WERHLWUVCRC`](https://stellar.expert/explorer/testnet/contract/CCSXYUVLYALKJGIIYMGYLZI447VS6TDWFTVDL43B4IKK2WERHLWUVCRC) | No, es de Aquarius |
+| Bóveda de XLM de DeFindex | [`CCLV4H7WTLJQ7ATLHBBQV2WW3OINF3FOY5XZ7VPHZO7NH3D2ZS4GFSF6`](https://stellar.expert/explorer/testnet/contract/CCLV4H7WTLJQ7ATLHBBQV2WW3OINF3FOY5XZ7VPHZO7NH3D2ZS4GFSF6) | No, es de DeFindex |
+| Precios de Reflector | [`CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) | No, es de Reflector |
 
 **Diseño de la economía** (desplegada en testnet; el servicio verificador aún no existe):
 
