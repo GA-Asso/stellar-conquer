@@ -47,7 +47,7 @@ export function buildReflector({ floor, surface }: ExtraContext): Extra {
     card: () => ({ text: prices ? tr('Estos precios no los inventa el juego: los guardó Reflector en la red de pruebas de Stellar y cualquier contrato puede leerlos, igual que este juego.') : lost ? tr('Sin conexión con Stellar. Volvemos a intentarlo en unos segundos.') : tr('Leyendo los precios en Stellar…'),
       extra: prices ? `<p class="sf-gain"><b>${prices.XLM ? tr('1 XLM = {0}', usd(prices.XLM.usd)) : ''}</b><span data-age></span></p><p class="sf-sim">${tr('Cada cinco minutos los nodos guardan un precio nuevo. Leerlo es gratis y no pide wallet.')}</p>` : '', action: prices ? tr('Pedir los precios al faro') : undefined }),
     act(fx) { seen = true; flash = 4.2; void read(clock.value); ring(fx, shop.world(0, 0.6), SKY, 18); boards.forEach((b, i) => motes.send(v.set(0, LAMP, 0).clone(), b.at, i % 2 ? ROSE : SKY, { n: 9, lift: 5, span: 1.3, gap: 0.05, wait: 0.2 + i * 0.35, size: 1.3, land: () => { tintSpark(fx, b.at, tints[i]); } })); },
-    shot: () => ({ at: shop.world(0, 2), size: 10, face: shop.side }), ready: () => seen && flash <= 0 && !!prices,
+    shot: () => ({ at: shop.world(0, 2), size: 11.8, face: shop.side }), ready: () => seen && flash <= 0 && !!prices,
     cheer(fx) { boards.forEach((b, i) => burst(fx, b.at, tints[i], 16)); ring(fx, shop.world(0, 0.6), GOLD, 18); },
     ask: { q: tr('Un mercado de préstamos necesita saber cuánto vale tu garantía. ¿Qué hace?'), options: [tr('Te lo pregunta a ti'), tr('Lee el precio guardado en el oráculo'), tr('Usa el precio del día en que se creó')], answer: 1, why: tr('Un contrato no puede mirar fuera de la red. Por eso lee el precio que el oráculo dejó guardado dentro.') } });
   const tintSpark = (fx: Parameters<typeof burst>[0], at: THREE.Vector3, c: string) => { if (Math.random() < 0.4) burst(fx, at, c, 4); };
@@ -70,7 +70,7 @@ export function buildReflector({ floor, surface }: ExtraContext): Extra {
       extra: `<div class="sf-dials one"><label><span>${tr('Nodos con un precio falso')}<output data-out="liars">${tr('{0} de {1}', vote.liars, NODES)}</output></span><input type="range" data-dial="liars" min="0" max="${NODES}" value="${vote.liars}"></label></div><p class="sf-gain"><span data-out="says">${sayVote()}</span></p><p class="sf-sim">${tr('Simulación con siete nodos y precios inventados.')}</p>`, action: tr('Que firmen el precio') }),
     dial(_, x) { vote.liars = x; return { liars: tr('{0} de {1}', x, NODES), says: sayVote() }; },
     act(fx) { vote.t = 0; vote.last = vote.liars; vote.seen = true; ring(fx, hall.world(0, 0.6), SKY, 16); nodes.forEach((n, i) => motes.send(n.at, gemAt, lies(i) ? BAD : GOOD, { n: 5, lift: 1.4, span: 0.9, gap: 0.09, wait: 0.5 + i * 0.22, size: 1.1 })); },
-    shot: () => ({ at: hall.world(0, 1.6, 1), size: 9.4, face: hall.side }), ready: () => vote.seen && vote.t > TIME,
+    shot: () => ({ at: hall.world(0, 1.6, 1), size: 10.4, face: hall.side }), ready: () => vote.seen && vote.t > TIME,
     cheer(fx) { burst(fx, gemAt, SKY, 40); for (const n of nodes) burst(fx, n.at, ROSE, 6); ring(fx, hall.world(0, 0.6), GOLD, 16); },
     ask: { q: tr('De siete nodos, tres dan un precio falso. ¿Qué precio se guarda?'), options: [tr('El promedio de los siete'), tr('El falso'), tr('El que firman los otros cuatro')], answer: 2, why: tr('Hace falta más de la mitad de las firmas para el mismo precio. Cuatro de siete bastan; tres no.') } });
   function tickNodes(t: number, dt: number, near: boolean) {
