@@ -27,7 +27,7 @@ export function tip(p: Pool<RoadCoin>, from: RoadCoin, share: number) {
 export function buildSoroswap({ floor, surface, accent }: ExtraContext): Extra {
   const group = new THREE.Group(), pois: Poi[] = [], p = new THREE.Vector3(), v = new THREE.Vector3(), tint = new THREE.Color(), r = dice(271);
   const stone = new THREE.MeshStandardMaterial({ color: '#4b3d86', roughness: 0.85, flatShading: true }), metal = new THREE.MeshStandardMaterial({ color: '#d9d0f2', roughness: 0.3, metalness: 0.7 });
-  const clock = { value: 0 }, kit = buildKit(group, floor, surface, clock, stone, metal), { add, site, tag, tank, ring, burst } = kit;
+  const clock = { value: 0 }, kit = buildKit(group, floor, clock, stone, metal), { add, site, tag, tank, ring, burst } = kit;
   const violet = new THREE.MeshStandardMaterial({ color: VIOLET, roughness: 0.25, metalness: 0.35, emissive: VIOLET, emissiveIntensity: 0.45 }), lilac = new THREE.MeshStandardMaterial({ color: LILAC, roughness: 0.25, metalness: 0.35, emissive: LILAC, emissiveIntensity: 0.3 });
   const { metal: metalOf, cash, tick: tickCash } = buildCoins<RoadCoin>(group, COINS), drip = buildStream(new THREE.SphereGeometry(0.26, 10, 8), 90, false); group.add(drip.mesh);
   const pilot = new THREE.Vector3(), hands = () => pilot.clone().setY(pilot.y + 2);
@@ -61,7 +61,18 @@ export function buildSoroswap({ floor, surface, accent }: ExtraContext): Extra {
     fragmentShader: `varying vec2 vU; uniform float uT, uK; uniform vec3 uA, uB; void main() { float x = abs(vU.x * 2.0 - 1.0), f = fract(vU.y / 5.0 + x * 0.22 - uT * 0.45), chevron = smoothstep(0.0, 0.08, f) * smoothstep(0.42, 0.3, f) * smoothstep(0.8, 0.66, x), edge = smoothstep(0.84, 0.92, x) * smoothstep(1.0, 0.97, x);
       gl_FragColor = vec4(mix(uA, uB, chevron) * (0.9 + chevron * 0.7 + edge * 1.1 + uK * 0.4), 0.3 + chevron * 0.5 + edge * 0.6); }` });
   const paths: THREE.Vector3[][] = [];
-  const pave = (...a: [Spot, Spot, number, number, number]) => { paths.push(kit.pave(road, ...a)); };
+  /** una cinta pegada al suelo entre dos sitios; guarda los puntos por donde pasa, a la altura de la mano */
+  const pave = (a: Spot, b: Spot, from: number, to: number, bend: number) => {
+    const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), curve = new THREE.QuadraticBezierCurve3(v.set(a.x + dx / d * from, 0, a.z + dz / d * from).clone(), v.set((a.x + b.x) / 2 - dz / d * bend, 0, (a.z + b.z) / 2 + dx / d * bend).clone(), v.set(b.x - dx / d * to, 0, b.z - dz / d * to).clone());
+    const long = curve.getLength(), n = Math.ceil(long / 1.1), pos: number[] = [], uv: number[] = [], index: number[] = [], line: THREE.Vector3[] = [];
+    for (let i = 0; i <= n; i++) {
+      const at = curve.getPointAt(i / n), t = curve.getTangentAt(i / n);
+      for (let j = 0; j <= 4; j++) { const s = (j / 4 - 0.5) * 3.4, x = at.x - t.z * s, z = at.z + t.x * s; pos.push(x, surface(x, z) + 0.16, z); uv.push(j / 4, i / n * long); if (i < n && j < 4) { const q = i * 5 + j; index.push(q, q + 5, q + 1, q + 1, q + 5, q + 6); } }
+      line.push(at.setY(surface(at.x, at.z) + 1.5).clone());
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(index);
+    const m = new THREE.Mesh(geo, road); m.renderOrder = 1; group.add(m); paths.push(line);
+  };
   pave(PAD, { x: 0, z: 0 }, 12, 14.5, 0); for (const [to, stop, bend] of [[PORTAL_SITE, 8, 7], [POOL_SITE, 8, -7], [ROUTE_SITE, 12, 6], [TRAIN_SITE, 9, -6]] as const) pave({ x: 0, z: 0 }, to, 14.5, stop, bend);
   // monedas que van y vienen por ellos: una sola malla
   const WALKERS = 5, small = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.55, 0.55, 0.14, 20).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.4, emissive: '#ffffff', emissiveIntensity: 0.12 }), paths.length * WALKERS); small.frustumCulled = false; group.add(small);

@@ -1,4 +1,4 @@
-// Las piezas que comparten los mundos con taller propio (Soroswap y Aquarius): sitios, tanques de vidrio, letreros, caminos y chispas.
+// Las piezas que comparten los mundos con taller propio (Soroswap y Aquarius): sitios, tanques de vidrio, letreros y chispas.
 import * as THREE from 'three';
 import type { Effects } from '../conquest/fx';
 import type { Spot } from './ground';
@@ -9,7 +9,7 @@ export const ease = (k: number) => k * k * (3 - 2 * k);
 export const glows = (color: string, k = 1.5) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) });
 
 type Height = (x: number, z: number) => number;
-export function buildKit(group: THREE.Group, floor: Height, surface: Height, clock: { value: number }, stone: THREE.Material, metal: THREE.Material) {
+export function buildKit(group: THREE.Group, floor: Height, clock: { value: number }, stone: THREE.Material, metal: THREE.Material) {
   const p = new THREE.Vector3(), v = new THREE.Vector3(), tint = new THREE.Color();
   const add = (to: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; to.add(m); return m; };
   /** un sitio girado: su lado +z mira hacia `face`, que es desde donde se ve y se filma */
@@ -32,17 +32,5 @@ export function buildKit(group: THREE.Group, floor: Height, surface: Height, clo
     let now = 0.4; const it = { fill: 0.4, set(k: number) { it.fill = now = k; }, mouth: () => g.localToWorld(new THREE.Vector3(0, y + h, 0)), tick(dt: number) { now += (it.fill - now) * Math.min(1, dt * 3); level.value = Math.max(0.004, now); body.scale.y = Math.max(0.004, now) * h; body.visible = now > 0.01; } };
     tanks.push(it); return it;
   }, tanks: { tick(dt: number): void }[] = [];
-  /** una cinta pegada al suelo entre dos sitios; devuelve los puntos por donde pasa, a la altura de la mano */
-  const pave = (road: THREE.Material, a: Spot, b: Spot, from: number, to: number, bend: number) => {
-    const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), curve = new THREE.QuadraticBezierCurve3(v.set(a.x + dx / d * from, 0, a.z + dz / d * from).clone(), v.set((a.x + b.x) / 2 - dz / d * bend, 0, (a.z + b.z) / 2 + dx / d * bend).clone(), v.set(b.x - dx / d * to, 0, b.z - dz / d * to).clone());
-    const long = curve.getLength(), n = Math.ceil(long / 1.1), pos: number[] = [], uv: number[] = [], index: number[] = [], line: THREE.Vector3[] = [];
-    for (let i = 0; i <= n; i++) {
-      const at = curve.getPointAt(i / n), t = curve.getTangentAt(i / n);
-      for (let j = 0; j <= 4; j++) { const s = (j / 4 - 0.5) * 3.4, x = at.x - t.z * s, z = at.z + t.x * s; pos.push(x, surface(x, z) + 0.16, z); uv.push(j / 4, i / n * long); if (i < n && j < 4) { const q = i * 5 + j; index.push(q, q + 5, q + 1, q + 1, q + 5, q + 6); } }
-      line.push(at.setY(surface(at.x, at.z) + 1.5).clone());
-    }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(index);
-    const m = new THREE.Mesh(geo, road); m.renderOrder = 1; group.add(m); return line;
-  };
-  return { add, site, tag, tank, ring, burst, pave, tick(dt: number) { for (const x of tanks) x.tick(dt); for (const x of tags) x.tick(dt); } };
+  return { add, site, tag, tank, ring, burst, tick(dt: number) { for (const x of tanks) x.tick(dt); for (const x of tags) x.tick(dt); } };
 }

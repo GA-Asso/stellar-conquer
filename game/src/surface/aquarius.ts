@@ -21,7 +21,7 @@ export function buildAquarius({ floor, surface }: ExtraContext): Extra {
   const group = new THREE.Group(), pois: Poi[] = [], clock = { value: 0 }, v = new THREE.Vector3(), tint = new THREE.Color();
   const stone = new THREE.MeshStandardMaterial({ color: '#5b3a8c', roughness: 0.8, flatShading: true }), metal = new THREE.MeshStandardMaterial({ color: '#f0dcff', roughness: 0.28, metalness: 0.7 });
   const plum = new THREE.MeshStandardMaterial({ color: PLUM, roughness: 0.22, metalness: 0.35, emissive: PLUM, emissiveIntensity: 0.4 });
-  const kit = buildKit(group, floor, surface, clock, stone, metal), { add, site, tag, tank, ring, burst } = kit;
+  const kit = buildKit(group, floor, clock, stone, metal), { add, site, tag, tank, ring, burst } = kit;
   const { metal: metalOf, cash, tick: tickCash } = buildCoins<'XLM' | 'AQUA'>(group, ['XLM', 'AQUA']), drip = buildStream(new THREE.SphereGeometry(0.24, 10, 8), 120, false); group.add(drip.mesh);
   const pilot = new THREE.Vector3(), hands = () => pilot.clone().setY(pilot.y + 2);
   /** agua que corre por un tubo: `uK` es el caudal, de 0 (seco) a 1 */
@@ -49,11 +49,26 @@ export function buildAquarius({ floor, surface }: ExtraContext): Extra {
   const jets = Array.from({ length: 4 }, (_, i) => { const a = (i + 0.5) / 4 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), mat = flowing(FOAM, 1); add(group, new THREE.CylinderGeometry(0.4, 0.7, 1.3, 10), metal, c * (BOWL + 0.4), base + 2.2, s * (BOWL + 0.4)); hose(group, [[1, 2.8], [0.86, 7.4], [0.6, 8.6], [0.36, 6], [0.24, 1.4]].map(([k, h]) => new THREE.Vector3(c * (BOWL + 0.4) * k, base + h, s * (BOWL + 0.4) * k)), 0.26, mat); return mat; });
   let power = 0, party = 0, spray = 0;
 
-  // ---------- canales de agua hasta cada sitio ----------
-  const canal = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, uniforms: { uT: clock, uK: { value: 0 } }, vertexShader: flat.vertexShader,
-    fragmentShader: `varying vec2 vU; uniform float uT, uK; void main() { float x = abs(vU.x * 2.0 - 1.0), y = vU.y * 0.55 - uT * 1.5, bend = sin(vU.y * 0.7 - uT * 1.1) * 0.1, a = sin(y * 6.0 + sin(vU.x * 9.0 + y) * 1.7), b = sin(y * 11.0 - vU.x * 14.0 + a), foam = smoothstep(1.15, 1.75, a + b * 0.8), edge = smoothstep(0.7, 0.9, x + bend) * smoothstep(1.0, 0.95, x);
-      gl_FragColor = vec4(mix(vec3(0.05, 0.42, 0.72), vec3(0.16, 0.9, 0.95), 0.5 + 0.35 * a) * (0.75 + uK * 0.4) + vec3(0.8, 0.95, 1.0) * (foam * 0.55 + edge * 0.6), smoothstep(1.0, 0.9, x) * 0.86); }` });
-  kit.pave(canal, PAD, { x: 0, z: 0 }, 12, 13.6, 0); for (const [to, stop, bend] of [[SPRING_SITE, 9, 7], [VOTE_SITE, 10, -7], [ICE_SITE, 8, 6]] as const) kit.pave(canal, { x: 0, z: 0 }, to, 13.6, stop, bend);
+  // ---------- charcos sueltos hacia cada sitio: el agua salta de uno a otro (los caminos continuos son de Soroswap) ----------
+  const step = { value: new THREE.Vector3(0, 0, 1e3) }, puddle = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, uniforms: { uT: clock, uK: { value: 0 }, uMe: step },
+    vertexShader: 'attribute vec2 aP; varying vec2 vU, vP; varying vec3 vW; void main() { vU = uv; vP = aP; vW = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    // orilla irregular, una onda propia que se abre despacio y otra que sale de los pies de quien la pisa
+    fragmentShader: `varying vec2 vU, vP; varying vec3 vW; uniform float uT, uK; uniform vec3 uMe; void main() { float d = length(vU), a = atan(vU.y, vU.x), s = vP.x, shore = 0.84 + 0.07 * sin(a * 3.0 + s) + 0.05 * sin(a * 5.0 - s * 2.0); if (d > shore) discard;
+      float k = fract(uT * 0.35 + s), ring = smoothstep(0.09, 0.0, abs(d - k * shore)) * (1.0 - k), m = distance(vW.xz, uMe.xz), foot = smoothstep(4.5, 0.0, m) * smoothstep(0.35, 1.0, sin(m * 5.5 - uT * 9.0)), rim = smoothstep(shore - 0.13, shore - 0.03, d);
+      gl_FragColor = vec4(mix(vec3(0.16, 0.86, 0.95), vec3(0.1, 0.3, 0.74), smoothstep(shore, 0.1, d)) * (0.8 + uK * 0.35) + vec3(0.8, 0.96, 1.0) * (ring * 0.45 + foot * 0.7 + rim * 0.5), 0.9); }` });
+  const trails = ([[PAD, { x: 0, z: 0 }, 13, 16, 1], [{ x: 0, z: 0 }, SPRING_SITE, 16, 11, -1], [{ x: 0, z: 0 }, VOTE_SITE, 16, 12, 1], [{ x: 0, z: 0 }, ICE_SITE, 16, 10, -1]] as const).map(([a, b, from, to, turn], n) => {
+    const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), count = Math.round((d - from - to) / 5.4) + 1;
+    return Array.from({ length: count }, (_, i) => { const along = from + (d - from - to) * i / (count - 1), k = i * 7 + n * 13, side = turn * (i % 2 ? 1 : -1) * (1.5 + (k % 3) * 0.6) + Math.sin(i / (count - 1) * Math.PI) * turn * 5, x = a.x + dx / d * along - dz / d * side, z = a.z + dz / d * along + dx / d * side; return { r: 1.5 + (k * 5 % 7) * 0.2, seed: k * 0.61, at: new THREE.Vector3(x, surface(x, z) + 0.3, z) }; });
+  });
+  { const pos: number[] = [], uv: number[] = [], own: number[] = [], index: number[] = [], R = 5, A = 24;
+    // cada charco se pega al suelo punto por punto; todos van en una sola malla
+    for (const { r, seed, at } of trails.flat()) { const first = pos.length / 3; for (let i = 0; i <= R; i++) for (let j = 0; j < A; j++) { const k = i / R, a = j / A * Math.PI * 2, x = at.x + Math.cos(a) * k * r, z = at.z + Math.sin(a) * k * r; pos.push(x, surface(x, z) + 0.14, z); uv.push(Math.cos(a) * k, Math.sin(a) * k); own.push(seed, r); if (i < R) { const q = first + i * A + j, w = first + i * A + (j + 1) % A; index.push(q, w, q + A, w, w + A, q + A); } } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('aP', new THREE.Float32BufferAttribute(own, 2)); geo.setIndex(index); const m = new THREE.Mesh(geo, puddle); m.renderOrder = 1; group.add(m); }
+  let hop = 0, leap = 0;
+  function tickTrails(dt: number, me: THREE.Vector3) {
+    step.value.copy(me); if ((hop -= dt) > 0) return; hop = 0.75; leap++;
+    for (const t of trails) { const i = leap % t.length; if (i && me.distanceTo(t[i].at) < 65) drip.send(t[i - 1].at, t[i].at, i % 3 ? SEA : FOAM, { n: 6, lift: 3.2, span: 0.72, gap: 0.035, size: 0.95 }); }
+  }
 
   // ---------- 1. el manantial: el pool de verdad ----------
   const spring = site(SPRING_SITE, Math.PI / 2), TALL = 7.4; let own: AquaState | null = null, asked = -1e3, asking = false, idle = 0, hold = 0;
@@ -158,10 +173,10 @@ export function buildAquarius({ floor, surface }: ExtraContext): Extra {
   glide(0);
   return {
     group, pois, wall: BOWL + 1.6,
-    power(k) { power = k; canal.uniforms.uK.value = k; },
+    power(k) { power = k; puddle.uniforms.uK.value = k; },
     solved() { party = 7; },
     tick(t, dt, me, fx) {
-      clock.value = t; pilot.copy(me); tickCash(dt); drip.tick(dt); kit.tick(dt); glide(t);
+      clock.value = t; pilot.copy(me); tickCash(dt); drip.tick(dt); kit.tick(dt); glide(t); tickTrails(dt, me);
       const want = 0.35 + power * 0.65; fall.uniforms.uK.value += (want - fall.uniforms.uK.value) * Math.min(1, dt * 2); (pond.material as THREE.ShaderMaterial).uniforms.uK.value = power;
       jets.forEach((m, i) => { m.uniforms.uK.value += ((power * 4 > i + 0.5 ? 0.9 : 0) - m.uniforms.uK.value) * Math.min(1, dt * 2); });
       belts.forEach(({ m }, i) => m.rotation.set(Math.PI / 2 + Math.sin(t * 0.4 + i * 2) * 0.3, Math.cos(t * 0.33 + i) * 0.3, t * (i ? -0.2 : 0.3) * (1 + power)));
