@@ -50,12 +50,13 @@ Each player has their own contract account, opened with a fingerprint. The code 
 ## 5. Check it yourself
 
 ```bash
-cd game && pnpm install && cd ..
-node infra/check-contracts.mjs        # read only: addresses, code, links and third-party contracts
-cd game && node scripts/e2e-duel.mjs  # a USDC duel from start to finish, with throwaway accounts
+cd game && pnpm install
+pnpm check:testnet           # read only: addresses, links between contracts, tokens and third-party contracts
+pnpm check:testnet --build   # also builds the contracts and compares the code (needs Rust 1.93.1 and Stellar CLI 30)
+pnpm e2e:duel                # an XLM bet from start to finish, with throwaway accounts, in 40 seconds
 ```
 
-The first one checks that the addresses exist, that the deployed code is the one in this repository (build it first with `stellar contract build`), that our contracts point to Galaxy and that the third-party ones match what each project publishes. Armory is the exception: its previous version is still the one on the network.
+The code comparison ignores only the section where the tools write their version. Most contracts were built with CLI 25.1 without optimizing, and Market with CLI 30.1, optimized, so both ways are tried. Armory is the exception: its previous version is still the one on the network.
 
 ## Questions people ask
 

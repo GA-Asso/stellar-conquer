@@ -316,7 +316,6 @@ Revisada el 23 de diciembre de 2026 con la guía de seguridad de Stellar que ofr
 ```bash
 cd contracts
 cargo test                                      # 104 pruebas
-stellar contract build
 cargo test -p galaxy -- --ignored --nocapture   # costo real de las batallas más largas
 ```
 

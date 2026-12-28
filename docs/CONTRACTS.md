@@ -313,7 +313,6 @@ Reviewed on 23 December 2026 with the Stellar security guide that Raven serves.
 ```bash
 cd contracts
 cargo test                                      # 104 tests
-stellar contract build
 cargo test -p galaxy -- --ignored --nocapture   # real cost of the longest battles
 ```
 

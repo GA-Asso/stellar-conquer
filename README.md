@@ -11,7 +11,9 @@
 A 3D universe where every planet is a real Stellar project. You conquer it in a 3 to 5 minute battle that a
 Soroban contract replays, move by move, before changing its owner on a map shared by every player.
 
-[**Play now**](https://stellar-conquer.vercel.app) · [**Quick tour**](https://stellar-conquer.vercel.app/?tour) · [**Watch the video**](https://youtu.be/_fFK3duVZ3A) · [How it works](#how-it-works) · [Contracts](#contracts-on-testnet) · [How to run](#how-to-run)
+[**Play now**](https://stellar-conquer.vercel.app) · [**Quick tour**](https://stellar-conquer.vercel.app/?tour) · [**Watch the video**](https://youtu.be/_fFK3duVZ3A) · [How it works](#how-it-works) · [On Stellar](#on-stellar-at-a-glance) · [How to run](#how-to-run)
+
+[![Tests](https://github.com/GA-Asso/stellar-conquer/actions/workflows/tests.yml/badge.svg)](https://github.com/GA-Asso/stellar-conquer/actions/workflows/tests.yml)
 
 [![Stellar Conquer demo video](docs/img/video.jpg)](https://youtu.be/_fFK3duVZ3A)
 
@@ -35,6 +37,53 @@ Soroban contract replays, move by move, before changing its owner on a map share
 | See who pays | [Business model](#business-model) |
 | Read the contracts | [Contract map by activity](docs/CONTRACT-MAP.md) · [Everything on Stellar](docs/ONCHAIN.md) · [Architecture and security review](docs/CONTRACTS.md) |
 | Know what we built in the hackathon | [Before and during](#built-before-and-during-the-hackathon) |
+
+## On Stellar, at a glance
+
+**10 contracts of our own · 8 tokens · 5 liquidity pools · bets in XLM and USDC · 4 DeFi protocols · USDC from other networks.** All on testnet, with coins that have no value. Every row has a transaction you can open.
+
+| In the game | On Stellar | Proof |
+|---|---|---|
+| **Conquer a planet** | The **Galaxy** contract replays the whole battle and only then changes the owner | [conquest](https://stellar.expert/explorer/testnet/tx/262b2bf135ba4dc0fc4ebe832446a318bbbae950ab5c5ac9ff29980cb0c1feab) |
+| **Bet on a live battle** | **Duel** holds the stakes in XLM or USDC and pays whoever was right. No oracle: it asks Galaxy | [bet](https://stellar.expert/explorer/testnet/tx/b7ec6bd6876c9d267304d748ba7a8a025e09c4b0bf9daf6e02f7ea107abb1e47) · [payout](https://stellar.expert/explorer/testnet/tx/374ed3a23f0c69c1252b5a96cd5b06641caeff7a54a9efb610eb21b07e9d5eee) |
+| **Trade a planet's future** | **Market**: a prediction market with order book and AMM in one contract, settled by Galaxy | [buy](https://stellar.expert/explorer/testnet/tx/bb6c305eb43cd4938c8ec63aa5d0cb2c24e8e62ef06fad3096504c69ec5fa845) · [payout](https://stellar.expert/explorer/testnet/tx/5d9f477932e49361f0fc4486ef5dbb2faa53edd37b6acba1d993ae05854131a8) |
+| **Win coins** | **Rewards** pays each win once, only if Galaxy confirms it | [prize](https://stellar.expert/explorer/testnet/tx/6ac522e799b1d7de401fc2311f31736194a0c45f54a1f63ff00f71c9c3510642) |
+| **Make your planets produce** | **Mine** mints four resources and burns them for robots and satellites | [mine](https://stellar.expert/explorer/testnet/tx/dd682b4478c6f259db5b499c811c47c1052458fb681aea345fb882536f67ed25) · [build](https://stellar.expert/explorer/testnet/tx/9fcd4de2b5e713f34ad3f29b50865e8cf8d6cd6c2ae3ef18b3e4747d7261d85e) |
+| **Hold the game's tokens** | STAR, LMN, MTL, NRG and four resources are Stellar assets. STAR is fixed at 100 million; both issuer accounts are locked | [lock](https://stellar.expert/explorer/testnet/tx/9a4ff0dca96922dcfefb3851b55bb9421cf93208248090f6ca84abe736764ff7) |
+| **Swap** | Five Soroswap pools opened by us; **Anchor** brings four of them back to their price | [swap](https://stellar.expert/explorer/testnet/tx/7dba41bb2758840bd0cc2b93b5525e53b5d9abc834f355bb17ac06ddd107170e) · [adjustment](https://stellar.expert/explorer/testnet/tx/d6f17eb61454405585d1e5e44fc7f82a8bcc4ea73568d7c42dd206b44b07462c) |
+| **Use DeFi inside a world** | Real moves in Blend, Soroswap, Aquarius and DeFindex, plus Reflector's live prices | [Blend loan](https://stellar.expert/explorer/testnet/tx/af0cb15d806e0daedfa72634688e5275c6b949c1395c6b324e8453972bb8ccd0) · [AQUA rewards](https://stellar.expert/explorer/testnet/tx/f8e40217b78db7e9a694cb96befc5c9fb5e3fe10d1c0f79c02e7d39ce84e8dd8) · [DeFindex deposit](https://stellar.expert/explorer/testnet/tx/4421ba48a041bad9c69a2a140821e08a70b97896474cfca6578bb16619056217) |
+| **Bring USDC from another network** | Circle's CCTP. Real transfers from Arc, Base, Arbitrum, Polygon and OP; Ethereum and Avalanche, only simulated | [20 USDC from Arc](https://stellar.expert/explorer/testnet/tx/214f2a6790f7296042148ec600927681715aabe5d7c852bdda7045bcbaa86ac4) |
+| **Play without a seed phrase** | A smart account opened with a passkey, and a 24-hour session that can only call Galaxy | [conquest with it](https://stellar.expert/explorer/testnet/tx/4b5d5a7cdfe4a9b17801f26de5c1fbe37d0b955d97db9d280a8c0596ca6df6fc) |
+
+Seven of the ten contracts run the game today. The other three (Conquest, Armory, Vault) are deployed and tested, but the game doesn't call them yet.
+Every address: [Everything on Stellar](docs/ONCHAIN.md). Which contract each activity uses: [Contract map](docs/CONTRACT-MAP.md).
+
+## How to run
+
+**Nothing to install:** play the [live version](https://stellar-conquer.vercel.app), or take the [quick tour](https://stellar-conquer.vercel.app/?tour).
+
+**Locally,** one command starts it. There are no environment variables, keys or accounts to set up:
+
+```bash
+cd game && pnpm install && pnpm dev   # then open http://localhost:5174
+```
+
+You need Node 22.12 or later and pnpm. Passkeys work on `localhost`, not on `127.0.0.1`.
+
+### Check it yourself
+
+| Question | Command | Time |
+|---|---|---|
+| Does it build and pass its tests? | `cd game && pnpm test && pnpm build` (223 tests) | under a minute |
+| Do the contracts pass theirs? | `cd contracts && cargo test` (104 tests, needs Rust) | a few minutes the first time |
+| Do the addresses exist, and do they point to each other? | `cd game && pnpm check:testnet` | seconds |
+| Is the deployed code the one in this repository? | `cd game && pnpm check:testnet --build` (needs Rust 1.93.1 and Stellar CLI 30) | about a minute |
+| Do bets really pay? | `cd game && pnpm e2e:duel`: two new testnet accounts bet against each other and the winner collects | 40 seconds |
+| Does the contract reject a fake win? | `cd game && pnpm e2e:battle`: a new account claims a win without playing, is refused, plays the battle and conquers the planet | 3 to 5 minutes |
+
+The last two create throwaway accounts with Friendbot and send real testnet transactions; no wallet needed. More detail for reviewers and coding agents: [AGENTS.md](AGENTS.md).
+
+## What it looks like
 
 ![Your ship arriving at the station of Stellar's native DEX](docs/img/dex-station-en.jpg)
 
@@ -122,91 +171,18 @@ pad shows the project's official logo, unaltered, only to say whose world it is.
 
 ![Six of the eight worlds: Blend, Aquarius, Varial (formerly Freighter), Soroswap, Etherfuse and Reflector](docs/img/worlds.jpg)
 
-Blend is the most complete one: a laboratory of giant flasks with four experiments. You gather deposits into a shared pool,
-break one of three isolated pools and watch its backstop cover the loss, and lower the price of a collateral until the loan
-goes to auction. The flasks are our own design, inspired by the project's brand.
+| World | Real on testnet, from inside the world | Simulations and games |
+|---|---|---|
+| **Blend** | Deposit, borrow, repay and swap with Circle's test USDC, XLM, CETES or TESOURO | Isolated pools, auctions, time machine |
+| **Soroswap** | Swap between four coins; pool reserves and routes read live | Tilting pool, all-or-nothing train |
+| **Aquarius** | Swap, add liquidity, claim AQUA rewards and withdraw | Reward votes, ICE locking |
+| **DeFindex** | Deposit in the XLM vault and withdraw | Strategies, shares, roles |
+| **Reflector** | Prices and the last hour of the oracle, read live | Node vote, mirrors |
+| **Varial** (formerly Freighter) | Create a real key pair and its account | Signature check, scams, recovery phrase |
+| **MoneyGram** | A real XLM payment between two throwaway accounts; it doesn't go through MoneyGram | Cash counter, memos, exchange booths |
+| **Etherfuse** | Swap XLM for test CETES or TESOURO | Bond garden, backing scale, gallery |
 
-Soroswap is a purple crossroads where coins travel along paths of light, with four places of its own:
-
-- **The swap portal.** A real swap between XLM, USDC, CETES and TESOURO, signed with your passkey.
-- **The tilting pool.** Pick the size of a swap and watch two tanks and the price curve move, using Soroswap's current testnet reserves. No money moves.
-- **The route table.** It compares every path between two coins at current testnet prices and lights up the one that delivers the most. No money moves.
-- **The all-or-nothing train.** A simulation of why a swap with several steps either completes in full or is undone.
-
-Aquarius is a violet shore with glowing water, where a floating jar keeps a fountain full. It has three places:
-
-- **The AQUA spring.** The real [Aquarius XLM / AQUA pool on testnet](https://stellar.expert/explorer/testnet/contract/CCSXYUVLYALKJGIIYMGYLZI447VS6TDWFTVDL43B4IKK2WERHLWUVCRC). You swap XLM for AQUA, add both coins, watch your
-  AQUA rewards drip second by second, claim them and withdraw. Between reads the counter is estimated with the pool's own reward rate. Code: [`game/src/chain/aqua.ts`](game/src/chain/aqua.ts).
-- **The tide of votes.** A simulation of how votes decide where rewards go, with Aquarius's minimum of 0.5% and cap of 10% per market.
-- **The ICE glacier.** A simulation of locking AQUA to get voting power: up to ten times for three years, and it melts as time passes.
-
-The pool belongs to Aquarius, not to us, and its rewards are scheduled by them: if they pause, the game says so.
-
-DeFindex is a green valley of turning gears, with a giant vault door that opens as you light the towers:
-
-- **The XLM vault.** The real [DeFindex vault on testnet](https://stellar.expert/explorer/testnet/contract/CCLV4H7WTLJQ7ATLHBBQV2WW3OINF3FOY5XZ7VPHZO7NH3D2ZS4GFSF6). You deposit XLM, receive shares and withdraw them whenever you like. On 28 December 2026 its manager had none of it invested, so it was earning no interest, and the game says so.
-- **The strategy board.** A simulation: spread the money across three strategies, stop one and rescue its funds back to the vault.
-- **The two savers.** A simulation with made-up figures: Ana joins early, Leo joins late. Work out what each share is worth and why nobody takes the other's earnings.
-- **The four roles.** Who can move the money, who handles emergencies, who appoints the others and who can withdraw. The roles come from [DeFindex's published contract](https://github.com/paltalabs/defindex/blob/main/apps/contracts/vault/src/lib.rs).
-- **The strategy alarm.** Six strategies work around you. When one fails, reach it before it empties: eight rescues in a minute.
-
-Reflector is a lilac plain with a lighthouse whose mirrors pass the light on:
-
-- **The oracle's prices.** BTC, ETH, SOL and XLM, read live from the [Reflector price contract on testnet](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63), with how long ago they were stored. No wallet needed.
-- **The vote of the nodes.** A simulation: choose how many of seven nodes lie and see which price is stored. More than half must sign the same one.
-- **The last hour.** Thirteen crystals, one for each of the latest prices the oracle really stored on testnet, five minutes apart. Pick XLM, BTC, ETH or SOL and move through the hour.
-- **The mirror board.** Turn the mirrors to take a beam of light, a price from outside, to the oracle. Three boards.
-- **The fresh price.** Follow the lighthouse's light before your price gets old, and stay away from the red one.
-
-The vault and the price contract belong to those projects, not to us.
-
-Varial is a blue glacier under moving auroras, with a giant key at its heart:
-
-- **The key forge.** Your browser creates a real Stellar key pair and opens its account on testnet, with no wallet. The secret key is never shown or saved, and it's gone when you leave.
-- **The signature seal.** Sign a payment, then let someone change the amount: the gate checks the signature and closes. The signing and the check are real; no payment is sent.
-- **The guardian of the twelve words.** Five visitors ask for something. You decide who to trust, and learn to spot the usual scams.
-- **The phrase crystals.** Four crystals light up in an order you have to repeat. The same words in another order don't open a wallet.
-- **The transaction's flight.** Carry your signed transaction through nine rings, the validators, before time runs out.
-
-MoneyGram is a red harbour with flags, buoys and turquoise water:
-
-- **The there-and-back counter.** A simulation of cash turning into USDC and back into cash in another country, with no fees or personal data.
-- **The five-second boat.** The game sends a real XLM payment between two throwaway testnet accounts, and the boat arrives when Stellar confirms it. You see the seconds, the fee and the transaction. It doesn't go through MoneyGram.
-- **The memo mailboxes.** Three people get paid into one account. Read the number painted on each payment, the memo, and send it to the mailbox with that number.
-- **The three booths.** Which one gets your family the most pesos? Fees and exchange rates are made up, and a different booth wins for each amount.
-- **The delivery race.** Run six transfers to the house with the same reference number, against the clock. The numbers look alike on purpose.
-
-Etherfuse is a phosphorescent green valley of pixel arches, with a giant bond press at its heart. The portraits are the official logos of its six bonds, taken unaltered from [Etherfuse's own Stellar file](https://etherfuse.com/.well-known/stellar.toml):
-
-- **The bond counter.** A real swap of XLM for test CETES (Mexico) or TESOURO (Brazil) through Soroswap on testnet, signed with your passkey ([example](https://stellar.expert/explorer/testnet/tx/5572eb710b488a9026de0d480259492c87b42915b130fc91121cce41477d5aa0)).
-- **The bond garden.** A simulation with a made-up rate: time passes, you keep the same number of tokens and [each one is worth more](https://support.etherfuse.com/articles/9435502372-how-stablebond-yield-works).
-- **The backing scale.** A simulation: read four news items and keep one token in circulation for each bond in storage.
-- **The bond gallery.** Which government owes the money behind each portrait?
-- **The bond hunt.** Anyone can create a token called CETES. Catch the ones from the verified issuer and dodge the copies.
-
-Every real move on Blend, Soroswap, Aquarius, DeFindex or Etherfuse shows a link to its transaction on Stellar while it confirms, when it finishes and in a list of your latest ones.
-
-| | |
-|---|---|
-| ![Landing on Blend](docs/img/landing-world-en.jpg) | ![Three isolated pools on Blend: only the orange one has a loss](docs/img/world-en.jpg) |
-
-**On Blend, the money moves in the real protocol.** Deposits and loans happen in [the Blend testnet pool that takes Circle's USDC](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW):
-
-- **Deposit.** From the big jar you deposit test USDC, XLM, CETES or TESOURO (test versions of Mexican and Brazilian government bonds, by Etherfuse). Five small jars fill with your interest, second by second, and pour into the big one.
-  The amount is read from the pool; between reads it is estimated with the pool's own interest curve.
-- **Swap.** At the swap arch you trade XLM, USDC, CETES and TESOURO for each other, through Soroswap markets. Two jars show it: one empties while
-  the other fills. The same signature covers trades that pass through a third coin.
-- **Time machine.** A giant clock next to the landing pad answers "how much would this earn?". Two sliders move the days and the share of the pool that is lent out, and the
-  jars fill using the pool's own interest formula and today's settings, read from the network. It is a simulation, says so, moves no money and works without a wallet.
-- **Borrow.** From the scale you lock XLM and borrow 10 test USDC in a single transaction. The scale then shows your real collateral and debt. Lowering the
-  price of XLM and opening an auction are simulations and say so. When you repay, you get the collateral back; the interest is owed in USDC the player doesn't
-  have, so a tiny debt stays, with a sliver of XLM behind it.
-
-There is no contract of ours in between: funds go from the player's wallet to Blend and back, and each move needs the player's passkey. It is the same USDC everywhere in the game:
-what arrives through the bridge can go straight into Blend. This pool belongs to someone else and hangs from Blend's 2.0 backstop; the only pool on the 2.1 one uses
-a different USDC. Its rates are low (about 0.003% a year for USDC on December 27), so the small jars scale to your deposit. These are test coins, so the interest says nothing about the real network. Code: [`game/src/chain/blend.ts`](game/src/chain/blend.ts).
-
-Each tower and experiment ends with a question, and the camera shows what changed.
+Every simulation says so on screen. Every real move that sends a transaction shows its link. What you can do in each world, one by one: **[The eight worlds](docs/WORLDS.md)**.
 
 Open **Explore**, then **Land** and pick one of the eight, or go straight to one: [Blend](https://stellar-conquer.vercel.app/?mundo=blend).
 
@@ -225,7 +201,7 @@ recorded in the contract; 110 of them have since left the directory and show the
   already replayed the match.
 - **A prediction market you can move by playing.** **Market** trades shares in which side will hold a planet, with an order
   book and an automated market maker in the same contract. Galaxy settles it from its own record: no oracle and no admin. And
-  unlike any other prediction market, you can go and fight for the outcome you bought.
+  you can go and fight for the outcome you bought.
 - **No extension, no seed phrase.** Each player gets an OpenZeppelin smart account controlled by a passkey. They sign
   once and play for 24 hours with a session key that can only call Galaxy.
 - **Funding from other networks.** Players bring USDC from Polygon, Base and others with the wallet they already use.
@@ -233,6 +209,16 @@ recorded in the contract; 110 of them have since left the directory and show the
 - **Planets that produce.** Each conquered planet yields a resource issued as a Stellar asset. Only a contract can mint it.
 - **Real ecosystem data.** 878 conquerable planets with SCF funding, TVL and audits from Stellar Scout, the source
   behind Raven.
+
+## What is new here
+
+- **The contract referees a real-time battle.** Galaxy replays 3 to 5 minutes of orders, rival included, in one transaction. No zero-knowledge proof, no server and no trusted score.
+- **You can play for the outcome you traded.** The market settles on who holds a planet, and anyone can go and take it.
+- **A directory you play.** To conquer a planet you meet the project behind it, and in eight worlds you use the real protocol.
+
+**What already exists.** We searched past Stellar hackathon projects with Raven on 28 December 2026. The closest were on-chain strategy games that prove moves with zero knowledge, like [HeistDuel](https://dorahacks.io/buidl/39901);
+prediction markets on real-world events, like [KALE-ndar](https://dorahacks.io/buidl/32678); a visual map of the ecosystem, [Stellar Map](https://dorahacks.io/buidl/38216); and a space game that teaches how to write contracts, [Stellar Odyssey](https://dorahacks.io/buidl/25331).
+We didn't find one that combines these three ideas. A search can miss things, so take it as that.
 
 ## What is real and what is simulated
 
@@ -637,29 +623,7 @@ Example: [a planet conquered with a passkey wallet and its session key](https://
 - None of our contracts has had an independent audit. We did [our own review](docs/CONTRACTS.md#security-review), with its findings and
   the risks that remain. Smart Account Kit, the passkey client, hasn't completed a public audit either.
 
-## How to run
-
-**Nothing to install:** play the [live version](https://stellar-conquer.vercel.app), or take the [quick tour](https://stellar-conquer.vercel.app/?tour).
-
-**Locally,** one command starts it and there are no environment variables:
-
-```bash
-cd game && pnpm install && pnpm dev   # then open http://localhost:5174
-```
-
-Node 22.12 or later, pnpm, and Rust with the Stellar CLI for the contracts.
-
-Passkeys work on `localhost`, not on `127.0.0.1`. To run the tests and build everything:
-
-```bash
-cd game
-pnpm test     # 205 tests
-pnpm build
-
-cd ../contracts
-cargo test    # 104 tests
-stellar contract build
-```
+### Controls
 
 The game is in English and Spanish; the switch is in the menu and in Help.
 

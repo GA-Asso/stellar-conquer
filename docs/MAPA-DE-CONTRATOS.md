@@ -50,12 +50,13 @@ Cada jugador tiene su propia cuenta-contrato, que se abre con huella. El código
 ## 5. Compruébalo
 
 ```bash
-cd game && pnpm install && cd ..
-node infra/check-contracts.mjs        # solo lee: direcciones, código, conexiones y contratos ajenos
-cd game && node scripts/e2e-duel.mjs  # un reto en USDC de principio a fin, con cuentas desechables
+cd game && pnpm install
+pnpm check:testnet           # solo lee: direcciones, conexiones, monedas y contratos ajenos
+pnpm check:testnet --build   # además compila los contratos y compara el código (pide Rust 1.93.1 y la CLI 30 de Stellar)
+pnpm e2e:duel                # una apuesta en XLM de principio a fin, con cuentas desechables, en 40 segundos
 ```
 
-El primero comprueba que las direcciones existen, que el código publicado es el de este repositorio (hay que compilarlo antes con `stellar contract build`), que nuestros contratos apuntan a Galaxy y que los ajenos coinciden con los que publica cada proyecto. Armory es la excepción: en la red sigue su versión anterior.
+La comparación del código ignora solo la sección donde las herramientas anotan su versión. Casi todos los contratos se compilaron con la CLI 25.1 sin optimizar, y Market con la 30.1 optimizado, así que se prueban las dos formas. Armory es la excepción: en la red sigue su versión anterior.
 
 ## Preguntas que suelen hacer
 
