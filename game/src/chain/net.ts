@@ -108,17 +108,27 @@ async function deliver(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEnt
     ready.sign(kp);
     return server.sendTransaction(ready);
   };
-  let sent = await send();
-  // no llegó a entrar en la red (otra pestaña usó la misma cuenta, o va llena): con la secuencia nueva sirve la misma firma
-  for (let n = 1; n < 4 && busy(sent); n++) {
-    await new Promise(ok => setTimeout(ok, 2500 * n));
+  /** una transacción rechazada no mueve nada ni gasta la firma: se puede volver a calcular y enviar */
+  const attempt = async () => {
+    let sent = await send();
+    // no llegó a entrar en la red (otra pestaña usó la misma cuenta, o va llena): con la secuencia nueva sirve la misma firma
+    for (let n = 1; n < 4 && busy(sent); n++) {
+      await new Promise(ok => setTimeout(ok, 2500 * n));
+      source = await retry(() => server.getAccount(kp.publicKey()));
+      sent = await send();
+    }
+    if (sent.status === 'ERROR' || sent.status === 'TRY_AGAIN_LATER') throw new ChainError(tr('Stellar no aceptó la transacción'));
+    return retry(() => server.pollTransaction(sent.hash, { attempts: 30, sleepStrategy: () => 1000 }), 5);
+  };
+  let done = await attempt();
+  // Blend anota la hora del último movimiento. Si se simuló en ese mismo segundo, faltan datos por reservar y la red la rechaza:
+  // calculada otra vez, ya con otra hora, pasa. Si el fallo es de verdad, lo dirá la simulación
+  for (let n = 0; n < 2 && slack > 1 && done.status === 'FAILED'; n++) {
     source = await retry(() => server.getAccount(kp.publicKey()));
-    sent = await send();
+    done = await attempt();
   }
-  if (sent.status === 'ERROR' || sent.status === 'TRY_AGAIN_LATER') throw new ChainError(tr('Stellar no aceptó la transacción'));
-  const done = await retry(() => server.pollTransaction(sent.hash, { attempts: 30, sleepStrategy: () => 1000 }), 5);
   if (done.status !== 'SUCCESS') throw new ChainError(tr('La transacción no se confirmó'));
-  return { hash: sent.hash, ledger: done.ledger, value: done.returnValue ? scValToNative(done.returnValue) : null };
+  return { hash: done.txHash, ledger: done.ledger, value: done.returnValue ? scValToNative(done.returnValue) : null };
 }
 
 const PAGE = 60, LANES = 3;
