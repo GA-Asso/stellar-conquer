@@ -1,6 +1,6 @@
 // Lo propio del mundo de Soroswap: un cruce de caminos de luz por donde viajan las monedas. En el centro giran dos flechas
 // gigantes y hay cuatro sitios: el portal de cambio real, el pool que se inclina, la mesa de rutas y el tren de todo o nada.
-// Los precios se leen de los mercados de Soroswap en testnet. Las formas son nuestras: ninguna es su logo.
+// Los precios se leen de los mercados de Soroswap en testnet. Las formas son nuestras; su logo solo aparece, sin tocar, en el letrero de la entrada (`sign.ts`).
 import * as THREE from 'three';
 import { LOCALE, tr } from '../i18n';
 import type { Effects } from '../conquest/fx';
@@ -8,15 +8,15 @@ import type { RoadCoin } from '../chain/trade';
 import { hopOut, routes, type Pool, type Route } from '../world/economy';
 import { buildCoins, face, TINT } from './coins';
 import type { Extra, ExtraContext, Poi } from './extras';
-import { dice, PAD } from './ground';
-import { buildStream, buildTag } from './stream';
+import { dice, PAD, type Spot } from './ground';
+import { buildKit, ease, flat, glows } from './kit';
+import { buildStream } from './stream';
 
 const VIOLET = '#8a5cf0', LILAC = '#cdb4ff', PINK = '#f07ae0', GOLD = '#ffd35a', RED = '#ff4d6d', WHITE = '#ffffff';
 export const PORTAL_SITE = { x: -34, z: 62 }, POOL_SITE = { x: 36, z: 64 }, ROUTE_SITE = { x: 44, z: -26 }, TRAIN_SITE = { x: -52, z: -14 };
 const COINS: RoadCoin[] = ['XLM', 'USDC', 'CETES', 'TESOURO', 'STAR'], AGAIN = 60;
 const amount = (x: number, c: RoadCoin) => `${x.toLocaleString(LOCALE, { maximumFractionDigits: x >= 100 ? 0 : x >= 1 ? 2 : 5 })} ${c}`;
 const percent = (x: number, d = 0) => tr('{0} %', x.toLocaleString(LOCALE, { maximumFractionDigits: d }));
-const ease = (k: number) => k * k * (3 - 2 * k);
 
 /** un cambio del `share` de la reserva: lo que se da, lo que llega y cuánto peor sale que al precio de partida */
 export function tip(p: Pool<RoadCoin>, from: RoadCoin, share: number) {
@@ -24,21 +24,13 @@ export function tip(p: Pool<RoadCoin>, from: RoadCoin, share: number) {
   return { give, get, price: rout / rin, worse: give > 0 ? Math.max(0, 1 - get / give / (rout / rin)) : 0, left: rout ? 1 - get / rout : 1 };
 }
 
-const flat = { vertexShader: 'varying vec2 vU; varying vec3 vP; void main() { vU = uv; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }' };
-
 export function buildSoroswap({ floor, surface, accent }: ExtraContext): Extra {
   const group = new THREE.Group(), pois: Poi[] = [], p = new THREE.Vector3(), v = new THREE.Vector3(), tint = new THREE.Color(), r = dice(271);
-  const clock = { value: 0 }, glows = (color: string, k = 1.5) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) });
   const stone = new THREE.MeshStandardMaterial({ color: '#4b3d86', roughness: 0.85, flatShading: true }), metal = new THREE.MeshStandardMaterial({ color: '#d9d0f2', roughness: 0.3, metalness: 0.7 });
+  const clock = { value: 0 }, kit = buildKit(group, floor, surface, clock, stone, metal), { add, site, tag, tank, ring, burst } = kit;
   const violet = new THREE.MeshStandardMaterial({ color: VIOLET, roughness: 0.25, metalness: 0.35, emissive: VIOLET, emissiveIntensity: 0.45 }), lilac = new THREE.MeshStandardMaterial({ color: LILAC, roughness: 0.25, metalness: 0.35, emissive: LILAC, emissiveIntensity: 0.3 });
-  const add = (to: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; to.add(m); return m; };
   const { metal: metalOf, cash, tick: tickCash } = buildCoins<RoadCoin>(group, COINS), drip = buildStream(new THREE.SphereGeometry(0.26, 10, 8), 90, false); group.add(drip.mesh);
   const pilot = new THREE.Vector3(), hands = () => pilot.clone().setY(pilot.y + 2);
-  /** un sitio girado: su lado +z mira hacia `face`, que es desde donde se ve y se filma */
-  const site = (at: { x: number; z: number }, side: number) => { const g = new THREE.Group(), y = floor(at.x, at.z); g.position.set(at.x, y, at.z); g.rotation.y = Math.PI / 2 - side; group.add(g); g.updateMatrixWorld(true); return { g, y, side, world: (x: number, h: number, z = 0) => g.localToWorld(new THREE.Vector3(x, h, z)) }; };
-  const tag = (to: THREE.Object3D, size: number, x: number, y: number, z = 0) => { const t = buildTag(size); t.sprite.position.set(x, y, z); to.add(t.sprite); tags.push(t); return t; }, tags: ReturnType<typeof buildTag>[] = [];
-  const ring = (fx: Effects, at: THREE.Vector3, color: string, size = 12) => { tint.set(color).multiplyScalar(0.5); fx.wave(p.copy(at), tint, size, 1); };
-  const burst = (fx: Effects, at: THREE.Vector3, color: string, n: number) => { tint.set(color); for (let i = 0; i < n; i++) fx.spark(at, v.randomDirection().multiplyScalar(3 + Math.random() * 7).setY(3 + Math.random() * 7), tint, 0.9, 0.9); };
   /** dos flechas que se persiguen en círculo */
   const arrows = (radius: number, thick: number, mats: [THREE.Material, THREE.Material]) => {
     const g = new THREE.Group(), arc = 2.35;
@@ -69,17 +61,7 @@ export function buildSoroswap({ floor, surface, accent }: ExtraContext): Extra {
     fragmentShader: `varying vec2 vU; uniform float uT, uK; uniform vec3 uA, uB; void main() { float x = abs(vU.x * 2.0 - 1.0), f = fract(vU.y / 5.0 + x * 0.22 - uT * 0.45), chevron = smoothstep(0.0, 0.08, f) * smoothstep(0.42, 0.3, f) * smoothstep(0.8, 0.66, x), edge = smoothstep(0.84, 0.92, x) * smoothstep(1.0, 0.97, x);
       gl_FragColor = vec4(mix(uA, uB, chevron) * (0.9 + chevron * 0.7 + edge * 1.1 + uK * 0.4), 0.3 + chevron * 0.5 + edge * 0.6); }` });
   const paths: THREE.Vector3[][] = [];
-  const pave = (a: { x: number; z: number }, b: { x: number; z: number }, from: number, to: number, bend: number) => {
-    const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), curve = new THREE.QuadraticBezierCurve3(v.set(a.x + dx / d * from, 0, a.z + dz / d * from).clone(), v.set((a.x + b.x) / 2 - dz / d * bend, 0, (a.z + b.z) / 2 + dx / d * bend).clone(), v.set(b.x - dx / d * to, 0, b.z - dz / d * to).clone());
-    const long = curve.getLength(), n = Math.ceil(long / 1.1), pos: number[] = [], uv: number[] = [], index: number[] = [], line: THREE.Vector3[] = [];
-    for (let i = 0; i <= n; i++) {
-      const at = curve.getPointAt(i / n), t = curve.getTangentAt(i / n);
-      for (let j = 0; j <= 4; j++) { const s = (j / 4 - 0.5) * 3.4, x = at.x - t.z * s, z = at.z + t.x * s; pos.push(x, surface(x, z) + 0.16, z); uv.push(j / 4, i / n * long); if (i < n && j < 4) { const q = i * 5 + j; index.push(q, q + 5, q + 1, q + 1, q + 5, q + 6); } }
-      line.push(at.setY(surface(at.x, at.z) + 1.5).clone());
-    }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(index);
-    const m = new THREE.Mesh(geo, road); m.renderOrder = 1; group.add(m); paths.push(line);
-  };
+  const pave = (...a: [Spot, Spot, number, number, number]) => { paths.push(kit.pave(road, ...a)); };
   pave(PAD, { x: 0, z: 0 }, 12, 14.5, 0); for (const [to, stop, bend] of [[PORTAL_SITE, 8, 7], [POOL_SITE, 8, -7], [ROUTE_SITE, 12, 6], [TRAIN_SITE, 9, -6]] as const) pave({ x: 0, z: 0 }, to, 14.5, stop, bend);
   // monedas que van y vienen por ellos: una sola malla
   const WALKERS = 5, small = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.55, 0.55, 0.14, 20).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.4, emissive: '#ffffff', emissiveIntensity: 0.12 }), paths.length * WALKERS); small.frustumCulled = false; group.add(small);
@@ -96,34 +78,23 @@ export function buildSoroswap({ floor, surface, accent }: ExtraContext): Extra {
     fragmentShader: `varying vec2 vU; uniform float uT, uHot; void main() { vec2 q = vU * 2.0 - 1.0; float r = length(q), a = atan(q.y, q.x), s = sin(a * 2.0 + 8.0 * sqrt(r) - uT * 2.4) * 0.5 + 0.5, f = sin(a * 5.0 - 13.0 * sqrt(r) + uT * 3.3) * 0.5 + 0.5;
       vec3 c = mix(vec3(0.1, 0.03, 0.3), vec3(0.5, 0.27, 0.98), s * s * r) + vec3(0.95, 0.4, 0.85) * f * f * (1.0 - r) * 0.55; c += vec3(1.0, 0.9, 1.0) * uHot * smoothstep(0.9, 0.0, r) * 1.2; gl_FragColor = vec4(c, 0.92 * smoothstep(1.0, 0.9, r)); }` })); veil.position.y = HUB; gate.g.add(veil);
   const pile = new THREE.CylinderGeometry(0.95, 0.95, 0.26, 28);
-  const stacks = [-1, 1].map(s => { const c = s < 0 ? 'XLM' : 'USDC'; add(gate.g, new THREE.CylinderGeometry(2, 2.3, 1.3, 8), stone, s * 8.4, 0.5, 1); for (let i = 0; i < 13; i++) { const col = i < 6 ? 0 : i < 10 ? 1 : 2, h = i < 6 ? i : i < 10 ? i - 6 : i - 10; add(gate.g, pile, metalOf[c], s * 8.4 + [0, 0.95, -0.95][col] + (r() - 0.5) * 0.12, 1.3 + h * 0.28, 1 + [-0.5, 0.65, 0.65][col] + (r() - 0.5) * 0.12).rotation.y = r() * 6; } return gate.world(s * 8.4, 3.4, 1); });
+  /** los dos montones: a la izquierda lo que se entrega y a la derecha lo que se recibe */
+  const stacks = ([['XLM', -1], ['USDC', 1]] as [RoadCoin, number][]).map(([c, s]) => { const discs: THREE.Mesh[] = []; add(gate.g, new THREE.CylinderGeometry(2, 2.3, 1.3, 8), stone, s * 8.4, 0.5, 1); for (let i = 0; i < 13; i++) { const col = i < 6 ? 0 : i < 10 ? 1 : 2, h = i < 6 ? i : i < 10 ? i - 6 : i - 10, d = add(gate.g, pile, metalOf[c], s * 8.4 + [0, 0.95, -0.95][col] + (r() - 0.5) * 0.12, 1.3 + h * 0.28, 1 + [-0.5, 0.65, 0.65][col] + (r() - 0.5) * 0.12); d.rotation.y = r() * 6; discs.push(d); } return { c, top: gate.world(s * 8.4, 3.4, 1), wear(to: RoadCoin) { this.c = to; for (const d of discs) d.material = metalOf[to]; } }; });
   const gotTag = tag(gate.g, 8, 0, 15.6, 1), eye = gate.world(0, HUB, 0.4); let calm = 0, hot = 0;
   pois.push({ name: tr('El portal de cambio'), at: gate.world(0, 14.6), near: 13, walls: [[PORTAL_SITE.x, PORTAL_SITE.z, 5.6], [PORTAL_SITE.x - 8.4, PORTAL_SITE.z + 1, 2.4], [PORTAL_SITE.x + 8.4, PORTAL_SITE.z + 1, 2.4]], lends: 'swap',
     id: () => 'portal', card: () => ({ text: tr('Aquí el cambio es real: entregas una moneda, Soroswap la cambia en Stellar y la otra llega a tu wallet. Usa dinero de prueba.') }), offer: () => tr('Hacer un cambio real'),
     shot: () => ({ at: gate.world(0, 3), size: 9.6, face: gate.side }), stage() { calm = 12; },
     cheer(fx, m) {
-      const from = m?.r.coin ?? 'XLM', to = m?.r.got?.coin ?? 'USDC'; calm = 9;
-      cash[from].send(hands(), eye, WHITE, { n: 16, lift: 5, span: 1.2, gap: 0.09, land: () => { hot = 1; } });
-      cash[to].send(eye, hands(), WHITE, { n: 16, lift: 6, span: 1.5, gap: 0.1, wait: 1.9 });
+      const from = (m?.r.coin ?? 'XLM') as RoadCoin, to = (m?.r.got?.coin ?? 'USDC') as RoadCoin; calm = 9;
+      // XLM y USDC tienen su montón; con otra moneda, los montones se visten de las dos que se cambian
+      const at = (c: RoadCoin) => stacks.find(x => x.c === c); if (!at(from) || !at(to)) { stacks[0].wear(from); stacks[1].wear(to); }
+      cash[from].send(at(from)!.top, eye, WHITE, { n: 16, lift: 4, span: 1.2, gap: 0.09, size: 1.2, land: () => { hot = 1; } });
+      cash[to].send(eye, at(to)!.top, WHITE, { n: 16, lift: 4, span: 1.3, gap: 0.1, size: 1.2, wait: 1.7 });
       ring(fx, gate.world(0, 1), TINT[from], 14); burst(fx, eye, PINK, 26); if (m?.r.got) gotTag.show(`+${amount(m.r.got.amount, to)}`, tr('de {0}', amount(m.r.amount, from)), '#d9c4ff', 9);
     } });
 
   // ---------- 2. el pool que se inclina: x · y = k ----------
   const well = site(POOL_SITE, Math.PI / 2), TALL = 8.6, WIDE = 2.7;
-  const tank = (color: string, x: number, to: THREE.Group, h: number, w: number, y = 0.9) => {
-    const g = new THREE.Group(); g.position.set(x, 0, 0); to.add(g); add(g, new THREE.CylinderGeometry(w + 0.7, w + 1.1, y + 0.4, 8), stone, 0, y / 2 - 0.2);
-    const level = { value: 0.4 }, body = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.93, w * 0.93, 1, 40, 1).translate(0, 0.5, 0), new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color(color) }, uT: clock, uH: level }, vertexShader: 'varying vec3 vP, vN, vV; void main() { vP = position; vec4 m = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -m.xyz; gl_Position = projectionMatrix * m; }',
-      fragmentShader: `varying vec3 vP, vN, vV; uniform vec3 uC; uniform float uT, uH; float h(vec2 p) { return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5); }
-        void main() { float y = vP.y * uH * ${h.toFixed(1)}, top = smoothstep(0.35, 0.0, (1.0 - vP.y) * uH * ${h.toFixed(1)}), face = abs(dot(normalize(vN), normalize(vV))), a = atan(vP.z, vP.x);
-          vec2 g = vec2(a * 3.8, y * 1.1 - uT * 0.8), id = floor(g), f = fract(g) - 0.5; float d = length(f + (vec2(h(id), h(id + 7.0)) - 0.5) * 0.5), b = step(0.6, h(id + 11.0)) * smoothstep(0.16, 0.1, d);
-          vec3 c = uC * (0.35 + 0.65 * vP.y) * (0.5 + 0.7 * face) + mix(uC, vec3(1.0), 0.55) * (b * 0.45 + top * 0.8); gl_FragColor = vec4(c, 1.0); }` })); body.position.y = y; g.add(body);
-    const pane = new THREE.MeshStandardMaterial({ color: '#efe6ff', roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.14, depthWrite: false, envMapIntensity: 3 });
-    const glass = new THREE.Mesh(new THREE.CylinderGeometry(w, w, h, 40, 1, true).translate(0, h / 2, 0), pane); glass.position.y = y; glass.renderOrder = 2; g.add(glass);
-    for (const at of [0, 1]) add(g, new THREE.TorusGeometry(w, 0.17, 10, 48), metal, 0, y + h * at).rotation.x = Math.PI / 2;
-    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.78; add(g, new THREE.CylinderGeometry(0.1, 0.1, h, 8), metal, Math.cos(a) * (w + 0.06), y + h / 2, Math.sin(a) * (w + 0.06)); }
-    let now = 0.4; const it = { fill: 0.4, set(k: number) { it.fill = now = k; }, mouth: () => g.localToWorld(new THREE.Vector3(0, y + h, 0)), tick(dt: number) { now += (it.fill - now) * Math.min(1, dt * 3); level.value = Math.max(0.004, now); body.scale.y = Math.max(0.004, now) * h; body.visible = now > 0.01; } };
-    tanks.push(it); return it;
-  }, tanks: { tick(dt: number): void }[] = [];
   const left = tank(TINT.XLM, -6.6, well.g, TALL, WIDE), right = tank(TINT.USDC, 6.6, well.g, TALL, WIDE);
   add(well.g, new THREE.CylinderGeometry(0.5, 0.5, 8, 16), violet, 0, 1.5).rotation.z = Math.PI / 2; for (const s of [-1, 1]) add(well.g, new THREE.TorusGeometry(0.62, 0.16, 8, 24), metal, s * 3.5, 1.5).rotation.y = Math.PI / 2;
   // la curva del precio: el punto resbala por ella con cada cambio
@@ -231,13 +202,13 @@ export function buildSoroswap({ floor, surface, accent }: ExtraContext): Extra {
     power(k) { power = k; quarters.forEach((m, i) => { const on = k * 4 > i + 0.5; (m.material as THREE.MeshBasicMaterial).color.set(on ? GOLD : '#5a4a94').multiplyScalar(on ? 1.6 : 1); }); road.uniforms.uK.value = k; },
     solved() { party = 7; },
     tick(t, dt, me, fx) {
-      clock.value = t; pilot.copy(me); traffic(t); tickCash(dt); drip.tick(dt); for (const x of tanks) x.tick(dt); for (const x of tags) x.tick(dt);
+      clock.value = t; pilot.copy(me); traffic(t); tickCash(dt); drip.tick(dt); kit.tick(dt);
       loop.rotation.z += dt * (0.35 + power * 0.9 + (party > 0 ? 2.5 : 0)); heart.rotation.y = Math.sin(t * 0.3) * 0.35; heart.position.y = base + 11.6 + Math.sin(t * 0.9) * 0.25; big.rotation.y = t * (0.7 + power * 0.5);
       for (const s of shards) { s.m.position.set(Math.cos(s.a + t * 0.16) * s.d, s.h + Math.sin(t + s.a * 3) * 0.7, Math.sin(s.a + t * 0.16) * s.d); s.m.rotation.set(t * 0.6 + s.a, t * 0.8, 0); }
       if (!asking && t - asked > AGAIN && (close(me, POOL_SITE, 45) || close(me, ROUTE_SITE, 45))) void read(t);
       spinner.rotation.z -= dt * (0.6 + hot * 5); hot = Math.max(0, hot - dt * 0.7); (veil.material as THREE.ShaderMaterial).uniforms.uHot.value = hot;
       // sin nadie cambiando, una moneda entra y otra sale de vez en cuando
-      if ((calm -= dt) < 0 && close(me, PORTAL_SITE, 45)) { calm = 2.6; cash.XLM.send(stacks[0], eye, WHITE, { n: 2, lift: 2.5, span: 1.3, gap: 0.2 }); cash.USDC.send(eye, stacks[1], WHITE, { n: 2, lift: 2.5, span: 1.3, gap: 0.2, wait: 1.3 }); }
+      if ((calm -= dt) < 0 && close(me, PORTAL_SITE, 45)) { calm = 2.6; cash[stacks[0].c].send(stacks[0].top, eye, WHITE, { n: 2, lift: 2.5, span: 1.3, gap: 0.2 }); cash[stacks[1].c].send(eye, stacks[1].top, WHITE, { n: 2, lift: 2.5, span: 1.3, gap: 0.2, wait: 1.3 }); }
       tickPool(dt, close(me, POOL_SITE, 45)); tickTable(t, dt); tickTrain(t, dt, fx);
       if (party > 0) { const was = Math.floor(party * 3); party -= dt; if (Math.floor(party * 3) !== was) { const a = Math.random() * 6.28, c = COINS[Math.floor(Math.random() * COINS.length)]; cash[c].send(heart.position, v.set(Math.cos(a) * 24, base, Math.sin(a) * 24).clone(), WHITE, { n: 5, lift: 13, span: 2, gap: 0.08, size: 1.4 }); burst(fx, heart.position, [VIOLET, PINK, GOLD][was % 3], 12); } }
     },
