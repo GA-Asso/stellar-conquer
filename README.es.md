@@ -53,10 +53,18 @@ el préstamo se subasta. Los frascos son un diseño nuestro inspirado en la marc
 
 ![Aterrizaje en Blend, en inglés](docs/img/landing-world-en.jpg)
 
-**Un frasco está conectado al protocolo real.** Desde el frasco dorado, o desde la ficha de Blend, depositas 10, 100 o 500 XLM de prueba en
-[el pool de Blend en testnet](https://stellar.expert/explorer/testnet/contract/CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF), ves crecer los intereses cada pocos segundos y lo retiras todo. No hay contrato nuestro de por medio: los
-XLM van de la wallet del jugador a Blend y vuelven, y cada movimiento pide su passkey. El pool guarda monedas de prueba, así que su interés no
-dice nada de la red real. Código: [`game/src/chain/blend.ts`](game/src/chain/blend.ts).
+**Dos están conectados al protocolo real**, en [el pool 2.1 de Blend en testnet](https://stellar.expert/explorer/testnet/contract/CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q):
+
+- **Depositar.** Desde el frasco dorado depositas 10, 100 o 500 XLM de prueba. Cinco frasquitos se llenan con tus intereses, segundo a segundo, y se vuelcan en el
+  grande. La cantidad se lee del pool; entre lecturas se estima con la curva de intereses del propio pool.
+- **Pedir prestado.** Desde la balanza dejas XLM de garantía y recibes 10 USDC de prueba en una sola transacción. La balanza enseña entonces tu garantía y tu deuda
+  reales. Bajar el precio de XLM y abrir la subasta son simulaciones, y lo dicen. Al devolver recuperas la garantía; los intereses se deben en unos USDC que el
+  jugador no tiene, así que queda una deuda mínima con una pizca de XLM detrás.
+
+No hay contrato nuestro de por medio: los fondos van de la wallet del jugador a Blend y vuelven, y cada movimiento pide su passkey. Blend 2.1 usa el mismo código
+auditado de pool que la 2.0, con un respaldo nuevo. Son monedas de prueba, así que sus intereses no dicen nada de la red real. Código: [`game/src/chain/blend.ts`](game/src/chain/blend.ts).
+
+Cada torre y cada experimento acaban con una pregunta, y la cámara enseña lo que cambió.
 
 Se entra con **Explorar** y luego **Aterrizar**, que deja elegir entre los diez, o directo a uno: [Blend](https://stellar-conquer.vercel.app/?mundo=blend).
 
@@ -76,7 +84,7 @@ Se entra con **Explorar** y luego **Aterrizar**, que deja elegir entre los diez,
 | USDC desde otras redes | **Real en redes de prueba** con CCTP de Circle. Transferencia completa probada desde Arc; ver [qué se probó](#usdc-desde-otras-redes) |
 | Comisiones de red | En testnet las paga una cuenta de gas desechable que crea el navegador. En mainnet haría falta un relayer con servidor; todavía no existe |
 | DEX | **Real en testnet**: cambios en Soroswap firmados con la passkey. Ver [los mercados](#un-dex-real) |
-| Depósito en Blend | **Real en testnet**: los XLM de prueba van al pool de Blend y vuelven, firmados con la passkey |
+| Depósito y préstamo en Blend | **Reales en testnet**: en el pool 2.1 de Blend, firmados con la passkey. Las bajadas de precio y subastas de su mundo son simuladas |
 | Premios por conquistar | **Reales en testnet**: 10 STAR, 20 LMN, 20 MTL y 10 NRG por cada victoria comprobada por Galaxy. Los paga [`CAZFCGUV…WNA7`](https://stellar.expert/explorer/testnet/contract/CAZFCGUVA67GAXD5Y4H5H7S6DNNAZ7ZSAEIMZ4ZEVQWFI52OY7HIWNA7) |
 | Lo demás que ganas (estaciones, encargos, Guerra total) | **Se queda en el juego.** Lo cuenta el navegador, así que no se puede comprobar: sirve para comprar y fabricar ítems, pero nunca llega a tu wallet. La Guerra total no paga STAR; da rango, insignias y recursos para fabricar, y todo se guarda en tu navegador |
 | Tienda, Astillero, encargos, fabricación y Guerra total | **Funcionan en el navegador**, ítems y naves incluidos. Si no te alcanza con lo ganado en el juego, el resto se paga desde tu wallet con una transacción real. Los contratos Conquest, Armory y Vault están en testnet, pero el juego todavía no los llama |
@@ -773,7 +781,7 @@ El [DEX real](#un-dex-real) usa estos pools de Soroswap en testnet. La tesorerí
 | MTL / XLM | [`CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY`](https://stellar.expert/explorer/testnet/contract/CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY) | Sí, 23 de diciembre de 2026 |
 | NRG / XLM | [`CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | Sí, 23 de diciembre de 2026 |
 | Router de Soroswap | [`CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD`](https://stellar.expert/explorer/testnet/contract/CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD) | No, ya existía |
-| Pool de Blend (TestnetV2) | [`CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF`](https://stellar.expert/explorer/testnet/contract/CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF) | No, es de Blend |
+| Pool de Blend (2.1) | [`CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q`](https://stellar.expert/explorer/testnet/contract/CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q) | No, es de Blend |
 
 **Diseño de la economía** (desplegada en testnet; el servicio verificador aún no existe):
 
@@ -1044,7 +1052,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 193 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 196 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```

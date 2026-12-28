@@ -75,7 +75,7 @@ Abrimos cuatro en [Soroswap](https://soroswap.finance) el 23 de diciembre de 202
 
 El juego usa también el mercado USDC / XLM ([`CCBX3NZT…7RQS`](https://stellar.expert/explorer/testnet/contract/CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS)), que ya existía. Si uno de los nuestros se aleja más de 2 % de su precio, Anchor lo devuelve mientras le dure la reserva.
 
-También se pueden depositar XLM de prueba en el pool de Blend en testnet ([`CCEBVDYM…4HGF`](https://stellar.expert/explorer/testnet/contract/CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF)) y retirarlos, con la passkey y sin contrato nuestro de por medio. El pool es de Blend; nosotros solo lo llamamos. [Depósito de prueba de 100 XLM, desde una cuenta desechable](https://stellar.expert/explorer/testnet/tx/66e2ba8ac98464b68d74f40a3d9933a6020eaa7f500cd861a2b25981f3a92626).
+También se pueden depositar XLM de prueba en el pool 2.1 de Blend en testnet ([`CB3447A4…A52Q`](https://stellar.expert/explorer/testnet/contract/CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q)) y pedir USDC de prueba con XLM de garantía, con la passkey y sin contrato nuestro de por medio. El pool es de Blend; nosotros solo lo llamamos. Pruebas desde una cuenta desechable: [depósito](https://stellar.expert/explorer/testnet/tx/7c2c68bda232c6721eef60385a93842f071fe977bbe8543013259720066ee75e) · [garantía y préstamo](https://stellar.expert/explorer/testnet/tx/a1f100417d2e0d8ae6b125889b71a6f9e8adfd859dff277df1f68d9de58f99cc).
 
 ## 4. USDC desde otras redes
 

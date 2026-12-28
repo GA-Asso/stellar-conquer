@@ -75,7 +75,7 @@ We opened four on [Soroswap](https://soroswap.finance) on 23 December 2026. The 
 
 The game also uses the USDC / XLM market ([`CCBX3NZT…7RQS`](https://stellar.expert/explorer/testnet/contract/CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS)), which already existed. When one of ours drifts more than 2% from its price, Anchor brings it back while its reserve lasts.
 
-Players can also deposit test XLM in Blend's own testnet pool ([`CCEBVDYM…4HGF`](https://stellar.expert/explorer/testnet/contract/CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF)) and withdraw it, with their passkey and no contract of ours in between. The pool is Blend's; we only call it. [Test deposit of 100 XLM, from a throwaway account](https://stellar.expert/explorer/testnet/tx/66e2ba8ac98464b68d74f40a3d9933a6020eaa7f500cd861a2b25981f3a92626).
+Players can also deposit test XLM in Blend's own 2.1 testnet pool ([`CB3447A4…A52Q`](https://stellar.expert/explorer/testnet/contract/CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q)) and borrow test USDC against XLM, with their passkey and no contract of ours in between. The pool is Blend's; we only call it. Tests from a throwaway account: [deposit](https://stellar.expert/explorer/testnet/tx/7c2c68bda232c6721eef60385a93842f071fe977bbe8543013259720066ee75e) · [collateral and loan](https://stellar.expert/explorer/testnet/tx/a1f100417d2e0d8ae6b125889b71a6f9e8adfd859dff277df1f68d9de58f99cc).
 
 ## 4. USDC from other networks
 
