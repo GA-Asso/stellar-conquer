@@ -121,11 +121,20 @@ Blend is the most complete one: a laboratory of giant flasks with four experimen
 break one of three isolated pools and watch its backstop cover the loss, and lower the price of a collateral until the loan
 goes to auction. The flasks are our own design, inspired by the project's brand; it isn't its logo.
 
+Soroswap is a purple crossroads where coins travel along paths of light, with four places of its own:
+
+- **The swap portal.** A real swap between XLM, USDC, CETES and TESOURO, signed with your passkey.
+- **The tilting pool.** Pick the size of a swap and watch two tanks and the price curve move, using Soroswap's current testnet reserves. No money moves.
+- **The route table.** It compares every path between two coins at current testnet prices and lights up the one that delivers the most. No money moves.
+- **The all-or-nothing train.** A simulation of why a swap with several steps either completes in full or is undone.
+
+Every real move on Blend or Soroswap shows a link to its transaction on Stellar while it confirms, when it finishes and in a list of your latest ones.
+
 | | |
 |---|---|
 | ![Landing on Blend](docs/img/landing-world-en.jpg) | ![Three isolated pools on Blend: only the orange one has a loss](docs/img/world-en.jpg) |
 
-**Three of them are connected to real protocols**, Blend and Soroswap. Deposits and loans happen in [the Blend testnet pool that takes Circle's USDC](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW):
+**Both worlds are connected to the real protocols.** On Blend, deposits and loans happen in [the Blend testnet pool that takes Circle's USDC](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW):
 
 - **Deposit.** From the big jar you deposit test USDC, XLM, CETES or TESOURO (test versions of Mexican and Brazilian government bonds, by Etherfuse). Five small jars fill with your interest, second by second, and pour into the big one.
   The amount is read from the pool; between reads it is estimated with the pool's own interest curve.
@@ -582,7 +591,7 @@ Passkeys work on `localhost`, not on `127.0.0.1`. To run the tests and build eve
 
 ```bash
 cd game
-pnpm test     # 199 tests
+pnpm test     # 205 tests
 pnpm build
 
 cd ../contracts

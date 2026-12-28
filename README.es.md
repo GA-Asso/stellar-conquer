@@ -62,9 +62,18 @@ Blend es el más completo: un laboratorio de frascos gigantes con cuatro experim
 un problema en uno de tres pools aislados y ves cómo su respaldo cubre la pérdida, y bajas el precio de una garantía hasta que
 el préstamo se subasta. Los frascos son un diseño nuestro inspirado en la marca del proyecto; no son su logo.
 
+Soroswap es un cruce morado donde las monedas viajan por caminos de luz, con cuatro sitios propios:
+
+- **El portal de cambio.** Un cambio real entre XLM, USDC, CETES y TESOURO, firmado con tu passkey.
+- **El pool que se inclina.** Eliges el tamaño de un cambio y ves moverse dos tanques y la curva del precio, con las reservas de ahora de Soroswap en testnet. No mueve dinero.
+- **La mesa de rutas.** Compara todos los caminos entre dos monedas con los precios de ahora en testnet y enciende el que más entrega. No mueve dinero.
+- **El tren de todo o nada.** Una simulación de por qué un cambio con varios pasos se cumple completo o se deshace.
+
+Cada movimiento real en Blend o Soroswap enseña el enlace a su transacción en Stellar mientras se confirma, al terminar y en una lista con los últimos.
+
 ![Aterrizaje en Blend, en inglés](docs/img/landing-world-en.jpg)
 
-**Tres están conectados a protocolos reales**, Blend y Soroswap. Los depósitos y préstamos ocurren en [el pool de Blend en testnet que acepta el USDC de Circle](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW):
+**Los dos mundos están conectados a los protocolos reales.** En Blend, los depósitos y préstamos ocurren en [el pool de Blend en testnet que acepta el USDC de Circle](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW):
 
 - **Depositar.** Desde el frasco grande depositas USDC, XLM, CETES o TESOURO de prueba (versiones de prueba de bonos de México y Brasil, de Etherfuse). Cinco frasquitos se llenan con tus intereses, segundo a segundo, y se vuelcan en el
   grande. La cantidad se lee del pool; entre lecturas se estima con la curva de intereses del propio pool.
@@ -1070,7 +1079,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 199 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 205 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
