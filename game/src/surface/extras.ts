@@ -12,6 +12,9 @@ export interface Poi {
   wall?: number; walls?: [number, number, number][];
   id(): string; card(): { text: string; extra?: string; action?: string };
   act?(fx: Effects): void;
+  /** segundos que dura el plano de `act`, si no son los de siempre */ hold?: number;
+  /** un control deslizante de la tarjeta (`data-dial`) cambió: devuelve los textos nuevos, por su `data-out` */
+  dial?(name: string, value: number): Record<string, string>;
   /** abre la hoja de Blend: depósito, cambio o préstamo; `offer` es el texto de su botón */
   lends?: 'lend' | 'swap' | 'loan'; offer?(): string;
   /** lo que enfoca la cámara cuando aquí cambia algo: dónde, cuánto mide y desde qué lado se ve */

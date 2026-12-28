@@ -1,10 +1,10 @@
 // Lo propio del mundo de Blend: un laboratorio de frascos. El centro es un frasco enorme que se llena con cada torre, y hay
-// tres experimentos: juntar depósitos, ver que los pools están aislados y ver cuándo se liquida un préstamo.
+// cuatro experimentos: juntar depósitos, ver que los pools están aislados, ver cuándo se liquida un préstamo y adelantar un año.
 // Frascos y colores se inspiran en su marca, pero son nuestros: su kit no permite alterar el logo.
 import * as THREE from 'three';
 import { LOCALE, tr } from '../i18n';
 import type { Effects } from '../conquest/fx';
-import { fillJars, grownTo, health, JARS, jarSize, level } from '../world/yield';
+import { ahead, fillJars, grownTo, health, JARS, jarSize, level, supplyRate } from '../world/yield';
 import type { Extra, ExtraContext, Poi } from './extras';
 import type { BlendState } from '../chain/blend';
 import { BLEND_COINS, LIQUID, token, type BlendCoin } from '../world/blendCoins';
@@ -12,7 +12,7 @@ import { buildStream, buildTag } from './stream';
 import { dice } from './ground';
 
 const GREEN = '#36c95a', BLUE = '#3aa7e8', PURPLE = '#a765ea', ORANGE = '#f0913a', GOLD = '#f3c83c';
-export const POOL_SITE = { x: 38, z: 58 }, TRIO_SITE = { x: -62, z: -16 }, SCALE_SITE = { x: 66, z: -82 }, SWAP_SITE = { x: 12, z: 32 }, BANK_SITE = { x: -30, z: 60 };
+export const POOL_SITE = { x: 38, z: 58 }, TRIO_SITE = { x: -62, z: -16 }, SCALE_SITE = { x: 66, z: -82 }, SWAP_SITE = { x: 12, z: 32 }, BANK_SITE = { x: -30, z: 60 }, TIME_SITE = { x: -34, z: 90 };
 const DROPS = 8;
 
 // ---------- frascos ----------
@@ -212,6 +212,64 @@ export function buildBlend({ floor, accent }: ExtraContext): Extra {
       tint.set(GOLD); fx.wave(p.set(sx, sy + 1, sz), tint, 24, 1.2); },
     ask: { q: tr('¿Cómo podía evitar la subasta quien pidió prestado?'), options: [tr('Cambiando de wallet'), tr('Esperando sin hacer nada'), tr('Añadiendo garantía o devolviendo una parte')], answer: 2, why: tr('Con más garantía o menos deuda, la balanza vuelve a inclinarse a su favor y nadie puede subastar.') } });
 
+  // 4. la máquina del tiempo: cuánto daría un depósito con la fórmula de este mercado, según los días y el dinero prestado
+  const { x: mx, z: mz } = TIME_SITE, my = floor(mx, mz), clock = new THREE.Group(); clock.position.set(mx, my, mz); clock.rotation.y = Math.PI / 2; group.add(clock);
+  const HUB = 8.6, RIM = 6.3, glow = (color: string, k = 1.5) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) }), gold = new THREE.MeshStandardMaterial({ color: GOLD, metalness: 0.8, roughness: 0.28 });
+  add(clock, new THREE.CylinderGeometry(5.6, 6.2, 0.9, 8), stone, 0, 0.1); add(clock, new THREE.CylinderGeometry(3.6, 4.2, 0.7, 8), stone, 0, 0.8);
+  add(clock, new THREE.TorusGeometry(RIM, 0.46, 14, 72), metal, 0, HUB); add(clock, new THREE.TorusGeometry(RIM - 0.62, 0.1, 8, 72), glow('#5ad7ff'), 0, HUB); add(clock, new THREE.TorusGeometry(RIM + 0.62, 0.12, 8, 72), gold, 0, HUB);
+  const vortex = new THREE.Mesh(new THREE.CircleGeometry(RIM - 0.5, 64), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 } },
+    vertexShader: 'varying vec2 vP; void main() { vP = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec2 vP; uniform float uT; void main() { float r = length(vP), a = atan(vP.y, vP.x), s = sin(a * 3.0 + 9.0 * sqrt(r) - uT * 2.0) * 0.5 + 0.5, f = sin(a * 7.0 - 14.0 * sqrt(r) + uT * 3.1) * 0.5 + 0.5;
+      vec3 c = mix(vec3(0.07, 0.05, 0.3), vec3(0.16, 0.55, 0.95), s * s * r) + vec3(0.5, 0.32, 0.95) * f * f * (1.0 - r) * 0.7; gl_FragColor = vec4(c * mix(0.3, 0.75, r), 0.92 * smoothstep(1.0, 0.9, r)); }` })); vortex.position.y = HUB; clock.add(vortex);
+  // una luz por mes: se encienden según pasa el año
+  const months = Array.from({ length: 12 }, (_, i) => { const a = Math.PI / 2 - (i + 1) / 12 * Math.PI * 2; return add(clock, new THREE.SphereGeometry(0.42, 14, 10), glow('#2c4a78', 1), Math.cos(a) * RIM, HUB + Math.sin(a) * RIM, 0.46); }) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[];
+  const hand = (long: number, wide: number) => { const g = new THREE.Group(); g.position.set(0, HUB, 0.5); add(g, new THREE.BoxGeometry(wide, long, 0.16), glow(GOLD, 1.15), 0, long / 2 - 0.4); clock.add(g); return g; }, slow = hand(5, 0.42), fast = hand(3.4, 0.28);
+  add(clock, new THREE.SphereGeometry(0.6, 16, 12), gold, 0, HUB, 0.5);
+  /** un frasco de la máquina: `x` hacia la derecha y `z` hacia quien mira */
+  const post = (color: string, fill: number, size: number, x: number, z: number, y: number, slab = 0) => { const jar = buildJar(color, fill, size); jar.group.position.set(x, y, z); if (slab) add(clock, slabGeo, stone, x, y / 2 - 0.2, z).scale.set(slab, y + 0.4, slab); clock.add(jar.group); jars.push(jar); jar.cork.visible = false; return jar; };
+  const won = post(GREEN, 0, 4.6, 0, 3, 1.1), mine = post(LIQUID.USDC, 0.5, 3, -8.2, 2, 0.8, 2), lentOut = post(ORANGE, 0.07, 3, 8.2, 2, 0.8, 2);
+  const sign = (size: number, x: number, y: number, z: number) => { const s = buildTag(size); s.sprite.position.set(x, y, z); clock.add(s.sprite); return s; }, dayTag = sign(8, 0, 17, 0.5), gainTag = sign(6.4, 0, 7.6, 3.6), mineTag = sign(5, -8.2, 5.2, 2), lentTag = sign(5, 8.2, 5.2, 2);
+  /** `use` vacío: el de hoy, leído de la red */
+  const time = { days: 30, use: null as number | null, play: 0, far: false, spin: 0, rain: 0 }, YEAR_IN = 5.4;
+  const short = (x: number, d = 2) => x.toLocaleString(LOCALE, { maximumSignificantDigits: x >= 100 ? 4 : d + 1 });
+  const future = () => {
+    const v = own ? own.main.lent ? own.main : own.vaults.USDC : null; if (!v) return null;
+    const put = v.lent || 500, now = v.supplied ? v.borrowed / v.supplied : 0, u = time.use ?? now, gain = (days: number, x: number) => ahead(v.curve, x, v.share, put, days);
+    return { coin: v.coin, real: !!v.lent, put, now, u, got: gain(time.days, u), most: gain(365, 0.95), yearly: supplyRate(v.curve, u, v.share) };
+  };
+  const said = (): Record<string, string> => { const f = future(); return { days: time.days === 365 ? tr('1 año') : tr('{0} días', time.days), use: f ? `${tr('{0} %', Math.round(f.u * 100))}${time.use === null ? ` (${tr('hoy')})` : ''}` : '…', gain: f ? `+${short(f.got)} ${f.coin}` : '…', rate: f ? tr('{0} % al año', short(f.yearly * 100, 1)) : '' }; };
+  pois.push({ name: tr('La máquina del tiempo'), at: new THREE.Vector3(mx, my + 17, mz), near: 14, walls: [[mx, mz, 5.8], [mx + 3, mz, 4.4], [mx + 2, mz + 8.2, 2.4], [mx + 2, mz - 8.2, 2.4]], hold: YEAR_IN + 2.6,
+    id: () => { const f = future(); return `tiempo${f ? `${f.coin}${f.real ? f.put.toFixed(2) : ''}` : ''}`; },
+    card() {
+      const f = future(), s = said();
+      return { text: !f ? tr('Leyendo el mercado en Stellar…') : time.far ? tr('En un año, con el {0} % prestado: +{1}.', Math.round(f.u * 100), `${short(f.got)} ${f.coin}`) : f.real ? tr('¿Cuánto ganaría tu depósito de {0}? Mueve los controles o adelanta un año.', amount(f.put, f.coin)) : tr('¿Cuánto ganaría un depósito de {0}? Mueve los controles o adelanta un año.', amount(f.put, f.coin)), action: f ? tr('Adelantar un año') : undefined,
+        extra: !f ? '' : `<div class="sf-dials"><label><span>${tr('Tiempo')}<output data-out="days">${s.days}</output></span><input type="range" data-dial="days" min="0" max="365" value="${time.days}"></label>
+          <label><span>${tr('Prestado')}<output data-out="use">${s.use}</output></span><input type="range" data-dial="use" min="0" max="95" value="${Math.round(f.u * 100)}"></label></div>
+          <p class="sf-gain"><b data-out="gain">${s.gain}</b><span data-out="rate">${s.rate}</span></p><p class="sf-sim">${tr('Simulación con la fórmula de intereses de este mercado de pruebas. Aquí no se mueve dinero.')}</p>` };
+    },
+    dial(name, value) { if (name === 'days') time.days = value; else if (name === 'use') time.use = value / 100; time.play = 0; time.far = false; return said(); },
+    act(fx) { time.play = YEAR_IN; time.days = 0; time.far = (future()?.u ?? 0) >= 0.6; won.set(0); tint.set('#5ad7ff'); fx.wave(p.set(mx, my + 0.6, mz), tint, 22, 1.2); },
+    shot: () => ({ at: new THREE.Vector3(mx, my + 3.4, mz), size: 11, face: 0 }), ready: () => time.far && !time.play,
+    cheer(fx) { const at = mouth(won); tint.set(GREEN); fx.wave(p.set(mx, my + 0.6, mz), tint, 24, 1.2); for (let i = 0; i < 30; i++) fx.spark(at, v.randomDirection().multiplyScalar(3 + Math.random() * 5).setY(5 + Math.random() * 7), tint, 0.9, 0.9); },
+    ask: { q: tr('¿Qué hace crecer más tus intereses?'), options: [tr('Mirar los frascos'), tr('Que suba el precio de XLM'), tr('Que más gente pida prestado')], answer: 2, why: tr('Los intereses los pagan quienes piden prestado. Cuanta más gente pide, más cobra el mercado y más te toca.') } });
+  /** mueve la máquina: agujas, luces, frascos y letreros */
+  function tickTime(dt: number, near: boolean) {
+    const f = future(), on = near && f ? 1 : 0, busy = time.play > 0;
+    if (busy) { time.play = Math.max(0, time.play - dt); const k = 1 - time.play / YEAR_IN; time.days = Math.round(365 * (k * k * (3 - 2 * k))); }
+    time.spin += dt * (busy ? 7 : 0.5); vortex.material.uniforms.uT.value = time.spin;
+    const turn = -time.days / 365 * Math.PI * 2; slow.rotation.z += (turn - slow.rotation.z) * Math.min(1, dt * 12); fast.rotation.z += (turn * 12 - fast.rotation.z) * Math.min(1, dt * 12);
+    months.forEach((m, i) => { const lit = time.days >= (i + 1) / 12 * 365 - 0.5; if (m.userData.lit !== lit) { m.userData.lit = lit; m.material.color.set(lit ? GOLD : '#2c4a78').multiplyScalar(lit ? 1.7 : 1); m.scale.setScalar(lit ? 1.3 : 1); } });
+    if (f) {
+      // la altura va por raíz: así también se ve lo poco que se gana con el uso de hoy. La cantidad exacta la dice el letrero
+      won.fill = f.got > 0 && f.most > 0 ? 0.05 + 0.85 * Math.sqrt(Math.min(1, f.got / f.most)) : 0; mine.tint(LIQUID[f.coin]); mine.fill = 0.72; lentOut.fill = 0.04 + f.u * 0.86;
+      // quien pide prestado paga los intereses: del frasco naranja sale lo que llega al verde
+      if (near && f.u > 0 && (time.rain -= dt) < 0) { time.rain = busy ? 0.34 - f.u * 0.26 : 2.4; drip.send(mouth(lentOut), mouth(won), ORANGE, { n: busy ? 2 : 1, lift: 3.4, span: busy ? 0.8 : 1.5, gap: 0.06, size: 0.9, to: GREEN }); }
+      const day = busy ? Math.floor(time.days / 5) * 5 : time.days; dayTag.show(day === 365 ? tr('1 año') : tr('Día {0}', day), tr('Simulación'), GOLD, on); gainTag.show(`+${short(f.got)} ${f.coin}`, tr('de intereses'), '#5cf08f', on);
+      mineTag.show(amount(f.put, f.coin), f.real ? tr('Tu depósito') : tr('Ejemplo'), LIQUID[f.coin], on); lentTag.show(tr('{0} %', Math.round(f.u * 100)), tr('Prestado'), '#ffb56b', on);
+    }
+    for (const s of [dayTag, gainTag, mineTag, lentTag]) s.tick(dt);
+  }
+
   // burbujas que suben por todo el laboratorio: una sola llamada de dibujo, el movimiento lo hace la tarjeta
   const n = 46, seeds = new Float32Array(n * 4).map(() => r()), bubbleGeo = new THREE.InstancedBufferGeometry(), ball = new THREE.IcosahedronGeometry(1, 3);
   bubbleGeo.setAttribute('position', ball.attributes.position); bubbleGeo.setAttribute('normal', ball.attributes.normal); bubbleGeo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 4)); bubbleGeo.instanceCount = n;
@@ -252,7 +310,7 @@ export function buildBlend({ floor, accent }: ExtraContext): Extra {
     tick(t, dt, me, fx) {
       for (const j of jars) j.tick(t, dt);
       if (soak > 0) soak -= dt;
-      pilot.copy(me); drip.tick(dt); for (const c of BLEND_COINS) cash[c].tick(dt); bankTag.tick(dt); for (const { tag } of pans) tag.tick(dt);
+      tickTime(dt, Math.hypot(me.x - mx, me.z - mz) < 55); pilot.copy(me); drip.tick(dt); for (const c of BLEND_COINS) cash[c].tick(dt); bankTag.tick(dt); for (const { tag } of pans) tag.tick(dt);
       wheel.rotation.y = t * 0.45; wheel.position.y = wy + 14.4 + Math.sin(t * 1.1) * 0.3; for (const arm of wheel.children) arm.rotation.y = -wheel.rotation.y + Math.sin(t * 0.8 + arm.position.x) * 0.35;
       // sin cambios, una gota de vez en cuando recuerda para qué sirve el arco
       if (traded > 0) { traded -= dt; if (traded <= 0) idle = 6; } else if ((idle -= dt) < 0 && Math.hypot(me.x - wx, me.z - wz) < 45) { idle = 1.6; drip.send(mouth(gives), mouth(gets), LIQUID.XLM, { n: 3, lift: 5.4, span: 1.5, gap: 0.16, to: LIQUID.USDC }); }

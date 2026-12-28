@@ -4,7 +4,7 @@
 import { Address, Contract, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import { tr } from '../i18n';
 import { BLEND_COINS, type BlendCoin } from '../world/blendCoins';
-import { enough, perSecond, supplyRate, type Growth, type Loan } from '../world/yield';
+import { enough, perSecond, supplyRate, type Curve, type Growth, type Loan } from '../world/yield';
 import deployment from './deployment.testnet.json';
 import { balances, ChainError, read, submit } from './net';
 import { loadWallet } from './session';
@@ -30,6 +30,7 @@ export interface Vault extends Growth {
   /** ganancia al año, de 0 a 1 */ yearly: number;
   /** todo lo depositado y lo prestado en el pool */ supplied: number; borrowed: number;
   /** en dólares, según el oráculo del pool */ price: number;
+  /** cómo calcula sus intereses y qué parte se queda el respaldo */ curve: Curve; share: number;
 }
 export interface BlendState {
   vaults: Record<BlendCoin, Vault>; /** el depósito que enseñan los frascos del mundo: el último que se tocó o el que más vale */ main: Vault;
@@ -68,8 +69,8 @@ export async function readBlend(id: string | null): Promise<BlendState> {
     const { config: c, data: d } = reserves[i], lent = worth(BigInt(pos?.supply[c.index] ?? 0), d.b_rate), put = id ? known[slot(id, coin)] : undefined;
     if (id && lent && put === undefined) note(id, coin, lent);
     const supplied = worth(d.b_supply, d.b_rate), borrowed = worth(d.d_supply, d.d_rate);
-    const yearly = supplyRate({ util: c.util / ONE, base: c.r_base / ONE, one: c.r_one / ONE, two: c.r_two / ONE, three: c.r_three / ONE, mod: Number(d.ir_mod) / ONE }, supplied ? borrowed / supplied : 0, share);
-    return [coin, { coin, wallet: held[i], lent, earned: Math.max(0, lent - (put ?? lent)), since: put !== undefined, rate: perSecond(lent, yearly), at: Date.now(), yearly, supplied, borrowed, price: prices[i] }];
+    const curve = { util: c.util / ONE, base: c.r_base / ONE, one: c.r_one / ONE, two: c.r_two / ONE, three: c.r_three / ONE, mod: Number(d.ir_mod) / ONE }, yearly = supplyRate(curve, supplied ? borrowed / supplied : 0, share);
+    return [coin, { coin, wallet: held[i], lent, earned: Math.max(0, lent - (put ?? lent)), since: put !== undefined, rate: perSecond(lent, yearly), at: Date.now(), yearly, supplied, borrowed, price: prices[i], curve, share }];
   })) as Record<BlendCoin, Vault>;
   const [x, u] = reserves, loan = { collateral: worth(BigInt(pos?.collateral[x.config.index] ?? 0), x.data.b_rate), debt: worth(BigInt(pos?.liabilities[u.config.index] ?? 0), u.data.d_rate), price: prices[0] / prices[1], c: x.config.c_factor / ONE, l: u.config.l_factor / ONE };
   const main = last && vaults[last].lent ? vaults[last] : BLEND_COINS.map(c => vaults[c]).reduce((a, b) => b.lent * b.price > a.lent * a.price ? b : a);

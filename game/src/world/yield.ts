@@ -10,6 +10,8 @@ export function borrowRate(c: Curve, u: number): number {
 }
 /** lo que gana quien deposita: lo que pagan los préstamos, menos la parte del fondo de respaldo */
 export const supplyRate = (c: Curve, u: number, backstop: number) => borrowRate(c, u) * u * (1 - backstop);
+/** lo que habrá ganado un depósito dentro de `days` días si el uso del pool se queda en `u` */
+export const ahead = (c: Curve, u: number, backstop: number, amount: number, days: number) => amount * supplyRate(c, u, backstop) * days / 365;
 export const perSecond = (lent: number, yearly: number) => lent * yearly / YEAR;
 
 /** un depósito que se sigue en vivo: la última lectura de la red y lo que habrá crecido desde entonces */

@@ -214,6 +214,7 @@ export class SurfaceGame {
     addEventListener('keydown', e => {
       if (e.metaKey || e.ctrlKey || document.querySelector('.ask')) return;
       const k = e.key.toLowerCase();
+      if (k.startsWith('arrow') && (e.target as HTMLElement).matches?.('input')) return;  // las flechas mueven el control, no al robot
       if (this.shot) { if (['escape', 'enter', 'e', ' '].includes(k) && !e.repeat && this.shot.t > 1.3) this.cut(); e.preventDefault(); return; }
       if (this.phase !== 'free') { if (['escape', 'enter', ' '].includes(k)) { e.preventDefault(); this.skip(); } return; }
       // con un botón enfocado, el espacio lo pulsa; volar manda
@@ -226,6 +227,11 @@ export class SurfaceGame {
     const fly = this.$('.sf-jump');
     fly.addEventListener('pointerdown', e => { fly.setPointerCapture(e.pointerId); this.jump = true; }, o);
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) fly.addEventListener(t, () => { this.jump = false; }, o);
+    this.el.addEventListener('input', e => {
+      const el = e.target as HTMLInputElement, out = this.pois[this.at]?.p.dial?.(el.dataset.dial ?? '', Number(el.value));
+      for (const [k, text] of Object.entries(out ?? {})) { const x = this.el.querySelector(`[data-out="${k}"]`); if (x) x.textContent = text; }
+      this.touched = this.clock;
+    }, o);
     this.el.addEventListener('click', e => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-do]');
       if (!b) return;
@@ -269,7 +275,7 @@ export class SurfaceGame {
   private own: BlendState | null = null; private held = false; private askedAt = -99;
   private async askBlend() {
     const id = loadWallet()?.funded ? loadWallet()!.id : null; this.askedAt = this.clock;
-    if (!id) return;
+    // sin wallet se lee el mercado igual: la máquina del tiempo usa sus intereses de hoy
     try { const s = await (await import('../chain/blend')).readBlend(id); if (!this.held && !this.sheet) this.own = s; } catch { /* sin red: se queda lo último que se leyó */ }
   }
   private still() { this.keys.clear(); this.jump = false; this.stick.x = this.stick.y = 0; }
@@ -512,9 +518,10 @@ export class SurfaceGame {
   }
   /** la torre ya hizo su pregunta y espera respuesta */
   private asking = false;
+  /** el sitio que se tiene al lado, o -1 */ private at = -1;
   private learned = new Set<number>(); private filmed = -99;
   /** toca algo de un experimento: la cámara se acerca a ver el cambio */
-  private try(p: Poi) { if (p.shot) this.film(p.shot(), { hold: 3.4, act: () => p.act?.(this.fx) }); else p.act?.(this.fx); this.touched = this.clock; }
+  private try(p: Poi) { if (p.shot) this.film(p.shot(), { hold: p.hold ?? 3.4, act: () => p.act?.(this.fx) }); else p.act?.(this.fx); this.touched = this.clock; }
   /** respuesta a la pregunta de una torre (`t2`) o de un experimento (`p0`) */
   private pick(b: HTMLButtonElement) {
     const kind = b.dataset.for![0], i = Number(b.dataset.for!.slice(1)), ask = kind === 't' ? this.o.world.steps[i].ask! : this.pois[i].p.ask!;
@@ -576,6 +583,7 @@ export class SurfaceGame {
       return near;
     }
     const place = this.pois.findIndex(({ p }) => Math.hypot(p.at.x - me.x, p.at.z - me.z) < p.near);
+    this.at = place;
     if (place >= 0) {
       const { p } = this.pois[place], c = p.card(), done = this.learned.has(place);
       if (p.busy?.() && this.clock - this.filmed > 5) { this.filmed = this.clock; this.film(p.shot!(), { hold: 3.6 }); return near; }
@@ -658,7 +666,7 @@ export class SurfaceGame {
     const time = this.clock, power = this.lit / this.towers.length;
     this.monument?.tick(time * (0.25 + power));
     if (this.extra?.live && this.phase === 'free') {
-      if (this.clock - this.askedAt > 9 && !this.sheet && !this.held && this.pois.some(({ p }) => p.lends && Math.hypot(p.at.x - this.mates[0].at.x, p.at.z - this.mates[0].at.z) < 60)) void this.askBlend();
+      if (this.clock - this.askedAt > (!this.own || loadWallet()?.funded ? 9 : 60) && !this.sheet && !this.held && this.pois.some(({ p }) => p.lends && Math.hypot(p.at.x - this.mates[0].at.x, p.at.z - this.mates[0].at.z) < 60)) void this.askBlend();
       this.extra.live(this.own, Date.now());
     }
     this.extra?.tick(time, dt, this.mates[0].at, this.fx);

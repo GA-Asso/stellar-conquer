@@ -74,3 +74,8 @@
 .sf-pips em { margin-left: 12px; padding-left: 14px; border-left: 1.5px solid rgba(223, 230, 247, 0.4); font-size: 14.5px; font-weight: 600; font-style: normal; }
 @media (max-width: 760px) { .sf-pips { flex-wrap: wrap; } .sf-pips em { flex-basis: 100%; margin: 0; padding: 0; border: 0; } .sf-show p { font-size: 16px; } }
 @media (min-width: 761px) { .sf-show.live { gap: 3px; padding-top: 60px; padding-bottom: 20px; } .sf-show.live h2 { font-size: 34px; } .sf-show.live p, .sf-grow span { font-size: 15.5px; } .sf-show.live .sf-main { min-height: 44px; margin-top: 7px; } .sf-show.live .sf-grow b { font-size: 40px; } }
+/* la máquina del tiempo de Blend */
+.sf-dials { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 22px; margin-top: 14px; } .sf-dials label { display: grid; gap: 2px; font-size: 15px; font-weight: 600; color: #26396e; } .sf-dials span { display: flex; justify-content: space-between; gap: 10px; } .sf-dials output { font-weight: 750; color: #0b1a44; }
+.sf-dials input { width: 100%; height: 34px; margin: 0; accent-color: #1d49d6; cursor: pointer; pointer-events: auto; touch-action: none; } .sf-dials input:focus-visible { outline: 2px solid #1d49d6; outline-offset: 2px; border-radius: 8px; }
+.sf-card .sf-gain { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-top: 8px; } .sf-gain b { font: 800 38px/1 var(--display); color: #08794b; } .sf-gain span { font-size: 16px; } .sf-card .sf-sim { margin-top: 4px; font-size: 14px; color: #50659a; }
+@media (max-width: 760px) { .sf-dials { gap: 4px 16px; margin-top: 10px; } .sf-dials label { font-size: 14px; } .sf-gain b { font-size: 31px; } }

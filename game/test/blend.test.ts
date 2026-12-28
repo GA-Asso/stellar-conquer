@@ -16,7 +16,7 @@ it('el margen sube los límites y la comisión máxima a la vez', () => {
   expect([data.resources.instructions, data.resources.diskReadBytes, data.resources.writeBytes]).toEqual([140, 70, 256]);
   expect(sim.minResourceFee).toBe('1400'); expect(String(data.resourceFee)).toBe('1400');
 });
-import { borrowRate, dangerPrice, enough, fillJars, grownTo, health, JARS, jarSize, level, perSecond, supplyRate } from '../src/world/yield';
+import { ahead, borrowRate, dangerPrice, enough, fillJars, grownTo, health, JARS, jarSize, level, perSecond, supplyRate } from '../src/world/yield';
 import { leftover } from '../src/chain/blend';
 
 // reserva de XLM leída del pool 2.1 de testnet el 27 dic 2026
@@ -39,4 +39,10 @@ it('el préstamo nace con margen y el aviso coincide con el límite de Blend', (
   expect(health({ ...loan, price: dangerPrice(loan) })).toBeCloseTo(1); expect(health({ ...loan, debt: 0 })).toBe(Infinity);
   // al devolver sin alcanzar los intereses, la garantía que queda los cubre de sobra
   const owe = { ...loan, debt: 10.02 }, keep = leftover(owe, 10); expect(health({ ...owe, debt: 0.02, collateral: keep })).toBeGreaterThan(1.9); expect(keep).toBeLessThan(0.2);
+});
+it('la máquina del tiempo usa la fórmula del mercado: más días y más préstamos, más intereses', () => {
+  // reserva de USDC de Circle leída de testnet el 27 dic 2026
+  const c = { util: 0.9, base: 0.005, one: 0.05, two: 0.1, three: 1, mod: 0.1 };
+  expect(ahead(c, 0.067, 0.5, 500, 365)).toBeCloseTo(0.0146, 3); expect(ahead(c, 0.95, 0.5, 500, 365)).toBeCloseTo(3.68, 2);
+  expect(ahead(c, 0.95, 0.5, 500, 0)).toBe(0); expect(ahead(c, 0, 0.5, 500, 365)).toBe(0); expect(ahead(c, 0.5, 0.5, 500, 100)).toBeLessThan(ahead(c, 0.5, 0.5, 500, 200));
 });
