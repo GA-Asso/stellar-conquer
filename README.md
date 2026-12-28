@@ -11,15 +11,30 @@
 A 3D universe where every planet is a real Stellar project. You conquer it in a 3 to 5 minute battle that a
 Soroban contract replays, move by move, before changing its owner on a map shared by every player.
 
-[**Play now**](https://stellar-conquer.vercel.app) · [**Quick tour**](https://stellar-conquer.vercel.app/?tour) · [Watch the video](https://youtu.be/AncF9chrrzU) · [How it works](#how-it-works) · [Contracts](#contracts-on-testnet) · [How to run](#how-to-run)
+[**Play now**](https://stellar-conquer.vercel.app) · [**Quick tour**](https://stellar-conquer.vercel.app/?tour) · [**Watch the video**](https://youtu.be/_fFK3duVZ3A) · [How it works](#how-it-works) · [Contracts](#contracts-on-testnet) · [How to run](#how-to-run)
 
-[![Stellar Conquer demo video](docs/img/video.jpg)](https://youtu.be/AncF9chrrzU)
+[![Stellar Conquer demo video](docs/img/video.jpg)](https://youtu.be/_fFK3duVZ3A)
+
+*The demo, 2:13. Everything runs on Stellar testnet, with coins that have no value.*
 
 ![Landing page](docs/img/landing-en.jpg)
 
 ![Main menu](docs/img/menu-en.jpg)
 
 </div>
+
+## In one minute
+
+| If you want to… | Go here |
+|---|---|
+| Play without a wallet | [Quick tour](https://stellar-conquer.vercel.app/?tour), five stops |
+| See the idea at its best | [Blend's world](https://stellar-conquer.vercel.app/?mundo=blend): walk a lab where jars fill with real interest from a Blend testnet pool |
+| Do it all on-chain | [Guided route](https://stellar-conquer.vercel.app/?ruta), about 15 minutes: wallet, prediction, conquest and payout |
+| Check a verified win | [A planet conquered with a passkey wallet](https://stellar.expert/explorer/testnet/tx/4b5d5a7cdfe4a9b17801f26de5c1fbe37d0b955d97db9d280a8c0596ca6df6fc) |
+| Know what is real | [What is real and what is simulated](#what-is-real-and-what-is-simulated) · [Known limits](#known-limits) |
+| See who pays | [Business model](#business-model) |
+| Read the contracts | [Everything on Stellar](docs/ONCHAIN.md) · [Architecture and security review](docs/CONTRACTS.md) |
+| Know what we built in the hackathon | [Before and during](#built-before-and-during-the-hackathon) |
 
 ![Your ship arriving at the station of Stellar's native DEX](docs/img/dex-station-en.jpg)
 

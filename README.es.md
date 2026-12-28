@@ -12,7 +12,7 @@ Un universo 3D donde cada planeta es un proyecto real de Stellar. Se conquista e
 que un contrato de Soroban vuelve a jugar antes de cambiar el dueño en un mapa compartido por todos.
 
 [**Jugar ahora**](https://stellar-conquer.vercel.app) · [**Recorrido rápido**](https://stellar-conquer.vercel.app/?tour) ·
-[Ver el video](https://youtu.be/AncF9chrrzU) ·
+[**Ver el video**](https://youtu.be/_fFK3duVZ3A) ·
 [El universo](#el-universo) ·
 [Conquista](#conquistar-un-planeta) ·
 [Guerra total](#la-frontera-estrategia-en-tiempo-real) ·
@@ -21,13 +21,24 @@ que un contrato de Soroban vuelve a jugar antes de cambiar el dueño en un mapa 
 [Para la comunidad](#qué-aporta-a-la-comunidad-de-stellar) ·
 [Contratos](#contratos-desplegados-en-testnet)
 
-[![Video demo: tres minutos de Stellar Conquer, en inglés](docs/img/video.jpg)](https://youtu.be/AncF9chrrzU)
+[![Video demo de Stellar Conquer, en inglés](docs/img/video.jpg)](https://youtu.be/_fFK3duVZ3A)
 
 ![Portada](docs/img/landing.jpg)
 
 ![Menú de entrada](docs/img/menu.jpg)
 
 </div>
+
+## En un minuto
+
+| Si quieres… | Entra aquí |
+|---|---|
+| Jugar sin wallet | [Recorrido rápido](https://stellar-conquer.vercel.app/?tour), cinco paradas |
+| Ver la idea en su mejor momento | [El mundo de Blend](https://stellar-conquer.vercel.app/?mundo=blend): un laboratorio donde los frascos se llenan con intereses reales de un pool de Blend en testnet |
+| Hacerlo todo en la red | [Ruta guiada](https://stellar-conquer.vercel.app/?ruta), unos 15 minutos: wallet, pronóstico, conquista y cobro |
+| Comprobar una victoria | [Un planeta conquistado con wallet de huella](https://stellar.expert/explorer/testnet/tx/4b5d5a7cdfe4a9b17801f26de5c1fbe37d0b955d97db9d280a8c0596ca6df6fc) |
+| Saber quién paga | [Modelo de negocio](#modelo-de-negocio) |
+| Leer los contratos | [Todo lo que hay en Stellar](docs/EN-LA-RED.md) · [Arquitectura y revisión de seguridad](docs/CONTRATOS.md) |
 
 ## Qué es
 
