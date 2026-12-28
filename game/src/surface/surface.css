@@ -84,3 +84,6 @@
 .sf-mark.ship { border-color: var(--stellar); }
 .sf-ways { display: grid; gap: 6px; margin-top: 12px; } .sf-ways p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 8px 12px; border-radius: 12px; font-size: 15px; background: rgba(29, 73, 214, 0.07); } .sf-ways span { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; } .sf-ways i { font-style: normal; color: #50659a; } .sf-ways .best { background: #e6dbff; color: #2c1273; } .sf-ways .best b { font-weight: 800; }
 .sf-dials.one { grid-template-columns: 1fr; } .sf-gain b span { font: inherit; }
+
+/* el logo oficial junto al nombre: tal cual, sobre su fondo */
+.sf-name { display: flex; align-items: center; gap: 11px; } .sf-name img { width: auto; height: 46px; border-radius: 7px; } @media (max-width: 760px) { .sf-name img { height: 38px; } }

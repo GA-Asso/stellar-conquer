@@ -1,7 +1,7 @@
 // Mapa del Universo Stellar: galaxias (áreas del ecosistema) y nodos (proyectos, piezas del protocolo y
 // servicios del juego). Las descripciones se redactaron a partir del directorio del ecosistema y de la web de cada proyecto
-// (consultado el 2026-11-26) y enlazan a su web oficial. Ningún nodo usa logos ni marca de terceros:
-// son puntos de descubrimiento con texto propio.
+// (consultado el 2026-11-26) y enlazan a su web oficial. Ningún nodo del mapa usa logos de terceros:
+// son puntos de descubrimiento con texto propio. Los oficiales solo salen en los mundos a pie (`surface/sign.ts`).
 import { tr } from '../i18n';
 import type { Asset } from './economy';
 import { ATLAS_GALAXIES } from './atlas';

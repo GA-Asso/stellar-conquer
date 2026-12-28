@@ -23,6 +23,7 @@ import { loadWallet } from '../chain/session';
 import { clearance, dice, EDGE, makeGround, PAD, stairs, type Ground } from './ground';
 import { buildLandscape, type Landscape } from './land';
 import { buildLander, buildRobot, buildTower, type Lander, type Robot, type Tower } from './models';
+import { buildSign, logoOf, signSpot } from './sign';
 import type { Ask, SurfaceWorld } from './worlds';
 
 export interface SurfaceOptions {
@@ -135,8 +136,9 @@ export class SurfaceGame {
     });
     this.core = mark(this.coreAt, 'core'); this.dock = mark(new THREE.Vector3(PAD.x, this.ground.height(PAD.x, PAD.z) + 9, PAD.z), 'ship');
     for (const p of this.extra?.pois ?? []) this.pois.push({ p, mark: mark(p.at, 'poi') });
-    const top = 1e3;
-    this.walls = [[0, 0, this.extra?.wall ?? CORE_WALL, this.coreAt.y], [PAD.x, PAD.z, 6.5, top], ...this.towers.map(t => [t.at.x, t.at.z, 3.3, t.at.y + 7] as [number, number, number, number]),
+    const top = 1e3, logo = logoOf(o.world.node), post = signSpot((x, z) => this.terrain(x, z));
+    if (logo) { const sign = buildSign(logo, this.accent); sign.position.set(post.x, post.y, post.z); sign.rotation.y = post.turn; this.root.add(sign); }
+    this.walls = [[0, 0, this.extra?.wall ?? CORE_WALL, this.coreAt.y], [PAD.x, PAD.z, 6.5, top], ...(logo ? post.walls : []), ...this.towers.map(t => [t.at.x, t.at.z, 3.3, t.at.y + 7] as [number, number, number, number]),
       ...this.pois.flatMap(({ p }) => (p.walls ?? [[p.at.x, p.at.z, p.wall ?? 0]]).map(([x, z, r]) => [x, z, r, p.at.y] as [number, number, number, number]))];
     this.pips();
     this.scatterFacts();
@@ -168,11 +170,11 @@ export class SurfaceGame {
   // ---------- pantalla ----------
 
   private build() {
-    const { world, node } = this.o;
+    const { world, node } = this.o, logo = logoOf(world.node);
     this.el.className = 'sf landing';
     this.el.style.setProperty('--me', this.o.color); this.el.style.setProperty('--ac', world.land.accent);
     this.el.innerHTML = `<div class="sf-marks"></div>
-      <header class="sf-top"><div class="sf-goal"><b>${esc(node.name)}</b><p>${esc(world.goal)}</p><div class="sf-pips" role="img"></div></div>
+      <header class="sf-top"><div class="sf-goal"><div class="sf-name">${logo ? `<img src="${logo}" alt="" width="640" height="320">` : ''}<b>${esc(node.name)}</b></div><p>${esc(world.goal)}</p><div class="sf-pips" role="img"></div></div>
         <div class="sf-tools">${soundButton('sf-btn')}<button class="sf-btn" data-do="leave">${tr('Volver a la nave')}</button></div></header>
       <div class="sf-facts" role="status"></div>
       <section class="sf-card" aria-live="polite"></section>
