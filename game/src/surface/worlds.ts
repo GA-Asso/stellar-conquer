@@ -14,26 +14,33 @@ export interface Land extends Terrain {
   liquid?: { color: string; glow: number };
   props: { kind: Prop; n: number; size: number; color: string; glow?: number }[];
 }
+/** pregunta corta que se responde antes de seguir; `why` explica la respuesta */
+export interface Ask { q: string; options: string[]; answer: number; why: string }
+
 export interface SurfaceWorld {
   /** nodo del mapa (ecosystem.ts): de ahí salen el nombre, la pregunta y el premio */
   node: string; place: string; goal: string;
   /** pregunta final propia; si falta, se usa la del nodo */
   quiz?: { q: string; options: string[]; answer: number };
   /** en su orden de verdad */
-  steps: { name: string; text: string }[];
+  steps: { name: string; text: string; ask?: Ask }[];
   land: Land;
 }
 
 export const WORLDS: SurfaceWorld[] = [
   { node: 'blend', place: tr('El Gran Laboratorio'), goal: tr('Sigue el camino de un préstamo, desde el fondo común hasta la devolución.'),
     steps: [
-      { name: tr('Nace un pool'), text: tr('Cualquiera puede crear un pool de préstamos y decidir qué activos acepta. Cada pool está aislado: si uno tiene problemas, los demás siguen igual.') },
-      { name: tr('Unos depositan'), text: tr('Con el pool ya creado, quienes tienen activos los depositan. Ese dinero queda disponible para prestar y gana intereses.') },
-      { name: tr('Otros piden prestado'), text: tr('Quien necesita fondos deja primero una garantía que vale más que lo que pide. Así, lo que depositaron los demás queda respaldado.') },
-      { name: tr('Se devuelve o se liquida'), text: tr('Al devolver el préstamo con intereses se recupera la garantía. Si la garantía pierde demasiado valor, se subasta para cubrir la deuda.') },
+      { name: tr('Nace un pool'), text: tr('Cualquiera puede crear un pool de préstamos y decidir qué activos acepta. Cada pool está aislado: si uno tiene problemas, los demás siguen igual.'),
+        ask: { q: tr('¿Quién puede crear un pool en Blend?'), options: [tr('Solo un banco'), tr('Solo el equipo de Blend'), tr('Cualquiera')], answer: 2, why: tr('No hay que pedir permiso. Quien lo crea elige qué monedas acepta y con qué reglas.') } },
+      { name: tr('Unos depositan'), text: tr('Con el pool ya creado, quienes tienen activos los depositan. Ese dinero queda disponible para prestar y gana intereses.'),
+        ask: { q: tr('¿De dónde salen los intereses?'), options: [tr('De lo que pagan quienes piden prestado'), tr('Blend los regala')], answer: 0, why: tr('Quien pide prestado paga intereses. Una parte va al fondo de respaldo y el resto se reparte entre quienes depositaron.') } },
+      { name: tr('Otros piden prestado'), text: tr('Quien necesita fondos deja primero una garantía que vale más que lo que pide. Así, lo que depositaron los demás queda respaldado.'),
+        ask: { q: tr('¿Por qué la garantía vale más que el préstamo?'), options: [tr('Es una multa'), tr('Para tener margen si baja de precio'), tr('Para pagar menos intereses')], answer: 1, why: tr('Los precios se mueven. Ese margen da tiempo a reaccionar antes de que falte dinero.') } },
+      { name: tr('Se devuelve o se liquida'), text: tr('Al devolver el préstamo con intereses se recupera la garantía. Si la garantía pierde demasiado valor, se subasta para cubrir la deuda.'),
+        ask: { q: tr('Devuelves todo el préstamo. ¿Qué pasa con tu garantía?'), options: [tr('La recuperas'), tr('Se queda en el pool'), tr('Se subasta')], answer: 0, why: tr('La garantía siempre fue tuya. Solo se subasta si pierde demasiado valor mientras debes.') } },
     ],
     quiz: { q: tr('Si un pool pierde dinero, ¿qué les pasa a los demás?'), options: [tr('Pagan la pérdida entre todos'), tr('Siguen igual: cada pool está aislado'), tr('Se cierran hasta que se arregle')], answer: 1 },
-    land: { seed: 11, amp: 20, freq: 0.011, ridge: 6, step: 5, sea: 0.4, sites: [{ x: 38, z: 58, r: 7 }, { x: -30, z: 60, r: 7 }, { x: -62, z: -16, r: 15 }, { x: 66, z: -82, r: 8 }],
+    land: { seed: 11, amp: 20, freq: 0.011, ridge: 6, step: 5, sea: 0.4, sites: [{ x: 38, z: 58, r: 7 }, { x: -30, z: 60, r: 9 }, { x: -62, z: -16, r: 15 }, { x: 66, z: -82, r: 8 }],
       ground: ['#1d4a3a', '#2f8a55', '#7fdc93', '#2c4150'], sky: { top: '#0d0f33', low: '#6d62c9', sun: '#fff3cf', moon: '#a26bf0', clouds: 0.55 }, accent: '#3fe07a', liquid: { color: '#12a94a', glow: 0.22 },
       props: [{ kind: 'tuft', n: 900, size: 1.1, color: '#4fbf66' }, { kind: 'flask', n: 34, size: 2.6, color: '#a765ea', glow: 0.35 }, { kind: 'flask', n: 30, size: 2.2, color: '#3aa7e8', glow: 0.35 }, { kind: 'flask', n: 24, size: 2, color: '#f0913a', glow: 0.35 }, { kind: 'rock', n: 110, size: 1.6, color: '#3d5560' }, { kind: 'bulb', n: 60, size: 4.2, color: '#2fae74' }, { kind: 'bulb', n: 26, size: 3.4, color: '#8f5fe0', glow: 0.2 }] } },
   { node: 'soroswap', place: tr('El Cruce de Caminos'), goal: tr('Acompaña un cambio de moneda, desde que se pide hasta que llega.'),

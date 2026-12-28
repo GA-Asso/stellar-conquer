@@ -1,7 +1,9 @@
 // Lo que un mundo tiene de propio, además de paisaje y torres: su monumento y sus experimentos.
 import type * as THREE from 'three';
 import type { Effects } from '../conquest/fx';
+import type { BlendState } from '../chain/blend';
 import { buildBlend } from './blend';
+import type { Ask } from './worlds';
 
 /** un sitio donde se aprende tocando algo. `id` cambia cuando cambia lo que dice */
 export interface Poi {
@@ -10,9 +12,18 @@ export interface Poi {
   wall?: number; walls?: [number, number, number][];
   id(): string; card(): { text: string; extra?: string; action?: string };
   act?(fx: Effects): void;
-  /** en vez de `act`, abre el depósito real; `paid` lo celebra cuando la red lo confirma */
-  lends?: boolean; paid?(kind: 'in' | 'out', fx: Effects): void;
+  /** abre la hoja de Blend: depósito o préstamo; `offer` es el texto de su botón */
+  lends?: 'lend' | 'loan'; offer?(): string;
+  /** lo que enfoca la cámara cuando aquí cambia algo: dónde, cuánto mide y desde qué lado se ve */
+  shot?(): Shot;
+  /** algo se está llenando ahora mismo y merece verse */
+  busy?(): boolean;
+  /** pregunta que cierra el experimento, cuando `ready` dice que ya se vio todo */
+  ask?: Ask; ready?(): boolean;
+  /** celebra lo que se acaba de ver */
+  cheer?(fx: Effects): void;
 }
+export interface Shot { at: THREE.Vector3; size: number; face?: number }
 export interface Extra {
   group: THREE.Group; pois: Poi[];
   /** radio del monumento, que sustituye al de serie */
@@ -20,6 +31,8 @@ export interface Extra {
   /** torres encendidas, de 0 a 1 */
   power(k: number): void;
   solved(): void;
+  /** lo que el jugador tiene de verdad en Blend, cuadro a cuadro; null si no tiene nada o no se sabe */
+  live?(s: BlendState | null, now: number): void;
   tick(t: number, dt: number, me: THREE.Vector3, fx: Effects): void;
 }
 export interface ExtraContext { floor(x: number, z: number): number; accent: THREE.Color }

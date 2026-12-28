@@ -6,19 +6,22 @@ import { LOCALE, tr } from '../i18n';
 import { Effects } from '../conquest/fx';
 import { fighter, materialsFor } from '../conquest/models';
 import type { SpaceScene } from '../render/scene';
-import { soundButton } from '../ui/audio';
+import { chime, soundButton } from '../ui/audio';
 import { esc } from '../ui/esc';
 import { Stick } from '../ui/stick';
 import type { RavenProject } from '../world/atlas';
 import type { WorldNode } from '../world/ecosystem';
 import { buildStructure } from '../world/stations';
 import { ascent, BOARDED, descent, disembark, embark, GONE, HOVER, LANDED, RAMP, TOUCH, type Act } from './descent';
-import { EXTRAS, type Extra, type Poi } from './extras';
+import { EXTRAS, type Extra, type Poi, type Shot } from './extras';
 import { lendSheet } from '../world/lendSheet';
+import { fillJars, grownTo, jarSize } from '../world/yield';
+import type { BlendState } from '../chain/blend';
+import { loadWallet } from '../chain/session';
 import { clearance, dice, EDGE, makeGround, PAD, type Ground } from './ground';
 import { buildLandscape, type Landscape } from './land';
 import { buildLander, buildRobot, buildTower, type Lander, type Robot, type Tower } from './models';
-import type { SurfaceWorld } from './worlds';
+import type { Ask, SurfaceWorld } from './worlds';
 
 export interface SurfaceOptions {
   world: SurfaceWorld; node: WorldNode; project: RavenProject | null;
@@ -133,6 +136,7 @@ export class SurfaceGame {
     const top = 1e3;
     this.walls = [[0, 0, this.extra?.wall ?? CORE_WALL, this.coreAt.y], [PAD.x, PAD.z, 6.5, top], ...this.towers.map(t => [t.at.x, t.at.z, 3.3, t.at.y + 7] as [number, number, number, number]),
       ...this.pois.flatMap(({ p }) => (p.walls ?? [[p.at.x, p.at.z, p.wall ?? 0]]).map(([x, z, r]) => [x, z, r, p.at.y] as [number, number, number, number]))];
+    this.pips();
     this.scatterFacts();
     this.bind();
     this.stage(0);
@@ -172,6 +176,7 @@ export class SurfaceGame {
       <section class="sf-card" aria-live="polite"></section>
       <div class="sf-ctl" aria-hidden="true"><div class="sf-pad">${key('w', 'W')}${key('a', 'A')}${key('s', 'S')}${key('d', 'D')}</div><span>${tr('Caminar')}</span>
         <div>${key(' ', tr('Espacio'), 'wide')}<i class="sf-fuel"><b></b></i></div><span>${tr('Mantén para volar')}</span><div>${MOUSE}</div><span>${tr('Arrastra para mirar')}</span><div>${key('e', 'E')}</div><span>${tr('Usar')}</span></div>
+      <section class="sf-show" aria-live="polite"></section>
       <section class="sf-coach" aria-live="polite"></section>
       <button class="sf-jump" aria-label="${tr('Volar')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 7-8 7 8M5 20l7-8 7 8"/></svg><span>${tr('Volar')}</span></button>
       <div class="sf-title"><small>${tr('Aterrizando en {0}', esc(node.name))}</small><strong>${esc(world.place)}</strong></div>
@@ -181,8 +186,8 @@ export class SurfaceGame {
     new Stick(this.el, tr('Palanca para caminar'), (x, y) => { this.stick = { x, y }; this.touched = this.clock; });
   }
   private pips() {
-    const box = this.$('.sf-pips'), n = this.towers.length || this.o.world.steps.length;
-    box.innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < this.lit ? 'on' : ''}"></i>`).join('') + `<span>${this.solved ? tr('Mundo completado') : this.lit < n ? tr('Torres encendidas: {0} de {1}', this.lit, n) : tr('Ve al centro y responde')}</span>`;
+    const box = this.$('.sf-pips'), n = this.towers.length || this.o.world.steps.length, labs = this.pois.filter(x => x.p.ask).length;
+    box.innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < this.lit ? 'on' : ''}"></i>`).join('') + `<span>${this.solved ? tr('Mundo completado') : this.lit < n ? tr('Torres encendidas: {0} de {1}', this.lit, n) : tr('Ve al centro y responde')}</span>` + (labs ? `<em>${tr('Experimentos: {0} de {1}', this.learned.size, labs)}</em>` : '');
     box.setAttribute('aria-label', tr('Torres encendidas: {0} de {1}', this.lit, n));
   }
   /** cambia la ficha solo si es otra: si no, se perdería el botón que se está pulsando */
@@ -208,6 +213,7 @@ export class SurfaceGame {
     addEventListener('keydown', e => {
       if (e.metaKey || e.ctrlKey || document.querySelector('.ask')) return;
       const k = e.key.toLowerCase();
+      if (this.shot) { if (['escape', 'enter', 'e', ' '].includes(k) && !e.repeat && this.shot.t > 1.3) this.cut(); e.preventDefault(); return; }
       if (this.phase !== 'free') { if (['escape', 'enter', ' '].includes(k)) { e.preventDefault(); this.skip(); } return; }
       // con un botón enfocado, el espacio lo pulsa; volar manda
       if (k === ' ' || k.startsWith('arrow')) e.preventDefault();
@@ -230,18 +236,83 @@ export class SurfaceGame {
       if (act === 'stay') { this.show(''); this.closed = true; this.pinned = false; }
       if (act === 'again') this.restart();
       if (act === 'coach') this.teach(-1);
-      if (act === 'poi') { const { p } = this.pois[Number(b.dataset.i)]; if (p.lends) this.lend(p); else p.act?.(this.fx); this.touched = this.clock; }
+      if (act === 'poi') this.try(this.pois[Number(b.dataset.i)].p);
+      if (act === 'lend') this.lend(Number(b.dataset.i));
+      if (act === 'watch') { const { p } = this.pois[Number(b.dataset.i)]; this.film(p.shot!(), { title: tr('Tus intereses en vivo'), text: tr('El frasco dorado es tu depósito. Cada segundo gana un poco más.'), live: true, hold: Infinity }); }
+      if (act === 'cut') this.cut();
+      if (act === 'pick') this.pick(b);
       if (act === 'light') this.light(Number(b.dataset.i));
       if (act === 'answer') this.answer(b);
     }, o);
   }
 
-  /** abre el depósito de Blend sobre el mundo; el robot espera quieto */
+  /** abre la hoja de Blend sobre el mundo; el robot espera quieto. Al confirmarse algo se cierra y la cámara lo enseña */
   private sheet: (() => void) | null = null;
-  private lend(p: Poi) {
-    if (this.sheet) return;
-    this.keys.clear(); this.jump = false; this.stick.x = this.stick.y = 0;
-    this.sheet = lendSheet(this.host, { pilot: this.o.pilot, onMoved: kind => { p.paid?.(kind, this.fx); this.touched = this.clock; }, onClose: () => { this.sheet = null; } });
+  private lend(i: number) {
+    const { p } = this.pois[i];
+    if (this.sheet || !p.lends) return;
+    this.still(); const was = this.own;
+    this.sheet = lendSheet(this.host, { pilot: this.o.pilot, tab: p.lends, onState: s => { if (!this.held) this.own = s; }, onClose: () => { this.sheet = null; this.card = ''; },
+      onMoved: kind => {
+        const [title, text] = { in: [tr('Tu depósito está en Blend'), tr('Mira los frasquitos: se llenan con tus intereses.')], out: [tr('Tus XLM volvieron'), tr('El depósito y sus intereses ya están en tu wallet.')],
+          loan: [tr('Tienes un préstamo real'), tr('Tu garantía pesa más que la deuda. Mientras siga así, nadie puede subastarla.')], back: [tr('Préstamo devuelto'), tr('Tu garantía volvió a tu wallet.')] }[kind];
+        this.own = was; this.held = true; this.sheet?.();
+        this.film(p.shot!(), { title, text, live: kind === 'in', hold: kind === 'in' ? Infinity : 7, act: () => { this.held = false; p.cheer?.(this.fx); chime(); void this.askBlend(); } });
+      } });
+  }
+  /** lo que hay de verdad en Blend; `held`: se espera a que la cámara llegue para enseñar el cambio */
+  private own: BlendState | null = null; private held = false; private askedAt = -99;
+  private async askBlend() {
+    const id = loadWallet()?.funded ? loadWallet()!.id : null; this.askedAt = this.clock;
+    if (!id) return;
+    try { const s = await (await import('../chain/blend')).readBlend(id); if (!this.held && !this.sheet) this.own = s; } catch { /* sin red: se queda lo último que se leyó */ }
+  }
+  private still() { this.keys.clear(); this.jump = false; this.stick.x = this.stick.y = 0; }
+
+  // ---------- planos: la cámara va a ver lo que acaba de pasar ----------
+
+  private shot: { look: THREE.Vector3; far: number; up: number; turn: number; sway: boolean; eye0: THREE.Vector3; look0: THREE.Vector3; t: number; hold: number; act?: () => void } | null = null;
+  private film(s: Shot, o: { title?: string; text?: string; small?: string; live?: boolean; hold: number; act?: () => void }) {
+    const box = this.$('.sf-show');
+    this.still(); this.show('');
+    box.innerHTML = o.title ? `${o.small ? `<small>${esc(o.small)}</small>` : ''}<h2>${esc(o.title)}</h2>${o.text ? `<p>${esc(o.text)}</p>` : ''}${o.live ? `<div class="sf-grow"><b>…</b><span></span></div>` : ''}<button class="sf-main" data-do="cut" data-key>${tr('Seguir')}</button>` : '';
+    this.el.classList.add('film');
+    const from = this.shot ? this.shot.turn : s.face ?? Math.atan2(this.eye.z - s.at.z, this.eye.x - s.at.x);
+    this.shot?.act?.();
+    // con los intereses en vivo y pantalla ancha, todo sube en el cuadro para que el rótulo no tape los frasquitos
+    const wide = !!o.live && this.space.camera.aspect > 1;
+    this.shot = { look: s.at.clone().setY(s.at.y + s.size * (wide ? -0.12 : 0.36)), far: s.size * (wide ? 2.9 : 2.5) * THREE.MathUtils.clamp(1.05 / this.space.camera.aspect, 1, 1.9), up: s.size * 0.55, turn: from, sway: s.face !== undefined, eye0: this.eye.clone(), look0: this.look.clone(), t: 0, hold: o.hold, act: o.act };
+    if (this.shot.sway) for (const m of this.mates) m.robot.group.visible = false;  // que no tapen los frascos
+    if (calm()) this.shot.t = 0.9;
+    box.classList.remove('on'); box.classList.toggle('live', !!o.live);
+  }
+  /** vuelve al robot */
+  private cut() {
+    if (!this.shot) return;
+    this.shot.act?.(); this.shot = null; for (const m of this.mates) m.robot.group.visible = true;
+    this.el.classList.remove('film'); this.$('.sf-show').classList.remove('on'); this.card = '';
+    this.from = { eye: this.eye.clone(), look: this.look.clone(), t: 0 }; this.touched = this.clock;
+  }
+  private roll(dt: number) {
+    const s = this.shot!, was = s.t; s.t += dt; const turn = s.turn + (s.sway ? Math.sin(s.t * 0.35) * 0.16 : s.t * 0.09);
+    const k = calm() ? 1 : smooth(s.t, 0, 1.1);
+    this.a.set(s.look.x + Math.cos(turn) * s.far, s.look.y + s.up, s.look.z + Math.sin(turn) * s.far);
+    this.a.y = Math.max(this.a.y, this.ground.height(this.a.x, this.a.z) + 1.5, (this.o.world.land.sea ?? -Infinity) + 1);
+    this.eye.lerpVectors(s.eye0, this.a, k); this.look.lerpVectors(s.look0, s.look, k);
+    if (s.t >= 1 && s.act) { const f = s.act; s.act = undefined; f(); }
+    if (was < 1.3 && s.t >= 1.3 && this.$('.sf-show').innerHTML) this.$('.sf-show').classList.add('on');
+    if (s.t > s.hold) this.cut();
+    this.touched = this.clock;
+  }
+  private grown = -1;
+  /** los intereses, segundo a segundo, en el rótulo */
+  private grow() {
+    const box = this.el.querySelector<HTMLElement>('.sf-show.on .sf-grow'), n = Math.floor(this.clock * 8);
+    if (!box || n === this.grown) return;
+    this.grown = n;
+    const s = this.own; if (!s?.lent) { box.children[1].textContent = tr('Leyendo tu depósito en Stellar…'); return; }
+    const g = grownTo(s, Date.now()), size = jarSize(s.rate), f = (x: number, d: number) => x.toLocaleString(LOCALE, { minimumFractionDigits: d, maximumFractionDigits: d });
+    box.children[0].textContent = `+${f(g.earned, 6)} XLM`; box.children[1].textContent = tr('Frasquitos llenos: {0}. En cada uno caben {1} XLM', fillJars(g.earned, size).full, size.toLocaleString(LOCALE, { maximumFractionDigits: 7 }));
   }
 
   // ---------- llegada y salida ----------
@@ -261,7 +332,7 @@ export class SurfaceGame {
   /** vuelve a la nave y despega; `to`: el mundo al que se va después, o null para el universo */
   leave(to: string | null) {
     if (this.phase === 'leave') return;
-    this.sheet?.(); this.goTo = to; this.phase = 'leave'; this.t = 0;
+    this.sheet?.(); this.cut(); this.from = null; this.goTo = to; this.phase = 'leave'; this.t = 0;
     this.show(''); this.el.classList.remove('landing', 'named'); this.el.classList.add('leaving');
     for (const m of this.mates) { m.robot.group.rotation.set(0, 0, 0); m.speed = 0; }
     for (const w of this.wings) w.visible = false;
@@ -424,14 +495,31 @@ export class SurfaceGame {
       const p = this.$('.sf-card .sf-wrong'); p.textContent = tr('Todavía no: antes tiene que pasar otra cosa. Busca la torre que lo cuenta.'); p.classList.remove('on'); void p.offsetWidth; p.classList.add('on');
       return;
     }
-    t.lit = true; this.lit++; t.t.light(true);
+    if (this.o.world.steps[i].ask && !this.asking) { this.asking = true; this.card = ''; return; }
+    const step = this.o.world.steps[i], c = this.coreAt;
+    this.asking = false; t.lit = true; this.lit++; t.t.light(true);
     this.a.copy(t.at).y += 6.2;
     this.fx.explode(this.a, this.accent, 8); this.fx.wave(this.b.copy(t.at).setY(t.at.y + 1), this.accent, 22, 1.2); this.space.rig.shake(0.25);
-    this.connect(this.a);
-    this.extra?.power(this.lit / this.towers.length);
-    this.pips(); this.card = '';
-    if (this.lit === this.towers.length) this.toast(tr('¡Todas encendidas! El centro ya tiene energía.'));
+    this.connect(this.a); chime();
+    // la cámara sigue el hilo hasta el centro y ve cómo se llena
+    this.film({ at: new THREE.Vector3(c.x, c.y - 17, c.z), size: 17 }, { small: tr('Paso {0} de {1}', this.lit, this.towers.length), title: step.name, text: this.lit === this.towers.length ? `${step.ask?.why ?? ''} ${tr('¡Todas encendidas! El centro ya tiene energía.')}`.trim() : step.ask?.why ?? tr('El centro recibe su energía. Busca la torre que sigue.'), hold: 8,
+      act: () => { this.extra?.power(this.lit / this.towers.length); this.pips(); this.fx.wave(this.b.copy(c).setY(c.y - 16), this.accent, 40, 1.6); this.fx.explode(this.b.copy(c), this.accent, 7); } });
   }
+  /** la torre ya hizo su pregunta y espera respuesta */
+  private asking = false;
+  private learned = new Set<number>(); private filmed = -99;
+  /** toca algo de un experimento: la cámara se acerca a ver el cambio */
+  private try(p: Poi) { if (p.shot) this.film(p.shot(), { hold: 3.4, act: () => p.act?.(this.fx) }); else p.act?.(this.fx); this.touched = this.clock; }
+  /** respuesta a la pregunta de una torre (`t2`) o de un experimento (`p0`) */
+  private pick(b: HTMLButtonElement) {
+    const kind = b.dataset.for![0], i = Number(b.dataset.for!.slice(1)), ask = kind === 't' ? this.o.world.steps[i].ask! : this.pois[i].p.ask!;
+    if (Number(b.dataset.i) !== ask.answer) { b.classList.add('wrong'); b.disabled = true; return; }
+    if (kind === 't') { this.light(i); return; }
+    this.learned.add(i); const all = this.pois.filter(x => x.p.ask).length, { p } = this.pois[i];
+    this.film(p.shot!(), { small: tr('Experimento {0} de {1}', this.learned.size, all), title: this.learned.size === all ? tr('¡Laboratorio completado!') : tr('¡Experimento completado!'), text: ask.why, hold: 9,
+      act: () => { p.cheer?.(this.fx); chime(); this.space.rig.shake(0.2); this.pips(); if (this.learned.size === all) for (const { p: x } of this.pois) if (x.shot) { const { at, size } = x.shot(); this.fx.explode(this.a.copy(at).setY(at.y + size), this.accent, 9); } } });
+  }
+  private options(id: string, ask: Ask) { return `<div class="qz-opts">${ask.options.map((x, i) => `<button data-do="pick" data-for="${id}" data-i="${i}">${esc(x)}</button>`).join('')}</div>`; }
   /** hilo de energía de la torre al monumento */
   private connect(from: THREE.Vector3) {
     const to = this.coreAt, mid = from.clone().lerp(to, 0.5); mid.y += 16;
@@ -475,15 +563,20 @@ export class SurfaceGame {
       o.got = true; o.mesh.visible = false; this.fx.explode(o.at, GOLD, 5);
       this.toast(this.facts[i], tr('Dato {0} de {1}, según Raven', this.orbs.filter(x => x.got).length, this.orbs.length));
     }
+    if (near < 0) this.asking = false;
     if (near >= 0) {
       const t = this.towers[near], s = this.o.world.steps[near];
+      if (this.asking && s.ask && !t.lit) { this.show(`ask${near}`, `<h2>${esc(s.ask.q)}</h2>${this.options(`t${near}`, s.ask)}`); return near; }
       this.show(`t${near}${t.lit}`, `<h2>${esc(s.name)}</h2><p>${esc(s.text)}</p>${t.lit ? `<p class="sf-lit">${tr('Paso {0}: encendido', near + 1)}</p>` : `<p class="sf-wrong" role="alert"></p><div class="sf-row"><button class="sf-main" data-key data-do="light" data-i="${near}">${tr('Encender')} <kbd>E</kbd></button></div>`}`);
       return near;
     }
     const place = this.pois.findIndex(({ p }) => Math.hypot(p.at.x - me.x, p.at.z - me.z) < p.near);
     if (place >= 0) {
-      const { p } = this.pois[place], c = p.card();
-      this.show(`p${place}:${p.id()}`, `<h2>${esc(p.name)}</h2><p>${esc(c.text)}</p>${c.extra ?? ''}${c.action ? `<div class="sf-row"><button class="sf-main" data-key data-do="poi" data-i="${place}">${esc(c.action)} <kbd>E</kbd></button></div>` : ''}`);
+      const { p } = this.pois[place], c = p.card(), done = this.learned.has(place);
+      if (p.busy?.() && this.clock - this.filmed > 5) { this.filmed = this.clock; this.film(p.shot!(), { hold: 3.6 }); return near; }
+      if (p.ask && !done && p.ready?.()) { this.show(`pask${place}`, `<h2>${esc(p.ask.q)}</h2><p>${esc(c.text)}</p>${this.options(`p${place}`, p.ask)}`); return near; }
+      const live = !!this.own?.lent && p.lends === 'lend', offer = p.offer?.();
+      this.show(`p${place}:${p.id()}:${done}:${live}`, `<h2>${esc(p.name)}</h2><p>${esc(c.text)}</p>${c.extra ?? ''}${done ? `<p class="sf-lit">${tr('Experimento completado')}</p>` : ''}<div class="sf-row">${c.action ? `<button class="sf-main" data-key data-do="poi" data-i="${place}">${esc(c.action)} <kbd>E</kbd></button>` : ''}${live ? `<button class="sf-main" data-key data-do="watch" data-i="${place}">${tr('Ver cómo se llena')} <kbd>E</kbd></button>` : ''}${offer ? `<button class="${c.action || live ? 'sf-btn' : 'sf-main'}" ${c.action || live ? '' : 'data-key'} data-do="lend" data-i="${place}">${esc(offer)}${c.action || live ? '' : ' <kbd>E</kbd>'}</button>` : ''}</div>`);
       return near;
     }
     const middle = Math.hypot(me.x, me.z), q = this.o.world.quiz ?? this.o.node.quiz;
@@ -511,7 +604,7 @@ export class SurfaceGame {
 
   /** carteles sobre las torres; fuera de cuadro se quedan en el borde para señalar el camino */
   private place(near: number) {
-    const cam = this.space.camera, el = this.space.renderer.domElement, w = el.clientWidth, h = el.clientHeight, me = this.mates[0].at, free = this.phase === 'free' && !this.from, taken: [number, number][] = [];
+    const cam = this.space.camera, el = this.space.renderer.domElement, w = el.clientWidth, h = el.clientHeight, me = this.mates[0].at, free = this.phase === 'free' && !this.from && !this.shot, taken: [number, number][] = [];
     const put = (m: Mark, name: string, show: boolean) => {
       m.el.hidden = !show;
       if (!show) return;
@@ -532,7 +625,7 @@ export class SurfaceGame {
   }
 
   /** no pasa nada: se puede dibujar a la mitad */
-  get resting() { return this.phase === 'free' && !this.from && this.clock - this.touched > 1.5 && this.mates.every(m => m.speed < 0.05); }
+  get resting() { return this.phase === 'free' && !this.from && !this.shot && this.clock - this.touched > 1.5 && this.mates.every(m => m.speed < 0.05); }
 
   update(dt: number) {
     this.clock += dt;
@@ -543,7 +636,8 @@ export class SurfaceGame {
       this.el.classList.toggle('named', this.t > 3.2 && this.t < 7.6);
       if (was < TOUCH && this.t >= TOUCH) { this.space.rig.shake(0.6); this.fx.wave(this.a.set(PAD.x, this.ground.height(PAD.x, PAD.z) + 0.5, PAD.z), this.smoke, 34, 1.1); }
       if (this.t >= LANDED) this.arrive();
-    } else if (this.phase === 'free') { this.walk(dt); this.learn(dt); this.camera(dt); near = this.around(); }
+    } else if (this.phase === 'free' && this.shot) { this.roll(dt); this.grow(); }
+    else if (this.phase === 'free') { this.walk(dt); this.learn(dt); this.camera(dt); near = this.around(); }
     else {
       const t = (this.t += dt), floor = this.ground.height(PAD.x, PAD.z), g = this.lander.group;
       const u = t - BOARDED;
@@ -558,6 +652,10 @@ export class SurfaceGame {
     // el centro late más con cada torre
     const time = this.clock, power = this.lit / this.towers.length;
     this.monument?.tick(time * (0.25 + power));
+    if (this.extra?.live && this.phase === 'free') {
+      if (this.clock - this.askedAt > 9 && !this.sheet && !this.held && this.pois.some(({ p }) => p.lends && Math.hypot(p.at.x - this.mates[0].at.x, p.at.z - this.mates[0].at.z) < 60)) void this.askBlend();
+      this.extra.live(this.own, Date.now());
+    }
     this.extra?.tick(time, dt, this.mates[0].at, this.fx);
     this.towers.forEach((t, i) => t.t.tick(time + i, dt, i === near));
     for (const l of this.lines) { l.k = Math.min(1, l.k + dt * 0.8); l.mesh.material.uniforms.uT.value = time; l.mesh.material.uniforms.uK.value = l.k; }

@@ -105,3 +105,13 @@ if (typeof document !== 'undefined') {
   }, true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) voice?.pause(); else void voice?.play().catch(hush); run(); });
 }
+
+/** tres notas al completar algo; se apagan con la música */
+let bell: AudioContext | null = null;
+export function chime() {
+  if (!prefs.music) return;
+  try {
+    bell ??= new AudioContext(); void bell.resume(); const t0 = bell.currentTime + 0.02;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { const o = bell!.createOscillator(), g = bell!.createGain(), t = t0 + i * 0.09; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.11, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9); o.connect(g).connect(bell!.destination); o.start(t); o.stop(t + 1); });
+  } catch { /* sin sonido */ }
+}

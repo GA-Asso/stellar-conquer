@@ -36,7 +36,7 @@
 .sf-coach h2 { margin: 1px 0 4px; font: 800 32px/1 var(--display); text-transform: uppercase; } .sf-coach p { margin: 0; max-width: 34ch; font-size: 16px; line-height: 1.4; color: #e6ecfa; } .sf-coach small { font-size: 13.5px; font-weight: 600; color: var(--stellar); }
 .sf-coach kbd[data-k] { min-width: 42px; height: 42px; font-size: 19px; } .sf-coach kbd.wide { width: 150px; } .sf-coach .sf-mouse { width: 108px; } .sf-art:empty { display: none; }
 .sf-bar { display: block; height: 5px; margin-top: 11px; background: #26314f; } .sf-bar b { display: block; height: 100%; background: var(--stellar); transform: scaleX(0); transform-origin: 0 0; }
-.sf-weigh { display: grid; gap: 6px; margin-top: 12px; } .sf-weigh span { position: relative; padding: 5px 11px; font-size: 14.5px; font-weight: 650; background: linear-gradient(90deg, var(--c) var(--w), rgba(150, 175, 230, 0.12) 0); color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); } .sf-weigh small { font-size: 13px; color: #aab6d2; }
+.sf-weigh { display: grid; gap: 6px; margin-top: 12px; } .sf-weigh span { position: relative; padding: 5px 11px; font-size: 14.5px; font-weight: 650; background: linear-gradient(90deg, var(--c) var(--w), rgba(150, 175, 230, 0.12) 0); color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); } .sf-weigh small { font-size: 14px; color: #50659a; }
 .sf-mark.poi { border-color: var(--stellar); }
 .sf .stick, .sf-jump { display: none; }
 
@@ -64,3 +64,13 @@
 /* con el dedo flota por encima de la palanca y del botón de volar; acostado, entre los dos */
 @media (max-width: 760px), (pointer: coarse) { .sf-card { bottom: calc(142px + env(safe-area-inset-bottom)); padding: 18px 18px 18px; border-radius: 22px; } .sf-card h2 { font-size: 29px; } .sf-card .qz-opts { margin-top: 12px; } .sf-card .qz-opts button { min-height: 50px; } }
 @media (max-height: 460px) { .sf-card { bottom: 12px; padding: 14px 18px; border-radius: 20px; transform: translateY(16px); } .sf-card.on { transform: none; } }
+
+/* planos: la cámara enseña lo que acaba de pasar y el rótulo lo explica */
+.sf.film :is(.sf-marks, .sf-card, .sf-ctl, .sf-coach, .sf-facts, .sf-jump, .stick) { opacity: 0; pointer-events: none; } .sf.film .sf-card * { pointer-events: none; }
+.sf-show { position: absolute; left: 0; right: 0; bottom: 0; display: grid; justify-items: center; gap: 6px; padding: 90px 20px calc(34px + env(safe-area-inset-bottom)); text-align: center; background: linear-gradient(0deg, rgba(3, 6, 18, 0.88) 30%, transparent); opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0.4s; } .sf.film .sf-show.on { opacity: 1; visibility: visible; }
+.sf-show small { font-size: 16px; font-weight: 650; color: var(--ac); } .sf-show h2 { margin: 0; font: 800 clamp(38px, 5vw, 68px)/0.95 var(--display); text-transform: uppercase; text-wrap: balance; } .sf-show.on h2 { animation: sf-land 0.55s cubic-bezier(.2, 1.4, .4, 1) both; } @keyframes sf-land { from { transform: scale(1.35); opacity: 0; } }
+.sf-show p { margin: 0; max-width: 52ch; font-size: 18px; line-height: 1.45; color: #e6ecfa; text-wrap: pretty; } .sf-show .sf-main { min-height: 50px; margin-top: 12px; border-radius: 14px; background: linear-gradient(180deg, #ffe45e, #fdc918); }
+.sf-grow { display: grid; justify-items: center; gap: 2px; margin-top: 4px; } .sf-grow b { font: 800 clamp(34px, 4.4vw, 54px)/1 var(--display); color: #7df0a6; } .sf-grow span { font-size: 16px; color: #e6ecfa; }
+.sf-pips em { margin-left: 12px; padding-left: 14px; border-left: 1.5px solid rgba(223, 230, 247, 0.4); font-size: 14.5px; font-weight: 600; font-style: normal; }
+@media (max-width: 760px) { .sf-pips { flex-wrap: wrap; } .sf-pips em { flex-basis: 100%; margin: 0; padding: 0; border: 0; } .sf-show p { font-size: 16px; } }
+@media (min-width: 761px) { .sf-show.live { gap: 3px; padding-top: 60px; padding-bottom: 20px; } .sf-show.live h2 { font-size: 34px; } .sf-show.live p, .sf-grow span { font-size: 15.5px; } .sf-show.live .sf-main { min-height: 44px; margin-top: 7px; } .sf-show.live .sf-grow b { font-size: 40px; } }
