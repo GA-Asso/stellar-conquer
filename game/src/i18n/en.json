@@ -2834,5 +2834,16 @@
  "Repetir el recorrido": "Take the tour again",
  "Llevas {0} de {1} paradas. Sigue donde ibas.": "You've done {0} of {1} stops. Pick up where you left off.",
  "Completado. Puedes repetirlo cuando quieras.": "Completed. You can take it again anytime.",
- "Vuela a un planeta para conquistar": "Fly to a planet to conquer"
+ "Vuela a un planeta para conquistar": "Fly to a planet to conquer",
+ "Golpe final": "Final blow",
+ "Tu bando": "Your side",
+ "Te falta 1 nave": "You need 1 more ship",
+ "Te faltan {0} naves": "You need {0} more ships",
+ "Ganas: te queda 1 nave": "You win it with 1 ship left",
+ "Ganas: te quedan {0} naves": "You win it with {0} ships left",
+ "¡Cae el Núcleo!": "The Core falls!",
+ "Cae en {0} s": "Falls in {0} s",
+ "Ataque conjunto: {0} flotas": "Joint attack: {0} fleets",
+ "Esos planetas no tienen naves para mandar": "Those planets have no ships to send",
+ "Arrastra por varios planetas tuyos y atacarán juntos": "Drag across several of your planets and they attack together"
 }

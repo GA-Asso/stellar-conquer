@@ -64,7 +64,7 @@
 
 /* ---------- final de la batalla ---------- */
 .cq.fin > :is(.cq-top, .cq-panel, .cq-practice, .cq-toast) { display: none !important; }
-.cq.fin .cq-tags { opacity: 0; transition: opacity 0.4s; } .cq.fin:has(.fn[data-phase='replay']) .cq-tags { opacity: 1; }
+.cq.fin .cq-tags { opacity: 0; } .cq.fin:has(.fn[data-phase='replay']) .cq-tags { opacity: 1; }
 .fn { position: absolute; inset: 0; overflow: hidden; --display: 'Saira Extra Condensed', 'Arial Narrow', sans-serif; --tone: var(--gold); } .fn-lost { --tone: var(--foe); } .fn-tie { --tone: #dbe3f4; }
 .fn-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: fn-flash 0.9s ease-out; } .fn-lost .fn-flash { background: var(--foe); } @keyframes fn-flash { from { opacity: 0.85; } to { opacity: 0; } }
 .fn-lost::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, transparent 30%, rgba(60, 4, 14, 0.72)); }
@@ -110,3 +110,17 @@
 .cq-end .cq-cta { position: static; display: flex; gap: 10px; margin: 20px 0 0; padding: 0; background: none; } .cq-end .cq-cta button { flex: 1; min-height: 54px; padding: 0 12px; border: 0; border-radius: 15px; background: linear-gradient(180deg, #ffe45e, #fdc918); color: #171200; font-size: 16.5px; font-weight: 750; } .cq-end .cq-cta .alt { background: #fff; color: #17338f; box-shadow: inset 0 0 0 1.5px rgba(29, 73, 214, 0.28); }
 @media (max-width: 860px) { .cq-end { place-items: end center; padding: 0; background: linear-gradient(0deg, rgba(8, 20, 60, 0.6), transparent 80%); } .cq-end section { padding: 24px 20px calc(20px + env(safe-area-inset-bottom)); max-height: 76dvh; } .cq-end h2 { font-size: 60px; } }
 @media (prefers-reduced-motion: reduce) { .cq-end section { animation: none; } }
+
+/* ---------- entrada, golpe final, pronóstico y avisos ---------- */
+.cq.opening > :not(.op), .cq.strike > :not(.cq-strike, .cq-tags) { visibility: hidden; }
+.cq.strike .cq-label { opacity: 0; } .cq.strike .cq-fleet { opacity: 0; }
+.op, .cq-strike { --display: 'Saira Extra Condensed', 'Arial Narrow', sans-serif; position: absolute; inset: 0; overflow: hidden; }
+.op p { position: absolute; bottom: calc(9vh + 5vh); margin: 0; opacity: 0; transition: opacity 0.35s, transform 0.6s cubic-bezier(0.15, 0.85, 0.2, 1); text-shadow: 0 3px 30px rgba(3, 5, 14, 0.85); }
+.op p span { display: block; font-size: clamp(17px, 1.6vw, 24px); font-weight: 650; color: #fff; } .op p b { display: block; font: 800 min(24vh, 21vw)/0.84 var(--display); text-transform: uppercase; }
+.op-me { left: 5vw; color: var(--me); transform: translateX(-60px); } .op-foe { right: 5vw; text-align: right; color: var(--foe); transform: translateX(60px); }
+.op[data-at='me'] .op-me, .op[data-at='foe'] .op-foe { opacity: 1; transform: none; }
+.cq-strike { display: none; } .cq.strike .cq-strike { display: block; }
+.cq-strike b { position: absolute; left: 5vw; bottom: calc(9vh + 4vh); font: 800 min(17vh, 17vw)/0.84 var(--display); text-transform: uppercase; color: #fff; text-shadow: 0 3px 30px rgba(3, 5, 14, 0.85); animation: fn-slam 0.42s 0.25s cubic-bezier(0.15, 0.9, 0.25, 1) both; }
+.cq-odds { position: absolute; left: 0; top: 0; padding: 7px 14px; border-radius: 10px; background: #ffb238; color: #1b1000; font-size: 16px; font-weight: 750; white-space: nowrap; } .cq-odds.win { background: #35d48a; color: #03140b; }
+.cq-label u { order: -1; margin-bottom: 3px; padding: 4px 10px; border-radius: 8px; background: var(--foe); color: #fff; font-size: 14px; font-weight: 750; line-height: 1.1; text-decoration: none; text-shadow: none; font-variant-numeric: tabular-nums; }
+.cq-label.risk b { border-color: #fff; background: var(--foe); color: #fff; animation: cq-risk 0.7s ease-in-out infinite alternate; } @keyframes cq-risk { to { box-shadow: 0 0 0 7px color-mix(in srgb, var(--foe) 32%, transparent); } }

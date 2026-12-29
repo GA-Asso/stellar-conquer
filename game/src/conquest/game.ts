@@ -3,7 +3,7 @@ import { esc } from '../ui/esc';
 import { soundButton } from '../ui/audio';
 import { LOCALE, tr } from '../i18n';
 import { COMMANDERS, Guide, guideDone } from '../ui/guide';
-import type { FactionId } from '../world/factions';
+import { FACTIONS, type FactionId } from '../world/factions';
 import './conquest.css';
 import type { SpaceScene } from '../render/scene';
 import { think, type Level } from './ai';
@@ -34,7 +34,9 @@ import {
 import { setTeamColors } from './models';
 import type { World } from './planet';
 import { Finale, type Ending } from './finale';
-import { ConquestView, progress } from './view';
+import { Opening } from './opening';
+import { falls, outlook, type Outlook } from './outlook';
+import { ConquestView, progress, type Shot } from './view';
 
 const ME = 0;
 const money = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}K` : `$${n}`);
@@ -85,7 +87,12 @@ export interface Siege {
   ): Promise<{ text: string; url?: string }>;
 }
 
-const PINCH = 'stellar-conquer.pinch';
+const PINCH = 'stellar-conquer.pinch',
+  JOINT = 'stellar-conquer.joint';
+/** golpe final: ticks antes de llegar al Núcleo rival en que empieza, y a qué velocidad se ve */
+const STRIKE_TICKS = 12,
+  STRIKE_RATE = 0.36;
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export class ConquestGame {
   readonly state: State;
@@ -95,7 +102,12 @@ export class ConquestGame {
   private labels: HTMLDivElement[] = [];
   private tags: HTMLDivElement[] = [];
   private selected: number | null = null;
-  private drag: { from: Planet; x: number; y: number; moved: boolean } | null = null;
+  /** `also`: planetas propios por los que pasó el dedo; atacan juntos */
+  private drag: { from: Planet; also: Planet[]; x: number; y: number; moved: boolean } | null = null;
+  /** planeta bajo el ratón, para enseñar qué pasaría */
+  private hover: Planet | null = null;
+  private opening: Opening | null = null;
+  private strike: { fleet: number; from: Shot; t: number } | null = null;
   /** dedos sobre la escena: con dos se acerca y se mueve el mapa */
   private fingers = new Map<number, { x: number; y: number }>();
   /** toque pendiente: la orden se da al levantar el dedo, por si era el primero de un pellizco */
@@ -146,8 +158,9 @@ export class ConquestGame {
         <div class="cq-right"><div class="cq-time"><b id="cq-time">5:00</b><span id="cq-ledger">${tr('ledger 0/{0}', MATCH_LEDGERS)}</span></div>
           ${siege?.staked ? '' : `<button class="cq-aid" id="cq-aid" aria-pressed="false" title="${tr('Tu comandante da las órdenes por ti. Puedes seguir jugando a la vez o quitarlo cuando quieras')}"><i></i>${tr('Ayuda de {0}', this.helper)}</button>`}${soundButton('cq-icon')}<button class="cq-icon" id="cq-pause" aria-label="${tr('Pausar')}">❚❚</button><button class="cq-icon" id="cq-exit" aria-label="${tr('Salir')}">✕</button></div>
       </header>
-      ${resume ? '' : `<div class="cq-map"><b>${LAYOUTS[map].name}</b><span>${LAYOUTS[map].hint}</span></div>`}
       <button class="cq-all" id="cq-all" hidden>${tr('Ver todo el mapa')}</button>
+      <div class="cq-odds" id="cq-odds" hidden></div>
+      <div class="cq-strike" aria-hidden="true"><i class="fn-bar top"></i><i class="fn-bar low"></i><b>${tr('Golpe final')}</b></div>
       <div class="cq-toast" id="cq-toast" role="status"></div>
       <footer class="cq-panel" id="cq-panel" hidden>
         <div class="cq-info" id="cq-info"></div>
@@ -164,13 +177,33 @@ export class ConquestGame {
     for (const p of this.state.planets) {
       const l = document.createElement('div');
       l.className = 'cq-label';
-      l.innerHTML = `<b></b><span>${p.trait ? `<i class="cq-t ${p.trait}">${TRAIT_INFO[p.trait].name}</i> ` : ''}${esc(this.places[p.id].name)}</span>`;
+      l.innerHTML = `<b></b><u hidden></u><span>${p.trait ? `<i class="cq-t ${p.trait}">${TRAIT_INFO[p.trait].name}</i> ` : ''}${esc(this.places[p.id].name)}</span>`;
       tags.appendChild(l);
       this.labels.push(l);
     }
     this.bind();
-    if (!guideDone('battle')) this.startGuide(siege?.me.id ?? side);
-    else this.tellPinch();
+    const begin = () => {
+      this.opening = null;
+      if (!resume)
+        this.el.insertAdjacentHTML(
+          'beforeend',
+          `<div class="cq-map"><b>${LAYOUTS[map].name}</b><span>${LAYOUTS[map].hint}</span></div>`,
+        );
+      if (!guideDone('battle')) this.startGuide(siege?.me.id ?? side);
+      else this.tellPinch();
+    };
+    if (resume || calm()) begin();
+    else
+      this.opening = new Opening(
+        this.el,
+        this.view,
+        this.state,
+        {
+          me: siege?.me.name ?? FACTIONS.find(f => f.id === side)?.name ?? tr('Tu bando'),
+          foe: siege?.foe.name ?? tr('El rival'),
+        },
+        begin,
+      );
   }
 
   private $<T extends HTMLElement = HTMLElement>(q: string) {
@@ -201,7 +234,7 @@ export class ConquestGame {
     this.canvas.addEventListener(
       'pointerdown',
       e => {
-        if (this.ended || e.button > 0) return;
+        if (this.ended || this.opening || this.strike || e.button > 0) return;
         this.fingers.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
         this.canvas.setPointerCapture(e.pointerId);
         if (this.fingers.size > 1) {
@@ -209,7 +242,7 @@ export class ConquestGame {
           return;
         }
         const p = this.view.pick(e.offsetX, e.offsetY, this.state);
-        if (p?.owner === ME) this.drag = { from: p, x: e.offsetX, y: e.offsetY, moved: false };
+        if (p?.owner === ME) this.drag = { from: p, also: [], x: e.offsetX, y: e.offsetY, moved: false };
         else this.tap = { target: p, x: e.offsetX, y: e.offsetY, moved: false };
       },
       o,
@@ -219,12 +252,19 @@ export class ConquestGame {
       e => {
         const over = this.view.pick(e.offsetX, e.offsetY, this.state);
         this.canvas.style.cursor = over ? 'pointer' : 'default';
+        this.hover = e.pointerType === 'mouse' ? over : null;
         this.slide(e);
         const d = this.drag;
         if (!d) return;
         if (Math.hypot(e.offsetX - d.x, e.offsetY - d.y) > 9) d.moved = true;
         d.x = d.moved ? e.offsetX : d.x;
         d.y = d.moved ? e.offsetY : d.y;
+        // hay que pasar por encima, no cerca: así nadie se suma sin querer
+        const join = d.moved && this.view.pick(e.offsetX, e.offsetY, this.state, 1);
+        if (join && join !== d.from && join.owner === ME && !d.also.includes(join)) {
+          d.also.push(join);
+          navigator.vibrate?.(12);
+        }
       },
       o,
     );
@@ -244,7 +284,7 @@ export class ConquestGame {
         if (!d || this.ended) return;
         const p = this.view.pick(e.offsetX, e.offsetY, this.state);
         if (d.moved) {
-          if (p && p !== d.from) this.send(d.from.id, p);
+          if (p) this.sendAll([d.from, ...d.also], p);
         } else this.selected = d.from.id;
       },
       o,
@@ -320,6 +360,22 @@ export class ConquestGame {
     if (this.order({ kind: 'send', from, to: to.id, percent: this.percent })) this.selected = from;
     else this.toast(tr('Ese planeta no tiene naves para mandar'));
   }
+  /** ataque conjunto: cada planeta manda su flota; si se suelta sobre uno propio, los demás lo refuerzan */
+  private sendAll(from: Planet[], to: Planet) {
+    const all = from.filter(p => p !== to && p.owner === ME);
+    if (all.length < 2) {
+      if (all.length) this.send(all[0].id, to);
+      return;
+    }
+    if (this.halted) return this.send(all[0].id, to);
+    const sent = all.filter(p => this.order({ kind: 'send', from: p.id, to: to.id, percent: this.percent }));
+    if (!sent.length) return this.toast(tr('Esos planetas no tienen naves para mandar'));
+    this.selected = null;
+    if (sent.length > 1) {
+      this.tellOnce(JOINT);
+      this.toast(tr('Ataque conjunto: {0} flotas', sent.length));
+    }
+  }
   private buy(id: Building | Special) {
     if (this.selected === null || this.ended) return;
     const p = this.state.planets[this.selected];
@@ -350,7 +406,7 @@ export class ConquestGame {
   }
   /** la partida está detenida: por el jugador o porque el comandante está explicando */
   private get halted() {
-    return this.paused || this.waiting || !!this.guide?.holding;
+    return this.paused || this.waiting || !!this.opening || !!this.guide?.holding;
   }
   private startGuide(side: FactionId | undefined) {
     const s = this.state,
@@ -415,29 +471,42 @@ export class ConquestGame {
   }
   /** en el teléfono, una sola vez: se puede acercar el mapa */
   private tellPinch() {
-    if (!matchMedia('(pointer: coarse)').matches) return;
-    try {
-      if (localStorage.getItem(PINCH)) return;
-      localStorage.setItem(PINCH, '1');
-    } catch {
-      return;
-    }
+    if (!matchMedia('(pointer: coarse)').matches || !this.tellOnce(PINCH)) return;
     const t = window.setTimeout(() => this.toast(tr('Pellizca con dos dedos para acercarte')), 6000);
     this.abort.signal.addEventListener('abort', () => clearTimeout(t));
   }
+  /** true solo la primera vez en este navegador */
+  private tellOnce(key: string) {
+    try {
+      if (localStorage.getItem(key)) return false;
+      localStorage.setItem(key, '1');
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  /** con tres planetas propios ya sirve atacar en grupo: se cuenta una vez, si no se ha descubierto */
+  private tellJoint() {
+    if (!guideDone('battle') || this.state.tick % 20 || this.state.planets.filter(p => p.owner === ME).length < 3)
+      return;
+    if (this.tellOnce(JOINT)) this.toast(tr('Arrastra por varios planetas tuyos y atacarán juntos'), 5200);
+  }
   private toastTimer = 0;
-  private toast(msg: string) {
+  private toast(msg: string, ms = 2200) {
     const t = this.$('#cq-toast');
     t.textContent = msg;
     t.classList.add('on');
     clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => t.classList.remove('on'), 2200);
+    this.toastTimer = window.setTimeout(() => t.classList.remove('on'), ms);
   }
 
   update(dt: number) {
     const s = this.state;
+    this.opening?.update(dt);
+    if (this.strike) this.follow(dt);
+    const pace = this.strike ? dt * STRIKE_RATE : dt;
     if (!this.halted && !this.ended) {
-      this.acc += dt;
+      this.acc += pace;
       while (this.acc >= 1 / TICK_HZ && s.winner === null) {
         this.acc -= 1 / TICK_HZ;
         // los avisos de comandos (lanzar, construir) se muestran antes de avanzar, porque `step` los limpia
@@ -448,6 +517,7 @@ export class ConquestGame {
         this.news();
         this.view.events(s);
         s.events = [];
+        this.lookAhead();
       }
       if (s.winner !== null) {
         this.ended = true;
@@ -461,10 +531,63 @@ export class ConquestGame {
     this.view.update(
       again?.state ?? s,
       again?.alpha ?? (this.ended ? 0 : this.acc * TICK_HZ),
-      this.paused || this.waiting ? 0 : dt,
+      this.paused || this.waiting ? 0 : pace,
       this.drag?.from.id ?? this.selected,
     );
     this.hud();
+  }
+
+  /** ticks que faltan para perder cada planeta propio, si nadie lo refuerza */
+  private risk = new Map<number, number>();
+  /** dos veces por segundo mira qué va a caer: avisa de lo tuyo y prepara la cámara del golpe final */
+  private lookAhead() {
+    const s = this.state;
+    this.tellJoint();
+    const blow = s.fleets.find(
+      f => f.side === ME && s.planets[f.to].core && s.planets[f.to].owner !== ME && f.arrive - s.tick <= STRIKE_TICKS,
+    );
+    if (blow && !this.strike && !calm() && falls(s, blow.arrive).some(f => f.side === ME && s.planets[f.planet].core)) {
+      this.strike = { fleet: blow.id, from: this.view.shot, t: 0 };
+      this.drag = this.tap = null;
+      this.selected = null;
+      this.el.classList.add('strike');
+    }
+    if (s.tick % 5) return;
+    const theirs = s.fleets.filter(f => f.side !== ME && s.planets[f.to].owner === ME);
+    const before = this.risk;
+    this.risk = new Map();
+    if (theirs.length)
+      for (const f of falls(s, Math.max(...theirs.map(f => f.arrive))))
+        if (f.side !== ME && f.from === ME && !this.risk.has(f.planet)) this.risk.set(f.planet, f.tick);
+    if ([...this.risk.keys()].some(id => !before.has(id))) navigator.vibrate?.([25, 40, 25]);
+  }
+  /** golpe final: la cámara baja detrás de la flota que va a tomar el Núcleo rival */
+  private follow(dt: number) {
+    const s = this.state,
+      k = this.strike!,
+      f = s.fleets.find(x => x.id === k.fleet);
+    if (!f) {
+      this.strike = null;
+      this.el.classList.remove('strike');
+      if (s.winner === null) this.view.showAll();
+      return;
+    }
+    k.t += dt;
+    const a = this.view.spot(s.planets[f.from]),
+      b = this.view.spot(s.planets[f.to]),
+      r = this.view.radius(s.planets[f.to]),
+      e = 1 - (1 - Math.min(1, k.t / 1.1)) ** 3,
+      mix = (x: number, y: number) => x + (y - x) * e,
+      yaw = Math.atan2(a.x - b.x, a.z - b.z) + 0.55 - k.t * 0.06,
+      turn = Math.atan2(Math.sin(yaw - k.from.yaw), Math.cos(yaw - k.from.yaw)),
+      far = innerWidth < innerHeight ? 1.45 : 1;
+    this.view.shoot({
+      x: mix(k.from.x, b.x),
+      z: mix(k.from.z, b.z),
+      yaw: k.from.yaw + turn * e,
+      pitch: mix(k.from.pitch, 0.3),
+      distance: mix(k.from.distance, r * (9.5 - k.t * 0.7) * far),
+    });
   }
 
   private news() {
@@ -495,11 +618,28 @@ export class ConquestGame {
   private aim() {
     const d = this.drag;
     if (!d?.moved || d.from.owner !== ME) {
-      this.view.showAim(null);
+      this.view.showAim([]);
       return;
     }
-    const over = this.view.pick(d.x, d.y, this.state);
-    this.view.showAim(d.from, over && over !== d.from ? this.view.spot(over) : this.view.ground(d.x, d.y));
+    const over = this.view.pick(d.x, d.y, this.state),
+      from = [d.from, ...d.also].filter(p => p !== over && p.owner === ME);
+    this.view.showAim(from, over && over !== d.from ? this.view.spot(over) : this.view.ground(d.x, d.y));
+  }
+
+  private odds: { key: string; result: Outlook | null } = { key: '', result: null };
+  /** a qué se apunta y qué pasaría: al arrastrar, o con el ratón sobre un planeta ajeno teniendo uno propio elegido */
+  private aimed(): { to: Planet; result: Outlook } | null {
+    const s = this.state,
+      d = this.drag?.moved ? this.drag : null;
+    if (this.ended || this.opening || this.strike) return null;
+    const to = d ? this.view.pick(d.x, d.y, s) : this.hover,
+      chosen = this.selected === null ? null : s.planets[this.selected],
+      from = d ? [d.from, ...d.also] : chosen ? [chosen] : [],
+      ours = from.filter(p => p.owner === ME && p !== to).map(p => p.id);
+    if (!to || to.owner === ME || !ours.length) return null;
+    const key = [s.tick, to.id, this.percent, ...ours].join();
+    if (key !== this.odds.key) this.odds = { key, result: outlook(s, ME, ours, to.id, this.percent) };
+    return this.odds.result && { to, result: this.odds.result };
   }
 
   /** ¿alcanza lo que mandarías desde `from` para tomar `to`? */
@@ -529,13 +669,40 @@ export class ConquestGame {
     set('#cq-time', `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`);
     set('#cq-ledger', `${tr('ledger {0}/{1}', Math.floor(s.tick / LEDGER_TICKS), MATCH_LEDGERS)}`);
 
-    const over = this.drag?.moved ? this.view.pick(this.drag.x, this.drag.y, s) : null;
+    const aimed = again ? null : this.aimed(),
+      odds = this.$('#cq-odds'),
+      joined = this.drag?.moved ? this.drag.also : [];
+    odds.hidden = !aimed;
+    if (aimed) {
+      const { to, result: o } = aimed,
+        { x, z } = this.view.spot(to),
+        at = this.view.screen(x, this.view.radius(to) * 1.5, z),
+        text = !o.won
+          ? o.short === 1
+            ? tr('Te falta 1 nave')
+            : tr('Te faltan {0} naves', o.short)
+          : to.core
+            ? tr('¡Cae el Núcleo!')
+            : o.left === 1
+              ? tr('Ganas: te queda 1 nave')
+              : tr('Ganas: te quedan {0} naves', o.left);
+      if (odds.textContent !== text) odds.textContent = text;
+      odds.classList.toggle('win', o.won);
+      const half = odds.offsetWidth / 2 + 8;
+      odds.style.transform = `translate(${Math.max(half, Math.min(innerWidth - half, at.x)).toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -120%)`;
+    }
     for (const p of s.planets) {
       const l = this.labels[p.id],
         at = this.view.labelAt(p);
       l.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -20%)`;
-      const target = over === p && this.drag && this.drag.from !== p && p.owner !== ME;
-      l.className = `cq-label ${p.core ? 'core' : ''} o${p.owner} ${this.selected === p.id ? 'sel' : ''} ${target ? (this.forecast(this.drag!.from, p) ? 'win' : 'lose') : ''}`;
+      const due = again || this.ended ? undefined : this.risk.get(p.id),
+        alarm = l.children[1] as HTMLElement;
+      alarm.hidden = due === undefined || p.owner !== ME;
+      if (!alarm.hidden) {
+        const say = tr('Cae en {0} s', Math.max(1, Math.ceil((due! - s.tick) / TICK_HZ)));
+        if (alarm.textContent !== say) alarm.textContent = say;
+      }
+      l.className = `cq-label ${p.core ? 'core' : ''} o${p.owner} ${this.selected === p.id || joined.includes(p) ? 'sel' : ''} ${aimed?.to === p ? (aimed.result.won ? 'win' : 'lose') : ''} ${alarm.hidden ? '' : 'risk'}`;
       const n =
         String(Math.ceil(p.owner === NEUTRAL ? total(p) : p.fighters)) +
         (p.bombers ? ` ◆${p.bombers}` : '') +
@@ -614,6 +781,8 @@ export class ConquestGame {
       end: Ending = s.winner === ME ? 'won' : s.winner === NEUTRAL ? 'tie' : 'lost',
       me = this.siege?.me.id ?? this.side ?? 'nova';
     this.guide?.destroy();
+    this.strike = null;
+    this.el.classList.remove('strike');
     this.el.classList.add('fin');
     const css = getComputedStyle(this.el),
       core = s.planets.find(p => p.core && (end === 'lost' ? p.id === 0 : p.id === 1)) ?? s.planets[0];
@@ -726,6 +895,7 @@ export class ConquestGame {
 
   dispose() {
     this.guide?.destroy();
+    this.opening?.destroy();
     this.finale?.destroy();
     this.abort.abort();
     this.view.dispose();

@@ -148,6 +148,9 @@ interface Site {
   building: Building | null;
   owner: Owner;
   ring?: THREE.Group;
+  /** el anillo del dueño anterior, que se suelta al caer el Núcleo */
+  wreck?: { g: THREE.Group; t: number };
+  fallen?: boolean;
   tick?: (t: number) => void;
   grow: number;
 }
@@ -164,7 +167,8 @@ export class ConquestView {
   >;
   private swarms: Record<Owner, Record<(typeof KINDS)[number], Swarm>>;
   private trails: Trails;
-  private aim: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  /** una flecha por cada planeta que ataca */
+  private aims: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[] = [];
   private models = new Map<Building, Model>();
   private t = 0;
   private yaw = 0;
@@ -242,7 +246,6 @@ export class ConquestView {
       this.gates = [gates[0], gates[1]];
       this.accent = theme.accent;
     }
-    this.aim = this.aimLine();
     rig.setFov(FOV);
     rig.minDist = 60;
     rig.maxDist = 900;
@@ -471,12 +474,21 @@ export class ConquestView {
     return mesh;
   }
 
-  /** `to`: un planeta, o el punto del plano bajo el dedo */
-  showAim(planet: Planet | null, to?: { x: number; z: number }, color = TEAM[0]) {
-    this.aim.visible = !!planet && !!to;
-    if (!planet || !to) return;
-    const from = this.spot(planet);
-    const pos = this.aim.geometry.attributes.position,
+  /** flechas desde cada planeta hasta `to`: otro planeta, o el punto del plano bajo el dedo */
+  showAim(planets: Planet[], to?: { x: number; z: number }, color = TEAM[0]) {
+    while (this.aims.length < planets.length) this.aims.push(this.aimLine());
+    this.aims.forEach((aim, i) => {
+      aim.visible = !!planets[i] && !!to;
+      if (aim.visible) this.stretch(aim, this.spot(planets[i]), to!, color);
+    });
+  }
+  private stretch(
+    aim: ConquestView['aims'][number],
+    from: { x: number; z: number },
+    to: { x: number; z: number },
+    color: THREE.Color,
+  ) {
+    const pos = aim.geometry.attributes.position,
       dx = to.x - from.x,
       dz = to.z - from.z,
       l = Math.hypot(dx, dz) || 1,
@@ -491,7 +503,7 @@ export class ConquestView {
         pos.setXYZ(row * 41 + i, from.x + dx * k - (dz / l) * w * sgn, y, from.z + dz * k + (dx / l) * w * sgn);
     }
     pos.needsUpdate = true;
-    this.aim.material.uniforms.uC.value.copy(color);
+    aim.material.uniforms.uC.value.copy(color);
   }
 
   /** posición en pantalla (px) de un punto del mundo */
@@ -511,7 +523,8 @@ export class ConquestView {
     const k = -ray.ray.origin.y / ray.ray.direction.y;
     return { x: ray.ray.origin.x + ray.ray.direction.x * k, z: ray.ray.origin.z + ray.ray.direction.z * k };
   }
-  pick(px: number, py: number, s: State): Planet | null {
+  /** `reach`: cuánto se perdona alrededor del planeta */
+  pick(px: number, py: number, s: State, reach = 1.45): Planet | null {
     let best: Planet | null = null,
       bd = Infinity;
     for (const p of s.planets) {
@@ -519,7 +532,7 @@ export class ConquestView {
         c = this.screen(x, 0, z),
         e = this.screen(x + Math.cos(this.yaw) * this.radius(p), 0, z - Math.sin(this.yaw) * this.radius(p));
       const d = Math.hypot(c.x - px, c.y - py),
-        r = Math.max(26, Math.hypot(c.x - e.x, c.y - e.y) * 1.45);
+        r = Math.max(18 * reach, Math.hypot(c.x - e.x, c.y - e.y) * reach);
       if (d < r && d < bd) {
         best = p;
         bd = d;
@@ -549,6 +562,7 @@ export class ConquestView {
         this.fx.wave(at, c, r * 4.2, 1.4);
         this.fx.explode(above, colorOf(e.previous), Math.min(12, 3 + e.losses * 0.2));
         this.space.rig.shake(p.core ? 0.9 : 0.16);
+        site.fallen = p.core;
         if (p.core)
           for (let i = 0; i < 9; i++)
             this.fx.explode(above.clone().add(this.d.randomDirection().multiplyScalar(r * 1.3)), c, 12);
@@ -579,6 +593,15 @@ export class ConquestView {
           if (!this.models.has(p.building)) this.models.set(p.building, BUILDING_MODEL[p.building]());
           this.place(site.mount, this.models.get(p.building)!, p.owner);
         } else site.mount.clear();
+        if (site.ring && site.fallen) {
+          site.wreck?.g.removeFromParent();
+          const g = new THREE.Group();
+          g.rotation.copy(site.ring.rotation);
+          g.add(...site.ring.children);
+          site.mesh.group.add(g);
+          site.wreck = { g, t: 0 };
+          site.fallen = false;
+        }
         if (site.ring)
           this.place(
             site.ring,
@@ -592,6 +615,21 @@ export class ConquestView {
       site.mount.scale.setScalar(Math.max(0.01, e * (0.92 + p.size * 0.14)));
       site.mesh.update(t, dt);
       if (site.ring) site.ring.rotation.y = t * 0.05;
+      if (site.wreck) {
+        // el anillo roto se abre, se inclina y se hunde mientras se levanta el del vencedor
+        const { g } = site.wreck,
+          k = (site.wreck.t += dt) / 2.4;
+        g.scale.setScalar((1 + k * 1.1) * (1 - THREE.MathUtils.smoothstep(k, 0.55, 1)) + 0.001);
+        g.rotation.x += dt * 0.55;
+        g.rotation.z += dt * 0.4;
+        g.position.y = -k * k * site.r * 2.2;
+        site.ring!.scale.setScalar(Math.max(0.01, THREE.MathUtils.smootherstep(k, 0.45, 1)));
+        if (k >= 1) {
+          g.removeFromParent();
+          site.wreck = undefined;
+          site.ring!.scale.setScalar(1);
+        }
+      }
       site.tick?.(t);
       const u = site.base.material.uniforms;
       u.uT.value = t;
@@ -613,7 +651,7 @@ export class ConquestView {
     for (const f of s.fleets) this.fly(s, f, now, shoot);
     for (const o of [0, 1, -1] as Owner[]) for (const k of KINDS) this.swarms[o][k].end();
     this.trails.end();
-    this.aim.material.uniforms.uT.value = t;
+    for (const a of this.aims) a.material.uniforms.uT.value = t;
     this.fx.update(dt);
   }
   private ringModel?: Model;
