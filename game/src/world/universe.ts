@@ -1626,9 +1626,11 @@ export class Universe {
       }
     }
     const hand = fly && !this.autopilot;
-    if (!this.cinema && !this.autopilot && want.lengthSq() < 1 && !this.orbit)
+    // junto a un mundo gigante, al soltar los mandos la nave no se clava: sigue con lo que trae y entra en órbita
+    const drift = this.drifting(dt, hand && !f && !r && !pushed && !rise && !helm.looking);
+    if (!this.cinema && !this.autopilot && want.lengthSq() < 1 && !this.orbit && !drift)
       want.add(yieldTo(this.ship.position, this.bodies) as THREE.Vector3);
-    this.shipVel.lerp(want, 1 - Math.exp(-dt * 4));
+    this.shipVel.lerp(want, 1 - Math.exp(-dt * (drift ? 0.9 : 4)));
     this.ship.position.addScaledVector(this.shipVel, dt);
     // contra una estación resbala por el borde: ni la atraviesa ni se queda clavada
     const at = this.ship.position,
@@ -1719,7 +1721,10 @@ export class Universe {
         Math.abs(this.shipVel.y) > 45,
       );
     this.ship.scale.setScalar(
-      helm.size * (1 - 0.3 * (this.settled += ((this.orbit ? 1 : 0) - this.settled) * (1 - Math.exp(-dt * 1.5)))),
+      helm.size *
+        (1 +
+          (this.chosen ? -0.3 : 0.2) *
+            (this.settled += ((this.orbit ? 1 : 0) - this.settled) * (1 - Math.exp(-dt * 1.5)))),
     );
     // las cinemáticas ponen su propio plano; el del timón solo ocupa el sitio si está libre
     if (!film && (rig.pose === null || rig.pose === helm.pose)) rig.pose = helm.pose.k > 0 ? helm.pose : null;
@@ -1868,22 +1873,41 @@ export class Universe {
     this.showCabin(dt);
   }
 
+  /** segundos sin tocar los mandos junto a un mundo gigante */
+  private idle = 0;
+  /** quien llega a un mundo gigante volando a mano también se queda dándole vueltas, en cuanto suelta los mandos */
+  private drifting(dt: number, hands: boolean): boolean {
+    const n = this.current;
+    if (!hands || !n || !colossal(n) || this.toObservatory || this.frozen || this.party || this.scouts || calm()) {
+      this.idle = 0;
+      return false;
+    }
+    if ((this.idle += dt) > 0.7) {
+      const [x, z] = nodeWorldPos(n),
+        p = this.ship.position;
+      this.toObservatory = true;
+      this.orbit = new Orbit({ x: p.x - x, y: this.alt - nodeY(n), z: p.z - z }, this.shipVel);
+      this.shipVel.set(0, 0, 0);
+    }
+    return true;
+  }
+
   /** la vuelta que da la nave al planeta elegido */
   private orbit: Orbit | null = null;
   /** está por entrar en órbita: la cámara ya empieza a girar hacia el planeta */
   private get closing() {
     return !!this.route?.loop && !!this.autopilot && this.autopilot.distanceTo(this.ship.position) < 90;
   }
-  /** 0..1: cuánto lleva asentada en ella; la nave se ve más pequeña junto al planeta */
+  /** 0..1: cuánto lleva asentada en ella; la nave se ve más pequeña junto a un planeta y algo mayor junto a un mundo gigante */
   private settled = 0;
   /** alrededor de qué se da la vuelta: el planeta elegido o el mundo gigante al que se llegó */
-  private hub(): { x: number; y: number; z: number; r: number; giant: boolean } | null {
+  private hub(): { x: number; y: number; z: number; r: number } | null {
     const s = this.chosen,
       n = this.current;
-    if (s) return s === this.currentStar ? { x: s.x, y: s.y, z: s.z, r: s.size * 1.5 + 15, giant: false } : null;
+    if (s) return s === this.currentStar ? { x: s.x, y: s.y, z: s.z, r: s.size * 1.5 + 15 } : null;
     if (!this.toObservatory || !n || !colossal(n)) return null;
     const [x, z] = nodeWorldPos(n);
-    return { x, y: nodeY(n), z, r: reach(n) - 6, giant: true };
+    return { x, y: nodeY(n), z, r: reach(n) - 6 };
   }
   /** junto a su destino, la nave le da vueltas sin haberse detenido; devuelve hacia dónde apunta, o null si no está en órbita */
   private roundTrip(dt: number): THREE.Vector3 | null {
@@ -1901,8 +1925,8 @@ export class Universe {
     p.x = c.x + rel.x;
     p.z = c.z + rel.z;
     this.alt = c.y + rel.y;
-    // la cámara acompaña la vuelta; ante un mundo gigante se queda quieta, porque alrededor hay otros
-    if (this.freeView && !c.giant) {
+    // la cámara acompaña la vuelta: la nave siempre queda a la vista, por delante del planeta
+    if (this.freeView) {
       const step = Math.atan2(rel.x, rel.z) - was;
       this.space.rig.rotate(Math.atan2(Math.sin(step), Math.cos(step)), 0);
     }
@@ -1987,7 +2011,7 @@ export class Universe {
     // de un mundo gigante caben el planeta y la estructura que lleva encima
     const [sx, sz] = seen ? nodeWorldPos(seen) : [0, 0],
       st = seen
-        ? { x: sx, y: dish ? 0 : nodeY(seen) + 7, z: sz, size: dish ? 56 : 45 }
+        ? { x: sx, y: dish ? 0 : nodeY(seen) + 11, z: sz, size: dish ? 56 : 45 }
         : this.closing || this.currentStar === this.chosen
           ? this.chosen
           : null,
@@ -1995,7 +2019,9 @@ export class Universe {
       el = this.space.renderer.domElement;
     if (st && still) {
       const tall = el.clientWidth < el.clientHeight,
-        distance = st.size * (tall ? 6.4 : 5.8) + (tall ? 44 : 38);
+        giant = !!seen && !dish,
+        // a un mundo gigante la cámara se arrima más: así ningún otro se cruza mientras le da la vuelta
+        distance = giant ? (tall ? 222 : 212) : st.size * (tall ? 6.4 : 5.8) + (tall ? 44 : 38);
       if (!this.freeView) {
         this.freeView = { pitch: rig.aim.pitch, distance: Math.min(900, rig.aim.distance) };
         // desde detrás de la nave y un poco de lado: caben ella y el planeta
@@ -2003,7 +2029,7 @@ export class Universe {
           bx = by.x - st.x,
           bz = by.z - st.z,
           turns = this.orbit?.side ?? (this.shipVel.x * bz - this.shipVel.z * bx < 0 ? -1 : 1);
-        const side = Math.atan2(bx, bz) - (tall ? 0.4 : 0.75) * turns,
+        const side = Math.atan2(bx, bz) - (tall ? (giant ? 0.2 : 0.4) : 0.75) * turns,
           at = new THREE.Vector3(st.x, st.y, st.z);
         const behind = dish
             ? side
@@ -2015,7 +2041,7 @@ export class Universe {
                 this.giants.map(g => g.obj.position).filter(o => o.distanceTo(at) > COLOSSUS),
               ),
           turn = behind - rig.aim.yaw;
-        rig.frame(rig.aim.yaw + (dish ? 0 : Math.atan2(Math.sin(turn), Math.cos(turn))), 0.4, distance);
+        rig.frame(rig.aim.yaw + (dish ? 0 : Math.atan2(Math.sin(turn), Math.cos(turn))), giant ? 0.26 : 0.4, distance);
       }
       // la ficha sube desde abajo: el planeta se centra en lo que queda libre por encima
       const wide = el.clientWidth > 760,
