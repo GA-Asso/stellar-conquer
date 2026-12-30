@@ -233,7 +233,7 @@ export function showLanding(play: () => Promise<void>) {
         <p class="lp-note">${tr('Es una red de prueba: nada tiene valor real. Los encargos, la tienda y la Guerra total todavía son una simulación en tu navegador.')}</p></section>
       <section class="lp-end"><img src="${helmet}" alt="" loading="lazy" width="1100" height="1100"><div><h2>${tr('Tu bando te espera')}</h2><button class="lp-btn big" data-play>${tr('Jugar ahora')}${ARROW}</button></div></section>
     </main>
-    <footer class="lp-foot"><span>${tr('Hecho para Stellar Hacks: Full Orbit')}</span><a href="${REPO}" target="_blank" rel="noopener">GitHub</a><span>${tr('Imágenes y videos del viaje creados con Kling AI')}</span></footer>`;
+    <footer class="lp-foot"><span>${tr('Hecho para Stellar Hacks: Full Orbit')}</span><a href="${REPO}" target="_blank" rel="noopener">GitHub</a><a href="/licenses.txt" target="_blank" rel="noopener">${tr('Licencias')}</a><span>${tr('Imágenes y videos del viaje y de los comandantes creados con Kling AI. Voces y música, con ElevenLabs')}</span></footer>`;
   document.documentElement.classList.add('lp-on');
   document.body.appendChild(d);
   wireLang(d);

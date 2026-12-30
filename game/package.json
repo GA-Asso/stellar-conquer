@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "verify": "node ../infra/verify.mjs",
+    "licenses:write": "node scripts/licenses.mjs",
     "check:docs": "node ../infra/check-docs.mjs",
     "check:testnet": "node ../infra/check-contracts.mjs",
     "e2e:duel": "node scripts/e2e-duel.mjs XLM",
