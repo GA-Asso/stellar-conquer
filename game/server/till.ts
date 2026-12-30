@@ -43,6 +43,12 @@ const down = () =>
     'The payment service is not answering. You were not charged; try again soon',
   );
 
+/** ¿el pago falló porque no se pudo preguntar? Un corte no es un «no»: el agente no debe volver a pagar por él */
+export const cutOff = (reason: unknown) =>
+  typeof reason === 'string' && /fetch failed|time[d-]? ?out|abort|socket|econn|facilitator|\b50\d\b/i.test(reason);
+const unclear = () =>
+  new Refusal(502, 'payment_unclear', 'The payment could not be confirmed. Check your account before you pay again');
+
 export function x402Till(): Till {
   // el mismo pago mandado dos veces a la vez se liquida una sola, pero el intermediario contesta «cobrado» a las dos. Se mira la
   // transacción y no lo que mandó el agente, que se puede retocar sin romper la firma
@@ -99,6 +105,8 @@ export function x402Till(): Till {
       const r = await server.processHTTPRequest(context).catch(() => {
         throw down();
       });
+      if (r.type === 'payment-error' && cutOff((r.response.body as { error?: unknown } | undefined)?.error))
+        throw down();
       if (r.type === 'payment-error') return { paid: false, response: r.response };
       // sin cobro no hay respuesta: una ruta mal configurada se cierra, no se regala
       if (r.type !== 'payment-verified') throw down();
@@ -108,12 +116,9 @@ export function x402Till(): Till {
           const done = await server
             .processSettlement(r.paymentPayload, r.paymentRequirements, r.declaredExtensions, { request: context })
             .catch(() => {
-              throw new Refusal(
-                502,
-                'payment_unclear',
-                'The payment could not be confirmed. Check your account before you pay again',
-              );
+              throw unclear();
             });
+          if (!done.success && (cutOff(done.errorReason) || cutOff(done.errorMessage))) throw unclear();
           if (!done.success) return { ok: false, response: done.response };
           if (done.network !== NETWORK || !done.transaction || !first(done.transaction))
             throw new Refusal(402, 'payment_used', 'This payment was already used. Sign a new one');

@@ -16,7 +16,7 @@ import { callOf, PLANETS, refusal, type Built, type Chain, type RawMarket } from
 import { desk } from '../server/desk';
 import { fresh, limiter, once } from '../server/guard';
 import { atLeast, fair, parseOrder, shown, units } from '../server/rules';
-import type { Till } from '../server/till';
+import { cutOff, type Till } from '../server/till';
 // @ts-expect-error es un guion sin tipos, para que cualquiera lo copie
 import * as agent from '../scripts/agent-check.mjs';
 
@@ -241,6 +241,17 @@ describe('servicio para agentes: aguante', () => {
     });
     await expect(get('x')).rejects.toThrow();
     expect(await get('x')).toBe(2);
+  });
+  it('un corte del servicio de cobro no se confunde con un pago rechazado', () => {
+    for (const e of ['fetch failed', 'Facilitator verify failed (500)', 'The operation was aborted due to timeout'])
+      expect(cutOff(e)).toBe(true);
+    for (const e of [
+      'invalid_exact_stellar_payload_simulation_failed',
+      'No matching payment requirements',
+      undefined,
+      {},
+    ])
+      expect(cutOff(e)).toBe(false);
   });
   it('un pago ya usado no vale otra vez', () => {
     const first = once(2);
