@@ -71,7 +71,7 @@ Sin variables de entorno, llaves ni cuentas. Hace falta Node 22.12 o posterior y
 
 | Pregunta | Comando | Tiempo |
 |---|---|---|
-| ¿Compila y pasa sus pruebas? | `cd game && pnpm test && pnpm build` (250 pruebas) | menos de un minuto |
+| ¿Compila y pasa sus pruebas? | `cd game && pnpm test && pnpm build` (256 pruebas) | menos de un minuto |
 | ¿Los contratos pasan las suyas? | `cd contracts && cargo test` (104 pruebas, pide Rust) | unos minutos la primera vez |
 | ¿Existen las direcciones y se apuntan entre sí? | `cd game && pnpm check:testnet` | segundos |
 | ¿El código publicado es el de este repositorio? | `cd game && pnpm check:testnet --build` (pide Rust 1.93.1 y la CLI 30 de Stellar) | cerca de un minuto |
@@ -246,8 +246,8 @@ Al elegir bando, tu comandante hace su entrada: Zenit, Magnar o Aurum. Dura unos
 
 ![Salida del hangar](docs/img/salida.jpg)
 
-Vuelas en una nave nodriza que sale del hangar del Observatorio: enciende motores, se abren las compuertas y empieza el
-viaje (se puede saltar). Visitar un proyecto no paga: el premio está en conquistarlo. Con **Enviar exploradores** (tecla E) salen cuatro naves que escanean planetas ajenos cercanos y te
+Un robot mira los mundos desde el Observatorio, baja al hangar y arranca tu nave desde la cabina; la cámara sigue detrás de la
+nave hasta que tomas el mando (se puede saltar). Visitar un proyecto no paga: el premio está en conquistarlo. Con **Enviar exploradores** (tecla E) salen cuatro naves que escanean planetas ajenos cercanos y te
 dicen quién los controla, su defensa y su recompensa. Al conquistar, sus escuadrones atacan mientras Stellar abre la batalla.
 
 ![Ataque a un planeta](docs/img/ataque.jpg)
@@ -1135,7 +1135,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 250 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 256 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```

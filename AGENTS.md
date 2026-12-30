@@ -26,7 +26,7 @@ Live version: https://stellar-conquer.vercel.app. It needs JavaScript and WebGL,
 
 | Command | What it proves | Needs |
 |---|---|---|
-| `cd game && pnpm test` | 250 tests: both simulations, economy, CCTP encoding, security policy, translations | Node |
+| `cd game && pnpm test` | 256 tests: both simulations, economy, CCTP encoding, security policy, translations | Node |
 | `cd game && pnpm build` | Types (strict) and production build | Node |
 | `cd contracts && cargo test` | 104 contract tests | Rust |
 | `cd game && pnpm check:testnet` | The addresses exist, our contracts point to each other, tokens derive from their issuer and third-party contracts are the ones each project publishes. Read only | Network |
