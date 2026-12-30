@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-server/
 .env
 .env.local
 .DS_Store
@@ -7,3 +8,4 @@ dist/
 .vercel
 contracts/duel/test_snapshots/
 contracts/mine/test_snapshots/
+.agent-key
