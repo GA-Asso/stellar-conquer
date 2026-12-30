@@ -4,6 +4,7 @@
 // hace una cuenta de gas desechable que se fondea con Friendbot. No tiene ningún permiso sobre la wallet ni sobre el
 // mapa: solo paga. En mainnet su lugar lo toma un relayer (OpenZeppelin Relayer) detrás de un servidor.
 import { tr } from '../i18n';
+import { sturdy } from './sturdy';
 import {
   Account,
   Address,
@@ -20,9 +21,13 @@ import {
 } from '@stellar/stellar-sdk';
 
 export const RPC = 'https://soroban-testnet.stellar.org';
+/** el que responde cuando el de arriba se cae o se demora; está en la lista oficial de proveedores de Stellar */
+export const RPC_SPARE = 'https://rpc.ankr.com/stellar_testnet_soroban';
 export const PASSPHRASE = 'Test SDF Network ; September 2015';
 const FRIENDBOT = 'https://friendbot.stellar.org';
 const GAS = 'stellar-conquer.testnet-gas';
+// el SDK y el kit de la wallet crean por dentro sus propias conexiones a `RPC`: aquí se cubren todas a la vez
+globalThis.fetch = sturdy(globalThis.fetch.bind(globalThis), RPC, RPC_SPARE);
 export const server = new rpc.Server(RPC);
 
 export class ChainError extends Error {
@@ -37,7 +42,7 @@ const contractCode = (raw: string) => Number(/Error\(Contract, #(\d+)\)/.exec(ra
 
 /** pide XLM de prueba para una cuenta (G…) o una wallet-contrato (C…) */
 export async function friendbot(address: string) {
-  const r = await fetch(`${FRIENDBOT}?addr=${address}`);
+  const r = await retry(() => fetch(`${FRIENDBOT}?addr=${address}`, { signal: AbortSignal.timeout(25_000) }), 2);
   if (r.ok) return;
   const body = await r.text();
   // ya tenía fondos: para nosotros es lo mismo
@@ -99,6 +104,13 @@ export async function retry<T>(f: () => Promise<T>, times = 3): Promise<T> {
 export const busy = (r: Pick<rpc.Api.SendTransactionResponse, 'status' | 'errorResult'>) =>
   r.status === 'TRY_AGAIN_LATER' ||
   (r.status === 'ERROR' && /tx_bad_seq|tx_insufficient_fee/.test(JSON.stringify(r.errorResult ?? '')));
+
+/** ¿ya está en la red una transacción que un nodo dijo no aceptar? */
+export const landed = (hash: string): Promise<boolean> =>
+  server.getTransaction(hash).then(
+    r => r.status !== 'NOT_FOUND',
+    () => false,
+  );
 
 export interface Sent {
   hash: string;
@@ -177,10 +189,12 @@ async function deliver(
     // no llegó a entrar en la red (otra pestaña usó la misma cuenta, o va llena): con la secuencia nueva sirve la misma firma
     for (let n = 1; n < 4 && busy(sent); n++) {
       await new Promise(ok => setTimeout(ok, 2500 * n));
+      // con un nodo lento se envía por dos sitios: puede que la primera ya haya entrado
+      if (await landed(sent.hash)) break;
       source = await retry(() => server.getAccount(kp.publicKey()));
       sent = await send();
     }
-    if (sent.status === 'ERROR' || sent.status === 'TRY_AGAIN_LATER')
+    if ((sent.status === 'ERROR' || sent.status === 'TRY_AGAIN_LATER') && !(await landed(sent.hash)))
       throw new ChainError(tr('Stellar no aceptó la transacción'));
     onSent?.(sent.hash);
     return retry(() => server.pollTransaction(sent.hash, { attempts: 30, sleepStrategy: () => 1000 }), 5);

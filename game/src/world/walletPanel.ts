@@ -44,6 +44,7 @@ export function walletPanel(root: HTMLElement, o: WalletPanelOptions) {
     /* se avisa al pulsar */
   });
   let busy = false,
+    slow = false,
     setup = false,
     error = '',
     funds: Funds | null = null,
@@ -61,12 +62,18 @@ export function walletPanel(root: HTMLElement, o: WalletPanelOptions) {
     busy = true;
     error = '';
     draw();
+    // con la red sana todo cabe en ese tiempo: si no, se dice y se deja seguir jugando mientras termina
+    const late = setTimeout(() => {
+      slow = true;
+      draw();
+    }, 20_000);
     try {
       await f(await chain);
     } catch (e) {
       error = e instanceof Error ? esc(e.message) : tr('No se pudo completar');
     }
-    busy = false;
+    clearTimeout(late);
+    busy = slow = false;
     if (step(loadWallet()) === 3) setup = false;
     draw();
     o.onChange();
@@ -106,7 +113,7 @@ export function walletPanel(root: HTMLElement, o: WalletPanelOptions) {
     if (busy || w)
       return `<div class="w-id"><img src="${logo}" alt="" width="64" height="64"><div><h2>${busy ? tr('Un momento…') : tr('Falta un toque')}</h2><p>${busy ? tr('Todo tarda alrededor de medio minuto. Confirma con tu huella cuando te la pida.') : now === 2 ? tr('Confirma con tu huella y juegas 24 horas sin que te la vuelva a pedir. Ese permiso no puede mover tus monedas.') : tr('Tu wallet ya está creada. Sigamos donde se quedó.')}</p></div></div>
       <ol class="w-steps">${DOING.map((text, i) => `<li class="${i < now ? 'done' : i === now ? 'now' : ''}"><i>${i < now ? '✓' : i + 1}</i><div><strong>${text}</strong></div>${i === now && busy ? '<em class="b-spin"></em>' : ''}</li>`).join('')}</ol>
-      ${error ? `<p class="w-error" role="alert">${error}</p>` : ''}${busy ? '' : `<button class="u-cta w-main" id="w-go" ${here || now === 1 ? '' : 'disabled'}>${now === 2 ? tr('Confirmar con mi huella') : tr('Continuar')}</button>${here ? '' : noPasskeys()}<div class="u-foot">${skip()}</div>`}`;
+      ${error ? `<p class="w-error" role="alert">${error}</p>` : ''}${busy ? (slow ? `<p class="u-note" role="status">${tr('Stellar está tardando más de lo normal. Si ya confirmaste con tu huella, puedes seguir jugando: esto termina solo.')}</p><div class="u-foot"><button class="u-btn" id="w-skip">${tr('Seguir jugando mientras tanto')}</button></div>` : '') : `<button class="u-cta w-main" id="w-go" ${here || now === 1 ? '' : 'disabled'}>${now === 2 ? tr('Confirmar con mi huella') : tr('Continuar')}</button>${here ? '' : noPasskeys()}<div class="u-foot">${skip()}</div>`}`;
     return `<div class="w-id"><img src="${logo}" alt="" width="64" height="64"><div><h2>${tr('Crea tu wallet')}</h2><p>${tr('Es tu cuenta en el juego: ahí quedan tus monedas y los planetas que ganes.')}</p></div></div>
       <ul class="w-why"><li>${ICON.finger}<b>${tr('Sin contraseñas')}</b><span>${tr('Usas tu huella, tu cara o el PIN de tu equipo.')}</span></li><li>${ICON.gift}<b>${tr('Gratis')}</b><span>${tr('Llega con 10,000 XLM de prueba para jugar.')}</span></li><li>${ICON.lock}<b>${tr('Solo tuya')}</b><span>${tr('Nadie más puede mover lo que hay dentro, ni nosotros.')}</span></li></ul>
       ${error ? `<p class="w-error" role="alert">${error}</p>` : ''}

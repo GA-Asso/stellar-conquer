@@ -2,7 +2,7 @@
 // La llave secreta no sale de este archivo: nadie puede pedirla, ni se guarda, ni se enseña.
 import { Asset, BASE_FEE, Keypair, Operation, TransactionBuilder } from '@stellar/stellar-sdk';
 import { tr } from '../i18n';
-import { busy, ChainError, friendbot, PASSPHRASE, retry, server } from './net';
+import { busy, ChainError, friendbot, landed, PASSPHRASE, retry, server } from './net';
 
 export interface Pen {
   /** la llave pública, que es también la dirección */ address: string;
@@ -53,9 +53,10 @@ export async function pay(from: Pen, to: string, xlm: number, onSent?: (hash: st
   let sent = await send();
   for (let n = 1; n < 4 && busy(sent); n++) {
     await new Promise(ok => setTimeout(ok, 2000 * n));
+    if (await landed(sent.hash)) break;
     sent = await send();
   }
-  if (sent.status === 'ERROR' || sent.status === 'TRY_AGAIN_LATER')
+  if ((sent.status === 'ERROR' || sent.status === 'TRY_AGAIN_LATER') && !(await landed(sent.hash)))
     throw new ChainError(tr('Stellar no aceptó la transacción'));
   onSent?.(sent.hash);
   const done = await retry(() => server.pollTransaction(sent.hash, { attempts: 60, sleepStrategy: () => 400 }), 5),

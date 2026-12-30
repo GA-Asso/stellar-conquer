@@ -2860,5 +2860,7 @@
  "El universo en 3D": "The 3D universe",
  "El código de los contratos": "The contracts' code",
  "El código del juego": "The game's code",
- "Construido con": "Built with"
+ "Construido con": "Built with",
+ "Stellar está tardando más de lo normal. Si ya confirmaste con tu huella, puedes seguir jugando: esto termina solo.": "Stellar is taking longer than usual. If you already confirmed with your fingerprint, you can keep playing: this finishes on its own.",
+ "Seguir jugando mientras tanto": "Keep playing meanwhile"
 }
