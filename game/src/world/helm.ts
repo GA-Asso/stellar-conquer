@@ -315,6 +315,13 @@ export class Helm {
     this.yaw = rotation + Math.PI;
   }
 
+  /** la cámara empieza ya detrás de la nave, sin acercarse a ella */
+  board() {
+    this.k = this.seat === 'map' ? 0 : 1;
+    this.settle = true;
+  }
+  private settle = false;
+
   /** gira con el mando; `auto` y `rise`: rumbo y subida del piloto automático, que lleva la vista si el jugador no la está moviendo */
   steer(dt: number, side: number, auto: number | null, rise = 0) {
     this.turn += (side - this.turn) * (1 - Math.exp(-dt * 6));
@@ -371,10 +378,13 @@ export class Helm {
         this.b.z = wall.z;
       }
     }
-    const stick = was === 0 || cabin ? 1 : 1 - Math.exp(-dt * 13);
     // la cámara acompaña a la nave y solo se retrasa un poco: a toda velocidad se tiene que ver grande
     this.a2.copy(ship.position).sub(this.wasAt);
     this.wasAt.copy(ship.position);
+    // si se saltó la salida, la nave cambió de sitio de golpe: la cámara aparece ya en el suyo, sin venir desde el hangar
+    const hop = this.settle && this.a2.lengthSq() >= 900,
+      stick = was === 0 || cabin || hop ? 1 : 1 - Math.exp(-dt * 13);
+    this.settle = false;
     if (this.a2.lengthSq() < 900) {
       this.a2.multiplyScalar(0.88);
       this.eye.add(this.a2);

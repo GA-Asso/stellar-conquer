@@ -42,7 +42,7 @@ function robotParts(): Record<Limb, Model> {
             [0, 0.32, 0.2],
             [0.2, 0.24, 0.15],
           ],
-          10,
+          20,
         ),
         [0, 0, 0],
       );
@@ -56,26 +56,48 @@ function robotParts(): Record<Limb, Model> {
             [0.16, 0.5, 0.38, 0.02],
             [0.4, 0.3, 0.22, -0.03],
           ],
-          14,
+          28,
         ),
         [0, 0.72, 0],
       );
-      x.add(
-        'team',
-        plate(
-          [
-            [-0.34, 0],
-            [-0.2, 0.34],
-            [0.2, 0.34],
-            [0.34, 0],
-            [0, -0.24],
-          ],
-          0.12,
+      // peto: una placa oscura, el escudo del bando encima, su filo de luz y el emblema
+      const crest = (k: number): [number, number][] => [
+        [-0.3 * k, 0.02],
+        [-0.25 * k, 0.24 * k + 0.02],
+        [0.25 * k, 0.24 * k + 0.02],
+        [0.3 * k, 0.02],
+        [0.13 * k, -0.2 * k],
+        [-0.13 * k, -0.2 * k],
+      ];
+      x.add('dark', plate(crest(1.14), 0.1), [0, 0.79, 0.345], [1.2, 0, 0]);
+      x.add('team', plate(crest(0.98), 0.12), [0, 0.8, 0.37], [1.2, 0, 0]);
+      x.add('dark', cyl(0.115, 0.125, 0.05, 24), [0, 0.8, 0.445], [1.2, 0, 0]);
+      x.add('gold', new THREE.OctahedronGeometry(0.085), [0, 0.81, 0.475]);
+      x.pair('glow', box(0.1, 0.018, 0.02), [0.2, 0.9, 0.4], [0.1, 0.25, 0.1]);
+      // cuello y clavículas, rejillas del abdomen y mangueras a la mochila
+      x.add('dark', new THREE.TorusGeometry(0.2, 0.05, 10, 28).rotateX(Math.PI / 2), [0, 1.08, 0]);
+      x.pair('hull', box(0.3, 0.07, 0.2), [0.3, 1.07, 0.1], [0.25, 0, -0.3]);
+      for (let i = 0; i < 3; i++)
+        x.add(
+          'dark',
+          new THREE.TorusGeometry(0.21 - i * 0.012, 0.028, 8, 28).rotateX(Math.PI / 2),
+          [0, 0.38 - i * 0.075, 0],
+          [0, 0, 0],
+          [1.15, 1, 0.85],
+        );
+      x.pair(
+        'dark',
+        new THREE.TubeGeometry(
+          new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0.3, 0.52, 0.3),
+            new THREE.Vector3(0.47, 0.42, 0.05),
+            new THREE.Vector3(0.3, 0.52, -0.42),
+          ]),
+          18,
+          0.026,
+          8,
         ),
-        [0, 0.8, 0.36],
-        [1.2, 0, 0],
       );
-      x.add('gold', new THREE.OctahedronGeometry(0.1), [0, 0.76, 0.46]);
       // mochila con dos propulsores
       x.add('dark', box(0.62, 0.62, 0.3), [0, 0.78, -0.46]);
       x.pair('hull', cyl(0.15, 0.17, 0.62, 12), [0.24, 0.74, -0.6]);
@@ -89,7 +111,7 @@ function robotParts(): Record<Limb, Model> {
             [0, 0.25, 0.21],
             [0.26, 0.17, 0.13],
           ],
-          12,
+          22,
         ),
         [0.66, 0.98, 0],
         [0, 0, -0.25],
@@ -102,7 +124,7 @@ function robotParts(): Record<Limb, Model> {
             [0, 0.18, 0.08],
             [0.2, 0.1, 0.05],
           ],
-          10,
+          20,
         ),
         [0.7, 1.15, 0],
         [0, 0, -0.25],
@@ -119,7 +141,7 @@ function robotParts(): Record<Limb, Model> {
             [0.16, 0.23, 0.2],
             [0.26, 0.14, 0.12, -0.02],
           ],
-          14,
+          28,
         ),
         [0, 0.27, 0],
       );
@@ -131,11 +153,26 @@ function robotParts(): Record<Limb, Model> {
             [0.24, 0.2, 0.09],
             [0.31, 0.08, 0.05],
           ],
-          12,
+          22,
         ),
         [0, 0.29, 0],
       );
-      x.pair('glow', box(0.11, 0.045, 0.05), [0.09, 0.31, 0.27], [0, 0.3, 0.12]);
+      x.pair('glow', box(0.11, 0.04, 0.05), [0.09, 0.31, 0.272], [0, 0.3, 0.12]);
+      x.add(
+        'hull',
+        loft(
+          [
+            [-0.05, 0.12, 0.05],
+            [0.05, 0.1, 0.06],
+            [0.1, 0.05, 0.03],
+          ],
+          18,
+        ),
+        [0, 0.12, 0.17],
+        [0.1, 0, 0],
+      );
+      x.add('team', box(0.06, 0.05, 0.2), [0, 0.51, 0.08], [0.25, 0, 0]);
+      for (let i = -1; i <= 1; i++) x.add('dark', box(0.016, 0.05, 0.02), [i * 0.04, 0.115, 0.266]);
       x.pair(
         'gold',
         loft(
@@ -178,7 +215,7 @@ function robotParts(): Record<Limb, Model> {
               [0.1, 0.17, 0.1, -0.01],
               [0.36, 0.13, 0.05, -0.05],
             ],
-            10,
+            20,
           ),
           [0, -0.61, 0],
         )

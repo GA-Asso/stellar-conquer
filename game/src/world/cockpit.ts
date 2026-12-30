@@ -132,7 +132,13 @@ function shell() {
 export class Cockpit {
   readonly group = new THREE.Group();
   private mats: Record<Slot, THREE.MeshStandardMaterial | THREE.MeshBasicMaterial>;
-  private screens: { rig: THREE.Group; side: number; draw: CanvasRenderingContext2D; map: THREE.CanvasTexture }[];
+  private screens: {
+    rig: THREE.Group;
+    side: number;
+    draw: CanvasRenderingContext2D;
+    map: THREE.CanvasTexture;
+    face: THREE.MeshBasicMaterial;
+  }[];
   private wait = 0;
   private color = '#5cc8ff';
 
@@ -170,13 +176,14 @@ export class Cockpit {
       map.colorSpace = THREE.SRGBColorSpace;
       map.anisotropy = 4;
       const g = new THREE.Group(),
-        face = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.55), new THREE.MeshBasicMaterial({ map, fog: false }));
+        look = new THREE.MeshBasicMaterial({ map, fog: false }),
+        face = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.55), look);
       const rimGeo = new Kit<'a'>(1.2).add('a', box(1.02, 0.63, 0.06), [0, 0, -0.035]).build().a!;
       g.add(new THREE.Mesh(rimGeo, this.mats.frame), face);
       g.position.set(side * 1.62, -0.42, -2.42);
       g.lookAt(0, 0.1, 0);
       this.group.add(g);
-      return { rig: g, side, draw: c.getContext('2d')!, map };
+      return { rig: g, side, draw: c.getContext('2d')!, map, face: look };
     });
     this.group.traverse(o => {
       o.frustumCulled = false;
@@ -187,6 +194,13 @@ export class Cockpit {
   tint(color: string) {
     this.color = color;
     (this.mats.light as THREE.MeshBasicMaterial).color.set(color).multiplyScalar(1.7);
+  }
+
+  /** enciende el tablero: 0 a oscuras, 1 como siempre */
+  power(k: number) {
+    (this.mats.light as THREE.MeshBasicMaterial).color.set(this.color).multiplyScalar(1.7 * k);
+    (this.mats.lamp as THREE.MeshBasicMaterial).color.setRGB(1.5, 1.2, 0.5).multiplyScalar(k);
+    for (const { face } of this.screens) face.color.setScalar(k);
   }
 
   /** va colgada de la cámara; el tamaño compensa el campo de visión para que el marco no se mueva al acelerar */

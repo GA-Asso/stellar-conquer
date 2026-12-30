@@ -808,6 +808,9 @@ export class Universe {
       fx: this.fx,
       ship: this.pilot,
       bay: this.bay,
+      cockpit: this.cockpit,
+      worlds: this.giants.map(g => g.obj.position),
+      flight: { eye: this.helm.pose.eye, look: this.helm.pose.look, seat: this.helm.seat },
       color: me.color,
       commander: COMMANDERS[me.id],
       projects: this.projects.length,
@@ -1555,7 +1558,10 @@ export class Universe {
       );
     // mientras la cámara pasa de ir con la nave a mirar el planeta, sigue detrás de ella
     else if ((this.orbit || this.closing) && helm.pose.k > 0) helm.steer(dt, 0, this.ship.rotation.y, 0);
-    else helm.head(rig.yaw - Math.PI);
+    else if (this.takeoff) {
+      helm.head(this.ship.rotation.y);
+      helm.pitch = 0.02;
+    } else helm.head(rig.yaw - Math.PI);
     const rise = !held ? (this.keys.has(' ') ? 1 : 0) - (this.keys.has('c') ? 1 : 0) : 0;
     if (fly && (f || r || pushed || rise)) {
       this.autopilot = null;
@@ -1699,6 +1705,8 @@ export class Universe {
     const film = this.cinema;
     if (fly) rig.frame(helm.yaw, rig.aim.pitch, rig.aim.distance);
     if (film) film.update(dt);
+    const free = this.takeoff?.over;
+    if (free) helm.board();
     else this.frameVisit();
     this.visitGate();
     this.shade(this.ship.position.x, this.ship.position.z, this.ship.position.y);
@@ -1706,7 +1714,7 @@ export class Universe {
     helm.update(
       dt,
       this.ship,
-      this.piloting,
+      this.piloting || !!this.takeoff?.riding,
       this.shipVel.length() / SHIP_SPEED,
       this.bodies,
       this.posts,
@@ -1727,7 +1735,7 @@ export class Universe {
             (this.settled += ((this.orbit ? 1 : 0) - this.settled) * (1 - Math.exp(-dt * 1.5)))),
     );
     // las cinemáticas ponen su propio plano; el del timón solo ocupa el sitio si está libre
-    if (!film && (rig.pose === null || rig.pose === helm.pose)) rig.pose = helm.pose.k > 0 ? helm.pose : null;
+    if ((!film || free) && (rig.pose === null || rig.pose === helm.pose)) rig.pose = helm.pose.k > 0 ? helm.pose : null;
     if (this.scouts) {
       this.scouts.update(dt);
       if (this.scouts.done) {
@@ -1799,9 +1807,16 @@ export class Universe {
     // la bruma rodea a la cámara a cualquier altura: en capas dibujaría un horizonte. En el mapa alejado se retira, para verlo nítido
     if (this.space.mist.current === this.haze)
       this.space.mist.lift(cam.position.y + THREE.MathUtils.smoothstep(rig.distance, 900, 2400) * 2000);
-    this.debris.update(this.t, this.ship.position, this.takeoff || this.hop ? 0 : helm.pose.k);
+    this.debris.update(
+      this.t,
+      this.ship.position,
+      this.hop || (this.takeoff && !this.takeoff.riding) ? 0 : helm.pose.k,
+    );
     if (this.takeoff) {
-      if (!this.takeoff.over) return;
+      if (!this.takeoff.over) {
+        this.showCabin(dt);
+        return;
+      }
       this.takeoff = null;
       this.gate = 1;
     }
@@ -1935,7 +1950,7 @@ export class Universe {
 
   /** dentro de la cabina se ve la cabina, no el casco de la nave por dentro */
   private showCabin(dt: number) {
-    const inside = this.helm.inside && !this.cinema && !this.hop && !this.party,
+    const inside = this.takeoff ? this.takeoff.inside : this.helm.inside && !this.cinema && !this.hop && !this.party,
       at = this.ship.position;
     this.ship.visible = !inside;
     // los letreros no se escriben encima del tablero

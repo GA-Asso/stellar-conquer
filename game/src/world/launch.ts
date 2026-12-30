@@ -1,11 +1,17 @@
-// Entrada al universo: la nodriza despierta en el hangar del Observatorio, se abren las compuertas y sale al mapa.
-// Dura unos doce segundos, se puede saltar y termina en el mismo encuadre con el que empieza el juego.
+// Entrada al universo: el robot mira los mundos desde el mirador del Observatorio, baja al hangar, arranca la nave desde la cabina
+// y sale. La cámara se queda detrás de la nave, en la misma vista con la que se juega: no hay salto al tomar el mando.
+// La primera vez en la pestaña dura unos quince segundos; las siguientes empieza en la cabina. Se puede saltar.
 import * as THREE from 'three';
 import './launch.css';
 import { tr } from '../i18n';
 import type { Effects } from '../conquest/fx';
+import { materialsFor } from '../conquest/models';
 import type { OrbitRig } from '../render/scene';
+import { buildRobot, type Robot } from '../surface/models';
+import type { Cockpit } from './cockpit';
+import { buildCrew } from './crew';
 import { DEPTH, HALF, type Hangar } from './hangar';
+import { buildLookout, vantage, type Lookout } from './lookout';
 import type { Mothership } from './mothership';
 
 export interface LaunchScene {
@@ -16,30 +22,55 @@ export interface LaunchScene {
   fx: Effects;
   ship: Mothership;
   bay: Hangar;
+  cockpit: Cockpit;
   color: string;
   commander: { name: string; of: string; img: string };
   projects: number;
+  /** los mundos grandes: por el ventanal se ven los de verdad */
+  worlds: THREE.Vector3[];
+  /** el plano con el que se vuela: ahí termina la cinemática. En el mapa no hay ninguno y se vuelve al suyo */
+  flight: { eye: THREE.Vector3; look: THREE.Vector3; seat: 'chase' | 'cabin' | 'map' };
 }
 
 /** lugar de la nave en el hangar */
 const BERTH = -13;
-const ENGINES = 2.9,
-  DOORS = 4.7,
-  OPENED = 6.7,
-  GO = 7.2,
+/** cuándo empieza cada plano: la cara del robot, el hangar, la cabina, las toberas y la nave desde atrás */
+const FACE = 2.8,
+  WALK = 3.7,
+  HALL = 5,
+  CABIN = 7.1,
+  FIRE = 9.3,
+  BEHIND = 10.3;
+/** lo que pasa mientras: se prende el motor, se abren las compuertas y se suelta la nave */
+const ENGINES = 8.6,
+  DOORS = 8.3,
+  OPENED = 10.5,
+  GO = 11,
   RUN = 1.3,
-  FRONT = 6.1,
-  OUTSIDE = GO + 1.12,
-  TITLE = 9.1,
-  HOME = 10.2,
-  END = 12.4;
+  TITLE = 13,
+  HOME = 13.4,
+  END = 15.6;
 /** la nave acelera hasta la boca y frena, con la misma velocidad en el empalme, a esta distancia del centro */
 const REST = 150,
   SPEED = ((HALF - BERTH) * 2) / RUN,
   BRAKE = ((REST - HALF) * 2) / SPEED;
+/** el suelo del hangar */
+const FLOOR = -6.98;
+const SEEN = 'stellar-conquer.launch';
 const smooth = THREE.MathUtils.smoothstep,
   mix = THREE.MathUtils.lerp;
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** ¿ya se vio entera en esta pestaña? */
+function again(): boolean {
+  try {
+    const seen = !!sessionStorage.getItem(SEEN);
+    sessionStorage.setItem(SEEN, '1');
+    return seen;
+  } catch {
+    return false;
+  }
+}
 
 /** avance por la pista a los `u` segundos de soltar la nave, y velocidad 0..1 */
 export function run(u: number): { z: number; speed: number } {
@@ -71,6 +102,10 @@ export class Launch {
   private v = new THREE.Vector3();
   private color: THREE.Color;
   private steam = new THREE.Color('#8fa4c8');
+  private room: Lookout | null = null;
+  private robot: Robot | null = null;
+  private crew: ReturnType<typeof buildCrew>;
+  private frames = 0;
 
   constructor(private s: LaunchScene) {
     this.done = new Promise(ok => {
@@ -85,10 +120,23 @@ export class Launch {
       if (l.isLight) this.lights.push({ l, k: l.intensity });
     });
     this.env = s.scene.environmentIntensity;
+    this.crew = buildCrew(this.color);
+    s.cockpit.group.add(this.crew.group);
+    if (again()) this.t = CABIN;
+    else {
+      const { at, yaw } = vantage(s.worlds);
+      this.room = buildLookout(this.color, new THREE.Color('#9db8ff'));
+      this.room.group.position.copy(at).setY(at.y - 5);
+      this.room.group.rotation.y = yaw;
+      this.robot = buildRobot(materialsFor(this.color), this.color);
+      this.room.group.add(this.robot.group);
+      s.root.add(this.room.group);
+      this.room.group.updateMatrixWorld();
+    }
     this.el.className = 'ln';
     this.el.style.setProperty('--me', s.color);
     const c = s.commander;
-    this.el.innerHTML = `<ol class="ln-check">${[tr('Motores'), tr('Escudos'), tr('Compuertas')].map(x => `<li>${x}</li>`).join('')}</ol>
+    this.el.innerHTML = `<div class="ln-place">${tr('Observatorio Raven')}</div><ol class="ln-check">${[tr('Motores'), tr('Escudos'), tr('Compuertas')].map(x => `<li>${x}</li>`).join('')}</ol>
       <section class="ln-say" role="status"><img src="${c.img}" alt=""><div><b>${c.name}</b><span>${c.of}</span><p></p></div></section>
       <div class="ln-title"><strong>${tr('Universo Stellar')}</strong><small>${tr('{0} proyectos reales por explorar', s.projects)}</small></div>
       <button class="ln-skip">${tr('Saltar')}</button><i class="ln-curtain"></i>`;
@@ -97,6 +145,17 @@ export class Launch {
     s.host.classList.add('cinema');
     addEventListener('keydown', this.key, true);
     this.update(0);
+  }
+  /** se ve desde los ojos del robot: hay que dibujar la cabina y no el casco */
+  get inside() {
+    // los dos primeros cuadros van tras el telón: se dibuja todo una vez para que luego no dé tirones
+    return (
+      this.frames < 3 || (this.t >= CABIN && this.t < FIRE) || (this.t >= BEHIND && this.s.flight.seat === 'cabin')
+    );
+  }
+  /** la cámara de vuelo ya puede ir con la nave */
+  get riding() {
+    return this.s.flight.seat !== 'map' && this.t > GO + 1;
   }
   /** ninguna tecla llega al juego mientras dura; Escape, Intro y espacio la saltan */
   private key = (e: KeyboardEvent) => {
@@ -134,45 +193,81 @@ export class Launch {
     // sube del hangar al plano del mapa, con el morro arriba mientras asciende
     this.at(
       0,
-      up * (4 - DEPTH) + (this.t < GO ? Math.sin(this.t * 1.6) * 0.12 * smooth(this.t, ENGINES, DOORS) : 0),
+      up * (4 - DEPTH) + (this.t < GO ? Math.sin(this.t * 1.6) * 0.12 * smooth(this.t, ENGINES, DOORS + 1) : 0),
       z,
       g.position,
     );
-    const climb = Math.sin(up * Math.PI) * 0.42;
-    g.rotation.set(-climb, this.yaw, Math.sin(up * Math.PI) * 0.5, 'YXZ');
+    const climb = Math.sin(up * Math.PI) * 0.3;
+    g.rotation.set(-climb, this.yaw, Math.sin(up * Math.PI * 2) * 0.22, 'YXZ');
     this.speed = speed;
+  }
+
+  /** el robot mira por el ventanal, se da la vuelta y va hacia la puerta; luego cruza el hangar hasta su nave */
+  private act(dt: number) {
+    const { robot, room, t } = this;
+    if (!robot || !room) return;
+    const g = robot.group;
+    if (t < HALL) {
+      const turn = smooth(t, WALK - 0.15, WALK + 0.75),
+        go = smooth(t, WALK + 0.35, WALK + 0.9);
+      robot.pose(dt, go * 0.55, 0, 0);
+      g.rotation.y = Math.PI * (1 - turn) + Math.sin(t * 0.9) * 0.05 * (1 - turn);
+      g.position.set(0.5, 0, -2.1 + Math.max(0, t - WALK - 0.5) * 2);
+    } else {
+      if (g.parent !== this.bay.group) {
+        this.bay.group.add(g);
+        g.scale.setScalar(0.62);
+      }
+      robot.pose(dt, 0.55, 0, 0);
+      g.rotation.y = Math.PI;
+      g.position.set(0.7, FLOOR, 1.6 - (t - HALL) * 1.5);
+    }
+    g.visible = t < CABIN;
+    room.group.visible = t < HALL;
+    room.update(t, smooth(t, WALK + 0.2, WALK + 1.1));
   }
 
   update(dt: number) {
     if (this.over) return;
     const t = (this.t += dt),
-      { rig, fx } = this.s,
+      { rig, fx, cockpit, flight } = this.s,
       tall = Math.max(0, 1 - rig.camera.aspect);
+    this.frames++;
     this.place();
+    this.act(dt);
     const ship = this.s.ship.group.position,
-      out = t >= OUTSIDE;
-    const power = smooth(t, 0.5, 2.6),
+      { z } = run(t - GO),
+      out = z > HALF + 6;
+    const power = smooth(t, HALL - 0.3, HALL + 1.7),
       open = smooth(t, DOORS, OPENED),
-      free = smooth(t, DOORS - 0.7, DOORS + 0.3);
+      free = smooth(t, GO - 0.8, GO - 0.1);
     this.bay.update(t, power, open, free);
-    this.alert = smooth(t, 1.2, 2.2) * (1 - smooth(t, GO, GO + 1));
-    // a oscuras al principio; fuera vuelve la luz del sol
+    this.alert = smooth(t, CABIN + 0.4, CABIN + 1.4) * (1 - smooth(t, GO, GO + 1));
     // las toberas prenden con un fogonazo, se quedan al ralentí y rugen al soltar la nave
     const spark = smooth(t, ENGINES + 0.1, ENGINES + 0.45);
     this.s.ship.burn(
-      t >= OUTSIDE + 1.5
+      out
         ? 1
         : spark *
             (0.42 +
-              0.9 * (1 - smooth(t, ENGINES + 0.45, ENGINES + 1.3)) * (0.8 + 0.2 * Math.sin(t * 61)) +
+              0.9 * (1 - smooth(t, FIRE + 0.2, FIRE + 1)) * (0.8 + 0.2 * Math.sin(t * 61)) +
               0.75 * smooth(t, GO - 0.5, GO + 0.2)),
     );
-    const light = out ? 1 : 0.1 + power * 0.32 + open * 0.16;
+    // el tablero despierta por partes y la mano empuja la palanca
+    cockpit.power(
+      this.t < FIRE
+        ? smooth(t, CABIN + 0.25, CABIN + 0.95) * (t < CABIN + 0.8 && Math.sin(t * 47) < -0.3 ? 0.35 : 1)
+        : 1,
+    );
+    const push = smooth(t, ENGINES - 0.5, ENGINES + 0.25);
+    this.crew.update(t, push, smooth(t, HOME, END - 0.3));
+    // a oscuras en el mirador y al encenderse el hangar; fuera vuelve la luz del sol
+    const light = out ? 1 : t < HALL ? 0.16 : 0.1 + power * 0.32 + open * 0.16;
     for (const { l, k } of this.lights) l.intensity = k * light;
-    this.s.scene.environmentIntensity = this.env * (out ? 1 : 0.25 + power * 0.55);
+    this.s.scene.environmentIntensity = this.env * (out ? 1 : t < HALL ? 0.4 : 0.25 + power * 0.55);
 
     // vapor de los brazos al soltar y chispas de los motores
-    if (t > DOORS - 0.8 && t < DOORS + 0.5)
+    if (t > GO - 0.9 && t < GO + 0.4)
       for (const s of [-1, 1]) {
         this.a.set(s * 3.6, 1.4, Math.random() < 0.5 ? -15.5 : -9);
         this.at(this.a.x, this.a.y, this.a.z, this.a);
@@ -181,7 +276,7 @@ export class Launch {
           .applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.yaw);
         fx.spark(this.a, this.v, this.steam, 1.3, 0.8);
       }
-    if (t > ENGINES && t < GO + RUN + 1.2 && Math.random() < 0.7) {
+    if (t > ENGINES && t < GO + RUN + 0.6 && !this.inside && Math.random() < 0.7) {
       const k = t > GO ? 1 : 0.35;
       this.s.ship.group.localToWorld(this.a.set((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4, -8.6));
       this.v
@@ -190,60 +285,88 @@ export class Launch {
       fx.spark(this.a, this.v, this.color, 0.7 * k + 0.25, 0.5);
     }
 
-    // planos: el costado mientras se encienden las luces, el fuego de las toberas, las compuertas desde atrás, la proa de
-    // frente, la nave pasando por encima de la cámara y la salida vista desde fuera
     const tremble =
-      smooth(t, GO - 0.3, GO + 0.6) * (out ? 0 : 1) * 0.2 +
-      smooth(t, ENGINES, ENGINES + 0.25) * (1 - smooth(t, ENGINES + 0.6, ENGINES + 1.5)) * 0.08;
+      smooth(t, GO - 0.3, GO + 0.4) * (1 - smooth(z, HALF, HALF + 40)) * 0.09 +
+      smooth(t, ENGINES, ENGINES + 0.25) * (1 - smooth(t, ENGINES + 0.9, ENGINES + 1.8)) * 0.05;
     let k = 1,
       fov = 50;
-    if (t < ENGINES) {
-      const p = t / ENGINES;
-      this.at(mix(6.2, 8.4, p), mix(-3.4, -2.2, p), mix(9, -3.5, p), this.eye);
-      this.at(0, mix(0.6, 0.2, p), mix(-3, -13, p), this.look);
-      fov = 46 + tall * 34;
-    } else if (t < DOORS) {
-      const p = (t - ENGINES) / (DOORS - ENGINES);
+    if (t < FACE && this.room) {
+      // de espaldas ante el ventanal: la cámara se acerca despacio
+      const p = t / FACE,
+        r = this.room.group;
+      r.localToWorld(this.eye.set(mix(2.9, 2.1, p) * (1 - tall * 0.8), mix(2.5, 2.3, p), mix(6.6, 4.3, p)));
+      r.localToWorld(this.look.set(mix(-0.5, -0.2, p), mix(3.1, 3.2, p), -5));
+      fov = 48 + tall * 30;
+    } else if (t < HALL && this.room) {
+      // de frente: mira, se gira y se va hacia la puerta, que se abre
+      const p = (t - FACE) / (HALL - FACE),
+        r = this.room.group;
+      r.localToWorld(this.eye.set(mix(-1.3, -0.9, p) * (1 - tall * 0.4), mix(2.3, 2.35, p), mix(-5, -4.6, p)));
+      r.localToWorld(this.look.set(mix(0.85, 0.4, p) + tall * 0.5, mix(2.42, 2.2, p), 0));
+      fov = 42 + tall * 22;
+    } else if (t < CABIN) {
+      // detrás del robot, a ras de suelo: la nave le queda enorme
+      const p = (t - HALL) / (CABIN - HALL);
+      this.at(mix(2.3, 1.7, p) * (1 - tall * 0.75), FLOOR + mix(0.75, 1.1, p), mix(5.2, 2.5, p), this.eye);
+      this.at(mix(-0.5, 0, p), mix(-2.4, -1, p), -12, this.look);
+      fov = 50 + tall * 34;
+    } else if (this.inside) {
+      // desde los ojos del robot: baja la vista a la palanca y la levanta hacia las compuertas
+      const down = t < FIRE ? 0.36 * smooth(t, CABIN - 0.4, CABIN + 0.3) * (1 - smooth(t, ENGINES, ENGINES + 0.6)) : 0;
+      this.ahead.set(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+      this.eye.copy(ship).addScaledVector(this.ahead, 0.6).y += 0.95;
+      this.look.copy(this.eye).addScaledVector(this.ahead, 70);
+      this.look.y -= 70 * Math.tan(down);
+      if (this.riding) {
+        this.eye.lerp(flight.eye, smooth(t, HOME, END));
+        this.look.lerp(flight.look, smooth(t, HOME, END));
+      }
+      cockpit.group.rotation.x = down;
+      fov = 62 - 12 * smooth(t, GO + 1, GO + 1.9);
+    } else if (t < BEHIND) {
+      const p = (t - FIRE) / (BEHIND - FIRE);
       this.at(mix(-5.2, -4.2, p) * (1 - tall * 0.5), mix(2.2, 3, p), mix(-26.5, -28, p), this.eye);
       this.at(0, -0.2, -15, this.look);
       fov = 46 + tall * 44;
-    } else if (t < FRONT) {
-      const p = smooth(t, DOORS, FRONT);
-      // desde el suelo y a un lado: así caben la nave, la boca y los planetas. De pie, casi en el centro
-      this.at(mix(7.4, 6.4, p) * (1 - tall * 0.9), mix(-5.8, -5.2, p), mix(-28.6, -27.4, p), this.eye);
-      this.at(mix(0, 1, p) * (1 - tall), mix(1.5, 2.6, p) + tall * 1.5, HALF, this.look);
-      fov = 54 + tall * 40;
-    } else if (t < GO) {
-      const p = smooth(t, FRONT, GO);
-      this.at(mix(4.8, 4, p) * (1 - tall * 0.4), mix(-2.6, -3.2, p), mix(6.5, 4.8, p), this.eye);
-      this.at(0, 0.2, -9, this.look);
-      fov = 52 + tall * 44;
-    } else if (!out) {
-      const p = t - GO;
-      this.at(2.4 * (1 - tall), -6.3, mix(-3, -1, p), this.eye);
-      this.at(0, mix(9, 1.2, smooth(p, 0.1, 0.95)), HALF, this.look);
-      fov = 62 + tall * 34 + smooth(p, 0.3, 1.1) * 10;
     } else {
-      const p = t - OUTSIDE;
-      this.at((19 - p * 2.6) * (1 - tall * 0.35), 2 + p * 5.4, 78 + p * 25, this.eye);
-      this.look.copy(ship);
-      k = 1 - smooth(t, HOME, END);
-      fov = 50 + tall * 26 * k;
+      // desde atrás y abajo, con la boca abierta al fondo; la cámara sale con la nave y ya no la suelta
+      const p = smooth(t, BEHIND, GO + 0.2),
+        lag = smooth(t, GO, GO + 0.7) * (1 - smooth(t, GO + 1.2, GO + 3)) * 4,
+        near = smooth(t, GO + 0.9, GO + 2.9);
+      this.v.copy(ship);
+      this.bay.group.worldToLocal(this.v);
+      this.at(
+        this.v.x + mix(6, 2.6, p) * (1 - near) * (1 - tall * 0.8),
+        this.v.y + mix(mix(-3.6, 1.6, p), 4.2, near),
+        this.v.z - mix(15.4, 13.6, p) - lag,
+        this.eye,
+      );
+      this.at(this.v.x + mix(0.8, 0, p) * (1 - tall), this.v.y + mix(1.4, 0.6, near), this.v.z + 44, this.look);
+      fov = 54 + tall * 34 * (1 - near) - 4 * near;
+      if (flight.seat === 'map') k = 1 - smooth(t, HOME, END);
+      else {
+        this.eye.lerp(flight.eye, near);
+        this.look.lerp(flight.look, near);
+      }
     }
+    if (!this.inside) cockpit.group.rotation.x = 0;
     this.eye.x += Math.sin(t * 71) * tremble;
     this.eye.y += Math.sin(t * 59 + 1) * tremble;
     this.fov = fov;
     rig.pose = { eye: this.eye, look: this.look, k };
     rig.lookAt(ship.x, ship.z);
 
-    const n = t < 0.7 ? -1 : t < 3.9 ? 0 : t < 6.3 ? 1 : t < TITLE - 0.2 ? 2 : 3;
+    const n = t < CABIN + 0.2 ? -1 : t < FIRE ? 0 : t < GO + 0.1 ? 1 : t < TITLE - 0.2 ? 2 : 3;
     if (n !== this.line) this.say(n);
     this.el
       .querySelectorAll('li')
-      .forEach((li, i) => li.classList.toggle('on', t > [ENGINES + 0.2, DOORS - 0.8, OPENED - 0.3][i]));
-    this.el.classList.toggle('title', t > TITLE && t < END - 0.7);
+      .forEach((li, i) => li.classList.toggle('on', t > [ENGINES + 0.2, FIRE, OPENED - 0.3][i]));
+    this.el.classList.toggle('place', t > 0.5 && t < FACE - 0.3);
+    this.el.classList.toggle('aboard', t > CABIN);
+    this.el.classList.toggle('title', t > TITLE && t < END - 0.6);
     if (t > END) this.end();
   }
+  private ahead = new THREE.Vector3();
   private say(n: number) {
     this.line = n;
     const text = [
@@ -268,6 +391,11 @@ export class Launch {
     this.speed = 0;
     this.alert = 0;
     this.s.ship.burn(1);
+    this.crew.dispose();
+    this.s.cockpit.group.rotation.x = 0;
+    this.s.cockpit.power(1);
+    this.robot?.group.removeFromParent();
+    this.room?.dispose();
     this.el.remove();
     this.s.host.classList.remove('cinema');
   }
