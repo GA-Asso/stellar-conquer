@@ -186,9 +186,9 @@ async function deliver(
     return retry(() => server.pollTransaction(sent.hash, { attempts: 30, sleepStrategy: () => 1000 }), 5);
   };
   let done = await attempt();
-  // Blend anota la hora del último movimiento. Si se simuló en ese mismo segundo, faltan datos por reservar y la red la rechaza:
-  // calculada otra vez, ya con otra hora, pasa. Si el fallo es de verdad, lo dirá la simulación
-  for (let n = 0; n < 2 && slack > 1 && done.status === 'FAILED'; n++) {
+  // entre calcularla y confirmarla, otro jugador movió lo mismo (un mercado, una apuesta), o Blend cambió de segundo: la red la
+  // descarta entera. Calculada otra vez con los datos nuevos, pasa. Si el fallo es de verdad, lo dirá la simulación
+  for (let n = 0; n < 2 && done.status === 'FAILED'; n++) {
     source = await retry(() => server.getAccount(kp.publicKey()));
     done = await attempt();
   }
