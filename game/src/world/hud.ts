@@ -1020,8 +1020,11 @@ export class WorldHud {
     this.fitSheet();
     this.panel.onscroll = () => this.panel.classList.toggle('down', this.panel.scrollTop > 70);
     const k = !this.node && this.star ? this.ev.siege(this.star) : null;
+    // en el tutorial el comandante pide conquistar: la pregunta de la misión espera dentro de la ficha
     const ask =
-      !this.node && this.star?.kind === 'project' ? stopAt(this.w, this.atlas!.projects[this.star.index].s) : null;
+      !this.guide?.active && !this.node && this.star?.kind === 'project'
+        ? stopAt(this.w, this.atlas!.projects[this.star.index].s)
+        : null;
     if (ask)
       this.peek(
         this.panel.querySelector('h2')?.textContent ?? '',
