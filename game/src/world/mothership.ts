@@ -206,13 +206,13 @@ function lance(k: Kit): Rig {
       'team',
       plate(
         [
-          [2.0, 1.95],
-          [3.2, 0.2],
-          [4.1, -0.95],
+          [1.9, 1.85],
+          [3.1, 0.1],
+          [4, -1.05],
           [3.7, -1.55],
           [1.9, 0.5],
         ],
-        0.37,
+        0.42,
         0.05,
       ),
       [0, 0, 0],
@@ -227,7 +227,7 @@ function lance(k: Kit): Rig {
           [6.3 * l, -5.72],
           [5.72 * l, -4.95],
         ],
-        0.34,
+        0.42,
         0.04,
       ),
       [0, 0, 0],
@@ -281,7 +281,7 @@ function lance(k: Kit): Rig {
           0.14,
           0.01,
         ),
-        around(a, 3.21, -0.42),
+        around(a, 3.26, -0.42),
         turned(a),
       );
   }
@@ -360,7 +360,7 @@ function nozzle(k: Kit, [x, y, z]: V3, r: number) {
   );
   for (const q of [0.3, 0.62])
     k.add('gold', new THREE.TorusGeometry(r * (0.66 + q * 0.32), r * 0.035, 6, 28), [x, y, z - q]);
-  k.add('engine', tube(r * 0.52, r * 0.52, 0.05, 20), [x, y, z - 0.16]);
+  k.add('engine', tube(r * 0.52, r * 0.52, 0.05, 20), [x, y, z - 0.36]);
 }
 /** los chorros: cintas que siempre miran a la cámara, con el centro casi blanco, hebras que corren hacia atrás y rombos de choque */
 function plasma(at: V3[]): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {

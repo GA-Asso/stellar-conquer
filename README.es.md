@@ -73,7 +73,7 @@ Sin variables de entorno, llaves ni cuentas. Hace falta Node 22.12 o posterior y
 | Pregunta | Comando | Tiempo |
 |---|---|---|
 | Todo lo que no pide llaves, de una vez | `cd game && pnpm verify` | menos de un minuto; la primera vez, unos más |
-| ¿Compila y pasa sus pruebas? | `cd game && pnpm test && pnpm build` (259 pruebas) | menos de un minuto |
+| ¿Compila y pasa sus pruebas? | `cd game && pnpm test && pnpm build` (260 pruebas) | menos de un minuto |
 | ¿Los contratos pasan las suyas? | `cd contracts && cargo test` (104 pruebas, pide Rust) | unos minutos la primera vez |
 | ¿Existen las direcciones y se apuntan entre sí? | `cd game && pnpm check:testnet` | segundos |
 | ¿El código publicado es el de este repositorio? | `cd game && pnpm check:testnet --build` (pide Rust 1.93.1 y la CLI 30 de Stellar) | cerca de un minuto |
@@ -1154,7 +1154,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 259 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 260 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```

@@ -15,7 +15,7 @@ cd stellar-conquer/game && pnpm install && pnpm verify
 
 | Afirmación | Cómo comprobarla |
 |---|---|
-| Compila y pasa sus pruebas | `pnpm verify`: 259 pruebas del juego y 104 de contratos. [GitHub](https://github.com/GA-Asso/stellar-conquer/actions/workflows/tests.yml) las repite en cada subida a `main` |
+| Compila y pasa sus pruebas | `pnpm verify`: 260 pruebas del juego y 104 de contratos. [GitHub](https://github.com/GA-Asso/stellar-conquer/actions/workflows/tests.yml) las repite en cada subida a `main` |
 | Se puede probar sin wallet | [`/?tour`](https://stellar-conquer.vercel.app/?tour) |
 | Nuestros contratos están en testnet y apuntan unos a otros | `pnpm check:testnet`. Solo lee |
 | El código en la red es el de este repositorio | `pnpm check:testnet --build`. La excepción es Armory: hay una versión anterior desplegada y el juego no la llama |

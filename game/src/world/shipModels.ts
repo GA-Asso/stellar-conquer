@@ -94,7 +94,7 @@ function hummingbird(k: Kit, nozzle: Nozzle): Rig {
         [6.9, 2.9],
         [4.3, -0.9],
       ],
-      0.32,
+      0.4,
       0.05,
     ),
     [0, 0.1, 0],
@@ -109,7 +109,7 @@ function hummingbird(k: Kit, nozzle: Nozzle): Rig {
         [3.6, -2.3],
         [3.5, -3.2],
       ],
-      0.36,
+      0.44,
       0.04,
     ),
     [0, 0.1, 0],
@@ -180,7 +180,7 @@ function hummingbird(k: Kit, nozzle: Nozzle): Rig {
           [3.3, -7.2],
           [3.4, -6.6],
         ],
-        0.22,
+        0.28,
         0.03,
       ),
       [s * 1.9, 0.8, 0],
@@ -212,7 +212,7 @@ function manta(k: Kit, nozzle: Nozzle): Rig {
       [2.4 * s, -5.6 + z],
       [0.4 * s, -4.8 + z],
     ]);
-  k.add('hull', plate(wing(1, 0), 0.5, 0.26)).add('dark', plate(wing(0.93, -0.18), 0.9, 0.16));
+  k.add('hull', plate(wing(1, 0), 0.5, 0.26)).add('dark', plate(wing(0.93, -0.36), 0.9, 0.16));
   k.add(
     'hull',
     loft(
@@ -429,7 +429,7 @@ function trident(k: Kit, nozzle: Nozzle): Rig {
           [4.3, -8.3],
           [4.5, -7.3],
         ],
-        0.28,
+        0.36,
         0.04,
       ),
       polar(a, r, 0),
@@ -574,7 +574,7 @@ function leviathan(k: Kit, nozzle: Nozzle): Rig {
       0.4,
       0.1,
     ),
-    [0, 1.32, 0],
+    [0, 1.46, 0],
   )
     .add(
       'hull',
@@ -667,8 +667,8 @@ function leviathan(k: Kit, nozzle: Nozzle): Rig {
     [4.3, 0.92, 0],
   );
   for (let i = 0; i < 5; i++)
-    k.pair('dark', box(0.2, 1.5, 0.3), [5.58, -0.3, -4.8 + i * 1.7]).pair('glow', box(0.06, 0.62, 1.05), [
-      5.55,
+    k.pair('dark', box(0.2, 1.5, 0.3), [5.58, -0.3, -4.8 + i * 1.7]).pair('glow', box(0.1, 0.62, 1.05), [
+      5.6,
       -0.3,
       -3.95 + i * 1.7,
     ]);

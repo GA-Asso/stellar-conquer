@@ -32,7 +32,7 @@ The first Rust build takes a few minutes more. What can't run on your machine is
 
 | Command | What it proves | Needs |
 |---|---|---|
-| `cd game && pnpm test` | 259 tests: both simulations, economy, CCTP encoding, security policy, translations | Node |
+| `cd game && pnpm test` | 260 tests: both simulations, economy, CCTP encoding, security policy, translations | Node |
 | `cd game && pnpm build` | Types (strict) and production build | Node |
 | `cd contracts && cargo test` | 104 contract tests | Rust |
 | `cd game && pnpm check:docs` | Every local link and every contract test cited in the documentation exists | Node, git |
