@@ -10,6 +10,8 @@
     "build": "tsc --noEmit && vite build && vite build --ssr server/main.ts --outDir dist-server",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "verify": "node ../infra/verify.mjs",
+    "check:docs": "node ../infra/check-docs.mjs",
     "check:testnet": "node ../infra/check-contracts.mjs",
     "e2e:duel": "node scripts/e2e-duel.mjs XLM",
     "e2e:agents": "node scripts/e2e-agents.mjs",
