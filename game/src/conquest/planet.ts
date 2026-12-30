@@ -214,7 +214,8 @@ void main() {
 #else
     float urban = smoothstep(0.5, 0.72, fbm(p * 5.0 + uSeed * 2.0, 3)) * sea;
     vec3 c = fract(p * 46.0) - 0.5; float lit = step(0.45, h31(floor(p * 46.0)));
-    night = urban * lit * smoothstep(0.42, 0.08, length(c)) * uCity;
+    // de lejos cada luz mide menos que un píxel y titilaría: se funden en un resplandor parejo
+    night = urban * mix(lit * smoothstep(0.42, 0.08, length(c)), 0.12, smoothstep(0.005, 0.016, px)) * uCity;
 #endif
   }
   float cl = 0.0, shade = 0.0;

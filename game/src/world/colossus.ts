@@ -195,6 +195,10 @@ export function buildColossus(n: WorldNode, world: SurfaceWorld, sun: THREE.Vect
       color: new THREE.Color(0.8, 0.8, 0.8),
       fog: false,
       toneMapped: false,
+      // de lejos, el logo y su marco caen a la misma profundidad y se turnarían píxel a píxel: el logo gana siempre
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -8,
     });
     for (const s of [0, 1]) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), face);
