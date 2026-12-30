@@ -76,7 +76,7 @@ You need Node 22.12 or later and pnpm. Passkeys work on `localhost`, not on `127
 
 | Question | Command | Time |
 |---|---|---|
-| Does it build and pass its tests? | `cd game && pnpm test && pnpm build` (256 tests) | under a minute |
+| Does it build and pass its tests? | `cd game && pnpm test && pnpm build` (259 tests) | under a minute |
 | Do the contracts pass theirs? | `cd contracts && cargo test` (104 tests, needs Rust) | a few minutes the first time |
 | Do the addresses exist, and do they point to each other? | `cd game && pnpm check:testnet` | seconds |
 | Is the deployed code the one in this repository? | `cd game && pnpm check:testnet --build` (needs Rust 1.93.1 and Stellar CLI 30) | about a minute |

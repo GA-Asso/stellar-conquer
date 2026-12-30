@@ -37,6 +37,7 @@ import {
 import { buildDisc, type Disc } from './galaxyDisc';
 import { spot, Orbits, widen } from './orbits';
 import { appeal, familiar, REVISIT } from './appeal';
+import { Tags } from './tags';
 import { buildColossus, clearYaw, CROWN, type Colossus } from './colossus';
 import { surfaceOf } from '../surface/worlds';
 import { Assault } from './assault';
@@ -76,6 +77,8 @@ const WHOLE = 8600,
 const HOP_IN = 0.7,
   HOP_OUT = 0.9;
 const NEAR_LABELS = 6;
+/** la mira cambia de planeta cuando otro lleva este rato delante */
+const AIM_HOLD = 0.18;
 /** dirección del sol, la misma para planetas, naves y estaciones */
 const SUN = new THREE.Vector3(-0.58, 0.6, 0.55).normalize();
 
@@ -387,7 +390,7 @@ export class Universe {
     this.hoverLabel = document.createElement('div');
     this.hoverLabel.className = 'u-hover';
     this.labels.appendChild(this.hoverLabel);
-    for (let i = 0; i < NEAR_LABELS; i++) {
+    for (let i = 0; i < NEAR_LABELS * 2; i++) {
       const el = document.createElement('div');
       el.className = 'u-label k-star';
       this.labels.appendChild(el);
@@ -1883,8 +1886,8 @@ export class Universe {
       this.ev.onGalaxy(gal);
     }
 
-    this.takeAim();
-    this.placeLabels();
+    this.takeAim(dt);
+    this.placeLabels(dt);
     this.showCabin(dt);
   }
 
@@ -1972,13 +1975,21 @@ export class Universe {
   }
 
   /** la mira: qué planeta hay delante, a qué distancia y de quién es */
-  private takeAim() {
+  private aiming = 0;
+  private takeAim(dt: number) {
     const cam = this.space.camera,
       el = this.space.renderer.domElement;
-    const hit = this.piloting ? ahead(cam.position, nose(this.helm.yaw, this.helm.pitch), this.stars) : null,
-      s = hit?.body ?? null;
-    this.aimed = s === this.currentStar ? null : s;
-    if (!this.aimed || !hit) {
+    const hit = this.piloting
+        ? ahead(cam.position, nose(this.helm.yaw, this.helm.pitch), this.stars, undefined, this.aimed)
+        : null,
+      s = hit && hit.body !== this.currentStar ? hit.body : null;
+    // los planetas se mueven: sin una pausa, la mira saltaría de uno a otro
+    this.aiming = s === this.aimed ? 0 : this.aiming + dt;
+    if (!this.piloting || this.aimed === this.currentStar || this.aiming >= AIM_HOLD) {
+      this.aimed = s;
+      this.aiming = 0;
+    }
+    if (!this.aimed) {
       this.helm.aim(cam, null, '', '', '', 0, 0);
       return;
     }
@@ -1987,7 +1998,7 @@ export class Universe {
       cam,
       this.aimed,
       this.starName(this.aimed),
-      `${Math.round(hit.dist / 5) * 5} · ${this.aimed.kind === 'partner' ? tr('socio') : (own?.name ?? tr('libre'))}`,
+      `${Math.round(cam.position.distanceTo(new THREE.Vector3(this.aimed.x, this.aimed.y, this.aimed.z)) / 5) * 5} · ${this.aimed.kind === 'partner' ? tr('socio') : (own?.name ?? tr('libre'))}`,
       own?.color ?? '#cfe0ff',
       el.clientWidth,
       el.clientHeight,
@@ -2074,102 +2085,107 @@ export class Universe {
     rig.lookAt(this.ship.position.x * near, this.ship.position.z * near, (this.alt - 4) * near);
   }
 
-  private placeLabels() {
-    const cam = this.space.camera;
-    const w = this.space.renderer.domElement.clientWidth,
-      h = this.space.renderer.domElement.clientHeight;
-    const p = new THREE.Vector3();
-    const put = (el: HTMLDivElement, pos: THREE.Vector3, yOff: number, maxDist: number, top = 0) => {
+  private tags = new Tags();
+  /** qué letrero lleva cada astro cercano: es suyo hasta que termina de irse */
+  private named = new Map<Star, HTMLDivElement>();
+  private placeLabels(dt: number) {
+    const cam = this.space.camera,
+      tags = this.tags,
+      w = this.space.renderer.domElement.clientWidth,
+      h = this.space.renderer.domElement.clientHeight,
+      p = new THREE.Vector3();
+    // el puesto en la fila no depende de la distancia: si dependiera, dos letreros se turnarían al cruzarse
+    const put = (
+      el: HTMLDivElement,
+      pos: THREE.Vector3,
+      yOff: number,
+      maxDist: number,
+      rank: number,
+      rise = true,
+      top = 0,
+    ) => {
       p.copy(pos);
       p.y += yOff;
-      const dist = p.distanceTo(cam.position);
+      const dist = p.distanceTo(cam.position),
+        more = tags.shown(el) ? 1.06 : 1;
       p.project(cam);
-      const visible = p.z < 1 && dist < maxDist && Math.abs(p.x) < 1.1 && Math.abs(p.y) < (top ? 2.2 : 1.1);
-      el.style.display = visible ? '' : 'none';
-      const x = (p.x * 0.5 + 0.5) * w;
-      if (visible)
-        el.style.transform = `translate(-50%, -100%) translate(${top ? THREE.MathUtils.clamp(x, 135, w - 135) : x}px, ${Math.max(top, (-p.y * 0.5 + 0.5) * h)}px)`;
+      if (p.z >= 1 || dist > maxDist * more || Math.abs(p.x) > 1.08 * more || Math.abs(p.y) > (top ? 2.2 : 1.08) * more)
+        return;
+      const x = (p.x * 0.5 + 0.5) * w,
+        y = (-p.y * 0.5 + 0.5) * h;
+      // ninguno se escribe encima de la barra de arriba
+      if (!top && y < (w > 760 ? 62 : 48) + (tags.shown(el) ? 26 : 34)) return;
+      tags.want(el, top ? THREE.MathUtils.clamp(x, 135, w - 135) : x, Math.max(top, y), rank, rise);
     };
-    for (const v of this.nodes) {
-      const service = v.node.kind !== 'info';
-      if (this.freeView) {
-        v.label.style.display = 'none';
-        continue;
-      }
-      if (colossal(v.node)) {
-        if (
-          (this.helm.seat === 'map' && cam.position.distanceTo(v.pos) > 1700) ||
-          this.marks?.list.some(m => m.node === v.node)
-        )
-          v.label.style.display = 'none';
-        else put(v.label, v.pos, CROWN + 22, 2200);
-      } else if (v.node.kind === 'atlas') put(v.label, v.pos, 74, 2600, w > 760 ? 192 : 250);
-      else put(v.label, v.pos, service ? 20 : 12, service ? 700 : 260);
-      v.label.classList.toggle('here', v.node === this.current);
-    }
-    if (cam.position.distanceTo(this.ship.position) > 700) put(this.here, this.ship.position, 0, 12000);
-    else this.here.style.display = 'none';
-    const names: { el: HTMLDivElement; far: number; x: number; y: number }[] = [];
-    for (const { g, el } of this.galaxyLabels) {
-      if (this.freeView || g === this.currentGalaxy) {
-        el.style.display = 'none';
-        continue;
-      }
-      el.classList.toggle('go', this.helm.seat === 'map');
-      put(el, new THREE.Vector3(g.center[0], g.y + 40, g.center[1]), 0, 12000);
-      if (el.style.display === 'none') continue;
-      // dos galaxias en la misma dirección: el nombre de la de atrás sube un renglón
-      p.set(g.center[0], g.y + 40, g.center[1]);
-      const far = p.distanceTo(cam.position);
-      p.project(cam);
-      names.push({ el, far, x: (p.x * 0.5 + 0.5) * w, y: (-p.y * 0.5 + 0.5) * h });
-    }
-    names
-      .sort((a, b) => a.far - b.far)
-      .forEach((n, i) => {
-        const hits = () => names.slice(0, i).some(o => Math.abs(o.x - n.x) < 175 && Math.abs(o.y - n.y) < 19);
-        const from = n.y;
-        for (let t = 0; t < 6 && hits(); t++) n.y -= 20;
-        if (n.y !== from) n.el.style.transform = `translate(-50%, -100%) translate(${n.x}px, ${n.y}px)`;
+    const map = this.helm.seat === 'map';
+    if (!this.freeView)
+      this.nodes.forEach((v, i) => {
+        const service = v.node.kind !== 'info',
+          row = i / 1000;
+        v.label.classList.toggle('here', v.node === this.current);
+        if (colossal(v.node)) {
+          const far = map && cam.position.distanceTo(v.pos) > (tags.shown(v.label) ? 1760 : 1700);
+          if (!far && !this.marks?.list.some(m => m.node === v.node)) put(v.label, v.pos, CROWN + 22, 2200, 2 + row);
+        } else if (v.node.kind === 'atlas') put(v.label, v.pos, 74, 2600, 0, true, w > 760 ? 192 : 250);
+        else put(v.label, v.pos, service ? 20 : 12, service ? 700 : 260, 5 + row, false);
       });
-    for (const { gate, el } of this.gateLabels)
-      if (this.freeView) el.style.display = 'none';
-      else put(el, gate.at, 36, 520);
-    for (const { star, top, el, mat } of this.marks?.list ?? []) {
-      const at = new THREE.Vector3(star.x, star.y, star.z);
+    if (cam.position.distanceTo(this.ship.position) > (tags.shown(this.here) ? 680 : 700))
+      put(this.here, this.ship.position, 0, 12000, -1);
+    if (!this.freeView) {
+      this.galaxyLabels.forEach(({ g, el }, i) => {
+        el.classList.toggle('go', map);
+        // en el mapa se pulsan y tienen que estar todos; volando son un adorno y ceden el sitio
+        if (g !== this.currentGalaxy)
+          put(el, new THREE.Vector3(g.center[0], g.y + 40, g.center[1]), 0, 12000, 6 + i / 100, map);
+      });
+      this.gateLabels.forEach(({ gate, el }, i) => put(el, gate.at, 36, 520, 4 + i / 100));
+    }
+    (this.marks?.list ?? []).forEach(({ star, top, el, mat }, i) => {
+      const at = new THREE.Vector3(star.x, star.y, star.z),
+        next = el.classList.contains('next');
       mat.opacity = 0.4 * THREE.MathUtils.clamp((cam.position.distanceTo(at) - 50) / 150, 0, 1); // de cerca estorbaría
-      if (this.freeView) el.style.display = 'none';
-      else put(el, at, top + (top === CROWN ? 22 : 5), el.classList.contains('next') ? 12000 : 1400);
-    }
-    // nombres de los astros más cercanos a la nave
-    const { x: sx, y: sy, z: sz } = this.ship.position;
-    const wide = cam.position.distanceTo(this.ship.position) > 1500;
+      if (!this.freeView) put(el, at, top + (top === CROWN ? 22 : 5), next ? 12000 : 1400, next ? 1 : 3 + i / 100);
+    });
+    this.nameStars(put);
+    tags.settle(dt);
+    for (const [st, el] of this.named) if (tags.gone(el)) this.named.delete(st);
+  }
+
+  /** nombres de los astros más cercanos a la nave; los que ya se ven tienen ventaja sobre los que llegan */
+  private nameStars(
+    put: (el: HTMLDivElement, pos: THREE.Vector3, yOff: number, max: number, rank: number, rise: boolean) => void,
+  ) {
+    const { x: sx, y: sy, z: sz } = this.ship.position,
+      wide = this.space.camera.position.distanceTo(this.ship.position) > 1500,
+      reach = this.freeView ? 80 : wide ? 0 : 260,
+      on = (st: Star) => {
+        const el = this.named.get(st);
+        return !!el && this.tags.shown(el);
+      };
     const near = this.stars
-      .map(st => ({ st, d: Math.hypot(st.x - sx, st.y - sy, st.z - sz) }))
-      .filter(x => x.d < (this.freeView ? 80 : wide ? 0 : 260))
-      .sort((a, b) => a.d - b.d);
-    // sin solapes: se descarta una etiqueta que caería encima de otra ya colocada
-    const placed: { x: number; y: number }[] = [];
-    const v3 = new THREE.Vector3();
-    let k = 0;
-    for (const it of near) {
-      if (k >= NEAR_LABELS) break;
-      v3.set(it.st.x, it.st.y + it.st.size + 5, it.st.z).project(cam);
-      if (v3.z >= 1) continue;
-      const x = (v3.x * 0.5 + 0.5) * w,
-        y = (-v3.y * 0.5 + 0.5) * h;
-      if (placed.some(p => Math.abs(p.x - x) < 90 && Math.abs(p.y - y) < 18)) continue;
-      if (!this.freeView && this.marks?.list.some(m => m.star === it.st)) continue; // ya lleva el letrero de su misión
-      if (it.st === this.aimed) continue; // ya lo dice la mira
-      placed.push({ x, y });
-      const el = this.nearLabels[k++];
-      el.textContent = this.starName(it.st);
-      el.style.borderColor = factionOf(this.siege(it.st)?.owner)?.color ?? '';
-      el.classList.toggle('here', it.st === this.currentStar);
-      el.style.display = '';
-      el.style.transform = `translate(-50%, -100%) translate(${x}px, ${y}px)`;
+      .map(st => ({ st, d: Math.hypot(st.x - sx, st.y - sy, st.z - sz) - (on(st) ? 25 : 0) }))
+      .filter(
+        ({ st, d }) =>
+          d < reach &&
+          st !== this.aimed && // ya lo dice la mira
+          (this.freeView || !this.marks?.list.some(m => m.star === st)), // ya lleva el letrero de su misión
+      )
+      .sort((a, b) => a.d - b.d)
+      .slice(0, NEAR_LABELS);
+    const at = new THREE.Vector3();
+    for (const { st, d } of near) {
+      let el = this.named.get(st);
+      if (!el) {
+        const used = new Set(this.named.values());
+        el = this.nearLabels.find(e => !used.has(e));
+        if (!el) continue; // todos ocupados: en cuanto uno termine de irse
+        this.named.set(st, el);
+        el.textContent = this.starName(st);
+      }
+      el.style.borderColor = factionOf(this.siege(st)?.owner)?.color ?? '';
+      el.classList.toggle('here', st === this.currentStar);
+      put(el, at.set(st.x, st.y, st.z), st.size + 5, Infinity, 10 + d / 1000, false);
     }
-    for (; k < NEAR_LABELS; k++) this.nearLabels[k].style.display = 'none';
   }
 
   dispose() {

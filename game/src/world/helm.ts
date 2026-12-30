@@ -32,6 +32,8 @@ export function ahead<T extends Body>(
   dir: THREE.Vector3,
   all: readonly T[],
   reach = SIGHT,
+  /** el que ya está en la mira: hace falta que otro esté claramente mejor para quitarle el sitio */
+  keep: T | null = null,
 ): { body: T; dist: number } | null {
   let best: T | null = null,
     score = Infinity,
@@ -45,8 +47,9 @@ export function ahead<T extends Body>(
     const cos = (x * dir.x + y * dir.y + z * dir.z) / d;
     if (cos < 0.9) continue;
     const off = Math.max(0, Math.acos(Math.min(1, cos)) - b.size / d),
-      s = off + (d / reach) * 0.05;
-    if (off < 0.07 && s < score) {
+      held = b === keep,
+      s = off + (d / reach) * 0.05 - (held ? 0.02 : 0);
+    if (off < (held ? 0.085 : 0.07) && s < score) {
       best = b;
       score = s;
       dist = d;
