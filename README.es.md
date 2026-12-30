@@ -69,7 +69,7 @@ Sin variables de entorno, llaves ni cuentas. Hace falta Node 22.12 o posterior y
 
 | Pregunta | Comando | Tiempo |
 |---|---|---|
-| ¿Compila y pasa sus pruebas? | `cd game && pnpm test && pnpm build` (228 pruebas) | menos de un minuto |
+| ¿Compila y pasa sus pruebas? | `cd game && pnpm test && pnpm build` (231 pruebas) | menos de un minuto |
 | ¿Los contratos pasan las suyas? | `cd contracts && cargo test` (104 pruebas, pide Rust) | unos minutos la primera vez |
 | ¿Existen las direcciones y se apuntan entre sí? | `cd game && pnpm check:testnet` | segundos |
 | ¿El código publicado es el de este repositorio? | `cd game && pnpm check:testnet --build` (pide Rust 1.93.1 y la CLI 30 de Stellar) | cerca de un minuto |
@@ -336,6 +336,12 @@ fortalezas tienen muros y dos portales unidos dejan cruzar el mapa en un segundo
 mapas en Stellar desde el 24 de diciembre de 2026, tras un aviso público de 24 horas ([actualización](https://stellar.expert/explorer/testnet/tx/af6b9b2e0aa0cf48fc6133fad70d2df90e671c4f822724bf03989aa51dd677a1)).
 
 ![Los seis mapas](docs/img/mapas.jpg)
+
+**Atacar juntos y saber si ganas.** Arrastra pasando por varios de tus planetas y sus flotas salen a la vez. Antes de soltar,
+un letrero dice si ganas y cuántas naves te quedan: adelanta la pelea en una copia de la batalla
+([`outlook.ts`](game/src/conquest/outlook.ts)). Tus planetas avisan cuando una flota va a tomarlos. Cada batalla empieza con un
+vuelo corto de tu Núcleo al del rival y el golpe final se ve en cámara lenta; el vuelo se puede saltar, y ninguno sale con «reducir
+movimiento».
 
 Arrastra de planeta a planeta para mandar naves, levanta un edificio en cada uno (mina, astillero o
 escudo), lanza bombarderos o tu nave insignia y toma el Núcleo rival antes de que se acabe el tiempo. Ganar te da el proyecto, y también STAR de
@@ -1073,7 +1079,8 @@ plano), con las mismas reglas.
 
 **Portada** ([`game/src/landing/`](game/src/landing)): las imágenes y los siete videos del viaje son arte conceptual creado con
 Kling AI, igual que los tres comandantes del tutorial. Las voces de los comandantes y la
-música se generaron con ElevenLabs, en español e inglés. Las capturas que aparecen después son del juego real.
+música se generaron con ElevenLabs, en español e inglés. Las capturas y los clips que aparecen después son del juego real; en los de batalla, las flotas se
+colocaron a propósito para la toma.
 
 Fuera de esos retratos, en el juego no hay modelos ni texturas externos: todo se genera en código con Three.js (geometrías, shaders y
 texturas de ruido pintadas en canvas). El juego pesa unos 245 KB comprimido y los datos del ecosistema se
@@ -1124,7 +1131,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 228 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 231 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```

@@ -74,7 +74,7 @@ You need Node 22.12 or later and pnpm. Passkeys work on `localhost`, not on `127
 
 | Question | Command | Time |
 |---|---|---|
-| Does it build and pass its tests? | `cd game && pnpm test && pnpm build` (228 tests) | under a minute |
+| Does it build and pass its tests? | `cd game && pnpm test && pnpm build` (231 tests) | under a minute |
 | Do the contracts pass theirs? | `cd contracts && cargo test` (104 tests, needs Rust) | a few minutes the first time |
 | Do the addresses exist, and do they point to each other? | `cd game && pnpm check:testnet` | seconds |
 | Is the deployed code the one in this repository? | `cd game && pnpm check:testnet --build` (needs Rust 1.93.1 and Stellar CLI 30) | about a minute |
@@ -136,6 +136,12 @@ linked gates let a fleet cross the map in a second. The Galaxy contract replays 
 since 24 December 2026, after a public 24-hour notice ([upgrade](https://stellar.expert/explorer/testnet/tx/af6b9b2e0aa0cf48fc6133fad70d2df90e671c4f822724bf03989aa51dd677a1)).
 
 ![The six battle maps](docs/img/maps-en.jpg)
+
+**Attack together, know the odds.** Drag across several of your planets and their fleets leave as one. Before you let go, a
+label says whether you win and how many ships survive: it plays the fight ahead on a copy of the battle
+([`outlook.ts`](game/src/conquest/outlook.ts)). Your own planets warn you when an incoming fleet will take them. Each battle
+opens with a short flight from your Core to the enemy's, and the final blow plays in slow motion; you can skip the
+flight, and neither runs with "reduce motion".
 
 ## Who it's for
 
@@ -235,7 +241,7 @@ So replaying a game in a contract isn't unique to us. What we didn't find elsewh
 | Space resources, robots and satellites | **Real tokens on testnet**, minted by [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7). They belong to the game: they don't represent real lithium, satellites or robots, and nothing backs them |
 | USDC from other networks | **Real on testnets** through Circle's CCTP. Full transfer tested from Arc; see [what was tested](#usdc-from-other-networks) |
 | Network fees | On testnet, a disposable gas account created by the browser. Mainnet needs a relayer; it doesn't exist yet |
-| Landing page journey and tutorial commanders | **Concept art**: images and clips generated with Kling AI. The screenshots below the journey are real captures of the game |
+| Landing page journey and tutorial commanders | **Concept art**: images and clips generated with Kling AI. The screenshots and clips below the journey are real captures of the game; in the battle clips the fleets were placed on purpose for the shot |
 | Commander voices and music | Generated with ElevenLabs, in English and Spanish. The speaker button mutes everything |
 | Project data | **Real** snapshot from Stellar Scout |
 | Walkable worlds | **They run in the browser**. The steps were written from each project's public documentation; the landscapes are invented. The STAR they pay goes to your in-game balance |
