@@ -36,7 +36,9 @@ We use theirs, with no contract of ours in between.
 
 - **Varial:** the forge creates a real testnet account; the seal really signs and checks in the browser, but sends nothing.
 - **MoneyGram:** “The five-second boat” sends a real XLM payment between two throwaway accounts. It doesn't go through MoneyGram.
-- **Etherfuse coins:** CETES and TESOURO are the test ones issued by its testnet account.
+- **Etherfuse coins:** CETES [`CC72F57Y…YHIC`](https://stellar.expert/explorer/testnet/contract/CC72F57YTPX76HAA64JQOEGHQAPSADQWSY5DWVBR66JINPFDLNCQYHIC) and TESOURO [`CCKA3OUW…WBEE`](https://stellar.expert/explorer/testnet/contract/CCKA3OUWLZPX3YT335UNHIFMKSYA37M66VKGD5XZOX4BA4IKTYP4WBEE) are the test ones issued by its testnet account. Their Soroswap pools with USDC: [`CD2TAYCQ…76H2`](https://stellar.expert/explorer/testnet/contract/CD2TAYCQZEY7U5CTUOV5QSGWHJNN4ZRPRUSMN2KRM2ZE6ZGX5TNU76H2) and [`CCUYVUS4…7WUH`](https://stellar.expert/explorer/testnet/contract/CCUYVUS4S3HTQ55GRA2NWXQTXWDXWSNVG2LEXQN5EIYJ3WIZAJTF7WUH).
+- **Blend's prices** come from the oracle its pool points to, [`CCBTMXJW…4QLE`](https://stellar.expert/explorer/testnet/contract/CCBTMXJW4BCEX2YCCOHQ5RX2C5CS6U4FZAYXFAL7LCB7GSAIHYVW4QLE).
+- **AQUA** is the test token of Aquarius, [`CDNVQW44…RRUE`](https://stellar.expert/explorer/testnet/contract/CDNVQW44C3HALYNVQ4SOBXY5EWYTGVYXX6JPESOLQDABJI5FC5LTRRUE).
 
 ## 3. What never touches the network
 

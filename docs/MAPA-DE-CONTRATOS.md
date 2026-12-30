@@ -36,7 +36,9 @@ Usamos los suyos, sin ningún contrato nuestro en medio.
 
 - **Varial:** la forja crea una cuenta real en testnet; el sello firma y comprueba de verdad en el navegador, pero no envía nada.
 - **MoneyGram:** «El barco de los cinco segundos» envía un pago real de XLM entre dos cuentas desechables. No pasa por MoneyGram.
-- **Monedas de Etherfuse:** CETES y TESOURO son las de prueba que emite su cuenta de testnet.
+- **Monedas de Etherfuse:** CETES [`CC72F57Y…YHIC`](https://stellar.expert/explorer/testnet/contract/CC72F57YTPX76HAA64JQOEGHQAPSADQWSY5DWVBR66JINPFDLNCQYHIC) y TESOURO [`CCKA3OUW…WBEE`](https://stellar.expert/explorer/testnet/contract/CCKA3OUWLZPX3YT335UNHIFMKSYA37M66VKGD5XZOX4BA4IKTYP4WBEE) son las de prueba que emite su cuenta de testnet. Sus pools de Soroswap con USDC: [`CD2TAYCQ…76H2`](https://stellar.expert/explorer/testnet/contract/CD2TAYCQZEY7U5CTUOV5QSGWHJNN4ZRPRUSMN2KRM2ZE6ZGX5TNU76H2) y [`CCUYVUS4…7WUH`](https://stellar.expert/explorer/testnet/contract/CCUYVUS4S3HTQ55GRA2NWXQTXWDXWSNVG2LEXQN5EIYJ3WIZAJTF7WUH).
+- **Los precios de Blend** salen del oráculo al que apunta su pool, [`CCBTMXJW…4QLE`](https://stellar.expert/explorer/testnet/contract/CCBTMXJW4BCEX2YCCOHQ5RX2C5CS6U4FZAYXFAL7LCB7GSAIHYVW4QLE).
+- **AQUA** es la moneda de prueba de Aquarius, [`CDNVQW44…RRUE`](https://stellar.expert/explorer/testnet/contract/CDNVQW44C3HALYNVQ4SOBXY5EWYTGVYXX6JPESOLQDABJI5FC5LTRRUE).
 
 ## 3. Lo que no toca la red
 

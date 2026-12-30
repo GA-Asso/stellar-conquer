@@ -2,7 +2,7 @@
 
 A browser strategy game where every planet is a real Stellar project. Players conquer planets in 3 to 5 minute battles, and a Soroban contract replays each battle before changing the owner. Everything is on Stellar **testnet**, with coins that have no value.
 
-Read this for how to run and check it. Read the [README](README.md) for what it does, who it is for and what is simulated.
+Read this for how to run and check it. Read the [README](README.md) for what it does, who it is for and what is simulated, and [docs/EVIDENCE.md](docs/EVIDENCE.md) for each claim with its proof and its weak points.
 
 ## Run it
 
@@ -24,11 +24,18 @@ Live version: https://stellar-conquer.vercel.app. It needs JavaScript and WebGL,
 
 ## Check it
 
+```bash
+cd game && pnpm verify          # everything below that needs no keys, in under a minute. --json for programs
+```
+
+The first Rust build takes a few minutes more. What can't run on your machine is listed as skipped, not as passed.
+
 | Command | What it proves | Needs |
 |---|---|---|
 | `cd game && pnpm test` | 259 tests: both simulations, economy, CCTP encoding, security policy, translations | Node |
 | `cd game && pnpm build` | Types (strict) and production build | Node |
 | `cd contracts && cargo test` | 104 contract tests | Rust |
+| `cd game && pnpm check:docs` | Every local link and every contract test cited in the documentation exists | Node, git |
 | `cd game && pnpm check:testnet` | The addresses exist, our contracts point to each other, tokens derive from their issuer and third-party contracts are the ones each project publishes. Read only | Network |
 | `cd game && pnpm check:testnet --build` | The same, and that the deployed code is what this repository builds | Rust 1.93.1, Stellar CLI 30 |
 | `cd game && pnpm e2e:duel` | A real bet between two new accounts: open, bet, early claim refused, payout. About 40 seconds | Network |
@@ -59,7 +66,7 @@ Addresses: [`deployment.testnet.json`](game/src/chain/deployment.testnet.json). 
 
 - **Simulated in the browser:** item shop, orders, crafting, ships and the long All-out war mode. The full list is in [What is real and what is simulated](README.md#what-is-real-and-what-is-simulated).
 - Conquest, Armory and Vault are deployed and tested, but the game doesn't call them yet.
-- No independent audit. [Our own review](docs/CONTRACTS.md#security-review) lists its findings and the risks that remain.
+- No independent audit. [Our own review](docs/CONTRACTS.md#security-review) lists its findings and the risks that remain, and the [threat model](docs/THREAT-MODEL.md) says what is still open.
 - Few players so far: most conquests on the map come from our own test wallets.
 - The 3D universe, the long mode and those three contracts were built from 25 to 28 November 2026, before the hackathon. The rest started on 14 December: see [Built before and during](README.md#built-before-and-during-the-hackathon).
 

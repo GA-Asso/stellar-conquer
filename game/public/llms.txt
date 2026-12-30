@@ -6,9 +6,12 @@ The site is a 3D app that needs JavaScript and WebGL. These pages explain it in 
 
 - [README](https://github.com/GA-Asso/stellar-conquer/blob/main/README.md): what it does, who it is for, how to run it, what is real and what is simulated
 - [Guide for reviewers and coding agents](https://github.com/GA-Asso/stellar-conquer/blob/main/AGENTS.md): commands to check it and where each claim lives in the code
+- [Evidence, question by question](https://github.com/GA-Asso/stellar-conquer/blob/main/docs/EVIDENCE.md): each claim, how to check it and what is still weak
 - [Contract map by activity](https://github.com/GA-Asso/stellar-conquer/blob/main/docs/CONTRACT-MAP.md): which contract each part of the game uses, with example transactions
 - [Everything on Stellar](https://github.com/GA-Asso/stellar-conquer/blob/main/docs/ONCHAIN.md): contracts, tokens, pools and the transaction that created each one
 - [Contracts and our own security review](https://github.com/GA-Asso/stellar-conquer/blob/main/docs/CONTRACTS.md): not an independent audit
+- [Threat model](https://github.com/GA-Asso/stellar-conquer/blob/main/docs/THREAT-MODEL.md) and [roadmap to mainnet](https://github.com/GA-Asso/stellar-conquer/blob/main/docs/ROADMAP.md)
+- [Prediction markets for agents](https://github.com/GA-Asso/stellar-conquer/blob/main/docs/AGENT-API.md): paid service for programs, with x402
 
 ## Direct links
 
