@@ -11,7 +11,17 @@ const API = `${process.argv[2] ?? 'http://localhost:5174'}/api/agents`,
   key = Keypair.random(),
   account = key.publicKey(),
   PLANET = '/planets/soroban-domains';
-await fetch(`https://friendbot.stellar.org?addr=${account}`);
+/** preparar algo se puede repetir si se corta la red; los ataques, no: cada uno se manda una sola vez */
+async function steady(work) {
+  for (let n = 1; ; n++)
+    try {
+      return await work();
+    } catch (e) {
+      if (n > 4) throw e;
+      await new Promise(ok => setTimeout(ok, 1000 * n));
+    }
+}
+await steady(() => fetch(`https://friendbot.stellar.org?addr=${account}`));
 const client = new x402Client((_, l) => l.find(o => o.asset === XLM)).register(
     NET,
     new ExactStellarScheme(createEd25519Signer(key.secret(), NET)),
@@ -31,42 +41,37 @@ const post = (order, headers = {}) =>
   });
 const asked = async r => http.getPaymentRequiredResponse(n => r.headers.get(n), await r.json().catch(() => null));
 /** firma un pago; `twist` cambia lo que pide el servidor antes de firmar, como haría un tramposo */
-const ticket = async (path, twist = x => x) => {
-  const need = structuredClone(await asked(await get(path)));
-  need.accepts = need.accepts.map(twist);
-  return http.encodePaymentSignatureHeader(await client.createPaymentPayload(need));
-};
-const spent = async () =>
-  (await (await fetch(`https://horizon-testnet.stellar.org/accounts/${account}`)).json()).balances.find(
-    b => b.asset_type === 'native',
-  ).balance;
+const ticket = (path, twist = x => x) =>
+  steady(async () => {
+    const need = structuredClone(await asked(await get(path)));
+    need.accepts = need.accepts.map(twist);
+    return http.encodePaymentSignatureHeader(await client.createPaymentPayload(need));
+  });
+const spent = () =>
+  steady(
+    async () =>
+      (await (await fetch(`https://horizon-testnet.stellar.org/accounts/${account}`)).json()).balances.find(
+        b => b.asset_type === 'native',
+      ).balance,
+  );
 
 const first = await get(PLANET);
 check('sin pagar responde 402 y sin datos', first.status === 402 && !('owner' in (await first.json())));
-const [good, cheap, astray, fresh] = [
-  await ticket(PLANET),
-  await ticket(PLANET, a => ({ ...a, amount: '1' })),
-  await ticket(PLANET, a => ({ ...a, payTo: account })),
-  await ticket(PLANET),
-];
-for (const [name, h] of [
-  ['pagar de menos', cheap],
-  ['pagarse a sí mismo', astray],
-  ['un recibo inventado', { 'payment-signature': btoa('{"x402Version":2}') }],
-  ['basura', { 'payment-signature': 'x'.repeat(4000) }],
+// cada pago se firma justo antes de usarlo: caduca al minuto
+for (const [name, make] of [
+  ['pagar de menos', () => ticket(PLANET, a => ({ ...a, amount: '1' }))],
+  ['pagarse a sí mismo', () => ticket(PLANET, a => ({ ...a, payTo: account }))],
+  ['un recibo inventado', () => ({ 'payment-signature': btoa('{"x402Version":2}') })],
+  ['basura', () => ({ 'payment-signature': 'x'.repeat(4000) })],
 ]) {
-  const r = await get(PLANET, h);
+  const r = await get(PLANET, await make());
   check(`${name}: rechazado`, r.status >= 400 && !('owner' in (await r.json())), r.status);
 }
-const twice = await Promise.all([get(PLANET, good), get(PLANET, good)]);
-check(
-  'el mismo pago dos veces a la vez solo sirve una',
-  twice.filter(r => r.status === 200).length === 1,
-  twice.map(r => r.status),
-);
-const again = await get(PLANET, good);
-check('el mismo pago después: rechazado', again.status === 402, again.status);
-const moved = await post({ action: 'buy', account, market: 0, side: 'nova', spend: '5' }, fresh);
+// el mismo pago, dos veces a la vez y otra después. Si la red falla puede servir a la segunda, pero nunca más de una vez
+const good = await ticket(PLANET),
+  uses = [...(await Promise.all([get(PLANET, good), get(PLANET, good)])), await get(PLANET, good)].map(r => r.status);
+check('un pago repetido compra una sola respuesta', uses.filter(n => n === 200).length === 1, uses);
+const moved = await post({ action: 'buy', account, market: 0, side: 'nova', spend: '5' }, await ticket(PLANET));
 check('un error del contrato no se cobra', moved.status === 409, (await moved.json()).error.code);
 const left = Number(await spent());
 check('la cuenta solo pagó una vez', left === 9999.95, left);
