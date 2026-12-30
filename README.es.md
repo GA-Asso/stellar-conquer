@@ -42,6 +42,7 @@ que un contrato de Soroban vuelve a jugar antes de cambiar el dueño en un mapa 
 | Comprobar una victoria | [Un planeta conquistado con wallet de huella](https://stellar.expert/explorer/testnet/tx/4b5d5a7cdfe4a9b17801f26de5c1fbe37d0b955d97db9d280a8c0596ca6df6fc) |
 | Saber quién paga | [Modelo de negocio](#modelo-de-negocio) |
 | Leer los contratos | [Mapa de contratos por actividad](docs/MAPA-DE-CONTRATOS.md) · [Todo lo que hay en Stellar](docs/EN-LA-RED.md) · [Arquitectura y revisión de seguridad](docs/CONTRATOS.md) |
+| Apostar desde un programa o un agente de IA | [Mercado de predicciones para agentes](docs/API-PARA-AGENTES.md): `cd game && pnpm agent --open soroban-domains` |
 
 ## En Stellar, de un vistazo
 
@@ -52,6 +53,7 @@ que un contrato de Soroban vuelve a jugar antes de cambiar el dueño en un mapa 
 | **Conquistar un planeta** | El contrato **Galaxy** repite la batalla entera y solo entonces cambia el dueño | [conquista](https://stellar.expert/explorer/testnet/tx/262b2bf135ba4dc0fc4ebe832446a318bbbae950ab5c5ac9ff29980cb0c1feab) |
 | **Apostar en una batalla en vivo** | **Duel** guarda las apuestas en XLM o USDC y paga a quien acertó. Sin oráculo: le pregunta a Galaxy | [apuesta](https://stellar.expert/explorer/testnet/tx/b7ec6bd6876c9d267304d748ba7a8a025e09c4b0bf9daf6e02f7ea107abb1e47) · [cobro](https://stellar.expert/explorer/testnet/tx/374ed3a23f0c69c1252b5a96cd5b06641caeff7a54a9efb610eb21b07e9d5eee) |
 | **Comprar el futuro de un planeta** | **Market**: mercado de predicciones con libro de órdenes y AMM en un contrato; decide Galaxy | [compra](https://stellar.expert/explorer/testnet/tx/bb6c305eb43cd4938c8ec63aa5d0cb2c24e8e62ef06fad3096504c69ec5fa845) · [cobro](https://stellar.expert/explorer/testnet/tx/5d9f477932e49361f0fc4486ef5dbb2faa53edd37b6acba1d993ae05854131a8) |
+| **Dejar que un agente apueste** | Un servicio de pago para programas: cobra con **x402** y entrega una apuesta en Market sin firmar, que el agente revisa y firma. [Cómo funciona](docs/API-PARA-AGENTES.md) | [pago](https://stellar.expert/explorer/testnet/tx/25202a0190fe2eeecced8dc2291db77fbc6c3816a31d4e3e4a8323812541eec7) · [apuesta](https://stellar.expert/explorer/testnet/tx/ae071d098a510bd415fbdd9010cdd8f55f7a6e9c1a139ceaa8bdca912e026702) |
 | **Ganar monedas** | **Rewards** paga cada victoria una vez, y solo si Galaxy la confirma | [premio](https://stellar.expert/explorer/testnet/tx/6ac522e799b1d7de401fc2311f31736194a0c45f54a1f63ff00f71c9c3510642) |
 | **Hacer producir tus planetas** | **Mine** emite cuatro recursos y los quema para hacer robots y satélites | [extraer](https://stellar.expert/explorer/testnet/tx/dd682b4478c6f259db5b499c811c47c1052458fb681aea345fb882536f67ed25) · [construir](https://stellar.expert/explorer/testnet/tx/9fcd4de2b5e713f34ad3f29b50865e8cf8d6cd6c2ae3ef18b3e4747d7261d85e) |
 | **Tener las monedas del juego** | STAR, LMN, MTL, NRG y cuatro recursos son activos de Stellar. De STAR hay 100 millones fijos; las dos cuentas emisoras están bloqueadas | [bloqueo](https://stellar.expert/explorer/testnet/tx/9a4ff0dca96922dcfefb3851b55bb9421cf93208248090f6ca84abe736764ff7) |
@@ -69,7 +71,7 @@ Sin variables de entorno, llaves ni cuentas. Hace falta Node 22.12 o posterior y
 
 | Pregunta | Comando | Tiempo |
 |---|---|---|
-| ¿Compila y pasa sus pruebas? | `cd game && pnpm test && pnpm build` (231 pruebas) | menos de un minuto |
+| ¿Compila y pasa sus pruebas? | `cd game && pnpm test && pnpm build` (249 pruebas) | menos de un minuto |
 | ¿Los contratos pasan las suyas? | `cd contracts && cargo test` (104 pruebas, pide Rust) | unos minutos la primera vez |
 | ¿Existen las direcciones y se apuntan entre sí? | `cd game && pnpm check:testnet` | segundos |
 | ¿El código publicado es el de este repositorio? | `cd game && pnpm check:testnet --build` (pide Rust 1.93.1 y la CLI 30 de Stellar) | cerca de un minuto |
@@ -124,6 +126,7 @@ Se entra con **Explorar** y luego **Aterrizar**, que deja elegir entre los ocho,
 | Wallet del jugador | **Real en testnet**: cuenta-contrato de OpenZeppelin controlada con una passkey. Friendbot le da XLM de prueba |
 | Duelos en vivo | **Reales en testnet**, contrato Duel [`CAUKL27D…75MH`](https://stellar.expert/explorer/testnet/contract/CAUKL27DXQJZE2A5Y33TQTEDNBGDTKGLT27QFJGJOCCPU5HC77DO75MH). Se apuesta XLM o USDC de prueba, sin valor. La versión en USDC es [`CATWSW7R…7B5Z`](https://stellar.expert/explorer/testnet/contract/CATWSW7RFMATBKDFTQNTZB2EEJU7YIDUVO7SK2WETNLIXNRNRY7F7B5Z) |
 | Mercado de planetas | **Real en testnet**, con XLM de prueba sin valor: [`CDNDPDCG…JJQZ`](https://stellar.expert/explorer/testnet/contract/CDNDPDCG5D33CINCNE6ALTR6BJKUAGA6UQMKAZMXOGTE6PT6OVR6JJQZ) |
+| Servicio para agentes | **Real en testnet**: los pagos x402 y las apuestas se liquidan en Stellar. El agente incluido es una demostración y la estimación de cada planeta es una fórmula sencilla. Corre en nuestro servidor, que no guarda llaves |
 | Recursos espaciales, robots y satélites | **Tokens reales en testnet**, emitidos por [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7). Son del juego: no representan litio, satélites ni robots de verdad y nada los respalda |
 | USDC desde otras redes | **Real en redes de prueba** con CCTP de Circle. Transferencia completa probada desde Arc; ver [qué se probó](#usdc-desde-otras-redes) |
 | Comisiones de red | En testnet las paga una cuenta de gas desechable que crea el navegador. En mainnet haría falta un relayer con servidor; todavía no existe |
@@ -185,6 +188,7 @@ Así que repetir una partida en un contrato no es solo nuestro. Lo que no encont
 |---|---|---|
 | **Planetas patrocinados.** Un proyecto pone un premio sobre su propio planeta y los jugadores compiten por él | Proyectos del ecosistema | **El contrato funciona en testnet**: cualquiera puede abrir un mercado sobre su planeta con `open` en Market, poniendo la liquidez. Vender campañas, con precio e informe de visitas, es el siguiente paso |
 | **2 % del lado que pierde** en duelos y mercados de planetas | Jugadores que apuestan | **Funciona en testnet**: los contratos lo envían a la tesorería |
+| **Respuestas de pago para agentes**: 0.01 USDC por análisis o apuesta preparada, con x402 | Quien maneja el agente | **Funciona en testnet**. Nadie fuera del equipo lo ha usado todavía |
 | **0,30 % por cambio** en los mercados de STAR, LMN, MTL y NRG | Jugadores que cambian monedas | **Funciona en testnet**: la tesorería puso casi toda esa liquidez, así que recibe casi toda la comisión. El mercado de USDC no es nuestro |
 | **Cosméticos y pase de temporada**, con precio en USDC | Jugadores | **Plan.** Hoy la tienda cobra STAR: la mitad se quema, el resto vuelve al fondo de premios y nosotros no nos quedamos nada |
 
@@ -1131,7 +1135,7 @@ pública de [Stellar Scout](https://stellarlight.xyz) (licencia MIT) con proyect
 cd game
 pnpm install
 pnpm dev          # http://localhost:5174
-pnpm test         # 231 pruebas: simulaciones, contrato, economía, atlas e idiomas
+pnpm test         # 249 pruebas: simulaciones, contrato, economía, atlas e idiomas
 pnpm build        # comprobación de tipos y build de producción
 pnpm snapshot     # refresca los datos del ecosistema
 ```
@@ -1186,6 +1190,7 @@ game/
   src/ui/        HUD, entrada, guía de objetivos y menús de la partida
   src/chain/     wallet con passkey, sesión de juego, clientes de los contratos, CCTP y direcciones de los despliegues
   src/i18n/      inglés y español
+  server/        servicio para agentes: revisa órdenes, cobra con x402 y prepara transacciones sin firmar
   scripts/       instantánea del ecosistema (pnpm snapshot)
   test/          pruebas
 contracts/       contratos Soroban en Rust: galaxy, duel, market, mine, profile, rewards, anchor, conquest, armory, vault

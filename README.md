@@ -36,6 +36,7 @@ Soroban contract replays, move by move, before changing its owner on a map share
 | Know what is real | [What is real and what is simulated](#what-is-real-and-what-is-simulated) · [Known limits](#known-limits) |
 | See who pays | [Business model](#business-model) |
 | Read the contracts | [Contract map by activity](docs/CONTRACT-MAP.md) · [Everything on Stellar](docs/ONCHAIN.md) · [Architecture and security review](docs/CONTRACTS.md) |
+| Bet from a program or an AI agent | [Prediction markets for agents](docs/AGENT-API.md): `cd game && pnpm agent --open soroban-domains` |
 | Know what we built in the hackathon | [Before and during](#built-before-and-during-the-hackathon) |
 
 ## On Stellar, at a glance
@@ -47,6 +48,7 @@ Soroban contract replays, move by move, before changing its owner on a map share
 | **Conquer a planet** | The **Galaxy** contract replays the whole battle and only then changes the owner | [conquest](https://stellar.expert/explorer/testnet/tx/262b2bf135ba4dc0fc4ebe832446a318bbbae950ab5c5ac9ff29980cb0c1feab) |
 | **Bet on a live battle** | **Duel** holds the stakes in XLM or USDC and pays whoever was right. No oracle: it asks Galaxy | [bet](https://stellar.expert/explorer/testnet/tx/b7ec6bd6876c9d267304d748ba7a8a025e09c4b0bf9daf6e02f7ea107abb1e47) · [payout](https://stellar.expert/explorer/testnet/tx/374ed3a23f0c69c1252b5a96cd5b06641caeff7a54a9efb610eb21b07e9d5eee) |
 | **Trade a planet's future** | **Market**: a prediction market with order book and AMM in one contract, settled by Galaxy | [buy](https://stellar.expert/explorer/testnet/tx/bb6c305eb43cd4938c8ec63aa5d0cb2c24e8e62ef06fad3096504c69ec5fa845) · [payout](https://stellar.expert/explorer/testnet/tx/5d9f477932e49361f0fc4486ef5dbb2faa53edd37b6acba1d993ae05854131a8) |
+| **Let an agent bet** | A paid service for programs: it charges with **x402** and returns an unsigned bet on Market, which the agent checks and signs. [How it works](docs/AGENT-API.md) | [payment](https://stellar.expert/explorer/testnet/tx/25202a0190fe2eeecced8dc2291db77fbc6c3816a31d4e3e4a8323812541eec7) · [bet](https://stellar.expert/explorer/testnet/tx/ae071d098a510bd415fbdd9010cdd8f55f7a6e9c1a139ceaa8bdca912e026702) |
 | **Win coins** | **Rewards** pays each win once, only if Galaxy confirms it | [prize](https://stellar.expert/explorer/testnet/tx/6ac522e799b1d7de401fc2311f31736194a0c45f54a1f63ff00f71c9c3510642) |
 | **Make your planets produce** | **Mine** mints four resources and burns them for robots and satellites | [mine](https://stellar.expert/explorer/testnet/tx/dd682b4478c6f259db5b499c811c47c1052458fb681aea345fb882536f67ed25) · [build](https://stellar.expert/explorer/testnet/tx/9fcd4de2b5e713f34ad3f29b50865e8cf8d6cd6c2ae3ef18b3e4747d7261d85e) |
 | **Hold the game's tokens** | STAR, LMN, MTL, NRG and four resources are Stellar assets. STAR is fixed at 100 million; both issuer accounts are locked | [lock](https://stellar.expert/explorer/testnet/tx/9a4ff0dca96922dcfefb3851b55bb9421cf93208248090f6ca84abe736764ff7) |
@@ -74,7 +76,7 @@ You need Node 22.12 or later and pnpm. Passkeys work on `localhost`, not on `127
 
 | Question | Command | Time |
 |---|---|---|
-| Does it build and pass its tests? | `cd game && pnpm test && pnpm build` (231 tests) | under a minute |
+| Does it build and pass its tests? | `cd game && pnpm test && pnpm build` (249 tests) | under a minute |
 | Do the contracts pass theirs? | `cd contracts && cargo test` (104 tests, needs Rust) | a few minutes the first time |
 | Do the addresses exist, and do they point to each other? | `cd game && pnpm check:testnet` | seconds |
 | Is the deployed code the one in this repository? | `cd game && pnpm check:testnet --build` (needs Rust 1.93.1 and Stellar CLI 30) | about a minute |
@@ -237,6 +239,7 @@ So replaying a game in a contract isn't unique to us. What we didn't find elsewh
 | Profile name and bio | Saved in your browser. **Real on testnet** if you choose to publish them: [`CDFRCGCZ…YLVP`](https://stellar.expert/explorer/testnet/contract/CDFRCGCZMWF3DD7BEPIAE6UXVDXLEHTRAB54RFEP2CC24Q2RTYJRYLVP) |
 | Live duels (predictions between players) | **Real on testnet** with valueless test money: [`CAUKL27D…75MH`](https://stellar.expert/explorer/testnet/contract/CAUKL27DXQJZE2A5Y33TQTEDNBGDTKGLT27QFJGJOCCPU5HC77DO75MH) (XLM) and [`CATWSW7R…7B5Z`](https://stellar.expert/explorer/testnet/contract/CATWSW7RFMATBKDFTQNTZB2EEJU7YIDUVO7SK2WETNLIXNRNRY7F7B5Z) (USDC) |
 | Planet market | **Real on testnet** with valueless test XLM: [`CDNDPDCG…JJQZ`](https://stellar.expert/explorer/testnet/contract/CDNDPDCG5D33CINCNE6ALTR6BJKUAGA6UQMKAZMXOGTE6PT6OVR6JJQZ) |
+| Service for agents | **Real on testnet**: x402 payments and bets settle on Stellar. The agent we include is a demo, and the planet estimate is a simple formula. It runs on our server, which holds no keys |
 | Player wallet | **Real on testnet**: passkey smart account, funded by Friendbot |
 | Space resources, robots and satellites | **Real tokens on testnet**, minted by [`CB2JFFBU…TJE7`](https://stellar.expert/explorer/testnet/contract/CB2JFFBUZKTFZQGLWC3NSA46D3MVAGAUKF2TH3FBJM65CDFX3QHRTJE7). They belong to the game: they don't represent real lithium, satellites or robots, and nothing backs them |
 | USDC from other networks | **Real on testnets** through Circle's CCTP. Full transfer tested from Arc; see [what was tested](#usdc-from-other-networks) |
@@ -261,6 +264,7 @@ So replaying a game in a contract isn't unique to us. What we didn't find elsewh
 |---|---|---|
 | **Sponsored planets.** A project puts up a prize on its own planet and players compete over it | Ecosystem projects | **The contract works on testnet**: anyone can open a market on their own planet with `open` in Market, putting up its liquidity. Selling campaigns, with a price and a report of visits, is the next step |
 | **2% of the losing side** in duels and **1% of each trade** in planet markets | Players who bet | **Works on testnet**: the contracts send it to the treasury |
+| **Paid answers for agents**: 0.01 USDC per analysis or prepared bet, with x402 | Whoever runs the agent | **Works on testnet**. No one outside the team has used it yet |
 | **0.30% per swap** in the STAR, LMN, MTL and NRG pools | Players who swap | **Works on testnet**: the treasury provides nearly all of that liquidity, so it earns nearly all of the fee. The USDC pool isn't ours |
 | **Cosmetics and season pass**, priced in USDC | Players | **Planned.** Today the shop charges STAR: half is burned, the rest refills the prize pot, and we keep nothing |
 
@@ -628,6 +632,7 @@ Example: [a planet conquered with a passkey wallet and its session key](https://
 - The shared map is young: most planets conquered so far come from our own test wallets.
 - Testnet storage fees rise when the network fills up. On 22 December 2026 uploading a small contract cost about 1,400
   test XLM. Players don't notice: the browser's gas account pays and is replaced when it runs low.
+- The service for agents depends on the public x402.org facilitator to charge, and its request limits belong to each copy of the server. [What remains](docs/AGENT-API.md#what-remains).
 - None of our contracts has had an independent audit. We did [our own review](docs/CONTRACTS.md#security-review), with its findings and
   the risks that remain. Smart Account Kit, the passkey client, hasn't completed a public audit either.
 
@@ -657,6 +662,7 @@ game/src/sim/       All-out war simulation and saved games
 game/src/render/    procedural 3D models with Three.js; matter.ts gives every material noise, relief, occlusion and rim light, mist.ts adds volumetric fog lit by every shot, plus sunset haze and light shafts in the worlds you walk
 game/src/chain/     passkey wallet, session key, contract clients and CCTP
 game/src/i18n/      English and Spanish
+game/server/       service for agents: order checks, x402 payments and unsigned transactions
 contracts/          Soroban contracts in Rust: galaxy, duel, market, mine, profile, rewards, anchor, conquest, armory, vault
 infra/              deployment scripts
 ```

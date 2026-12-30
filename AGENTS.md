@@ -26,13 +26,14 @@ Live version: https://stellar-conquer.vercel.app. It needs JavaScript and WebGL,
 
 | Command | What it proves | Needs |
 |---|---|---|
-| `cd game && pnpm test` | 231 tests: both simulations, economy, CCTP encoding, security policy, translations | Node |
+| `cd game && pnpm test` | 249 tests: both simulations, economy, CCTP encoding, security policy, translations | Node |
 | `cd game && pnpm build` | Types (strict) and production build | Node |
 | `cd contracts && cargo test` | 104 contract tests | Rust |
 | `cd game && pnpm check:testnet` | The addresses exist, our contracts point to each other, tokens derive from their issuer and third-party contracts are the ones each project publishes. Read only | Network |
 | `cd game && pnpm check:testnet --build` | The same, and that the deployed code is what this repository builds | Rust 1.93.1, Stellar CLI 30 |
 | `cd game && pnpm e2e:duel` | A real bet between two new accounts: open, bet, early claim refused, payout. About 40 seconds | Network |
 | `cd game && pnpm e2e:battle` | A new account claims a win without playing and is refused, then plays and conquers a planet. 3 to 5 minutes. It changes the shared map | Network |
+| `cd game && pnpm dev`, then `pnpm e2e:agents` | Ten attacks on the service for agents: reused, short and redirected payments are refused, and errors are not charged. Under a minute | Network |
 
 The end-to-end commands use throwaway accounts funded by Friendbot. A Node warning about `--localstorage-file` is harmless.
 
@@ -46,6 +47,7 @@ The end-to-end commands use throwaway accounts funded by Friendbot. A Node warni
 | The browser runs the same rules | [`game/src/conquest/sim.ts`](game/src/conquest/sim.ts) | [`game/test/contract.test.ts`](game/test/contract.test.ts): 120 sample battles shared with Rust |
 | Bets without an oracle | [`contracts/duel/src/lib.rs`](contracts/duel/src/lib.rs) | `the_pot_always_balances`, `never_pays_more_than_it_holds` |
 | Prediction market with order book and AMM | [`contracts/market/src/lib.rs`](contracts/market/src/lib.rs) | `the_money_always_balances`, `takers_get_the_best_of_book_and_amm` |
+| Agents pay with x402 and bet with their own key | [`game/server`](game/server), [`agent-check.mjs`](game/scripts/agent-check.mjs) | [`game/test/agents.test.ts`](game/test/agents.test.ts), `pnpm e2e:agents` |
 | Admin changes to Galaxy wait 24 hours | [`contracts/galaxy/src/lib.rs`](contracts/galaxy/src/lib.rs) | `the_admin_cannot_change_anything_without_notice` |
 | Passkey wallet and 24-hour session | [`game/src/chain/wallet.ts`](game/src/chain/wallet.ts), [`session.ts`](game/src/chain/session.ts) | [`game/test/session.test.ts`](game/test/session.test.ts) |
 | USDC through Circle's CCTP | [`game/src/chain/cctp.ts`](game/src/chain/cctp.ts), [`bridge.ts`](game/src/chain/bridge.ts), [`deposit.ts`](game/src/chain/deposit.ts) | [`game/test/cctp.test.ts`](game/test/cctp.test.ts) |

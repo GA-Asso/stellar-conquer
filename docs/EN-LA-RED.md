@@ -100,6 +100,8 @@ Cada jugador tiene su propia cuenta-contrato, cuya dueña es una passkey (huella
 - **Verificadores:** passkey [`CC7EKIHQ…OM3F`](https://stellar.expert/explorer/testnet/contract/CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F) · sesión [`CAAVTMCB…HKN4`](https://stellar.expert/explorer/testnet/contract/CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4)
 - **Comprobante:** [un planeta conquistado con esa wallet](https://stellar.expert/explorer/testnet/tx/4b5d5a7cdfe4a9b17801f26de5c1fbe37d0b955d97db9d280a8c0596ca6df6fc) · [un cambio firmado con la huella](https://stellar.expert/explorer/testnet/tx/7dba41bb2758840bd0cc2b93b5525e53b5d9abc834f355bb17ac06ddd107170e)
 
+**Servicio para agentes.** Los pagos x402 llegan a [`GA5QL4EV…DDZX`](https://stellar.expert/explorer/testnet/account/GA5QL4EVEXBN3ZFKLY7RDK5GVYAQN32WAL76636ZGO35CG3H3PMQDDZX), creada el 29 de diciembre de 2026. Solo recibe, y su llave no está en el servidor. [Guía](API-PARA-AGENTES.md).
+
 ## 6. Cómo volver a desplegarlo
 
 Con la CLI de Stellar y Rust, en la red de pruebas. Los scripts crean sus propias identidades de prueba. Van en este orden: cada uno necesita las direcciones de los anteriores, que se copian a [`deployment.testnet.json`](../game/src/chain/deployment.testnet.json).

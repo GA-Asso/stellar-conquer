@@ -100,6 +100,8 @@ Each player gets their own contract account, owned by a passkey (fingerprint, fa
 - **Verifiers:** passkey [`CC7EKIHQ…OM3F`](https://stellar.expert/explorer/testnet/contract/CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F) · session [`CAAVTMCB…HKN4`](https://stellar.expert/explorer/testnet/contract/CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4)
 - **Proof:** [a planet conquered with that wallet](https://stellar.expert/explorer/testnet/tx/4b5d5a7cdfe4a9b17801f26de5c1fbe37d0b955d97db9d280a8c0596ca6df6fc) · [a swap signed with the fingerprint](https://stellar.expert/explorer/testnet/tx/7dba41bb2758840bd0cc2b93b5525e53b5d9abc834f355bb17ac06ddd107170e)
 
+**Service for agents.** x402 payments arrive at [`GA5QL4EV…DDZX`](https://stellar.expert/explorer/testnet/account/GA5QL4EVEXBN3ZFKLY7RDK5GVYAQN32WAL76636ZGO35CG3H3PMQDDZX), created on 29 December 2026. It only receives, and its key is not on the server. [Guide](AGENT-API.md).
+
 ## 6. How to deploy it again
 
 With the Stellar CLI and Rust, on testnet. The scripts create their own test identities. Run them in this order: each one needs the addresses of the previous ones, which are copied to [`deployment.testnet.json`](../game/src/chain/deployment.testnet.json).
