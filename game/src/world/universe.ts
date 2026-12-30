@@ -2113,8 +2113,8 @@ export class Universe {
         return;
       const x = (p.x * 0.5 + 0.5) * w,
         y = (-p.y * 0.5 + 0.5) * h;
-      // ninguno se escribe encima de la barra de arriba
-      if (!top && y < (w > 760 ? 62 : 48) + (tags.shown(el) ? 26 : 34)) return;
+      // ninguno se escribe encima de la barra de arriba ni, en el teléfono, de la misión que va debajo
+      if (!top && y < (w > 760 ? 62 : 144) + (tags.shown(el) ? 26 : 34)) return;
       tags.want(el, top ? THREE.MathUtils.clamp(x, 135, w - 135) : x, Math.max(top, y), rank, rise);
     };
     const map = this.helm.seat === 'map';
