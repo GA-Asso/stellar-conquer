@@ -34,14 +34,15 @@ Soroban contract replays, move by move, before changing its owner on a map share
 | Do it all on-chain | [Guided route](https://stellar-conquer.vercel.app/?ruta), about 15 minutes: wallet, prediction, conquest and payout |
 | Check a verified win | [A planet conquered with a passkey wallet](https://stellar.expert/explorer/testnet/tx/4b5d5a7cdfe4a9b17801f26de5c1fbe37d0b955d97db9d280a8c0596ca6df6fc) |
 | Know what is real | [What is real and what is simulated](#what-is-real-and-what-is-simulated) · [Known limits](#known-limits) |
-| See who pays | [Business model](#business-model) |
-| Read the contracts | [Contract map by activity](docs/CONTRACT-MAP.md) · [Everything on Stellar](docs/ONCHAIN.md) · [Architecture and security review](docs/CONTRACTS.md) |
+| Check every claim | [Evidence, question by question](docs/EVIDENCE.md), with what is still weak. One command runs the checks: `cd game && pnpm install && pnpm verify` |
+| See who pays, and what comes next | [Business model](#business-model) · [Roadmap to mainnet](docs/ROADMAP.md) |
+| Read the contracts | [Contract map by activity](docs/CONTRACT-MAP.md) · [Everything on Stellar](docs/ONCHAIN.md) · [Architecture and security review](docs/CONTRACTS.md) · [Threat model](docs/THREAT-MODEL.md) |
 | Bet from a program or an AI agent | [Prediction markets for agents](docs/AGENT-API.md): `cd game && pnpm agent --open soroban-domains` |
 | Know what we built in the hackathon | [Before and during](#built-before-and-during-the-hackathon) |
 
 ## On Stellar, at a glance
 
-**10 contracts of our own · 8 tokens · 5 liquidity pools · bets in XLM and USDC · 4 DeFi protocols · USDC from other networks.** All on testnet, with coins that have no value. Every row has a transaction you can open.
+**10 contracts of our own · 8 tokens · 5 liquidity pools · bets in XLM and USDC · contracts of [8 other Stellar projects](#other-projects-contracts) · USDC from other networks.** All on testnet, with coins that have no value. Every row has a transaction you can open.
 
 | In the game | On Stellar | Proof |
 |---|---|---|
@@ -53,7 +54,7 @@ Soroban contract replays, move by move, before changing its owner on a map share
 | **Make your planets produce** | **Mine** mints four resources and burns them for robots and satellites | [mine](https://stellar.expert/explorer/testnet/tx/dd682b4478c6f259db5b499c811c47c1052458fb681aea345fb882536f67ed25) · [build](https://stellar.expert/explorer/testnet/tx/9fcd4de2b5e713f34ad3f29b50865e8cf8d6cd6c2ae3ef18b3e4747d7261d85e) |
 | **Hold the game's tokens** | STAR, LMN, MTL, NRG and four resources are Stellar assets. STAR is fixed at 100 million; both issuer accounts are locked | [lock](https://stellar.expert/explorer/testnet/tx/9a4ff0dca96922dcfefb3851b55bb9421cf93208248090f6ca84abe736764ff7) |
 | **Swap** | Five Soroswap pools opened by us; **Anchor** brings four of them back to their price | [swap](https://stellar.expert/explorer/testnet/tx/7dba41bb2758840bd0cc2b93b5525e53b5d9abc834f355bb17ac06ddd107170e) · [adjustment](https://stellar.expert/explorer/testnet/tx/d6f17eb61454405585d1e5e44fc7f82a8bcc4ea73568d7c42dd206b44b07462c) |
-| **Use DeFi inside a world** | Real moves in Blend, Soroswap, Aquarius and DeFindex, plus Reflector's live prices | [Blend loan](https://stellar.expert/explorer/testnet/tx/af0cb15d806e0daedfa72634688e5275c6b949c1395c6b324e8453972bb8ccd0) · [AQUA rewards](https://stellar.expert/explorer/testnet/tx/f8e40217b78db7e9a694cb96befc5c9fb5e3fe10d1c0f79c02e7d39ce84e8dd8) · [DeFindex deposit](https://stellar.expert/explorer/testnet/tx/4421ba48a041bad9c69a2a140821e08a70b97896474cfca6578bb16619056217) |
+| **Use DeFi inside a world** | Real moves in Blend, Soroswap, Aquarius and DeFindex, Etherfuse's test bonds and Reflector's live prices. [Every contract](#other-projects-contracts) | [Blend loan](https://stellar.expert/explorer/testnet/tx/af0cb15d806e0daedfa72634688e5275c6b949c1395c6b324e8453972bb8ccd0) · [AQUA rewards](https://stellar.expert/explorer/testnet/tx/f8e40217b78db7e9a694cb96befc5c9fb5e3fe10d1c0f79c02e7d39ce84e8dd8) · [DeFindex deposit](https://stellar.expert/explorer/testnet/tx/4421ba48a041bad9c69a2a140821e08a70b97896474cfca6578bb16619056217) |
 | **Bring USDC from another network** | Circle's CCTP. Real transfers from Arc, Base, Arbitrum, Polygon and OP; Ethereum and Avalanche, only simulated | [20 USDC from Arc](https://stellar.expert/explorer/testnet/tx/214f2a6790f7296042148ec600927681715aabe5d7c852bdda7045bcbaa86ac4) |
 | **Play without a seed phrase** | A smart account opened with a passkey, and a 24-hour session that can only call Galaxy | [conquest with it](https://stellar.expert/explorer/testnet/tx/4b5d5a7cdfe4a9b17801f26de5c1fbe37d0b955d97db9d280a8c0596ca6df6fc) |
 
@@ -76,6 +77,7 @@ You need Node 22.12 or later and pnpm. Passkeys work on `localhost`, not on `127
 
 | Question | Command | Time |
 |---|---|---|
+| Everything that needs no keys, at once | `cd game && pnpm verify` | under a minute, a few more the first time |
 | Does it build and pass its tests? | `cd game && pnpm test && pnpm build` (259 tests) | under a minute |
 | Do the contracts pass theirs? | `cd contracts && cargo test` (104 tests, needs Rust) | a few minutes the first time |
 | Do the addresses exist, and do they point to each other? | `cd game && pnpm check:testnet` | seconds |
@@ -228,6 +230,7 @@ recorded in the contract; 110 of them have since left the directory and show the
 prediction markets on real-world events, like [KALE-ndar](https://dorahacks.io/buidl/32678); a visual map of the ecosystem, [Stellar Map](https://dorahacks.io/buidl/38216); and a space game that teaches how to write contracts, [Stellar Odyssey](https://dorahacks.io/buidl/25331).
 In this same hackathon, [Run It Back](https://dorahacks.io/buidl/56492) and [Orbit Merge](https://dorahacks.io/buidl/54643) also replay a player's run in a contract, for platformer levels and a 2048 puzzle, and
 [Stellar Conquest](https://dorahacks.io/buidl/56170), which has no relation to us, and [Crownward](https://dorahacks.io/buidl/57015) are territory games with their combat on-chain.
+Outside hackathons, Stellar has already funded [Warmancer](https://lumenloop.com/projects/warmancer), a free strategy game, and [Dogstar](https://lumenloop.com/projects/dogstar), which teaches DeFi by playing.
 So replaying a game in a contract isn't unique to us. What we didn't find elsewhere is the combination: a replayed real-time battle against a rival, a market settled by it, and a map of real projects whose protocols you can use. A search can miss things.
 
 ## What is real and what is simulated
@@ -272,7 +275,7 @@ So replaying a game in a contract isn't unique to us. What we didn't find elsewh
 Cosmetics never change who wins a conquest.
 
 Nothing here has earned real money: it all runs with test coins. Real bets would need a gambling license in each country, and selling
-STAR would need legal review, so sponsored planets and cosmetics come first.
+STAR would need legal review, so sponsored planets and cosmetics come first. What happens with bets on mainnet is still open: [roadmap](docs/ROADMAP.md).
 
 ## Tokenomics
 
@@ -599,11 +602,25 @@ The [real DEX](#a-real-dex) uses these Soroswap pools on testnet. The game treas
 | LMN / XLM | [`CAYGIJS6XZ6YOGFC3B3Z3E2HNSALU4SIJ737O4KSDCHSWYLWPYVTO2B6`](https://stellar.expert/explorer/testnet/contract/CAYGIJS6XZ6YOGFC3B3Z3E2HNSALU4SIJ737O4KSDCHSWYLWPYVTO2B6) | Yes, 23 December 2026 |
 | MTL / XLM | [`CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY`](https://stellar.expert/explorer/testnet/contract/CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY) | Yes, 23 December 2026 |
 | NRG / XLM | [`CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | Yes, 23 December 2026 |
-| Soroswap router | [`CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD`](https://stellar.expert/explorer/testnet/contract/CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD) | No, it already existed |
-| Blend pool with Circle's USDC | [`CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW`](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW) | No, it is not ours |
-| Aquarius XLM / AQUA pool | [`CCSXYUVLYALKJGIIYMGYLZI447VS6TDWFTVDL43B4IKK2WERHLWUVCRC`](https://stellar.expert/explorer/testnet/contract/CCSXYUVLYALKJGIIYMGYLZI447VS6TDWFTVDL43B4IKK2WERHLWUVCRC) | No, it is Aquarius's |
-| DeFindex XLM vault | [`CCLV4H7WTLJQ7ATLHBBQV2WW3OINF3FOY5XZ7VPHZO7NH3D2ZS4GFSF6`](https://stellar.expert/explorer/testnet/contract/CCLV4H7WTLJQ7ATLHBBQV2WW3OINF3FOY5XZ7VPHZO7NH3D2ZS4GFSF6) | No, it is DeFindex's |
-| Reflector prices | [`CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) | No, it is Reflector's |
+
+### Other projects' contracts
+
+The game calls the contracts of **eight Stellar projects** directly. None of these is ours: they already ran on testnet, and `pnpm check:testnet` confirms that they are still there.
+
+| Project | Contracts on testnet | What we use it for | Functions | Proof |
+|---|---|---|---|---|
+| **Soroswap** | Router [`CCJUD55A…7BRD`](https://stellar.expert/explorer/testnet/contract/CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD)<br>USDC / XLM [`CCBX3NZT…7RQS`](https://stellar.expert/explorer/testnet/contract/CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS) | Every swap in the DEX and in the Soroswap, Blend and Etherfuse worlds | `swap_exact_tokens_for_tokens` · `get_reserves` | [swap](https://stellar.expert/explorer/testnet/tx/7dba41bb2758840bd0cc2b93b5525e53b5d9abc834f355bb17ac06ddd107170e) |
+| **Blend** | Pool [`CAPBMXIQ…5PRW`](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW)<br>Price oracle [`CCBTMXJW…4QLE`](https://stellar.expert/explorer/testnet/contract/CCBTMXJW4BCEX2YCCOHQ5RX2C5CS6U4FZAYXFAL7LCB7GSAIHYVW4QLE) | Lend, borrow and repay XLM, USDC, CETES and TESOURO | `submit` · `get_reserve` · `get_positions` · `lastprice` | [deposit](https://stellar.expert/explorer/testnet/tx/f30bcbdc4343d36a830bdc5756f37b3f2157ed901373646bca6efc10b6fdf48d) · [loan](https://stellar.expert/explorer/testnet/tx/af0cb15d806e0daedfa72634688e5275c6b949c1395c6b324e8453972bb8ccd0) · [repayment](https://stellar.expert/explorer/testnet/tx/d88ead68a70711f6b1aae87d380caac6967372bbcd8df7bc7d788ec79fb9a21c) |
+| **Etherfuse** | CETES [`CC72F57Y…YHIC`](https://stellar.expert/explorer/testnet/contract/CC72F57YTPX76HAA64JQOEGHQAPSADQWSY5DWVBR66JINPFDLNCQYHIC)<br>TESOURO [`CCKA3OUW…WBEE`](https://stellar.expert/explorer/testnet/contract/CCKA3OUWLZPX3YT335UNHIFMKSYA37M66VKGD5XZOX4BA4IKTYP4WBEE)<br>CETES / USDC [`CD2TAYCQ…76H2`](https://stellar.expert/explorer/testnet/contract/CD2TAYCQZEY7U5CTUOV5QSGWHJNN4ZRPRUSMN2KRM2ZE6ZGX5TNU76H2)<br>TESOURO / USDC [`CCUYVUS4…7WUH`](https://stellar.expert/explorer/testnet/contract/CCUYVUS4S3HTQ55GRA2NWXQTXWDXWSNVG2LEXQN5EIYJ3WIZAJTF7WUH) | Test versions of the Mexican and Brazilian tokenized bonds: bought in its world, lent in Blend. The two pools are on Soroswap | Through the Soroswap router | [XLM to CETES](https://stellar.expert/explorer/testnet/tx/5572eb710b488a9026de0d480259492c87b42915b130fc91121cce41477d5aa0) |
+| **Aquarius** | XLM / AQUA [`CCSXYUVL…VCRC`](https://stellar.expert/explorer/testnet/contract/CCSXYUVLYALKJGIIYMGYLZI447VS6TDWFTVDL43B4IKK2WERHLWUVCRC)<br>AQUA [`CDNVQW44…RRUE`](https://stellar.expert/explorer/testnet/contract/CDNVQW44C3HALYNVQ4SOBXY5EWYTGVYXX6JPESOLQDABJI5FC5LTRRUE) | Provide liquidity in its world and collect AQUA rewards | `swap` · `deposit` · `claim` · `withdraw` | [deposit](https://stellar.expert/explorer/testnet/tx/d7b71122446e2d22bb48841fac797848091de62b81ae7ba9904f0fa85afeab8a) · [rewards](https://stellar.expert/explorer/testnet/tx/f8e40217b78db7e9a694cb96befc5c9fb5e3fe10d1c0f79c02e7d39ce84e8dd8) |
+| **DeFindex** | XLM vault [`CCLV4H7W…FSF6`](https://stellar.expert/explorer/testnet/contract/CCLV4H7WTLJQ7ATLHBBQV2WW3OINF3FOY5XZ7VPHZO7NH3D2ZS4GFSF6) | Save in the vault of its world | `deposit` · `withdraw` | [deposit](https://stellar.expert/explorer/testnet/tx/4421ba48a041bad9c69a2a140821e08a70b97896474cfca6578bb16619056217) · [withdrawal](https://stellar.expert/explorer/testnet/tx/8a229bcabf142610f60c8840409d3fb1a5aadbca28f617d1ddd9212f371710b0) |
+| **Reflector** | Price oracle [`CCYOZJCO…RN63`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) | Live prices and the last hour's history in its world | `lastprice` · `prices` | Read only: it sends no transaction |
+| **Circle** | USDC [`CBIELTK6…DAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA)<br>CCTP forwarder [`CA66Q2WF…4VSZ`](https://stellar.expert/explorer/testnet/contract/CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ)<br>CCTP transmitter [`CBJ6MTCK…VVJY`](https://stellar.expert/explorer/testnet/contract/CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY) | Bring USDC from other networks; bets, swaps and loans in USDC | `mint_and_forward` · `is_nonce_used` | [20 USDC from Arc](https://stellar.expert/explorer/testnet/tx/214f2a6790f7296042148ec600927681715aabe5d7c852bdda7045bcbaa86ac4) |
+| **OpenZeppelin** | Passkey verifier [`CC7EKIHQ…OM3F`](https://stellar.expert/explorer/testnet/contract/CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F)<br>Session verifier [`CAAVTMCB…HKN4`](https://stellar.expert/explorer/testnet/contract/CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4)<br>Account code `c514d35e…` | Each player's smart account, opened with Smart Account Kit | They check the signature of every move | [conquest with a passkey](https://stellar.expert/explorer/testnet/tx/4b5d5a7cdfe4a9b17801f26de5c1fbe37d0b955d97db9d280a8c0596ca6df6fc) |
+
+Six of the eight worlds you can walk use their project's contracts: Soroswap, Blend, Etherfuse, Aquarius, DeFindex and Reflector. The other two don't: in **Varial's** you create a real test account and sign in the browser, and in **MoneyGram's** you send a real XLM payment between two test accounts, without going through MoneyGram. [What is real in each world](docs/WORLDS.md).
+
+**Beyond contracts,** we also use the Stellar Scout directory served by Raven (the 878 planets), [x402](https://stellar.expert/explorer/testnet/tx/25202a0190fe2eeecced8dc2291db77fbc6c3816a31d4e3e4a8323812541eec7) payments through x402.org, Circle's API that confirms each USDC transfer, its Paymaster to pay the fee in USDC, and Friendbot for test XLM.
 
 ### Resources and main functions
 

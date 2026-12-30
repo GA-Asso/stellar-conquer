@@ -40,13 +40,14 @@ que un contrato de Soroban vuelve a jugar antes de cambiar el dueño en un mapa 
 | Ver la idea en su mejor momento | [El mundo de Blend](https://stellar-conquer.vercel.app/?mundo=blend): un laboratorio donde los frascos se llenan con intereses reales de un pool de Blend en testnet |
 | Hacerlo todo en la red | [Ruta guiada](https://stellar-conquer.vercel.app/?ruta), unos 15 minutos: wallet, pronóstico, conquista y cobro |
 | Comprobar una victoria | [Un planeta conquistado con wallet de huella](https://stellar.expert/explorer/testnet/tx/4b5d5a7cdfe4a9b17801f26de5c1fbe37d0b955d97db9d280a8c0596ca6df6fc) |
-| Saber quién paga | [Modelo de negocio](#modelo-de-negocio) |
-| Leer los contratos | [Mapa de contratos por actividad](docs/MAPA-DE-CONTRATOS.md) · [Todo lo que hay en Stellar](docs/EN-LA-RED.md) · [Arquitectura y revisión de seguridad](docs/CONTRATOS.md) |
+| Comprobar cada afirmación | [Evidencia, pregunta por pregunta](docs/EVIDENCIA.md), con lo que sigue flojo. Un comando hace las comprobaciones: `cd game && pnpm install && pnpm verify` |
+| Saber quién paga y qué sigue | [Modelo de negocio](#modelo-de-negocio) · [Hoja de ruta a mainnet](docs/HOJA-DE-RUTA.md) |
+| Leer los contratos | [Mapa de contratos por actividad](docs/MAPA-DE-CONTRATOS.md) · [Todo lo que hay en Stellar](docs/EN-LA-RED.md) · [Arquitectura y revisión de seguridad](docs/CONTRATOS.md) · [Modelo de amenazas](docs/MODELO-DE-AMENAZAS.md) |
 | Apostar desde un programa o un agente de IA | [Mercado de predicciones para agentes](docs/API-PARA-AGENTES.md): `cd game && pnpm agent --open soroban-domains` |
 
 ## En Stellar, de un vistazo
 
-**10 contratos propios · 8 monedas · 5 pools de liquidez · apuestas en XLM y USDC · 4 protocolos DeFi · USDC desde otras redes.** Todo en testnet, con monedas sin valor. Cada fila trae una transacción que puedes abrir.
+**10 contratos propios · 8 monedas · 5 pools de liquidez · apuestas en XLM y USDC · contratos de [otros 8 proyectos de Stellar](#contratos-de-otros-proyectos) · USDC desde otras redes.** Todo en testnet, con monedas sin valor. Cada fila trae una transacción que puedes abrir.
 
 | En el juego | En Stellar | Comprobante |
 |---|---|---|
@@ -71,6 +72,7 @@ Sin variables de entorno, llaves ni cuentas. Hace falta Node 22.12 o posterior y
 
 | Pregunta | Comando | Tiempo |
 |---|---|---|
+| Todo lo que no pide llaves, de una vez | `cd game && pnpm verify` | menos de un minuto; la primera vez, unos más |
 | ¿Compila y pasa sus pruebas? | `cd game && pnpm test && pnpm build` (259 pruebas) | menos de un minuto |
 | ¿Los contratos pasan las suyas? | `cd contracts && cargo test` (104 pruebas, pide Rust) | unos minutos la primera vez |
 | ¿Existen las direcciones y se apuntan entre sí? | `cd game && pnpm check:testnet` | segundos |
@@ -177,6 +179,7 @@ Lo que lo hace distinto:
 mercados de predicciones sobre hechos del mundo real, como [KALE-ndar](https://dorahacks.io/buidl/32678); un mapa visual del ecosistema, [Stellar Map](https://dorahacks.io/buidl/38216); y un juego espacial que enseña a escribir contratos, [Stellar Odyssey](https://dorahacks.io/buidl/25331).
 En este mismo hackathon, [Run It Back](https://dorahacks.io/buidl/56492) y [Orbit Merge](https://dorahacks.io/buidl/54643) también repiten la partida del jugador en un contrato, con niveles de plataformas y un rompecabezas tipo 2048, y
 [Stellar Conquest](https://dorahacks.io/buidl/56170), que no tiene relación con nosotros, y [Crownward](https://dorahacks.io/buidl/57015) son juegos de territorio con el combate en la red.
+Fuera de los hackathons, Stellar ya financió [Warmancer](https://lumenloop.com/projects/warmancer), un juego de estrategia gratuito, y [Dogstar](https://lumenloop.com/projects/dogstar), que enseña DeFi jugando.
 Así que repetir una partida en un contrato no es solo nuestro. Lo que no encontramos en otro es la combinación: una batalla en tiempo real contra un rival que el contrato repite, un mercado que se decide con ella y un mapa de proyectos reales cuyos protocolos puedes usar. Una búsqueda puede dejarse algo fuera.
 
 ## Modelo de negocio
@@ -187,7 +190,7 @@ Así que repetir una partida en un contrato no es solo nuestro. Lo que no encont
 | Ingreso | Quién paga | Estado |
 |---|---|---|
 | **Planetas patrocinados.** Un proyecto pone un premio sobre su propio planeta y los jugadores compiten por él | Proyectos del ecosistema | **El contrato funciona en testnet**: cualquiera puede abrir un mercado sobre su planeta con `open` en Market, poniendo la liquidez. Vender campañas, con precio e informe de visitas, es el siguiente paso |
-| **2 % del lado que pierde** en duelos y mercados de planetas | Jugadores que apuestan | **Funciona en testnet**: los contratos lo envían a la tesorería |
+| **2 % del lado que pierde** en duelos y **1 % de cada operación** en los mercados de planetas | Jugadores que apuestan | **Funciona en testnet**: los contratos lo envían a la tesorería |
 | **Respuestas de pago para agentes**: 0.01 USDC por análisis o apuesta preparada, con x402 | Quien maneja el agente | **Funciona en testnet**. Nadie fuera del equipo lo ha usado todavía |
 | **0,30 % por cambio** en los mercados de STAR, LMN, MTL y NRG | Jugadores que cambian monedas | **Funciona en testnet**: la tesorería puso casi toda esa liquidez, así que recibe casi toda la comisión. El mercado de USDC no es nuestro |
 | **Cosméticos y pase de temporada**, con precio en USDC | Jugadores | **Plan.** Hoy la tienda cobra STAR: la mitad se quema, el resto vuelve al fondo de premios y nosotros no nos quedamos nada |
@@ -859,11 +862,27 @@ El [DEX real](#un-dex-real) usa estos pools de Soroswap en testnet. La tesorerí
 | LMN / XLM | [`CAYGIJS6XZ6YOGFC3B3Z3E2HNSALU4SIJ737O4KSDCHSWYLWPYVTO2B6`](https://stellar.expert/explorer/testnet/contract/CAYGIJS6XZ6YOGFC3B3Z3E2HNSALU4SIJ737O4KSDCHSWYLWPYVTO2B6) | Sí, 23 de diciembre de 2026 |
 | MTL / XLM | [`CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY`](https://stellar.expert/explorer/testnet/contract/CDA44KJMQNIWDWNMZZROKYD4POYXDYOE4ZYJXKC4CNAK4KZI2C2VGKLY) | Sí, 23 de diciembre de 2026 |
 | NRG / XLM | [`CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5`](https://stellar.expert/explorer/testnet/contract/CDJUBKLHATUROWEIWS3PCO5NSAS7QDRM2ZALLZ3NUQIUEMC5HEXW6VH5) | Sí, 23 de diciembre de 2026 |
-| Router de Soroswap | [`CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD`](https://stellar.expert/explorer/testnet/contract/CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD) | No, ya existía |
-| Pool de Blend con el USDC de Circle | [`CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW`](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW) | No, no es nuestro |
-| Pool de XLM y AQUA de Aquarius | [`CCSXYUVLYALKJGIIYMGYLZI447VS6TDWFTVDL43B4IKK2WERHLWUVCRC`](https://stellar.expert/explorer/testnet/contract/CCSXYUVLYALKJGIIYMGYLZI447VS6TDWFTVDL43B4IKK2WERHLWUVCRC) | No, es de Aquarius |
-| Bóveda de XLM de DeFindex | [`CCLV4H7WTLJQ7ATLHBBQV2WW3OINF3FOY5XZ7VPHZO7NH3D2ZS4GFSF6`](https://stellar.expert/explorer/testnet/contract/CCLV4H7WTLJQ7ATLHBBQV2WW3OINF3FOY5XZ7VPHZO7NH3D2ZS4GFSF6) | No, es de DeFindex |
-| Precios de Reflector | [`CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) | No, es de Reflector |
+
+### Contratos de otros proyectos
+
+El juego llama directamente a contratos de **ocho proyectos** de Stellar. Ninguno de estos es nuestro: ya funcionaban en testnet, y `pnpm check:testnet` confirma que siguen ahí.
+
+| Proyecto | Contratos en testnet | Para qué lo usamos | Funciones | Comprobante |
+|---|---|---|---|---|
+| **Soroswap** | Router [`CCJUD55A…7BRD`](https://stellar.expert/explorer/testnet/contract/CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD)<br>USDC / XLM [`CCBX3NZT…7RQS`](https://stellar.expert/explorer/testnet/contract/CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS) | Todos los cambios del DEX y de los mundos de Soroswap, Blend y Etherfuse | `swap_exact_tokens_for_tokens` · `get_reserves` | [cambio](https://stellar.expert/explorer/testnet/tx/7dba41bb2758840bd0cc2b93b5525e53b5d9abc834f355bb17ac06ddd107170e) |
+| **Blend** | Pool [`CAPBMXIQ…5PRW`](https://stellar.expert/explorer/testnet/contract/CAPBMXIQTICKWFPWFDJWMAKBXBPJZUKLNONQH3MLPLLBKQ643CYN5PRW)<br>Oráculo de precios [`CCBTMXJW…4QLE`](https://stellar.expert/explorer/testnet/contract/CCBTMXJW4BCEX2YCCOHQ5RX2C5CS6U4FZAYXFAL7LCB7GSAIHYVW4QLE) | Prestar, pedir y devolver XLM, USDC, CETES y TESOURO | `submit` · `get_reserve` · `get_positions` · `lastprice` | [depósito](https://stellar.expert/explorer/testnet/tx/f30bcbdc4343d36a830bdc5756f37b3f2157ed901373646bca6efc10b6fdf48d) · [préstamo](https://stellar.expert/explorer/testnet/tx/af0cb15d806e0daedfa72634688e5275c6b949c1395c6b324e8453972bb8ccd0) · [devolución](https://stellar.expert/explorer/testnet/tx/d88ead68a70711f6b1aae87d380caac6967372bbcd8df7bc7d788ec79fb9a21c) |
+| **Etherfuse** | CETES [`CC72F57Y…YHIC`](https://stellar.expert/explorer/testnet/contract/CC72F57YTPX76HAA64JQOEGHQAPSADQWSY5DWVBR66JINPFDLNCQYHIC)<br>TESOURO [`CCKA3OUW…WBEE`](https://stellar.expert/explorer/testnet/contract/CCKA3OUWLZPX3YT335UNHIFMKSYA37M66VKGD5XZOX4BA4IKTYP4WBEE)<br>CETES / USDC [`CD2TAYCQ…76H2`](https://stellar.expert/explorer/testnet/contract/CD2TAYCQZEY7U5CTUOV5QSGWHJNN4ZRPRUSMN2KRM2ZE6ZGX5TNU76H2)<br>TESOURO / USDC [`CCUYVUS4…7WUH`](https://stellar.expert/explorer/testnet/contract/CCUYVUS4S3HTQ55GRA2NWXQTXWDXWSNVG2LEXQN5EIYJ3WIZAJTF7WUH) | Versiones de prueba de los bonos tokenizados de México y Brasil: se compran en su mundo y se prestan en Blend. Los dos pools están en Soroswap | Con el router de Soroswap | [XLM a CETES](https://stellar.expert/explorer/testnet/tx/5572eb710b488a9026de0d480259492c87b42915b130fc91121cce41477d5aa0) |
+| **Aquarius** | XLM / AQUA [`CCSXYUVL…VCRC`](https://stellar.expert/explorer/testnet/contract/CCSXYUVLYALKJGIIYMGYLZI447VS6TDWFTVDL43B4IKK2WERHLWUVCRC)<br>AQUA [`CDNVQW44…RRUE`](https://stellar.expert/explorer/testnet/contract/CDNVQW44C3HALYNVQ4SOBXY5EWYTGVYXX6JPESOLQDABJI5FC5LTRRUE) | Poner liquidez en su mundo y cobrar premios en AQUA | `swap` · `deposit` · `claim` · `withdraw` | [depósito](https://stellar.expert/explorer/testnet/tx/d7b71122446e2d22bb48841fac797848091de62b81ae7ba9904f0fa85afeab8a) · [premios](https://stellar.expert/explorer/testnet/tx/f8e40217b78db7e9a694cb96befc5c9fb5e3fe10d1c0f79c02e7d39ce84e8dd8) |
+| **DeFindex** | Bóveda de XLM [`CCLV4H7W…FSF6`](https://stellar.expert/explorer/testnet/contract/CCLV4H7WTLJQ7ATLHBBQV2WW3OINF3FOY5XZ7VPHZO7NH3D2ZS4GFSF6) | Ahorrar en la bóveda de su mundo | `deposit` · `withdraw` | [depósito](https://stellar.expert/explorer/testnet/tx/4421ba48a041bad9c69a2a140821e08a70b97896474cfca6578bb16619056217) · [retiro](https://stellar.expert/explorer/testnet/tx/8a229bcabf142610f60c8840409d3fb1a5aadbca28f617d1ddd9212f371710b0) |
+| **Reflector** | Oráculo de precios [`CCYOZJCO…RN63`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) | Precios en vivo y la última hora en su mundo | `lastprice` · `prices` | Solo se lee: no envía transacciones |
+| **Circle** | USDC [`CBIELTK6…DAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA)<br>CCTP, reenvío [`CA66Q2WF…4VSZ`](https://stellar.expert/explorer/testnet/contract/CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ)<br>CCTP, mensajes [`CBJ6MTCK…VVJY`](https://stellar.expert/explorer/testnet/contract/CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY) | Traer USDC desde otras redes; apuestas, cambios y préstamos en USDC | `mint_and_forward` · `is_nonce_used` | [20 USDC desde Arc](https://stellar.expert/explorer/testnet/tx/214f2a6790f7296042148ec600927681715aabe5d7c852bdda7045bcbaa86ac4) |
+| **OpenZeppelin** | Verificador de passkey [`CC7EKIHQ…OM3F`](https://stellar.expert/explorer/testnet/contract/CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F)<br>Verificador de sesión [`CAAVTMCB…HKN4`](https://stellar.expert/explorer/testnet/contract/CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4)<br>Código de la cuenta `c514d35e…` | La cuenta inteligente de cada jugador, abierta con Smart Account Kit | Comprueban la firma de cada movimiento | [conquista con passkey](https://stellar.expert/explorer/testnet/tx/4b5d5a7cdfe4a9b17801f26de5c1fbe37d0b955d97db9d280a8c0596ca6df6fc) |
+
+De los ocho mundos a pie, seis usan los contratos de su proyecto: Soroswap, Blend, Etherfuse, Aquarius, DeFindex y Reflector. Los otros dos no: en el de **Varial** se crea una cuenta de prueba real y se firma en el navegador, y en el de **MoneyGram** se envía un pago real de XLM entre dos cuentas de prueba, sin pasar por MoneyGram. [Qué es real en cada mundo](docs/MUNDOS.md).
+
+**Fuera de los contratos** también usamos el directorio de Stellar Scout, que sirve Raven (los 878 planetas), el cobro con [x402](https://stellar.expert/explorer/testnet/tx/25202a0190fe2eeecced8dc2291db77fbc6c3816a31d4e3e4a8323812541eec7) por x402.org, la API de Circle que confirma cada envío de USDC, su Paymaster para pagar la comisión en USDC, y Friendbot para el XLM de prueba.
+
+### Economía de la Guerra total
 
 **Diseño de la economía** (desplegada en testnet; el servicio verificador aún no existe):
 
@@ -1198,13 +1217,18 @@ infra/           despliegue con la CLI de Stellar
 docs/            documentación del ecosistema y capturas (docs/img)
 ```
 
+## Hecho antes y durante el hackathon
+
+- **Antes (25 al 28 de noviembre de 2026):** el universo 3D, el modo largo de estrategia y los contratos Conquest, Armory y Vault.
+- **Durante Stellar Hacks: Full Orbit (desde el 14 de diciembre de 2026):** la batalla rápida de conquista, el contrato Galaxy y su repetición en la red, el mapa compartido, las wallets con passkey y sus sesiones, los contratos Duel, Mine, Market, Profile, Rewards y Anchor, el aviso de 24 horas para cambios del administrador, USDC por CCTP, los gráficos y el menú nuevos, y la versión en inglés. El historial de cambios enseña cada paso.
+
 ## Próximos pasos
 
-- Firmar con la wallet las compras y las partidas de la guerra total.
+La [hoja de ruta](docs/HOJA-DE-RUTA.md) dice qué iría a mainnet, qué se queda en testnet y cómo comprobar cada paso. Además, en el juego:
+
+- Firmar con la wallet las compras y las partidas de la guerra total, y un servicio verificador que las vuelva a simular.
 - Relayer con servidor para pagar las comisiones en mainnet.
-- Servicio verificador que vuelva a simular las partidas y firme los resultados.
 - Enseñar a la IA rival a usar el Mercado Central, los agujeros de gusano y las nebulosas.
-- Auditoría de los contratos antes de mainnet.
 
 ## Equipo
 
