@@ -502,24 +502,33 @@ export class WorldHud {
   }
   private keyHandler: (e: KeyboardEvent) => void;
 
-  /** en el teléfono la ficha empieza recogida en la barra de abajo, para no tapar el mapa */
+  /** la ficha solo se abre si se pide: al llegar a un sitio sale una tarjeta pequeña, para no tapar lo que se vino a ver */
   private showSheet(open: boolean) {
     if (open) this.showMini(false);
     this.root.classList.toggle('sheet', open);
+    if (open) this.fitSheet();
     this.ev.onSheet(open);
   }
+  /** una ficha corta no ocupa más de lo que necesita */
+  private fitSheet() {
+    const body = this.panel.querySelector<HTMLElement>('.u-body');
+    if (body?.offsetHeight)
+      this.root.style.setProperty('--fit', `${Math.max(170, body.offsetTop + body.offsetHeight + 24)}px`);
+  }
 
-  /** altura de la hoja en computadora: recogida (solo el nombre), media o alta */
+  /** altura de la hoja en computadora; recogida vuelve a ser la tarjeta pequeña */
   private setSheet(size: 'low' | 'mid' | 'tall') {
-    this.root.classList.toggle('low', size === 'low');
     this.root.classList.toggle('tall', size === 'tall');
+    if (size === 'low') {
+      this.showSheet(false);
+      this.showMini(true);
+    }
     if (size !== 'tall') this.panel.scrollTop = 0;
     else
       this.root.style.setProperty(
         '--tall',
         `${(this.panel.querySelector<HTMLElement>('.u-body')?.offsetHeight ?? 560) + 110}px`,
       );
-    if (!matchMedia(TOUCH).matches) this.ev.onSheet(size !== 'low');
   }
   /** el tirador: sigue al ratón y al soltar se queda en la altura más cercana; un clic la agranda o la devuelve */
   private grip(el: HTMLElement) {
@@ -527,7 +536,7 @@ export class WorldHud {
       if ((e.target as HTMLElement).closest('button')) return;
       const y0 = e.clientY,
         h0 = this.panel.offsetHeight,
-        was = this.root.classList.contains('low') ? 0 : this.root.classList.contains('tall') ? 2 : 1;
+        was = this.root.classList.contains('tall') ? 2 : 1;
       let dy = 0;
       el.setPointerCapture(e.pointerId);
       this.panel.classList.add('drag');
@@ -553,7 +562,7 @@ export class WorldHud {
     });
   }
 
-  // ---------- tarjeta pequeña del teléfono: sale sola al llegar; de ahí a la ficha entera o a la barra ----------
+  // ---------- tarjeta pequeña: sale sola al llegar; de ahí a la ficha entera o, en el teléfono, a la barra ----------
   private steering = false;
   private place = '';
   private arrival = 0;
@@ -628,11 +637,14 @@ export class WorldHud {
     this.root.classList.toggle('more', open);
     this.$('#u-menu').setAttribute('aria-expanded', String(open));
   }
-  private peek(name: string, detail: string, action: string, act = '') {
+  /** `action`: lo más útil que se puede hacer ahí; `act`, el botón de la ficha que lo hace. Sin ellos, solo se abre la ficha */
+  private peek(name: string, detail: string, action = '', act = '') {
+    const open = tr('Abrir ficha');
     this.$('#u-mini').innerHTML =
-      `<button class="mi-text" aria-label="${tr('Ver ficha')}"><b>${esc(name)}</b><small>${esc(detail)}</small></button><button class="mi-x" data-hide aria-label="${tr('Cerrar ficha')}">×</button>
-      ${act ? `<button class="u-cta" data-act="${act}">${action}</button><button class="u-btn">${tr('Ver ficha')}</button>` : `<button class="u-cta mi-all">${action}</button>`}`;
-    this.$('#u-peek').innerHTML = `<span><b>${esc(name)}</b><small>${esc(detail)}</small></span><em>${action}</em>`;
+      `<button class="mi-text" aria-label="${open}"><b>${esc(name)}</b><small>${esc(detail)}</small></button><button class="mi-x" data-hide aria-label="${tr('Cerrar ficha')}">×</button>
+      ${act ? `<button class="u-cta" data-act="${act}">${action}</button><button class="u-btn">${open}</button>` : `<button class="u-cta mi-all">${action || open}</button>`}`;
+    this.$('#u-peek').innerHTML =
+      `<span><b>${esc(name)}</b><small>${esc(detail)}</small></span><em>${action || tr('Abrir')}</em>`;
   }
   /** lo que el tutorial señala; si en el teléfono está recogido, el botón que lo abre */
   private pointAt(q: string): Element | null {
@@ -1000,15 +1012,12 @@ export class WorldHud {
     const grip = document.createElement('div');
     grip.className = 'sh-bar';
     grip.title = tr('Arrastra para agrandar o recoger');
-    grip.innerHTML = `<button class="u-x" aria-label="${tr('Recoger o abrir la ficha')}">${CHEVRON}</button>`;
-    grip
-      .querySelector('button')!
-      .addEventListener('click', () => this.setSheet(this.root.classList.contains('low') ? 'mid' : 'low'));
+    grip.innerHTML = `<button class="u-x" aria-label="${tr('Recoger la ficha')}">${CHEVRON}</button>`;
+    grip.querySelector('button')!.addEventListener('click', () => this.setSheet('low'));
     this.grip(grip);
     this.panel.append(body);
     this.panel.prepend(grip, bar);
-    // una ficha corta no ocupa más de lo que necesita
-    this.root.style.setProperty('--fit', `${Math.max(170, body.offsetTop + body.offsetHeight + 24)}px`);
+    this.fitSheet();
     this.panel.onscroll = () => this.panel.classList.toggle('down', this.panel.scrollTop > 70);
     const k = !this.node && this.star ? this.ev.siege(this.star) : null;
     const ask =
@@ -1031,15 +1040,15 @@ export class WorldHud {
       const land = !!this.panel.querySelector('[data-land]');
       this.peek(
         this.node.name,
-        KIND_LABEL[this.node.kind],
-        land ? tr('Aterrizar') : tr('Abrir'),
+        land ? galaxyOf(this.node.galaxy).name : KIND_LABEL[this.node.kind],
+        land ? tr('Aterrizar') : '',
         land ? '[data-land]' : '',
       );
     } else if (this.star)
       this.peek(
         this.panel.querySelector('h2')?.textContent ?? '',
         k ? `${factionOf(k.owner)?.name ?? tr('libre')} · ${tr('defensa {0}', DEFENSE[k.level])}` : tr('Socio'),
-        this.panel.querySelector('#u-siege') ? tr('Conquistar') : tr('Abrir'),
+        this.panel.querySelector('#u-siege') ? tr('Conquistar') : '',
         this.panel.querySelector('#u-siege') ? '#u-siege' : '',
       );
   }

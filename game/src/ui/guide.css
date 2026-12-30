@@ -45,9 +45,9 @@
 @media (max-width: 1180px) and (min-width: 761px) { .gd { --size: 200px; } .gd-say { width: 320px; } }
 /* con la ficha abierta abajo, habla desde la derecha y por encima de ella: no tapa el botón que hay que pulsar */
 @media (min-width: 761px) and (min-height: 501px) {
-  .gd-on .u-hud:not(.low):has(.u-panel.on) ~ .gd-universe { --size: 180px; left: auto; right: 16px; bottom: calc(100px + var(--sheet, min(306px, 42vh))); }
-  .gd-on .u-hud:not(.low):has(.u-panel.on) ~ .gd-universe .gd-say { left: auto; right: calc(var(--size) * 0.8); bottom: 22px; width: 330px; }
-  .gd-on .u-hud:not(.low):has(.u-panel.on) ~ .gd-universe .gd-say::before { left: auto; right: -17px; transform: scaleX(-1); }
+  .gd-on .u-hud.sheet ~ .gd-universe { --size: 180px; left: auto; right: 16px; bottom: calc(100px + var(--sheet, min(306px, 42vh))); }
+  .gd-on .u-hud.sheet ~ .gd-universe .gd-say { left: auto; right: calc(var(--size) * 0.8); bottom: 22px; width: 330px; }
+  .gd-on .u-hud.sheet ~ .gd-universe .gd-say::before { left: auto; right: -17px; transform: scaleX(-1); }
 }
 @media (max-width: 760px) {
   .gd { --size: 128px; left: 0; right: 0; bottom: 118px; } .gd .gd-who { margin-left: -14px; }

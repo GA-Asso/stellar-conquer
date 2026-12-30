@@ -6,14 +6,14 @@
   background: var(--e) 0 0 / 16px 2px, var(--e) 0 0 / 2px 16px, var(--e) 100% 0 / 16px 2px, var(--e) 100% 0 / 2px 16px, var(--e) 0 100% / 16px 2px, var(--e) 0 100% / 2px 16px, var(--e) 100% 100% / 16px 2px, var(--e) 100% 100% / 2px 16px; background-repeat: no-repeat; }
 .hm-sight b { display: block; font: 800 22px/1 'Saira Extra Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; } .hm-sight small { font-size: 13px; color: #c4cfe6; }
 
-.u-hud:has(.u-modal.on) ~ .helm, .u-hud:has(.u-panel.on) ~ .helm .hm-sight { opacity: 0; }
+.u-hud:has(.u-modal.on) ~ .helm, .u-hud.sheet ~ .helm .hm-sight { opacity: 0; } @media (max-width: 760px) { .u-hud:has(.u-panel.on) ~ .helm .hm-sight { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) { .helm, .hm-sight { transition: none; } }
 /* a dónde apunta la mira: es un botón, para quien no quiera aprender la tecla */
 .hm-sight button { position: absolute; left: calc(var(--r) + 12px); top: -26px; display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 5px 8px 5px 13px; border: 0; border-bottom: 2px solid var(--c); background: rgba(6, 10, 20, 0.86); color: #fff; font: inherit; text-align: left; white-space: nowrap; cursor: pointer; } .hm-sight.on button { pointer-events: auto; } .hm-sight button:hover { background: #1b2542; }
 .hm-sight em { padding: 9px 11px; background: rgba(150, 175, 230, 0.2); font-style: normal; font-size: 14px; font-weight: 700; } .hm-sight button:hover em { background: var(--stellar); color: #14100a; } .hm-sight kbd { margin-left: 5px; font: inherit; opacity: 0.8; }
 body:has(.u-modal.on, .u-hud.sheet) .helm { opacity: 0; } body:has(.u-modal.on, .u-hud.sheet) .hm-sight button { pointer-events: none; }
-@media (min-width: 761px) { body:has(.u-panel.on) :is(.hm-sight, .hm-class) { display: none !important; } }
+@media (min-width: 761px) { body:has(.u-hud.sheet) .hm-sight, body:has(.u-panel.on) .hm-class { display: none !important; } }
 /* lección de vuelo: un paso cada vez, se marca al hacerlo y no vuelve a salir */
 .hm-class { position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); display: none; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 20px; min-width: 440px; padding: 13px 14px 16px 20px; background: rgba(6, 10, 20, 0.9); border: 1px solid rgba(150, 180, 240, 0.3); pointer-events: auto; } .helm.on.class .hm-class { display: grid; }
 .hm-class .k { display: flex; align-items: center; gap: 6px; min-width: 52px; justify-content: center; } .hm-class kbd { display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 10px; box-sizing: border-box; border-radius: 6px; background: #eef3ff; color: #0b1020; box-shadow: 0 4px 0 #8d9cc4; font-family: inherit; font-size: 17px; font-weight: 750; line-height: 1; } .hm-class svg { width: 46px; height: 46px; fill: none; stroke: #eef3ff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

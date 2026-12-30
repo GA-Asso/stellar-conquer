@@ -1809,7 +1809,6 @@
  "¿Cuál describe a {0}?": "Which one describes {0}?",
  "Último paso: gana una batalla aquí o en otro planeta de la galaxia": "Last step: win a battle here or on another planet in this galaxy",
  "Responder": "Answer",
- "Ver ficha": "See details",
  "Aterrizar": "Land",
  "Qué ver": "What to show",
  "Reserva": "Reserve",
@@ -1967,7 +1966,6 @@
  "Sin objetivo": "No target",
  "Compra naves nuevas con lo que ganas": "Buy new ships with what you earn",
  "Arrastra para agrandar o recoger": "Drag to expand or collapse",
- "Recoger o abrir la ficha": "Collapse or open the card",
  "Ver naves": "See ships",
  "Estrena nave con lo que ganas conquistando planetas, en misiones y en la Guerra total.": "Get a new ship with what you earn from conquering planets, missions and Total War.",
  "Nave en 3D: arrastra para girarla": "3D ship: drag to rotate it",
@@ -2862,5 +2860,7 @@
  "El código del juego": "The game's code",
  "Construido con": "Built with",
  "Stellar está tardando más de lo normal. Si ya confirmaste con tu huella, puedes seguir jugando: esto termina solo.": "Stellar is taking longer than usual. If you already confirmed with your fingerprint, you can keep playing: this finishes on its own.",
- "Seguir jugando mientras tanto": "Keep playing meanwhile"
+ "Seguir jugando mientras tanto": "Keep playing meanwhile",
+ "Recoger la ficha": "Fold the card",
+ "Abrir ficha": "Open card"
 }

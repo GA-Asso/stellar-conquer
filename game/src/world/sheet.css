@@ -45,13 +45,19 @@
 .u-hud .u-panel .u-fold { display: none; }
 @media (min-width: 761px) and (min-height: 501px) {
   .u-hud .u-panel, .u-hud .u-panel.on { top: auto; right: auto; left: 50%; bottom: 100px; width: min(1120px, calc(100vw - 32px)); max-width: none; height: var(--sheet); max-height: none; box-sizing: border-box; padding: 0 28px 20px; border-radius: 26px; transform: translate(-50%, 60px); transition: opacity 0.25s, transform 0.42s var(--lift), height 0.36s var(--lift); overscroll-behavior: contain; scrollbar-color: rgba(29, 73, 214, 0.3) transparent; }
-  .u-hud .u-panel.on { transform: translate(-50%, 0); } .u-hud.low .u-panel.on { height: 78px; overflow: hidden; } .u-hud.tall .u-panel.on { height: min(var(--tall, 660px), calc(100vh - 190px)); } .u-hud .u-panel.drag { transition: none; }
-  .u-hud .u-panel .sh-bar { margin: 0 -28px; height: 22px; } .u-hud .u-panel .sh-bar .u-x { top: 17px; font-size: 15px; } .sh-bar .u-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.3s; } .u-hud:is(.tall) .sh-bar .u-x svg, .u-hud:not(.low, .tall) .sh-bar .u-x svg { transform: rotate(180deg); }
+  .u-hud .u-panel.on { transform: translate(-50%, 0); } .u-hud.tall .u-panel.on { height: min(var(--tall, 660px), calc(100vh - 190px)); } .u-hud .u-panel.drag { transition: none; }
+  .u-hud .u-panel .sh-bar { margin: 0 -28px; height: 22px; } .u-hud .u-panel .sh-bar .u-x { top: 17px; font-size: 15px; } .sh-bar .u-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.3s; } /* chevron hacia abajo */ .sh-bar .u-x svg { transform: rotate(180deg); }
   .u-hud .u-ph { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; margin: 0 56px 12px 0; padding: 2px 0 0; } .u-hud .u-ph h2 { order: -1; margin: 0; font-size: 38px; }
   .u-body { columns: 3 290px; column-gap: 26px; } .u-body > * { break-inside: avoid; } .u-body > :first-child { margin-top: 0; } .u-hud .u-body .u-h4 { break-after: avoid; }
-  .u-hud:has(.u-panel.on) .seats { bottom: calc(112px + var(--sheet)); } .u-hud.low:has(.u-panel.on) .seats { bottom: 190px; } .u-hud.tall:has(.u-panel.on) :is(.seats, .u-mission) { display: none; }
-  .u-hud:has(.u-panel.on) .toasts { bottom: calc(180px + var(--sheet)); }
-  .u-hud:has(.u-panel.on) .u-legend { display: none; }
+  /* al llegar solo sale una tarjeta de una línea: la ficha se abre si se pide */
+  .u-hud:not(.sheet) .u-panel { display: none; } .u-hud.sheet .u-panel.on { animation: card-up 0.34s var(--lift); }
+  .u-hud.mini .u-panel.on ~ .u-mini { position: absolute; left: 50%; bottom: 98px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: min(680px, calc(100vw - 32px)); box-sizing: border-box; padding: 7px 8px 7px 20px; pointer-events: auto; border-radius: 99px; background: linear-gradient(180deg, #fdfeff, #e6eeff); box-shadow: 0 14px 36px rgba(3, 12, 44, 0.42); animation: mini-in 0.28s var(--lift); }
+  .u-hud .u-mini > button { width: auto; margin: 0; flex: none; cursor: pointer; } .u-hud .u-mini .mi-x { display: none; } .u-hud .u-mini > :is(.u-cta, .u-btn) { min-height: 42px; padding: 0 18px; border-radius: 99px; font-size: 15px; justify-content: center; text-align: center; }
+  .u-hud .u-mini .mi-text { flex: 1; min-width: 0; margin-right: 10px; padding: 0; border: 0; background: none; color: var(--hi); font: inherit; text-align: left; } .u-mini .mi-text :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .u-mini .mi-text b { font: 800 22px/1 var(--display); text-transform: uppercase; } .u-mini .mi-text small { margin-top: 2px; font-size: 13px; line-height: 1.2; color: var(--mid); } .u-mini .mi-text:focus-visible { outline: 3px solid rgba(29, 73, 214, 0.55); outline-offset: 4px; border-radius: 8px; }
+  .u-hud.mini .toasts { bottom: 176px; } @media (max-width: 1240px) { .u-hud.mini .seats { bottom: 172px; } }
+  .u-hud.sheet .seats { bottom: calc(112px + var(--sheet)); } .u-hud.sheet.tall :is(.seats, .u-mission) { display: none; }
+  .u-hud.sheet .toasts { bottom: calc(180px + var(--sheet)); }
+  .u-hud:is(.sheet, .mini) .u-legend { display: none; }
 }
 
 /* ---------- teléfono: la misma hoja, de lado a lado ---------- */
@@ -126,4 +132,6 @@
 .t-steps :is(.u-cta, .u-btn) { width: auto; margin: 0; white-space: nowrap; text-decoration: none; } .t-steps a:is(.u-cta, .u-btn) { display: inline-flex; align-items: center; justify-content: center; } .t-steps div > em { display: block; margin-top: 4px; font-size: 14px; }
 @media (max-width: 560px) { .t-steps li > .u-btn { grid-column: 2; justify-self: start; } }
 /* con la ficha abierta, el recorrido sigue a la vista: es lo que lleva a la siguiente parada */
-.u-hud:has(.u-panel.on):not(.tall, .sheet, .more) .u-mission.tour.on, .u-hud:has(.u-mini.on):not(.sheet, .more) .u-mission.tour.on { display: flex; }
+.u-hud:has(.u-panel.on):not(.sheet, .more) .u-mission.tour.on { display: flex; }
+@media (min-width: 761px) and (min-height: 501px) { .u-hud:not(.sheet) .u-mission.on, .u-hud.sheet:not(.tall) .u-mission.tour.on { display: flex; } .cinema .u-hud .u-mission.on { display: none; } }
+@keyframes card-up { from { opacity: 0; transform: translate(-50%, 90px); } } @keyframes mini-in { from { opacity: 0; transform: translate(-50%, 16px); } } @media (prefers-reduced-motion: reduce) { .u-hud .u-mini { animation: none !important; } }
